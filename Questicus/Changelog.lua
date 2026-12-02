@@ -18,6 +18,9 @@ Q.Changelog = {
       "Profession quests (like Camping 101) only show up for the professions you have.",
       "On a game in another language, names of NPCs, objects, items, quests and flight paths come from ForeverDB's translations when the game hasn't shown them yet, and explored areas use the game's own names.",
     },
+    fixed = {
+      "Quests the game replaced with a newer version are no longer routed - e.g. Deadwood of the North now starts at Nafien, not Grazle (also Timbermaw Ally, Winterfall Activity and a dozen more).",
+    },
   },
   { v = "0.9.035",
     changed = {

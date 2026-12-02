@@ -239,12 +239,30 @@ Q:On("SKILL_LINES_CHANGED", function()
   end
 end)
 
+-- An old version of a quest the game replaced: a quest with no details in ForeverDB (no zone, chain,
+-- objectives ...) while another quest with the same name has them - e.g. Deadwood of the North 6221
+-- from Grazle (the game's is 8461 from Nafien), Timbermaw Ally 6131, Winterfall Activity 6241.
+local withDetails
+function QS.Replaced(id)
+  if D:QuestExtra(id) then return false end
+  if not withDetails then
+    withDetails = {}
+    for qid, q in pairs(D.db and D.db.quest or {}) do
+      if q[1] and D.db.qx and D.db.qx[qid] then withDetails[q[1]] = true end
+    end
+  end
+  local q = D:Quest(id)
+  return q and q[1] and withDetails[q[1]] == true or false
+end
+
 function QS:Info(id)
   local c = QS.cache[id]
   if c ~= nil then return c or nil end
   QS.cache[id] = false
   local q = D:Quest(id)
   if not q then return end
+  -- (unless it's the one in your quest log / done: then the game has it after all)
+  if QS.Replaced(id) and not (QS.log and QS.log[id]) and not (QS.done and QS.done[id]) then return end
   local x = D:QuestExtra(id) or {}
   local p, pr = Q.player, Q.prefs
   -- title: in the client's language when known (the quest log, the game's quest cache); etitle: English
