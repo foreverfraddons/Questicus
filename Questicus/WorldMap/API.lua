@@ -14,13 +14,15 @@ if Questicus and Questicus.mapStandalone then return end   -- (the standalone Op
 --   "QuesticusMap_DungeonMapShown" (info)       a dungeon's map is up: { mapID, instances = { { name,
 --                                          minLevel, maxLevel, raid, bosses = { name, ... } } } }
 --   "QuesticusMap_DungeonMapHidden" ()          and it went
+--   "QuesticusMap_Showing" (kind)               (version 6) which of Questicus Maps' maps is on screen changed: "stitched",
+--                                          "pad" (its controller view) or false
 --------------------------------------------------------------------------------
 
 local _, ns = ...
 local S = ns.MapStitch
 local mod = ns:GetModule("worldmap")
 
-local API = { major = 1, version = 5 }
+local API = { major = 1, version = 6 }
 QuesticusMapAPI = API
 _G.OpenMapAPI = _G.OpenMapAPI or API      -- (addons written for OpenMap keep working)
 
@@ -160,6 +162,18 @@ function API.RegisterTownsfolkProvider(owner, provider)
 	if mod.SetTownsfolkProvider then mod.SetTownsfolkProvider(provider) end
 end
 
+-- (version 6) hold the world map's window: while held, Questicus Maps stops putting back its saved place, scale
+-- and size, and its title bar and corner grips don't move or size it, so your addon can place and scale
+-- WorldMapFrame (to dock it in a frame of yours). on = false lets it go; let go by the last holder, the window
+-- goes back to its saved place. Not while maximized, nor with Move Any or ClassicUI's map (they own it already)
+function API.HoldWindow(owner, on)
+	if type(owner) ~= "string" then error("QuesticusMapAPI.HoldWindow(owner, on)", 2) end
+	if mod.HoldWindow then mod.HoldWindow(owner, on and true or false) end
+end
+
+-- (version 6) whether any addon holds the window now
+function API.IsWindowHeld() return mod.WindowHeld and mod.WindowHeld() or false end
+
 -- for Panel.lua: the toggles, as its checklist's rows (each tab's under its section's heading)
 function mod.ExtraMenuRows(row)
 	local out = {}
@@ -201,6 +215,38 @@ function mod.CardSections()
 end
 
 --------------------------------------------------------------------------------
+-- (version 6) Which of Questicus Maps' maps is on screen: its usual map, or its controller view (PadView.lua,
+-- with the game's Gamepad UI), where IsStitched() is false and Blizzard's canvas is see-through
+--------------------------------------------------------------------------------
+
+-- which of Questicus Maps' maps is on screen now: "stitched", "pad" or false
+function API.Showing()
+	if mod.PadViewShown and mod.PadViewShown() then return "pad" end
+	local map = _G.WorldMapFrame      -- (Questicus Maps' usual map stays "stitched" while it's closed: not on screen then)
+	return API.IsStitched() and map ~= nil and map:IsShown() and "stitched" or false
+end
+
+local showingWas = false
+local function ShowingChanged()
+	local now = API.Showing()
+	if now ~= showingWas then
+		showingWas = now
+		Fire("QuesticusMap_Showing", now)
+	end
+end
+mod.OnPadView = function() ShowingChanged() end   -- (PadView.lua: its view shown or hidden)
+-- the map opened or closed: Questicus Maps' usual map comes on screen and goes with it (WorldMap.lua says only
+-- when the map turns stitched or back), and the controller view goes as soon as the map does
+if EventUtil and EventUtil.ContinueOnAddOnLoaded then
+	EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()
+		local map = _G.WorldMapFrame
+		if not (map and map.HookScript) then return end
+		map:HookScript("OnShow", ShowingChanged)
+		map:HookScript("OnHide", ShowingChanged)
+	end)
+end
+
+--------------------------------------------------------------------------------
 -- Telling other addons
 --------------------------------------------------------------------------------
 
@@ -213,6 +259,7 @@ mod.OnStitchedChanged = function(on)
 		wasStitched = on
 		Fire("QuesticusMap_StitchedChanged", on)
 	end
+	ShowingChanged()
 end
 
 local viewWaiting, viewLast = false, 0
