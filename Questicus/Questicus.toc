@@ -100,6 +100,7 @@ WorldMap\Data\Forever\Tones.lua
 WorldMap\Data\Forever\ArtEdits.lua
 WorldMap\Data\Forever\Labels.lua
 WorldMap\Data\Forever\Banners.lua
+WorldMap\Data\Forever\Letters.lua
 WorldMap\Data\Forever\ZoneArt.lua
 WorldMap\Data\Forever\Fog.lua
 WorldMap\Data\Forever\Chart.lua
@@ -108,6 +109,7 @@ WorldMap\Data\Forever\Changelog.lua
 WorldMap\Map\Stitch.lua
 WorldMap\Map\Chart.lua
 WorldMap\Map\WorldMap.lua
+WorldMap\Map\Declutter.lua
 WorldMap\Map\Close.lua
 WorldMap\Map\Extras.lua
 WorldMap\Map\Flights.lua
@@ -137,5 +139,6 @@ WorldMap\Map\Panel.lua
 WorldMap\Map\Launcher.lua
 WorldMap\Map\Welcome.lua
 WorldMap\API.lua
+WorldMap\Map\QuestieDB.lua
 WorldMap\Init.lua
 # <<< Questicus Maps files <<<
