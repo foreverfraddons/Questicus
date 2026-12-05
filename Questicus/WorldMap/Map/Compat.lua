@@ -19,7 +19,7 @@ if Questicus and Questicus.mapStandalone then return end   -- (the standalone Op
 --     Leatrix Maps and Questicus Maps both replace the label's script at login (theirs reads the map
 --     underneath, not the view), and either may turn Blizzard's coordinates or fade back on
 --   * Move Any and BlizzMove: the map window is theirs to move and scale; Questicus Maps' title bar and
---     saved place stand down (Window.lua)
+--     saved place stand down (Window.lua; for BlizzMove only while it has the map window)
 --   * what still clashes, their window options, is named once at login, in their own words
 --------------------------------------------------------------------------------
 
