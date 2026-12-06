@@ -45,8 +45,22 @@ end
 R.db = db
 local function clean(v) if v == nil or S(v) then return nil end return v end
 
+-- ForeverDB's own collector (DBCollector, the ForeverDB_Collector folder that ships with ForeverDB) does the
+-- collecting for everything it covers: loot, vendors, npc / object / item names, spots, money per kill and
+-- skinning. With it there, Questicus records none of those (so nothing is counted twice) and keeps only its
+-- own tables (quest details and texts, flight masters, trainers, respawns, areas ...).
+local function dbCollector()
+  local c = rawget(_G, "DBCollector")
+  if type(c) == "table" and c.TakeOver then
+    if not (c.takeover and c.takeover.questicus) then c:TakeOver("questicus") end
+    return c
+  end
+end
+R.dbCollector = dbCollector
+
 -- Command Center's Collector records loot / vendors / npcs itself: counts aren't doubled
 local function ccRecords()
+  if dbCollector() then return true end
   local loaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("CommandCenter")
   if loaded == nil and IsAddOnLoaded then loaded = IsAddOnLoaded("CommandCenter") end
   return loaded and type(CommandCenterCollect) == "table"
@@ -255,20 +269,24 @@ local function onLoot()
     local kind, sid = kindId(guid)
     if kind and sid and not seen(guid .. (spell or "")) then
       if kind == "c" and spell == "skin" then
-        local e = c.skinl[sid] or { n = 0, i = {} }
-        e.n = e.n + 1
-        for it, q in pairs(items[guid] or {}) do e.i[it] = (e.i[it] or 0) + q end
-        c.skinl[sid] = e
-      elseif kind == "c" then
-        local g = c.gold[sid] or { n = 0, c = 0 }
-        g.n = g.n + 1
-        local cp = copper[guid]
-        if cp and cp > 0 then
-          g.c = g.c + cp
-          g.lo = g.lo and math.min(g.lo, cp) or cp
-          g.hi = g.hi and math.max(g.hi, cp) or cp
+        if not dbCollector() then
+          local e = c.skinl[sid] or { n = 0, i = {} }
+          e.n = e.n + 1
+          for it, q in pairs(items[guid] or {}) do e.i[it] = (e.i[it] or 0) + q end
+          c.skinl[sid] = e
         end
-        c.gold[sid] = g
+      elseif kind == "c" then
+        if not dbCollector() then
+          local g = c.gold[sid] or { n = 0, c = 0 }
+          g.n = g.n + 1
+          local cp = copper[guid]
+          if cp and cp > 0 then
+            g.c = g.c + cp
+            g.lo = g.lo and math.min(g.lo, cp) or cp
+            g.hi = g.hi and math.max(g.hi, cp) or cp
+          end
+          c.gold[sid] = g
+        end
         if not ccRecords() then
           local e = c.loot["c:" .. sid] or { n = 0, i = {} }
           e.n = e.n + 1
@@ -882,7 +900,8 @@ Q:Command("recorded", "what Questicus has recorded for the database", function()
   local parts = {}
   for _, k in ipairs(KEYS) do if n[k] and n[k] > 0 then parts[#parts + 1] = k .. " " .. n[k] end end
   Q:Print(L["recorded: "] .. (#parts > 0 and table.concat(parts, ", ") or L["nothing yet"]) ..
-    (ccRecords() and " (loot and npcs: Command Center records those)" or ""))
+    (dbCollector() and " (loot, vendors, npcs, money and skinning: ForeverDB's collector records those)"
+      or ccRecords() and " (loot and npcs: Command Center records those)" or ""))
   local lt = R.lastTrainer
   if lt then
     Q:Print(lt.err and (L["last trainer: not read ("] .. lt.err .. ")") or

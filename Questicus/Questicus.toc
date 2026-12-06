@@ -6,7 +6,7 @@
 ## IconTexture: Interface\AddOns\Questicus\Media\icon
 ## SavedVariables: QuesticusDB, QuesticusCollect, QuesticusAuthor, QuesticusMapDB
 ## SavedVariablesPerCharacter: QuesticusChar, QuesticusMapCharDB
-## OptionalDeps: ForeverDB, CommandCenter, OpenMap, Questie, Leatrix_Maps, BetterMaps, HighFidelityWorldMap, HiddenMaps, Mapster, Magnify
+## OptionalDeps: ForeverDB, ForeverDB_Collector, CommandCenter, OpenMap, Questie, Leatrix_Maps, BetterMaps, HighFidelityWorldMap, HiddenMaps, Mapster, Magnify
 ## X-License: Questicus: all rights Fatedfr; WorldMap\ (Questicus Maps) is built from OpenMap (MIT, Ji and the OpenMap contributors, WorldMap\LICENSE.txt); map art is Blizzard's
 ## X-Requires: ForeverDB (loaded on demand)
 
