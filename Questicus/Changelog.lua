@@ -11,6 +11,7 @@ Q.Changelog = {
       "The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style.",
     },
     fixed = {
+      "While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two.",
       "Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it.",
     },
   },

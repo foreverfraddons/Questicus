@@ -591,6 +591,15 @@ function PN.SmoothPath(start, path)
   c.path, c.n, c.last, c.x, c.y, c.out = path, #path, path[#path], start.x, start.y, out
   return out
 end
+-- EverArrow leads Questicus' route (Arrow.lua hands it over): EverArrow draws the line from you to
+-- the step you're on, so Questicus leaves that first leg out on the world map and the minimap (the
+-- two searched the way apart and drew two lines). The lines between later steps stay - Questicus' own.
+local function eaLeads()
+  local A = Q.Arrow
+  return A and A.EverArrow and A.EverArrow() and true or false
+end
+PN.EverArrowLeads = eaLeads
+
 function PN:DrawLeg()
   local used = 0
   local L = PN.leg
@@ -618,7 +627,8 @@ function PN:DrawLeg()
       end
     end
   end
-  if L and canvas and here and L.mapID == lastMap and Q.db.pins.world and not (Q.OnTaxi() or (IsFlying and IsFlying())) then
+  if L and canvas and here and L.mapID == lastMap and Q.db.pins.world and not (Q.OnTaxi() or (IsFlying and IsFlying()))
+      and (body or not eaLeads()) then
     local px, py = onMap(here, L.mapID)
     local x, y = onMap(L.pt, L.mapID)
     if px and x then
@@ -1404,7 +1414,9 @@ local function mmUnchanged(here, firstPt)
     and L.fly == (Q.OnTaxi() or (IsFlying and IsFlying()) or false) and L.ver == (PN.mmVer or 0)
     and L.indoor == (IsIndoors and IsIndoors() or false)
     and L.lines == (Q.db.pins.mmRoute ~= false) and L.others == (Q.db.pins.others and true or false)
+    and L.ea == eaLeads()
   if same then return true end
+  L.ea = eaLeads()
   L.lines, L.others = Q.db.pins.mmRoute ~= false, Q.db.pins.others and true or false
   L.i, L.x, L.y, L.f, L.z, L.w, L.mv = here.i, here.x, here.y, facing, zoom, w, mver
   L.steps, L.focus, L.pt = P.steps, Q.Guide.focus or 1, firstPt
@@ -1510,7 +1522,9 @@ function PN:RefreshMinimap(force)
       end
     end
     if not pt or pt.i ~= here.i then break end
-    if lines and body then
+    if k == 1 and not body and eaLeads() then
+      -- (EverArrow leads: its own line goes from you to this step)
+    elseif lines and body then
       -- (a ghost: the route's lines give way to the one to your corpse, below)
     elseif lines then
       -- route line from the previous point (you, then the step before); the first leg follows
