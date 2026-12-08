@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Skyborne characters get their faction's quests again - quests the data only lists for the classic races (most dungeon quests, City of Dalaran, Scarlet Monastery ...) were left out, so Get all quests had nothing to route.",
+    },
+  },
   { v = "0.9.037",
     fixed = {
       "The dungeon list no longer breaks when a dungeon has someone inside the database doesn't know yet - Get all quests (dungeon mode) works again for City of Dalaran and the other dungeons it stopped.",
