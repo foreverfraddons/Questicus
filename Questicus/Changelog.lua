@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.038",
     fixed = {
       "Skyborne characters get their faction's quests - quests the data only lists for the classic races (most dungeon quests, City of Dalaran, Scarlet Monastery ...) were left out, so Get all quests had nothing to route. This now holds everywhere in Questicus, the map's dungeon cards included, and choosing a faction as a Skyborne takes effect right away, without a reload.",
     },
