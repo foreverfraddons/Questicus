@@ -61,7 +61,11 @@ local function mobsOf()
   for key, areas in pairs(DB.ind or {}) do
     if key:sub(1, 1) == "c" then
       for _, area in ipairs(areas) do
-        if not D.RAID_AREA[area] and not (info[area] and info[area].fromSpawns) then add(area, key, 1); info[area].ind = true end
+        if not D.RAID_AREA[area] and not (info[area] and info[area].fromSpawns) then
+          add(area, key, 1)
+          -- (an npc ForeverDB doesn't have yet adds nothing: no entry to mark)
+          if info[area] then info[area].ind = true end
+        end
       end
     end
   end
