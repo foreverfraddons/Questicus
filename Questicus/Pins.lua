@@ -68,7 +68,7 @@ local function pool(parent, size)
   function p:Release()
     for i = 1, #self.list do
       local b = self.list[i]
-      b:Hide(); b.tip = nil; b.step = nil; b.spot = nil; b.quest = nil; b.quests = nil
+      b:Hide(); b.tip = nil; b.step = nil; b.spot = nil; b.quest = nil; b.quests = nil; b.thin = nil
       b.tipFn, b.spotK, b.spotP, b.ta, b.tb, b.tc, b.td = nil, nil, nil, nil, nil, nil, nil
     end
     self.used = 0
@@ -398,6 +398,7 @@ function PN:RefreshWorld(force)
             b.tip = { QS:Info(id).title, D:Name(op.key or ""), PN.LABELS[k] }
             b.step = e.index
             b.quest = id
+            b.thin = true          -- objective spot: thinned out so no two touch (PN:Thin)
             if op.key and op.key:sub(1, 1) ~= "t" then b.spot = { op.key, op } end
             place(b, x, y)
           end
@@ -466,7 +467,55 @@ function PN:RefreshWorld(force)
     end
   end
   for i = li + 1, #PN.lines do PN.lines[i].bg:Hide(); PN.lines[i].fg:Hide() end
+  PN:Thin(cs)
   PN:DrawLeg()
+end
+
+-- Objective spots never touch or overlap (user 2026-12-08): in drawing order (the step you're on
+-- first), a spot is shown only when it's clear of every spot already shown, by the icons' own size on
+-- screen + a small gap. Zoomed out the spots sit closer on screen, so fewer show; zoomed in, more.
+-- Runs after every draw and on every zoom (PN:Rescale). Cells of a grid keep it fast with many spots.
+local THIN_GAP = 2
+function PN:Thin(cs)
+  if not (wpool and canvas) then return end
+  cs = cs or lastScale or 1
+  local cw, ch = lastW or canvas:GetWidth(), lastH or canvas:GetHeight()
+  local cell, grid, n = 40, {}, 0
+  for i = 1, wpool.used do
+    local b = wpool.list[i]
+    if b.thin == true and b.qx then
+      local sx, sy = b.qx * cw * cs, b.qy * ch * cs          -- on screen (the icons are scaled 1 / cs)
+      local r = (b:GetWidth() or 10) * 0.5
+      local gx, gy = math.floor(sx / cell), math.floor(sy / cell)
+      local free = true
+      for ax = gx - 1, gx + 1 do
+        for ay = gy - 1, gy + 1 do
+          local c = grid[ax * 100003 + ay]
+          if c then
+            for j = 1, #c do
+              local o = c[j]
+              local need = r + o[3] + THIN_GAP
+              local dx, dy = sx - o[1], sy - o[2]
+              if dx * dx + dy * dy < need * need then free = false; break end
+            end
+          end
+          if not free then break end
+        end
+        if not free then break end
+      end
+      if free then
+        local key = gx * 100003 + gy
+        local c = grid[key]
+        if not c then c = {}; grid[key] = c end
+        c[#c + 1] = { sx, sy, r }
+        n = n + 1
+        b:Show()
+      else
+        b:Hide()
+      end
+    end
+  end
+  PN.thinShown = n
 end
 
 -- the line from you to the step you're on (along the less obstructed path, Nav.lua): the only part
@@ -1082,13 +1131,14 @@ function PN:Rescale(cs)
   lastScale = cs
   local cw, ch = lastW or canvas:GetWidth(), lastH or canvas:GetHeight()
   local function fix(b)
-    if b:IsShown() and b.qx then
+    if (b:IsShown() or b.thin == true) and b.qx then
       b:SetScale(1 / cs)
       b:ClearAllPoints()
       b:SetPoint("CENTER", canvas, "TOPLEFT", b.qx * cw * cs, -b.qy * ch * cs)
     end
   end
   if wpool then for i = 1, wpool.used do fix(wpool.list[i]) end end
+  PN:Thin(cs)
   for i = 1, hitsUsed do fix(hits[i]) end
   for _, l in ipairs(PN.legLines) do
     if l.px and l.fg:IsShown() then
@@ -1287,6 +1337,19 @@ local function mmPut(b, x, y)
   b:SetPoint("CENTER", Minimap, "CENTER", x, y)
 end
 local mmMobN = 0
+-- the mob icons shown so far this draw (minimap pixels): a new one must clear them all (no two touch;
+-- the minimap's zoom sets how many fit - zoomed out fewer, zoomed in more)
+local mmKept = {}
+local function mmFree(x, y, r)
+  for i = 1, #mmKept do
+    local o = mmKept[i]
+    local need = r + o[3] + 2
+    local dx, dy = x - o[1], y - o[2]
+    if dx * dx + dy * dy < need * need then return false end
+  end
+  mmKept[#mmKept + 1] = { x, y, r }
+  return true
+end
 local function mmMobs(here, list, skull)
   for npc, title in pairs(list) do
     if skull or not Q.Marks.main[npc] then
@@ -1294,7 +1357,7 @@ local function mmMobs(here, list, skull)
         if mmMobN >= 50 then break end
         if mp.i == here.i and not mp.dungeon and D.Dist(here, mp) < 260 then
           local x, y = minimapXY(here, mp)
-          if x then
+          if x and mmFree(x, y, skull and 6.5 or 5.5) then
             local b = mpool:Get()
             if skull then
               style(b, PN.SKULL8, 13, 1, 1, 1, 1)
@@ -1396,6 +1459,7 @@ function PN:RefreshMinimap(force)
   end
   -- mobs you still need for quests in your log (kills and every mob that drops a quest item): X
   -- the current step's mobs get a skull and are drawn first
+  wipe(mmKept)
   if Q.Marks and Q.Marks.need then
     mmMobN = 0
     mmMobs(here, Q.Marks.main, true)
@@ -1434,7 +1498,7 @@ function PN:RefreshMinimap(force)
         if op then
           if op.i == here.i then
             local x, y = minimapXY(here, op)
-            if x then
+            if x and mmFree(x, y, k == 1 and 4 or 3) then
               local b = mpool:Get()
               style(b, DOT, k == 1 and 8 or 6, col[1], col[2], col[3], k == 1 and 0.9 or 0.6)
               b.tipFn, b.ta, b.tb, b.tc = MMTIP.obj, op.key, id, k
