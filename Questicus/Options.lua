@@ -166,9 +166,11 @@ local function build()
     { "Rebuild route", 110, function() Q.Planner:Build() end, "Works the route out again now." },
     { "Unskip all", 90, function() SlashCmdList.QUESTICUS("unskip") end, "Brings back every quest and step you skipped." },
   })
+  buttons(p, { { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." } })
 
   -- Look: theme, borders, corners, transparency and colours of your own, for every Questicus window
   p = page("Look", "How every Questicus window looks. Changes show straight away.")
+  buttons(p, { { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." } })
   local themes, borders = {}, {}
   for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2], t[3] } end
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end

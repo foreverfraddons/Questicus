@@ -11,6 +11,7 @@ Q.Changelog = {
       "Highlights no longer give the people you look at a nameplate and health bar - only the objects that light up get one.",
     },
     added = {
+      "Edit layout and look (Options, or /qc layout): the guide, the arrow, the quest tracker, the pop-ups and the boss tracker show as boxes on a grid - drag them about, drag a corner to resize, and click one for its settings, changing it while you watch.",
       "Options > Look: themes (Classic, Midnight, Forest, Slate, Ember), borders, rounded or square corners, transparency for the guide and tracker, and colours of your own picked on the colour wheel - for every Questicus window. Options > Arrow: five arrow shapes, its colour (by direction, the theme's or your own) and a size slider.",
     },
   },
