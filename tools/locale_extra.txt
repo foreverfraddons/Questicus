@@ -310,3 +310,13 @@ Arrow
 Quest tracker
 Pop-ups
 Boss tracker
+# stat weights (Gear.lua G.STAT_NAMES)
+Feral attack power
+Spell damage
+School spell damage
+Spell penetration
+Haste
+Expertise
+Health per 5
+Parry
+Block chance

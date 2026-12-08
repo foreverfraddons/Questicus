@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Stat weights: haste, expertise, parry, block chance, ranged attack power, spell damage, your spell schools' damage, spell penetration, health per 5 and feral attack power were missing - items with them were scored as if those stats weren't there. WoW Forever's hit, crit, expertise, dodge, parry and block ratings now count as the percentages they give."] = "属性权重：之前缺少急速、精准、招架、格挡几率、远程攻击强度、法术伤害、你的法术系别伤害、法术穿透、每5秒生命值和野性攻击强度——带这些属性的物品会被当成没有它们来评分。WoW Forever 的命中、暴击、精准、躲闪、招架和格挡等级现在按它们给的百分比计算。"
 t["Highlights no longer give the people you look at a nameplate and health bar - only the objects that light up get one."] = "高亮不再给你看着的人物显示姓名板和生命条——只有发光的物体才有。"
 t["Edit layout and look (Options, or /qc layout): the guide, the arrow, the quest tracker, the pop-ups and the boss tracker show as boxes on a grid - drag them about, drag a corner to resize, and click one for its settings, changing it while you watch."] = "编辑布局和外观（选项，或 /qc layout）：指南、箭头、任务追踪、弹窗和首领追踪以方框显示在网格上——拖动它们，拖动角落调整大小，点击一个方框打开它的设置，修改即时可见。"
 t["Highlights fade by distance (Highlight settings): the light fades away when you're right on top of the object so you can see it, and can fade in from a distance you pick."] = "高亮按距离淡入淡出（高亮设置）：站在物体正上方时光会淡去，让你看清物体，也可以从你选的距离开始淡入。"
