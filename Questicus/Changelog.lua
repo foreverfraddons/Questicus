@@ -12,6 +12,7 @@ Q.Changelog = {
     },
     added = {
       "Edit layout and look (Options, or /qc layout): the guide, the arrow, the quest tracker, the pop-ups and the boss tracker show as boxes on a grid - drag them about, drag a corner to resize, and click one for its settings, changing it while you watch.",
+      "Highlights fade by distance (Highlight settings): the light fades away when you're right on top of the object so you can see it, and can fade in from a distance you pick.",
       "Options > Look: themes (Classic, Midnight, Forest, Slate, Ember), borders, rounded or square corners, transparency for the guide and tracker, and colours of your own picked on the colour wheel - for every Questicus window. Options > Arrow: five arrow shapes, its colour (by direction, the theme's or your own) and a size slider.",
     },
   },

@@ -1294,4 +1294,9 @@ QuesticusLocales.ptBR = {
   ["Guide"] = "Guia",
   ["Boss tracker"] = "Rastreador de chefes",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "Mova e redimensione o guia, a seta, o rastreador de missões e os pop-ups em uma grade, e mude a aparência de cada um (também /qc layout).",
+  ["Fade out when this close"] = "Sumir a esta distância",
+  ["%.1f yd"] = "%.1f m",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "Bem em cima do objeto a luz some, para você ver o próprio objeto. 0: nunca some.",
+  ["Fade in from"] = "Aparecer a partir de",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "A luz aparece aos poucos quando você chega a esta distância. 0: assim que o jogo escolhe o objeto. Só minério, ervas, baús e objetos de missão (o banco de dados sabe onde estão).",
 }

@@ -1294,4 +1294,9 @@ QuesticusLocales.ruRU = {
   ["Guide"] = "Путеводитель",
   ["Boss tracker"] = "Список боссов",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "Перемещайте и меняйте размер путеводителя, стрелки, списка заданий и всплывающих окон по сетке и меняйте их вид (также /qc layout).",
+  ["Fade out when this close"] = "Гаснет на расстоянии",
+  ["%.1f yd"] = "%.1f м",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "Прямо над объектом свечение гаснет, чтобы был виден сам объект. 0: никогда не гаснет.",
+  ["Fade in from"] = "Загорается с",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "Свечение плавно появляется, когда вы подходите на это расстояние. 0: как только игра выбирает объект. Только руда, травы, сундуки и объекты заданий (база данных знает, где они).",
 }

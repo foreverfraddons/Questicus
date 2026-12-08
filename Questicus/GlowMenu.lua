@@ -289,6 +289,13 @@ local function build()
   check(win, "On things I can't use yet", function() return G.cfg().hideLocked end, function(v) G.cfg().hideLocked = v end,
     "Skill too low, locked... the game only says so once you're within reach."):SetPoint("TOPLEFT", x2, -362)
   check(win, "Herbs / ore without the profession", function() return G.cfg().hideUntrained end, function(v) G.cfg().hideUntrained = v end):SetPoint("TOPLEFT", x2, -384)
+  -- by distance: gone when you're right on top of it (see the object itself), and from how far it comes on
+  local fo = slider(win, "Fade out when this close", 0, 10, 0.5, function() return G.cfg().fadeNear or 0 end, function(v) G.cfg().fadeNear = v end, "%.1f yd",
+    "Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out.")
+  fo:SetPoint("TOPLEFT", x2, -406)
+  local fi = slider(win, "Fade in from", 0, 40, 1, function() return G.cfg().fadeFar or 0 end, function(v) G.cfg().fadeFar = v end, "%d yd",
+    "The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are).")
+  fi:SetPoint("TOPLEFT", x2, -440)
 
   local dh = header(win, L["Detection"])
   dh:SetPoint("TOPLEFT", x2 + 260, -300)

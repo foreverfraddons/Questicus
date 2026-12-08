@@ -38,6 +38,8 @@ local DEFAULTS = {
   intensity = 100,
   offsetY = -90,         -- the light, up / down from the object's nameplate (it floats above the object)
   follow = false,        -- fades with the nameplate (object behind scenery ...)
+  fadeNear = 2,          -- yards: the light is gone when you're this close (right on top of it: see the object); 0 = never
+  fadeFar = 0,           -- yards: the light only starts this close (fades in from here); 0 = as soon as the game picks it
   name = false,          -- the object's name over it, written by Questicus (the game already shows one on the plate)
   icon = false,          -- and its interaction icon (the game draws one on the plate already)
   textSize = 100,
@@ -788,6 +790,61 @@ local function key()
   return ok and not S(n) and n or "?"
 end
 
+-- ------------------------------------------------------------------ how far the object is
+-- The game tells an addon nothing about where an object stands. ForeverDB knows where each kind of
+-- object spawns (ore, herbs, chests, quest objects ...): the spawn of that kind nearest to you is taken
+-- as the one that's lit (re-checked as you move, so by the time you're on top of it, it is that one).
+-- No known spawn (a bobber, something ForeverDB doesn't have): no distance, the light doesn't fade.
+local spawnCache = {}
+local function spawnsOf(objId, inst)
+  local ck = objId .. ":" .. inst
+  local c = spawnCache[ck]
+  if c then return c end
+  c = {}
+  local db = Q.Data and Q.Data.db
+  for _, g in ipairs(db and db.spw and db.spw["o" .. objId] or {}) do
+    if g[1] == inst then for j = 2, #g - 1, 2 do c[#c + 1] = g[j]; c[#c + 1] = g[j + 1] end end
+  end
+  local own = QuesticusCollect and QuesticusCollect.nspawn and QuesticusCollect.nspawn["o" .. objId]
+  for _, p in ipairs(type(own) == "table" and own or {}) do
+    if p.i == inst and p.x then c[#c + 1] = p.x; c[#c + 1] = p.y end
+  end
+  spawnCache[ck] = c
+  return c
+end
+-- -> yards to the lit object, or nil when it can't be told
+function G.Distance(g)
+  g = g or cur.guid
+  if not g then return end
+  local kind, id = Q.ParseGUID(g)
+  if kind ~= "GameObject" or not id then return end
+  local here = Q.Data and Q.Data.PlayerPos and Q.Data:PlayerPos()
+  if not (here and here.i and here.x) then return end
+  local pts = spawnsOf(id, here.i)
+  local best
+  for j = 1, #pts - 1, 2 do
+    local dx, dy = pts[j] - here.x, pts[j + 1] - here.y
+    local d = dx * dx + dy * dy
+    if not best or d < best then best = d end
+  end
+  if not best then return end
+  best = math.sqrt(best)
+  -- (further than the game picks things: not this spawn - the database doesn't have the real one)
+  if best > (tonumber(G.cfg().range) or 15) + 20 then return end
+  return best
+end
+-- 0..1: the light by how far you are (Highlight settings: fade in from / gone when this close)
+function G.DistanceFade(d)
+  local c = G.cfg()
+  if not d then return 1 end
+  local a = 1
+  local near = tonumber(c.fadeNear) or 0
+  if near > 0 then a = math.min(a, math.max(0, math.min(1, (d - near) / 2))) end      -- full 2 yd further out
+  local far = tonumber(c.fadeFar) or 0
+  if far > 0 then a = math.min(a, math.max(0, math.min(1, (far - d) / 3))) end        -- full 3 yd closer in
+  return a
+end
+
 local POLL = 0.12
 local pollAcc = 0
 local function poll()
@@ -818,6 +875,9 @@ local function poll()
     shownState = st
   end
   cur.on, cur.cat, cur.name, cur.cursor, cur.plate = true, cat, name, cursor, plate
+  local g = UnitGUID and UnitGUID(UNIT)
+  cur.guid = type(g) == "string" and not S(g) and g or nil
+  cur.dfade = G.DistanceFade(G.Distance())
   local c = G.cfg()
   local showName, showIcon = G.Look(cat, "name") and not c.glowOnly, G.Look(cat, "icon") and not c.glowOnly
   if showName then gameName(plate, false); hiddenPlate = plate end
@@ -828,8 +888,8 @@ local lastPlate
 host:SetScript("OnUpdate", function(_, el)
   pollAcc = pollAcc + el
   if pollAcc >= POLL then pollAcc = 0; poll() end
-  local target = cur.on and 1 or 0
-  local step = el / (cur.on and 0.45 or 0.4)
+  local target = cur.on and (cur.dfade or 1) or 0
+  local step = el / ((cur.on and target > 0) and 0.45 or 0.4)
   if fade < target then fade = math.min(target, fade + step) elseif fade > target then fade = math.max(target, fade - step) end
   if fade <= 0 then light:Hide(); label:Hide(); icon:Hide(); return end
   local c = G.cfg()
