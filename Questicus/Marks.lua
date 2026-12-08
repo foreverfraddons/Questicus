@@ -117,6 +117,44 @@ local function overlay(plate)
   return o
 end
 
+-- above the plate's own text: nameplate addons (EllesmereUI, Plater ...) write the name above the
+-- bar, outside the plate's box - the mark goes over the highest text the plate shows
+local function textTop(f, depth, skip, best)
+  if not f or f == skip or depth > 4 then return best end
+  local ok, regions = pcall(function() return { f:GetRegions() } end)
+  for _, r in ipairs(ok and regions or {}) do
+    if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsVisible() then
+      local okT, top = pcall(r.GetTop, r)
+      local txt = r.GetText and r:GetText()
+      if okT and type(top) == "number" and not Q.Secret(top) and txt and not Q.Secret(txt) and txt ~= "" then
+        local sc = (r.GetEffectiveScale and r:GetEffectiveScale()) or (f.GetEffectiveScale and f:GetEffectiveScale()) or 1
+        local y = top * sc
+        if not best or y > best then best = y end
+      end
+    end
+  end
+  local okC, kids = pcall(function() return { f:GetChildren() } end)
+  for _, k in ipairs(okC and kids or {}) do
+    if k:IsVisible() then best = textTop(k, depth + 1, skip, best) end
+  end
+  return best
+end
+local function place(plate, o)
+  local lift = 2
+  local okP, ptop = pcall(plate.GetTop, plate)
+  local psc = plate.GetEffectiveScale and plate:GetEffectiveScale() or 1
+  if okP and type(ptop) == "number" and not Q.Secret(ptop) and psc > 0 then
+    local best = textTop(plate, 1, o, nil)
+    if best then lift = math.max(2, (best - ptop * psc) / psc + 2) end
+  end
+  if o.lift ~= lift then
+    o.lift = lift
+    o:ClearAllPoints()
+    o:SetPoint("BOTTOM", plate, "TOP", 0, lift)
+  end
+end
+M.PlaceOn = place
+
 function M:Plate(unit)
   if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
@@ -127,7 +165,15 @@ function M:Plate(unit)
   o = overlay(plate)
   o.tex:SetTexture(ICON[kind])
   o:Show()
+  place(plate, o)
+  -- (the plate's addon lays its text out a moment after the plate appears, and again on targeting)
+  Q.After(0.05, function() if o:IsShown() then place(plate, o) end end)
 end
+Q:On("PLAYER_TARGET_CHANGED", function()
+  Q.After(0.05, function()
+    for plate, o in pairs(overlays) do if o:IsShown() then place(plate, o) end end
+  end)
+end)
 
 function M:RefreshPlates()
   if not (C_NamePlate and C_NamePlate.GetNamePlates) then return end
