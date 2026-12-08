@@ -1365,4 +1365,9 @@ QuesticusLocales.koKR = {
   ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "WoW Forever의 비밀 연계 퀘스트와 숨겨진 퀘스트: 침낭, 횃불, 알카즈 등.",
   ["Companions from vendors"] = "상인에게서 사는 애완동물",
   ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "아직 없는 애완동물을 파는 상인에게 살 돈이 있을 때 안내합니다.",
+  ["Ctrl-click: hide this spot (only for you)"] = "Ctrl-클릭: 이 지점 숨기기 (나에게만)",
+  ["all hidden spots are back"] = "숨긴 지점이 모두 다시 표시됩니다",
+  ["no spots hidden - Ctrl-click a map or minimap icon to hide it"] = "숨긴 지점 없음 - 지도나 미니맵 아이콘을 Ctrl-클릭하면 숨겨집니다",
+  ["hid a spot of %s - only for you (/qc spots undo shows it again)"] = "%s의 지점을 숨겼습니다 - 나에게만 (/qc spots undo로 다시 표시)",
+  ["%s: %d spot(s) hidden"] = "%s: 숨긴 지점 %d개",
 }

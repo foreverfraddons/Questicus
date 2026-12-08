@@ -1365,4 +1365,9 @@ QuesticusLocales.frFR = {
   ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "Les chaînes secrètes et les quêtes cachées de WoW Forever : sac de couchage, torche, Alcaz et plus encore.",
   ["Companions from vendors"] = "Mascottes des marchands",
   ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "Vous mène aux marchands qui vendent des mascottes que vous n'avez pas encore, quand vous pouvez vous les offrir.",
+  ["Ctrl-click: hide this spot (only for you)"] = "Ctrl-clic : masquer ce point (pour vous seul)",
+  ["all hidden spots are back"] = "tous les points masqués sont de retour",
+  ["no spots hidden - Ctrl-click a map or minimap icon to hide it"] = "aucun point masqué - Ctrl-clic sur une icône de la carte ou de la minicarte pour la masquer",
+  ["hid a spot of %s - only for you (/qc spots undo shows it again)"] = "point de %s masqué - pour vous seul (/qc spots undo le réaffiche)",
+  ["%s: %d spot(s) hidden"] = "%s : %d point(s) masqué(s)",
 }

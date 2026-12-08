@@ -1365,4 +1365,9 @@ QuesticusLocales.zhTW = {
   ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "WoW Forever 的秘密任務鏈和隱藏任務：睡袋、火炬、阿爾卡茲等。",
   ["Companions from vendors"] = "商人出售的宠物",
   ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "在你買得起時，帶你去出售你還沒有的宠物的商人那裡。",
+  ["Ctrl-click: hide this spot (only for you)"] = "Ctrl-點擊：隱藏此地點（僅對你）",
+  ["all hidden spots are back"] = "所有隱藏的地點都已恢復",
+  ["no spots hidden - Ctrl-click a map or minimap icon to hide it"] = "沒有隱藏的地點 - Ctrl-點擊地圖或小地圖圖示即可隱藏",
+  ["hid a spot of %s - only for you (/qc spots undo shows it again)"] = "已隱藏%s的一個地點 - 僅對你（/qc spots undo 可重新顯示）",
+  ["%s: %d spot(s) hidden"] = "%s：已隱藏 %d 個地點",
 }

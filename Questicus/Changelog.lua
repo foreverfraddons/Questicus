@@ -14,6 +14,9 @@ Q.Changelog = {
       "While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two.",
       "Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it.",
     },
+    changed = {
+      "Ctrl-click on a map or minimap icon now hides that spot just for you instead of removing it; /qc spots undo shows it again and /qc spots reset shows them all.",
+    },
   },
   { v = "0.9.044",
     added = {
