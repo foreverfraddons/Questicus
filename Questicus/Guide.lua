@@ -805,7 +805,7 @@ local function build()
   cur:SetFrameLevel((sc:GetFrameLevel() or 1) + 6)
   sc:SetPoint("TOPLEFT", cur, "BOTTOMLEFT", 0, -20)
   sc:SetPoint("RIGHT", -8, 0)
-  sc:SetPoint("BOTTOM", frame, "BOTTOM", 0, 30)
+  sc:SetHeight(20)                      -- (GD:Layout gives it the room left under the step box)
   sc:EnableMouseWheel(true)
   frame.scroll = sc
   frame.next = CreateFrame("Frame", nil, sc)
@@ -828,9 +828,19 @@ local function build()
     self.thumb:SetHeight(th)
     self.thumb:Show()
   end
+  -- only the rows inside the list's area show (a row scrolled out of it can't peek out over the
+  -- step box, whatever the client does with clipping)
+  function sc:Window()
+    local v, h = self:GetVerticalScroll() or 0, self:GetHeight() or 0
+    for i, r in ipairs(rows) do
+      local top = (i - 1) * 20
+      r:SetShown(r.wanted and top >= v - 1 and top + 20 <= v + h + 1 or false)
+    end
+  end
   function sc:ScrollTo(v)
     self:SetVerticalScroll(math.max(0, math.min(self:Room(), v)))
     self:Thumb()
+    self:Window()
   end
   sc:SetScript("OnMouseWheel", function(self, delta)
     self.byHand = true                  -- (scrolled by you: left there until the route moves on)
@@ -1122,17 +1132,18 @@ function GD:Refresh()
       local k = idx - GD.focus + 1
       local col = Q.Pins and Q.Pins.COLORS and Q.Pins.COLORS[k]
       if col and k > 1 then r.stripe:SetVertexColor(col[1], col[2], col[3], 1); r.stripe:Show() else r.stripe:Hide() end
-      r:Show()
+      r.wanted = true                   -- (shown when it's inside the list's area: sc:Window)
       shown = i
     elseif r then
+      r.wanted = nil
       r:Hide()
     end
   end
-  for i = n + 1, #rows do rows[i]:Hide() end
+  for i = n + 1, #rows do rows[i].wanted = nil; rows[i]:Hide() end
   GD.shownRows = shown
   -- the route moved on (or was worked out again): the list starts at the next step, not where it
   -- was scrolled to before
-  local first = rows[1] and rows[1]:IsShown() and rows[1].index or nil
+  local first = rows[1] and rows[1].wanted and rows[1].index or nil
   local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
   if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll.byHand = nil end
   local foot = ""
@@ -1159,12 +1170,15 @@ function GD:Layout()
     if g.hideList then
       frame:SetHeight(fixed)
     elseif g.h then
-      frame:SetHeight(math.max(g.h, fixed + 20 + math.min(shown, 3) * 20))
+      frame:SetHeight(math.max(g.h, fixed + 12 + math.min(shown, 1) * 20))
     else
       frame:SetHeight(fixed + shown * 20)
     end
   end
   frame.scroll:SetShown(not g.hideList)
+  -- the list's area: what the window has left under the step box (at least one row)
+  local room = (frame:GetHeight() or 0) - (34 + (cur:GetHeight() or 60) + 20) - 30
+  frame.scroll:SetHeight(math.max(20, math.floor(room / 20) * 20))
   local w = frame.scroll:GetWidth()
   if w and w > 0 then frame.next:SetWidth(w) end
   -- the list starts at the next step (the first row after the step you're on), however the window
@@ -1177,7 +1191,7 @@ function GD:ScrollNext()
   if sc.byHand then sc:ScrollTo(sc:GetVerticalScroll() or 0); return end
   local at = 0
   for i, r in ipairs(rows) do
-    if r:IsShown() and r.index and r.index > (GD.focus or 1) then at = (i - 1) * 20; break end
+    if r.wanted and r.index and r.index > (GD.focus or 1) then at = (i - 1) * 20; break end
   end
   sc:ScrollTo(at)
 end
