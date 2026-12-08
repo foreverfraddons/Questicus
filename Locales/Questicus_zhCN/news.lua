@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows."] = "选项：抬头提示有了自己的标签页（EllesmereUI 的选项中也有），放不下的页面会滚动而不再超出窗口，首次设置现在会询问外观、箭头和抬头提示，然后打开布局模式来布置你的窗口。"
 t["Heads up: what the arrow says - where it points, how far, the skull when your target's mob is in view, the step's icon, the step and its objectives - is now a window of its own. Move and size it apart from the arrow in the layout mode (and EllesmereUI's Unlock Mode), and choose what it shows in Options > Arrow."] = "抬头提示：箭头所显示的内容——指向哪里、距离多远、目标怪物进入视野时的骷髅、步骤图标、步骤及其目标——现在有了独立的窗口。可在布局模式（以及 EllesmereUI 的解锁模式）中独立于箭头移动和调整大小，并在 选项 > 箭头 中选择显示哪些内容。"
 t["Map and minimap: the skulls, X marks and dots on kill and collect spots no longer pile up or touch each other - zoomed out fewer show, zoom in and more appear as there's room."] = "地图与小地图：击杀和收集地点上的骷髅、X 标记和圆点不再堆叠或相互接触——缩小时显示得更少，放大后有空间时会出现更多。"
 t["Ellesmere mode: with EllesmereUI's quest tracker installed, it's the quest tracker by default again - each row shows the quest's route step, and right-click it for Questicus' quest menu. Questicus' own tracker is one click away in Options > Look."] = "Ellesmere 模式：安装了 EllesmereUI 的任务追踪器时，它重新成为默认的任务追踪器——每一行显示该任务的路线步骤，右键点击可打开 Questicus 的任务菜单。Questicus 自己的追踪器只需在 选项 > 外观 中点一下即可切换。"

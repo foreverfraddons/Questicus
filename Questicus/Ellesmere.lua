@@ -143,10 +143,14 @@ pages.Arrow = function(parent, y)
   y = y - row(w.Dropdown, w, parent, L["Colour"], y, colors, function() return a.colorMode or "direction" end,
     function(v) a.colorMode = v; Q.Arrow:Refresh() end, corder)
   y = y - row(w.Slider, w, parent, L["Size"], y, 0.6, 2.5, 0.05, function() return a.scale or 1 end, function(v) a.scale = v; Q.Arrow:Refresh() end)
-  local h = Q.Arrow.HudCfg()
+  return math.abs(y)
+end
+pages["Heads up"] = function(parent, y)
+  local w, h = W(), Q.Arrow.HudCfg()
   y = y - row(w.SectionHeader, w, parent, L["Heads up"], y)
-  for _, it in ipairs({ { "shown", "Show the heads up" }, { "icon", "Step icon (the skull when its mob is in view)" },
-      { "title", "Where the arrow points" }, { "dist", "Distance" }, { "step", "The step" }, { "objectives", "Objectives" } }) do
+  y = y - row(w.Toggle, w, parent, L["Show the heads up"], y, function() return h.shown end, function(v) h.shown = v; Q.Arrow:Refresh() end)
+  y = y - row(w.SectionHeader, w, parent, L["What it shows"], y)
+  for _, it in ipairs(Q.Arrow.HUD_PARTS) do
     y = y - row(w.Toggle, w, parent, L[it[2]], y, function() return h[it[1]] end, function(v) h[it[1]] = v; Q.Arrow:Refresh() end)
   end
   y = y - row(w.Slider, w, parent, L["Size"], y, 0.6, 2, 0.05, function() return h.scale or 1 end, function(v) h.scale = v; Q.Arrow:Refresh() end)
@@ -163,7 +167,7 @@ pages.Highlights = function(parent, y)
   y = y - row(w.WideButton, w, parent, L["All highlight settings"], y, function() G.ShowSettings(true) end)
   return math.abs(y)
 end
-local PAGE_ORDER = { "General", "Arrow", "Highlights" }
+local PAGE_ORDER = { "General", "Arrow", "Heads up", "Highlights" }
 local function registerPlugin()
   local e = EUI()
   if EM.plugin ~= nil or not (e and e.RegisterPlugin) then return end
@@ -237,7 +241,7 @@ local function register()
       end,
       clearPos = function() LM.SetSpot(el, nil) end,
       applyPos = function() LM.Apply(el) end,
-      elementOptions = moduleKey and { module = moduleKey, page = (el.key == "arrow" or el.key == "headsup") and "Arrow" or "General" } or nil,
+      elementOptions = moduleKey and { module = moduleKey, page = (el.key == "arrow" and "Arrow") or (el.key == "headsup" and "Heads up") or "General" } or nil,
     }
     local ok, made = pcall(e.MakeUnlockElement, opts)
     list[#list + 1] = (ok and type(made) == "table") and made or opts
