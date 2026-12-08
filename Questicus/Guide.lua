@@ -832,10 +832,13 @@ local function build()
     self:SetVerticalScroll(math.max(0, math.min(self:Room(), v)))
     self:Thumb()
   end
-  sc:SetScript("OnMouseWheel", function(self, delta) self:ScrollTo((self:GetVerticalScroll() or 0) - delta * 40) end)
+  sc:SetScript("OnMouseWheel", function(self, delta)
+    self.byHand = true                  -- (scrolled by you: left there until the route moves on)
+    self:ScrollTo((self:GetVerticalScroll() or 0) - delta * 40)
+  end)
   sc:HookScript("OnSizeChanged", function(self, w)
     if w and w > 0 then frame.next:SetWidth(w) end
-    self:ScrollTo(self:GetVerticalScroll() or 0)
+    GD:ScrollNext()
   end)
 
   -- resize from the bottom-right corner; right-click the grip to go back to the automatic size
@@ -861,7 +864,7 @@ local function build()
     local p, _, _, x, y = frame:GetPoint()
     g.at = { p, x, y }
     frame.ccOwnSpot = true
-    frame.scroll:ScrollTo(0)            -- (resized: the list starts at the next step again)
+    frame.scroll.byHand = nil           -- (resized: the list starts at the next step again)
     GD:Refresh()
   end)
   grip:SetScript("OnClick", function() GD:ResetSize() end)
@@ -1131,7 +1134,7 @@ function GD:Refresh()
   -- was scrolled to before
   local first = rows[1] and rows[1]:IsShown() and rows[1].index or nil
   local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
-  if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll:ScrollTo(0) end
+  if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll.byHand = nil end
   local foot = ""
   if #steps > 0 then
     foot = L("%d steps - about level %d by the end", #steps, P.endLevel or lv)
@@ -1156,7 +1159,7 @@ function GD:Layout()
     if g.hideList then
       frame:SetHeight(fixed)
     elseif g.h then
-      frame:SetHeight(math.max(g.h, fixed + 20))
+      frame:SetHeight(math.max(g.h, fixed + 20 + math.min(shown, 3) * 20))
     else
       frame:SetHeight(fixed + shown * 20)
     end
@@ -1164,7 +1167,19 @@ function GD:Layout()
   frame.scroll:SetShown(not g.hideList)
   local w = frame.scroll:GetWidth()
   if w and w > 0 then frame.next:SetWidth(w) end
-  frame.scroll:ScrollTo(frame.scroll:GetVerticalScroll() or 0)
+  -- the list starts at the next step (the first row after the step you're on), however the window
+  -- was sized or moved - unless you scrolled it yourself since the route last moved on
+  GD:ScrollNext()
+end
+function GD:ScrollNext()
+  if not frame then return end
+  local sc = frame.scroll
+  if sc.byHand then sc:ScrollTo(sc:GetVerticalScroll() or 0); return end
+  local at = 0
+  for i, r in ipairs(rows) do
+    if r:IsShown() and r.index and r.index > (GD.focus or 1) then at = (i - 1) * 20; break end
+  end
+  sc:ScrollTo(at)
 end
 
 function GD:ResetSize()
