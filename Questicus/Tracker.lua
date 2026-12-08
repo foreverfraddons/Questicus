@@ -118,6 +118,8 @@ function TR:Refresh()
   local c = cfg()
   if not frame then return end
   if not c.on or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
+  -- Ellesmere mode with EllesmereUI's quest tracker: that one shows your quests (Ellesmere.lua)
+  if Q.Ellesmere and Q.Ellesmere.UseTheirTracker() then frame:Hide(); return end
   frame:Show()
   if not TR.sizing then frame:SetWidth(c.width) end
   if not (Q.Layout and Q.Layout:Active()) then frame:SetScale(c.scale or 1) end
@@ -592,12 +594,14 @@ end
 function TR:ApplyBlizzard()
   local f = ObjectiveTrackerFrame or WatchFrame
   if not f or (InCombatLockdown and InCombatLockdown()) then return end
-  local hide = cfg().on and cfg().hideBlizzard and not (Q.CollectOnly and Q.CollectOnly())
+  local theirs = Q.Ellesmere and Q.Ellesmere.UseTheirTracker()
+  local hide = cfg().on and cfg().hideBlizzard and not theirs and not (Q.CollectOnly and Q.CollectOnly())
   if hide then
     if not TR.hooked and f.HookScript then
       TR.hooked = true
       f:HookScript("OnShow", function(s)
-        if cfg().on and cfg().hideBlizzard and not (InCombatLockdown and InCombatLockdown()) then s:Hide() end
+        if cfg().on and cfg().hideBlizzard and not (Q.Ellesmere and Q.Ellesmere.UseTheirTracker())
+          and not (InCombatLockdown and InCombatLockdown()) then s:Hide() end
       end)
     end
     f:Hide()

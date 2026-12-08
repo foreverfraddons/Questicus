@@ -5,6 +5,7 @@ Q.T = T
 
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 T.FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+T.FONT0 = T.FONT
 -- Colours follow Command Center's look (its "Horde war-camp" theme by default); with Command Center
 -- installed, its current theme is used (T.ApplyCommandCenter, at login).
 local function hexc(h, a)
@@ -86,6 +87,9 @@ function T.Apply()
   for k, v in pairs(BASE) do src[k] = v end
   local th
   for _, t in ipairs(T.THEMES) do if t[1] == look.theme then th = t[4] end end
+  -- Ellesmere mode: EllesmereUI's look (its accent colour, flat dark panels, its font, square corners)
+  local em = Q.Ellesmere and Q.Ellesmere.On and Q.Ellesmere.On()
+  if em then th = Q.Ellesmere.Colors() end
   for k, v in pairs(th or ccColors or {}) do src[k] = v end
   local mine = type(look.colors) == "table" and look.colors or {}
   for k, v in pairs(mine) do
@@ -99,7 +103,7 @@ function T.Apply()
   for k, v in pairs(src) do
     local c = T.c[k] or {}
     c[1], c[2], c[3] = v[1], v[2], v[3]
-    c[4] = BASE[k] and BASE[k][4] or nil
+    c[4] = v[4] or (BASE[k] and BASE[k][4]) or nil
     T.c[k] = c
   end
   if not look.theme or look.theme == "classic" then
@@ -134,9 +138,21 @@ function T.Apply()
       end
     end
   end
-  -- corners: rounded (as drawn) or nearly square
+  -- font: EllesmereUI's when in Ellesmere mode, else the game's; text drawn already gets it too
+  local font = em and Q.Ellesmere.Font() or T.FONT0
+  if font and font ~= T.FONT then
+    T.FONT = font
+    for _, e in pairs(skinned) do
+      if e.text and e.obj.GetFont then
+        local ok, _, size, flags = pcall(e.obj.GetFont, e.obj)
+        if ok and size then pcall(e.obj.SetFont, e.obj, font, size, flags or "") end
+      end
+    end
+  end
+  -- corners: rounded (as drawn) or nearly square (always square in Ellesmere mode, as its panels are)
+  local square = look.square or em
   for _, s in ipairs(allSets) do
-    local want = look.square and math.min(2, s.r0) or s.r0
+    local want = square and math.min(2, s.r0) or s.r0
     if s.r ~= want then s.r = want; pcall(s.Layout, s) end
   end
   for _, b in ipairs(bars) do pcall(b.paint) end
@@ -234,7 +250,7 @@ local function slices(f, file, layer, sub, radius, inset, noCenter)
     end
   end
   s.r0 = s.r
-  if T.Look().square then s.r = math.min(2, s.r0) end
+  if T.Look().square or (Q.Ellesmere and Q.Ellesmere.On and Q.Ellesmere.On()) then s.r = math.min(2, s.r0) end
   allSets[#allSets + 1] = s
   s:Layout()
   if f.HookScript then f:HookScript("OnSizeChanged", function() s:Layout() end) end

@@ -146,6 +146,11 @@ Q:On("NAME_PLATE_UNIT_REMOVED", function(unit)
   local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
   if plate and overlays[plate] then overlays[plate]:Hide() end
 end)
+-- a mob dies: its skull / X goes at once (the plate itself can stay a moment while the game lets you loot it)
+Q:On("UNIT_HEALTH", function(unit)
+  if type(unit) ~= "string" or unit:sub(1, 9) ~= "nameplate" then return end
+  if UnitIsDead and UnitIsDead(unit) then M:Plate(unit) end
+end)
 Q:On("QC_QUESTS_CHANGED", function() Q.Throttle("marks", 0.5, function() M:Rebuild() end) end)
 Q:On("QC_PLAN_UPDATED", function() Q.Throttle("marks", 0.5, function() M:Rebuild() end) end)
 Q:On("QC_TARGET_CHANGED", function() Q.Throttle("marksmain", 0.3, function() M:RebuildMain() end) end)
