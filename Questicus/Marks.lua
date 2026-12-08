@@ -156,7 +156,15 @@ local function place(plate, o, unit)
   if o.anchor == (fs or plate) then return end
   o.anchor = fs or plate
   o:ClearAllPoints()
-  if fs then o:SetPoint("BOTTOM", fs, "TOP", 0, 2) else o:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
+  if fs then
+    -- (a name's box can be much taller than its letters: sit just over the letters, from the box's
+    -- middle and the font's size - read from the font, nothing measured)
+    local ok, _, size = pcall(fs.GetFont, fs)
+    size = ok and tonumber(size) or 12
+    o:SetPoint("BOTTOM", fs, "CENTER", 0, size * 0.5 + 2)
+  else
+    o:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+  end
 end
 M.PlaceOn = place
 

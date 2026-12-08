@@ -30,11 +30,19 @@ function EM.On() return EUI() ~= nil and Q.db ~= nil and Q.db.ellesmere ~= false
 -- player has third-party skinning off for Questicus over there)
 function EM.Look() return EM.On() and EM.skin ~= nil end
 function EM.HasTracker() return type(rawget(_G, "EllesmereUIQuestTracker")) == "table" end
--- whose quest tracker: "ellesmere" (EllesmereUI's, the default when it has one) or "questicus"
+-- whose quest tracker: "questicus" (Questicus' own, in EllesmereUI's look - the default: its route
+-- menu, dungeon boxes, focus ... only exist there) or "ellesmere" (EllesmereUI's, with Questicus'
+-- route step and menu on each row)
 function EM.TrackerChoice()
-  local c = Q.db and Q.db.ellesmereTracker
+  local db = Q.db
+  if db and not db.ellesmereTracker2 then
+    -- (0.9.040 made EllesmereUI's the default: back to Questicus' own once)
+    db.ellesmereTracker2 = true
+    if db.ellesmereTracker == "ellesmere" then db.ellesmereTracker = nil end
+  end
+  local c = db and db.ellesmereTracker
   if c == "questicus" or c == "ellesmere" then return c end
-  return EM.HasTracker() and "ellesmere" or "questicus"
+  return "questicus"
 end
 function EM.UseTheirTracker() return EM.On() and EM.HasTracker() and EM.TrackerChoice() == "ellesmere" end
 
@@ -108,7 +116,7 @@ pages.General = function(parent, y)
   if EM.HasTracker() then
     y = y - row(w.SectionHeader, w, parent, L["Quest tracker"], y)
     y = y - row(w.Dropdown, w, parent, L["Quest tracker"], y, { ellesmere = L["EllesmereUI's"], questicus = L["Questicus'"] },
-      EM.TrackerChoice, function(v) db.ellesmereTracker = v; EM.Apply() end, { "ellesmere", "questicus" })
+      EM.TrackerChoice, function(v) db.ellesmereTracker = v; EM.Apply() end, { "questicus", "ellesmere" })
   end
   y = y - row(w.SectionHeader, w, parent, L["Automation"], y)
   y = y - row(w.Toggle, w, parent, L["Accept route quests automatically"], y,
@@ -315,14 +323,23 @@ local function trackerRow(slot, questID)
     m.text:SetFont(EM.Font() or T.FONT, 11, "OUTLINE")
     m.text:SetPoint("RIGHT", -2, 0)
     m.text:SetJustifyH("RIGHT")
-    m:SetScript("OnClick", function(self) if self.quest and Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(self.quest) end end)
+    m:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    m:SetScript("OnClick", function(self, btn)
+      if not self.quest or not Q.Tracker then return end
+      -- right-click: Questicus' quest menu (focus, add to / leave out of the route, share ...)
+      if btn == "RightButton" and Q.Tracker.Menu then Q.Tracker:Menu(self.quest, self); return end
+      if Q.Tracker.Focus then Q.Tracker:Focus(self.quest) end
+    end)
     m:SetScript("OnEnter", function(self)
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       GameTooltip:AddLine("Questicus", EM.Accent())
-      GameTooltip:AddLine(self.now and L["The step you're on"] or L("Route step %d", self.step or 0), 1, 1, 1)
+      if self.now then GameTooltip:AddLine(L["The step you're on"], 1, 1, 1)
+      elseif self.step then GameTooltip:AddLine(L("Route step %d", self.step), 1, 1, 1)
+      else GameTooltip:AddLine(L["Not on your route"], 1, 1, 1) end
       local what = ({ accept = L["Accept: "], turnin = L["Turn in: "] })[self.kind or ""]
       if what and not self.now then GameTooltip:AddLine((what:gsub(":%s*$", "")), 0.8, 0.8, 0.8) end
       GameTooltip:AddLine(L["Click: go here first"], 0.7, 0.7, 0.7)
+      GameTooltip:AddLine(L["Right-click: Questicus' quest menu"], 0.7, 0.7, 0.7)
       GameTooltip:Show()
     end)
     m:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -338,13 +355,16 @@ local function trackerRow(slot, questID)
   elseif step then
     m.text:SetText("#" .. step)
     m.text:SetTextColor(0.7, 0.7, 0.7)
+  else
+    m.text:SetText("+")
+    m.text:SetTextColor(0.5, 0.5, 0.5)
   end
   -- Spoken's play button at the slot's right end (when Spoken has the quest and its tracker buttons
   -- are on); the route step moves left of it
   local spoken = Q.Spoken and Q.Spoken.DressSlot and Q.Spoken.DressSlot(slot, EM.On() and questID or nil)
   m.text:ClearAllPoints()
   m.text:SetPoint("RIGHT", slot, "RIGHT", spoken and -16 or -2, 0)
-  m:SetShown((now or step) and true or false)
+  m:SetShown(EM.On() and true or false)
 end
 local rowsRegistered
 local function registerRows()

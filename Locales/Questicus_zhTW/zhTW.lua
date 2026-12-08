@@ -1317,9 +1317,7 @@ QuesticusLocales.zhTW = {
   ["Questicus in EllesmereUI's style"] = "EllesmereUI 風格的 Questicus",
   ["EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on."] = "所有 Questicus 視窗使用 EllesmereUI 的顏色、字體和面板，Questicus 的視窗加入它的解鎖模式，並使用它的任務追蹤。開啟時下面的主題不生效。",
   ["EllesmereUI's"] = "EllesmereUI 的",
-  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "EllesmereUI 的任務追蹤顯示你的任務；Questicus 會在其中追蹤你路線上的任務，當前步驟的排在最前。",
   ["Questicus'"] = "Questicus 的",
-  ["Questicus' own quest tracker, in EllesmereUI's style."] = "Questicus 自己的任務追蹤，EllesmereUI 風格。",
   ["Click: stop"] = "點擊：停止",
   ["Click: hear this quest"] = "點擊：收聽這個任務",
   ["Spoken buttons: "] = "Spoken 按鈕：",
@@ -1330,4 +1328,7 @@ QuesticusLocales.zhTW = {
   ["Click: go here first"] = "點擊：先去這裡",
   ["Let EverArrow lead"] = "讓 EverArrow 指路",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "已安裝 EverArrow：由它指引 Questicus 路線的方向，Questicus 自己的箭頭和路徑點讓位，畫面上只有一個箭頭。",
+  ["Right-click: Questicus' quest menu"] = "右鍵：Questicus 任務選單",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Questicus 自己的任務追蹤，使用 EllesmereUI 風格——帶有任務選單、路線按鈕和地城分組框。（在 EllesmereUI 的選項中關閉它的任務追蹤，這樣只有一個追蹤器。）",
+  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 的任務追蹤顯示你的任務；Questicus 會讓你路線上的任務在其中保持追蹤（當前步驟的優先），並在每一行加上路線步驟和它的任務選單（右鍵）。",
 }

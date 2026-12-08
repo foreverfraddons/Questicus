@@ -1317,9 +1317,7 @@ QuesticusLocales.esMX = {
   ["Questicus in EllesmereUI's style"] = "Questicus con el estilo de EllesmereUI",
   ["EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on."] = "Los colores, la fuente y los paneles de EllesmereUI en todas las ventanas de Questicus, las ventanas de Questicus en su modo de desbloqueo y su seguimiento de misiones. El tema de abajo no se aplica mientras esto esté activo.",
   ["EllesmereUI's"] = "El de EllesmereUI",
-  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "El seguimiento de misiones de EllesmereUI muestra tus misiones; Questicus mantiene en él las misiones de tu ruta, primero la del paso actual.",
   ["Questicus'"] = "El de Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style."] = "El seguimiento de misiones propio de Questicus, con el estilo de EllesmereUI.",
   ["Click: stop"] = "Clic: detener",
   ["Click: hear this quest"] = "Clic: escuchar esta misión",
   ["Spoken buttons: "] = "Botones de Spoken: ",
@@ -1330,4 +1328,7 @@ QuesticusLocales.esMX = {
   ["Click: go here first"] = "Clic: ir aquí primero",
   ["Let EverArrow lead"] = "Dejar que EverArrow guíe",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow está instalado: muestra el camino de la ruta de Questicus, y la flecha y el punto de ruta propios de Questicus se apartan, para que haya una sola flecha en pantalla.",
+  ["Right-click: Questicus' quest menu"] = "Clic derecho: menú de misión de Questicus",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "El seguimiento de misiones de Questicus, al estilo de EllesmereUI, con su menú de misión, sus botones de ruta y sus recuadros de mazmorra. (Desactiva el seguimiento de misiones de EllesmereUI en sus opciones para tener uno solo.)",
+  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "El seguimiento de misiones de EllesmereUI muestra tus misiones; Questicus mantiene seguidas en él las misiones de tu ruta, primero las del paso actual, y añade a cada fila el paso de la ruta y su menú de misión (clic derecho).",
 }

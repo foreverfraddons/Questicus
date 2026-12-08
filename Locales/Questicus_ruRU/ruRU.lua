@@ -1317,9 +1317,7 @@ QuesticusLocales.ruRU = {
   ["Questicus in EllesmereUI's style"] = "Questicus в стиле EllesmereUI",
   ["EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on."] = "Цвета, шрифт и панели EllesmereUI во всех окнах Questicus, окна Questicus в его режиме разблокировки и его список заданий. Тема ниже не действует, пока это включено.",
   ["EllesmereUI's"] = "EllesmereUI",
-  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "Список заданий EllesmereUI показывает ваши задания; Questicus держит в нем задания вашего маршрута, задание текущего шага первым.",
   ["Questicus'"] = "Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style."] = "Собственный список заданий Questicus в стиле EllesmereUI.",
   ["Click: stop"] = "Щелчок: остановить",
   ["Click: hear this quest"] = "Щелчок: прослушать задание",
   ["Spoken buttons: "] = "Кнопки Spoken: ",
@@ -1330,4 +1328,7 @@ QuesticusLocales.ruRU = {
   ["Click: go here first"] = "Щелчок: сначала сюда",
   ["Let EverArrow lead"] = "Пусть ведет EverArrow",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow установлен: он показывает путь по маршруту Questicus, а собственные стрелка и путевая точка Questicus отходят в сторону, чтобы на экране была одна стрелка.",
+  ["Right-click: Questicus' quest menu"] = "Правый щелчок: меню задания Questicus",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Собственный список заданий Questicus в стиле EllesmereUI - с его меню заданий, кнопками маршрута и блоками подземелий. (Отключите список заданий EllesmereUI в его настройках, чтобы список был один.)",
+  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Список заданий EllesmereUI показывает ваши задания; Questicus держит в нем отслеживаемыми задания вашего маршрута, сначала задания текущего шага, и добавляет к каждой строке шаг маршрута и свое меню задания (правый щелчок).",
 }
