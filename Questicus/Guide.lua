@@ -51,6 +51,7 @@ function GD.DungeonOf(s)
   end
 end
 GD.ESCORT_ICON = "Interface\\Icons\\Spell_Holy_SealOfProtection"   -- a shield: someone to protect
+local function W_KEY(s) return (s.type or "") .. ":" .. table.concat(s.quests or {}, ",") .. ":" .. tostring(s.key or "") end
 local function stepIcon(s)
   if GD.DungeonOf(s) then return Q.MEDIA .. "i_dungeon" end
   if GD.EscortOf(s) then return GD.ESCORT_ICON end
@@ -860,6 +861,7 @@ local function build()
     local p, _, _, x, y = frame:GetPoint()
     g.at = { p, x, y }
     frame.ccOwnSpot = true
+    frame.scroll:ScrollTo(0)            -- (resized: the list starts at the next step again)
     GD:Refresh()
   end)
   grip:SetScript("OnClick", function() GD:ResetSize() end)
@@ -1125,6 +1127,11 @@ function GD:Refresh()
   end
   for i = n + 1, #rows do rows[i]:Hide() end
   GD.shownRows = shown
+  -- the route moved on (or was worked out again): the list starts at the next step, not where it
+  -- was scrolled to before
+  local first = rows[1] and rows[1]:IsShown() and rows[1].index or nil
+  local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
+  if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll:ScrollTo(0) end
   local foot = ""
   if #steps > 0 then
     foot = L("%d steps - about level %d by the end", #steps, P.endLevel or lv)
