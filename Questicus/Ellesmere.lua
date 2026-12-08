@@ -41,8 +41,10 @@ function EM.UseTheirTracker() return EM.On() and EM.HasTracker() and EM.TrackerC
 -- ------------------------------------------------------------------ the look (Skinning API getters)
 local function get(name)
   local S = EM.skin
-  local fn = S and rawget(S, name)
-  if type(fn) ~= "function" then return end
+  if not S then return end
+  -- (S is EllesmereUI's per-addon facade: its getters come through its metatable, so a plain index)
+  local okf, fn = pcall(function() return S[name] end)
+  if not okf or type(fn) ~= "function" then return end
   local ok, a, b, c, d = pcall(fn)
   if ok then return a, b, c, d end
 end
@@ -63,18 +65,19 @@ function EM.Font()
   local path = get("GetFont")
   if type(path) == "string" and path ~= "" then return path end
 end
--- Questicus' palette in EllesmereUI's colours: its panel fill, its accent for titles and highlights,
--- white text, a faint edge, green for what's done
+-- Questicus' palette in EllesmereUI's colours: its house panel fill (neutral dark grey), its darker
+-- inset for title bars, its grey window edge, its accent for highlights, quest titles in the yellow of
+-- EllesmereUI's quest tracker, white text, green for what's done
 function EM.Colors()
   local r, g, b = EM.Accent()
   local pr, pg, pb, pa = get("GetPanelColor")
-  if type(pr) ~= "number" then pr, pg, pb, pa = 0.05, 0.07, 0.09, 0.95 end
-  pa = math.max(0.85, pa or 0.95)
-  local function up(x) return math.min(1, x + 0.03) end
+  if type(pr) ~= "number" then pr, pg, pb, pa = 0.08, 0.08, 0.08, 0.92 end
+  pa = math.max(0.80, pa or 0.92)
+  local function k(x, f) return math.max(0, math.min(1, x * f)) end
   return {
-    bg = { pr, pg, pb, pa }, bg2 = { up(pr), up(pg), up(pb), 0.97 }, line = { 1, 1, 1, 0.12 },
-    accent = { r, g, b }, gold = { r, g, b }, text = { 1, 1, 1 }, dim = { 0.6, 0.6, 0.6 },
-    good = { 0.251, 1, 0.349 }, head1 = { up(pr), up(pg), up(pb) }, head2 = { pr, pg, pb },
+    bg = { pr, pg, pb, pa }, bg2 = { k(pr, 1.4), k(pg, 1.4), k(pb, 1.4), 0.95 }, line = { 0.2, 0.2, 0.2, 1 },
+    accent = { r, g, b }, gold = { 1, 0.91, 0.471 }, text = { 1, 1, 1 }, dim = { 0.6, 0.6, 0.6 },
+    good = { 0.251, 1, 0.349 }, head1 = { k(pr, 0.6), k(pg, 0.6), k(pb, 0.6) }, head2 = { k(pr, 0.5), k(pg, 0.5), k(pb, 0.5) },
   }
 end
 
@@ -256,6 +259,13 @@ end
 -- ------------------------------------------------------------------ the quest tracker
 local MAX_WATCH = 25
 local QUEST = { accept = true, complete = true, turnin = true }
+-- the quests a route step is about (steps carry them in .quests)
+local function questsOf(st)
+  if not (st and QUEST[st.type]) then return nil end
+  return type(st.quests) == "table" and st.quests or (tonumber(st.id) and { tonumber(st.id) }) or nil
+end
+EM.QuestsOf = questsOf
+local function focusIndex() return (Q.Guide and tonumber(Q.Guide.focus)) or 1 end
 -- EllesmereUI's tracker shows watched quests: the quests of your route are watched (in route order,
 -- the current step's first)
 function EM.WatchRoute()
@@ -263,30 +273,35 @@ function EM.WatchRoute()
   local QL = C_QuestLog
   if not (QL and QL.AddQuestWatch and QL.GetLogIndexForQuestID) then return end
   local seen, order = {}, {}
-  local _, s = Q.Guide and Q.Guide.Target and Q.Guide:Target()
+  local steps = Q.Planner and Q.Planner.steps or {}
   local function add(st)
-    local id = st and QUEST[st.type] and tonumber(st.id)
-    if id and not seen[id] and QL.GetLogIndexForQuestID(id) then seen[id] = true; order[#order + 1] = id end
+    for _, q in ipairs(questsOf(st) or {}) do
+      local id = tonumber(q)
+      if id and not seen[id] and #order < MAX_WATCH and QL.GetLogIndexForQuestID(id) then seen[id] = true; order[#order + 1] = id end
+    end
   end
-  add(s)
-  for _, st in ipairs(Q.Planner and Q.Planner.steps or {}) do
+  add(steps[focusIndex()])
+  for i = focusIndex(), #steps do
     if #order >= MAX_WATCH then break end
-    add(st)
+    add(steps[i])
   end
   for _, id in ipairs(order) do
     local watched = QL.GetQuestWatchType and QL.GetQuestWatchType(id)
     if not watched then pcall(QL.AddQuestWatch, id) end
   end
 end
--- which route step a quest comes up in next, or whether it's the step you're on
-local stepOf, nowId = {}, nil
+-- which route step a quest comes up in next (as the guide numbers them), and the step you're on
+local stepOf, nowOf = {}, {}
 local function indexRoute()
-  stepOf, nowId = {}, nil
-  local _, cur = Q.Guide and Q.Guide.Target and Q.Guide:Target()
-  nowId = cur and QUEST[cur.type] and tonumber(cur.id) or nil
-  for i, st in ipairs(Q.Planner and Q.Planner.steps or {}) do
-    local id = QUEST[st.type] and tonumber(st.id)
-    if id and not stepOf[id] then stepOf[id] = i end
+  stepOf, nowOf = {}, {}
+  local steps = Q.Planner and Q.Planner.steps or {}
+  local f = focusIndex()
+  for _, q in ipairs(questsOf(steps[f]) or {}) do nowOf[tonumber(q) or 0] = true end
+  for i = f, #steps do
+    for _, q in ipairs(questsOf(steps[i]) or {}) do
+      local id = tonumber(q)
+      if id and not stepOf[id] then stepOf[id] = { i = i, type = steps[i].type } end
+    end
   end
 end
 local marks = {}
@@ -297,7 +312,7 @@ local function trackerRow(slot, questID)
     m = CreateFrame("Button", nil, slot)
     m:SetAllPoints(slot)
     m.text = m:CreateFontString(nil, "OVERLAY")
-    m.text:SetFont(EM.Font() or T.FONT, 10, "")
+    m.text:SetFont(EM.Font() or T.FONT, 11, "OUTLINE")
     m.text:SetPoint("RIGHT", -2, 0)
     m.text:SetJustifyH("RIGHT")
     m:SetScript("OnClick", function(self) if self.quest and Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(self.quest) end end)
@@ -305,17 +320,20 @@ local function trackerRow(slot, questID)
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       GameTooltip:AddLine("Questicus", EM.Accent())
       GameTooltip:AddLine(self.now and L["The step you're on"] or L("Route step %d", self.step or 0), 1, 1, 1)
+      local what = ({ accept = L["Accept: "], turnin = L["Turn in: "] })[self.kind or ""]
+      if what and not self.now then GameTooltip:AddLine((what:gsub(":%s*$", "")), 0.8, 0.8, 0.8) end
       GameTooltip:AddLine(L["Click: go here first"], 0.7, 0.7, 0.7)
       GameTooltip:Show()
     end)
     m:SetScript("OnLeave", function() GameTooltip:Hide() end)
     marks[slot] = m
   end
-  local now = EM.On() and questID == nowId
-  local step = EM.On() and stepOf[questID] or nil
-  m.quest, m.step, m.now = questID, step, now
+  local now = EM.On() and nowOf[questID] or nil
+  local st = EM.On() and stepOf[questID] or nil
+  local step = st and st.i
+  m.quest, m.step, m.now, m.kind = questID, step, now, st and st.type
   if now then
-    m.text:SetText(">")
+    m.text:SetText("NOW")
     m.text:SetTextColor(EM.Accent())
   elseif step then
     m.text:SetText("#" .. step)

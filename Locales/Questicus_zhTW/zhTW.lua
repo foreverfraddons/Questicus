@@ -1328,4 +1328,6 @@ QuesticusLocales.zhTW = {
   ["Your questing guide: route, arrow, tracker and highlights."] = "你的任務指南：路線、箭頭、追蹤和高亮。",
   ["The step you're on"] = "你所在的步驟",
   ["Click: go here first"] = "點擊：先去這裡",
+  ["Let EverArrow lead"] = "讓 EverArrow 指路",
+  ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "已安裝 EverArrow：由它指引 Questicus 路線的方向，Questicus 自己的箭頭和路徑點讓位，畫面上只有一個箭頭。",
 }

@@ -1328,4 +1328,6 @@ QuesticusLocales.ruRU = {
   ["Your questing guide: route, arrow, tracker and highlights."] = "Ваш путеводитель по заданиям: маршрут, стрелка, список заданий и подсветка.",
   ["The step you're on"] = "Шаг, на котором вы сейчас",
   ["Click: go here first"] = "Щелчок: сначала сюда",
+  ["Let EverArrow lead"] = "Пусть ведет EverArrow",
+  ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow установлен: он показывает путь по маршруту Questicus, а собственные стрелка и путевая точка Questicus отходят в сторону, чтобы на экране была одна стрелка.",
 }

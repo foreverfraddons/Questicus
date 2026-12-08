@@ -1328,4 +1328,6 @@ QuesticusLocales.koKR = {
   ["Your questing guide: route, arrow, tracker and highlights."] = "퀘스트 가이드: 경로, 화살표, 추적기, 강조 표시.",
   ["The step you're on"] = "지금 진행 중인 단계",
   ["Click: go here first"] = "클릭: 여기 먼저 가기",
+  ["Let EverArrow lead"] = "EverArrow가 안내하게 하기",
+  ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow가 설치되어 있습니다: Questicus 경로로 가는 길을 EverArrow가 보여 주고, Questicus의 화살표와 경유지는 물러나 화면에 화살표가 하나만 보입니다.",
 }
