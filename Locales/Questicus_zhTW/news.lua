@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "全收集 頁面和 選項 > 任務 中有了各自的開關：沿途探索整個區域、圖書馆書籍、秘密與隱藏任務、商人出售的宠物——在 全收集 風格下預設開啟，現在任何風格都可使用。"
+t["While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two."] = "當 EverArrow 引導你的路線時，地圖和小地圖上只顯示一條通往當前步驟的線（EverArrow 的），而不是兩條。"
 t["Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it."] = "資料中標記為護送但實際並非護送的任務（Scarlet Diversions 等）不再詢問“開始護送”：由任務本身的文本決定，路線會記住這一點。"
 t["Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided)."] = "無引導模式：路線只跟隨你已有的任務——完成並回報——從不建议接新任務（選項 > 任務、首次設定或 /qc unguided）。"
 t["Routes stay in the zone you're in: its quests come first before the route moves on to the next zone (Options > Questing, on by default)."] = "路線會留在你所在的區域：先完成該區域的任務，然後路線才會前往下一個區域（選項 > 任務，預設開啟）。"
