@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.039",
     fixed = {
       "Highlights no longer give the people you look at a nameplate and health bar - only the objects that light up get one.",
     },
