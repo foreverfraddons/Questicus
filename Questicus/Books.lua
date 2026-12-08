@@ -147,6 +147,8 @@ local function zoneLow(p)
   return r and r[1] or nil, map
 end
 local bankers
+-- faction changed (a Skyborne choosing one): the bankers you can use are different
+Q:On("QC_FACTION_CHANGED", function() bankers = nil end)
 local function bankerPoints()
   if bankers then return bankers end
   bankers = {}
