@@ -43,17 +43,17 @@ local function pool(parent, size)
           if #qs > 1 then local i = QS:Info(qid); GameTooltip:AddLine(i and i.title or (L["Quest "] .. qid), 1, 0.82, 0.3, true) end
           for _, l in ipairs(QS:TipExtra(qid)) do GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
         end
-        if s.spot or s.spotK then GameTooltip:AddLine(L["Ctrl-click: wrong spot? Remove it from the database"], 0.6, 0.6, 0.6, true) end
+        if s.spot or s.spotK then GameTooltip:AddLine(D:SpotClickTip(), 0.6, 0.6, 0.6, true) end
         GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       b:SetScript("OnClick", function(s)
-        -- Ctrl-click: nothing is there - remove the spot (for you now, for everyone via the recordings)
+        -- Ctrl-click: hide the spot (only for you; the author's dev tools remove it from the database)
         local key, where = s.spotK, s.spotP
         if not key and s.spot then key, where = s.spot[1], s.spot[2] end
         if key and IsControlKeyDown and IsControlKeyDown() then
           GameTooltip:Hide()
-          D:RemoveSpot(key, where)
+          D:CtrlClickSpot(key, where)
           return
         end
         if s.step then Q.Guide.focus = s.step; Q.Guide:Refresh() end

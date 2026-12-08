@@ -1365,4 +1365,9 @@ QuesticusLocales.ruRU = {
   ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "Секретные цепочки и скрытые задания WoW Forever: спальный мешок, факел, Алказ и другое.",
   ["Companions from vendors"] = "Питомцы у торговцев",
   ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "Ведёт к торговцам, продающим питомцев, которых у вас ещё нет, когда вам хватает денег.",
+  ["Ctrl-click: hide this spot (only for you)"] = "Ctrl-клик: скрыть эту точку (только для вас)",
+  ["all hidden spots are back"] = "все скрытые точки вернулись",
+  ["no spots hidden - Ctrl-click a map or minimap icon to hide it"] = "скрытых точек нет - Ctrl-клик по значку на карте или миникарте скрывает его",
+  ["hid a spot of %s - only for you (/qc spots undo shows it again)"] = "точка %s скрыта - только для вас (/qc spots undo покажет её снова)",
+  ["%s: %d spot(s) hidden"] = "%s: скрыто точек: %d",
 }

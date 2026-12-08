@@ -376,108 +376,85 @@ function D:WorldPos(map, mx, my)
 end
 
 -- every known spot of an npc / object, world coords first, else Forever map spots
--- spots you Ctrl-clicked away ("nothing here"): QuesticusCollect.removed[key] = { {i, x, y, m, mx, my}, ... }
--- account-wide; sent to ForeverDB with the recordings so the spot goes for everyone
+-- spots taken off the map with Ctrl-click, two kinds:
+--  * hidden (everyone): Q.db.hiddenSpots[key] = { {i, x, y, m, mx, my}, ... } - account-wide, only for you,
+--    never sent anywhere (D:HideSpot);
+--  * removed (the author's local dev tools only, QuesticusDev's Dev.RemoveSpot): QuesticusCollect.removed,
+--    which the author's sync sends to ForeverDB so the spot goes for everyone.
+-- A spot either list names is left out of the map, the minimap and the routes.
 local REMOVE_NEAR = 12
-local function removedList(key)
-  return QuesticusCollect and QuesticusCollect.removed and QuesticusCollect.removed[key]
-end
-function D:IsRemoved(key, p)
-  local list = removedList(key)
+local function near(list, p)
   if not list then return false end
   for _, r in ipairs(list) do
     if r.i == p.i and math.abs(r.x - p.x) <= REMOVE_NEAR and math.abs(r.y - p.y) <= REMOVE_NEAR then return true end
   end
   return false
 end
-local undo = {}
-function D:RemoveSpot(key, p)
-  if not (key and p and p.i) then return end
-  QuesticusCollect = QuesticusCollect or {}
-  QuesticusCollect.removed = QuesticusCollect.removed or {}
-  local list = QuesticusCollect.removed[key] or {}
-  QuesticusCollect.removed[key] = list
+local function removedList(key)
+  return (QuesticusCollect and QuesticusCollect.removed and QuesticusCollect.removed[key])
+    or (Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key])
+end
+function D:IsRemoved(key, p)
+  return near(QuesticusCollect and QuesticusCollect.removed and QuesticusCollect.removed[key], p)
+    or near(Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key], p)
+end
+local undo = {}                    -- { store, key } of this session's marks, newest last
+local function refreshSpots(key)
+  if key then pointCache[key] = nil else wipe(pointCache) end
+  if key and D.ForgetPatrol then D:ForgetPatrol(key) end
+  if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
+  if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
+end
+-- put spot p of key on a list (store = a table of key -> list); used by D:HideSpot and the dev tools
+function D:MarkSpot(store, key, p)
+  if not (store and key and p and p.i) then return end
+  local list = store[key] or {}
+  store[key] = list
   local m, mx, my = D:MapPos(p)
   list[#list + 1] = { i = p.i, x = math.floor(p.x * 10 + 0.5) / 10, y = math.floor(p.y * 10 + 0.5) / 10,
     m = m, mx = mx and math.floor(mx * 1000 + 0.5), my = my and math.floor(my * 1000 + 0.5) }
-  undo[#undo + 1] = key
-  pointCache[key] = nil
-  if D.ForgetPatrol then D:ForgetPatrol(key) end
-  Q:Print(L("removed a spot of %s - gone from your map and routes, and from ForeverDB once your recordings are synced (/qc spots undo puts it back)", D:Name(key)))
-  if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
-  if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
+  undo[#undo + 1] = { store, key }
+  refreshSpots(key)
   return true
 end
--- ------------------------------------------------------------------ spawns the database doesn't have
--- A quest mob seen standing (out of combat) more than NEW_SPAWN yards from every spawn ForeverDB knows:
--- that's a spawn point too. Saved in QuesticusCollect.nspawn (ForeverDB adds it to spw for everyone)
--- and used at once by the map, the arrow and the route.
-local NEW_SPAWN = 30
--- is p within r yards of a spawn already known (every spawn in the database, not just the first few)?
-function D:KnownSpawnNear(key, p, r)
-  r = r or NEW_SPAWN
-  local r2 = r * r
-  for _, g in ipairs(DB.spw and DB.spw[key] or {}) do
-    if g[1] == p.i then
-      for j = 2, #g - 1, 2 do
-        if (g[j] - p.x) ^ 2 + (g[j + 1] - p.y) ^ 2 <= r2 then return true end
-      end
-    end
+function D:HideSpot(key, p)
+  if not (key and p and p.i and Q.db) then return end
+  Q.db.hiddenSpots = Q.db.hiddenSpots or {}
+  if D:MarkSpot(Q.db.hiddenSpots, key, p) then
+    Q:Print(L("hid a spot of %s - only for you (/qc spots undo shows it again)", D:Name(key)))
+    return true
   end
-  local spm = DB.spm and DB.spm[key]
-  if spm then
-    for map, pts in pairs(spm) do
-      for j = 1, #pts - 1, 2 do
-        local inst, x, y = D:WorldPos(map, pts[j] / 1000, pts[j + 1] / 1000)
-        if inst == p.i and (x - p.x) ^ 2 + (y - p.y) ^ 2 <= r2 then return true end
-      end
-    end
-  end
-  local own = QuesticusCollect and QuesticusCollect.nspawn and QuesticusCollect.nspawn[key]
-  for _, q in ipairs(type(own) == "table" and own or {}) do
-    if q.i == p.i and (q.x - p.x) ^ 2 + (q.y - p.y) ^ 2 <= r2 then return true end
-  end
-  return false
 end
-function D:AddSpawn(key, p)
-  if not (key and p and p.i) or not QuesticusCollect or (Q.db and Q.db.collect == false) then return end
-  if D:KnownSpawnNear(key, p) then return end
-  QuesticusCollect.nspawn = type(QuesticusCollect.nspawn) == "table" and QuesticusCollect.nspawn or {}
-  local list = QuesticusCollect.nspawn[key] or {}
-  QuesticusCollect.nspawn[key] = list
-  if #list >= 40 then return end
-  local m, mx, my = D:MapPos(p)
-  list[#list + 1] = { i = p.i, x = math.floor(p.x + 0.5), y = math.floor(p.y + 0.5), t = time and time() or 0,
-    m = m, mx = mx and math.floor(mx * 1000 + 0.5), my = my and math.floor(my * 1000 + 0.5) }
-  pointCache[key] = nil
-  Q:Print(L("found a new spawn point of %s - added to your map and routes, and to ForeverDB with your recordings", D:Name(key)))
-  Q.Throttle("newspawn", 3, function()
-    if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(1) end
-    if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
-  end)
-  return true
+-- Ctrl-click on a map / minimap spot: the dev tools remove it from the database, everyone else hides it
+function D:CtrlClickSpot(key, p)
+  local dev = Q.Dev
+  if dev and dev.RemoveSpot then return dev.RemoveSpot(key, p) end
+  return D:HideSpot(key, p)
+end
+function D:SpotClickTip()
+  local dev = Q.Dev
+  return dev and dev.SpotTip or L["Ctrl-click: hide this spot (only for you)"]
 end
 
-Q:Command("spots", "spots you removed with Ctrl-click (/qc spots undo puts the last one back, /qc spots reset all)", function(arg)
-  local r = QuesticusCollect and QuesticusCollect.removed or {}
+Q:Command("spots", "spots you hid with Ctrl-click (/qc spots undo shows the last one again, /qc spots reset shows them all)", function(arg)
+  local h = Q.db and Q.db.hiddenSpots or {}
   if arg == "undo" then
-    local key = table.remove(undo)
-    if not key then for k in pairs(r) do key = k end end     -- after a /reload: any one
-    if key and r[key] then table.remove(r[key]); if #r[key] == 0 then r[key] = nil end end
-    pointCache[key or ""] = nil
-    if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
+    local u = table.remove(undo)
+    if not u then for k in pairs(h) do u = { h, k } end end      -- after a /reload: any one
+    local store, key = u and u[1], u and u[2]
+    if key and store[key] then table.remove(store[key]); if #store[key] == 0 then store[key] = nil end end
+    refreshSpots(key)
     Q:Print(key and (L["put back a spot of "] .. D:Name(key)) or L["nothing to undo"])
     return
   elseif arg == "reset" then
-    if QuesticusCollect then QuesticusCollect.removed = nil end
-    wipe(pointCache)
-    if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
-    Q:Print(L["all removed spots are back"])
+    if Q.db then Q.db.hiddenSpots = nil end
+    refreshSpots()
+    Q:Print(L["all hidden spots are back"])
     return
   end
   local n = 0
-  for k, list in pairs(r) do n = n + #list; Q:Print(L("%s: %d spot(s) removed", D:Name(k), #list)) end
-  if n == 0 then Q:Print(L["no spots removed - Ctrl-click a wrong map or minimap icon to remove it"]) end
+  for k, list in pairs(h) do n = n + #list; Q:Print(L("%s: %d spot(s) hidden", D:Name(k), #list)) end
+  if n == 0 then Q:Print(L["no spots hidden - Ctrl-click a map or minimap icon to hide it"]) end
 end)
 
 function D:Points(key)
