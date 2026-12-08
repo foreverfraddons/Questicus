@@ -11,7 +11,7 @@ Q.Changelog = {
       "EverArrow: with EverArrow installed, it shows the way along your Questicus route and Questicus' own arrow and waypoint step back, so there's only one arrow on screen (Options > Arrow).",
     },
     fixed = {
-      "Ellesmere mode: Questicus' windows now use EllesmereUI's own panel colour, edges and font, and the rows of EllesmereUI's quest tracker show each quest's route step (NOW for the step you're on) - before, the windows kept a blue tint and the rows showed nothing.",
+      "Ellesmere mode: Questicus' windows now use EllesmereUI's own panel colour, edges and font (the guide's route list no longer draws over the current step with it), and the rows of EllesmereUI's quest tracker show each quest's route step (NOW for the step you're on) - before, the windows kept a blue tint and the rows showed nothing.",
     },
   },
   { v = "0.9.040",

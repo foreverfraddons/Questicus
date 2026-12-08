@@ -159,15 +159,48 @@ function A.EverArrow()
   return e
 end
 local handed                              -- what Questicus last gave EverArrow
-local function handTo(ea, p, title)
+local function plain(t) return type(t) == "string" and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or t end
+-- the step, for EverArrow to show: what to do, its quests, their objectives, why it's on the route
+local function stepData(s, title)
+  local GD = Q.Guide
+  local data = { from = "Questicus", step = GD and GD.focus, title = title }
+  if not s then return data end
+  data.type = s.type
+  data.text = GD.StepText and plain(GD.StepText(s)) or title
+  data.quests = s.quests
+  data.titles = s.titles or (s.title and { s.title }) or nil
+  data.npc = s.npc ~= "?" and s.npc or nil
+  local lines = {}
+  if GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
+  data.objectives = lines
+  local why = {}
+  for _, w in ipairs(s.why or {}) do why[#why + 1] = plain(w) end
+  data.why = why
+  data.level = s.qlevel
+  return data
+end
+-- who / what the arrow points at: "c<npc id>" / "o<object id>" (the same keys EverArrow uses)
+local function targetKey(p, s)
+  local k = p and p.key
+  if not k and s and s.type == "complete" then k = Q.Guide.targetOf and Q.Guide.targetOf.key end
+  if not k and s and s.point then k = s.point.key end
+  if type(k) == "string" and (k:sub(1, 1) == "c" or k:sub(1, 1) == "o") then return k end
+end
+local function handTo(ea, p, s, title)
   if not p then
     if handed then pcall(ea.ClearTarget, ea, "Questicus"); handed = nil end
     return
   end
-  if handed and handed.i == p.i and math.abs(handed.x - p.x) < 3 and math.abs(handed.y - p.y) < 3 and handed.t == title then return end
-  handed = { i = p.i, x = p.x, y = p.y, t = title }
+  local key = targetKey(p, s)
+  local stepKey = s and Q.Waypoint and Q.Waypoint.stepKey and Q.Waypoint.stepKey(s) or ""
+  if handed and handed.i == p.i and math.abs(handed.x - p.x) < 3 and math.abs(handed.y - p.y) < 3 and handed.t == title
+    and handed.k == key and handed.s == stepKey then return end
+  handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = stepKey }
+  local npcName = s and (s.type == "accept" or s.type == "turnin" or s.type == "buy") and s.npc ~= "?" and s.npc or nil
+  if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
   local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, title = title,
-    priority = 60, stay = true, quiet = true })
+    key = key, npcName = npcName, icon = s and Q.Guide.StepIcon and Q.Guide.StepIcon(s) or nil,
+    data = stepData(s, title), priority = 60, stay = true, quiet = true })
   if not (ok and done) then handed = nil end
 end
 function A.HandOff()
@@ -205,7 +238,7 @@ function A:Update()
   if ea then
     frame:Show(); frame:SetAlpha(0); frame:EnableMouse(false); A.ceded = true
     local off = Q.CollectOnly and Q.CollectOnly()
-    handTo(ea, (not off) and p or nil, body and L["Your corpse"] or shortText(s))
+    handTo(ea, (not off) and p or nil, (not body) and s or nil, body and L["Your corpse"] or shortText(s))
     return
   elseif A.ceded then
     A.ceded = nil; A.HandOff()

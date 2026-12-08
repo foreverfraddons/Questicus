@@ -64,6 +64,7 @@ local function stepIcon(s)
   if s.type == "task" then return (s.task and (s.task.tex or ICON[s.task.icon or "loot"])) or ICON.loot end
   return ICON[s.type] or ICON.accept
 end
+GD.StepIcon = function(s) return s and stepIcon(s) or nil end
 
 function GD.StepText(s, short)
   if s.type == "accept" and s.startItem then
@@ -176,7 +177,9 @@ end
 
 -- objective lines with live progress (from the quest log when the quest is there), plus how to do
 -- it: the quest's own line, the quest item to use and on what, where items come from
-local function objectiveLines(s)
+local objectiveLines
+function GD.ObjectiveLines(s) return s and objectiveLines and objectiveLines(s) or {} end
+objectiveLines = function(s)
   local out = {}
   local items = Q.QuestItem and Q.QuestItem.Items and Q.QuestItem:Items() or {}
   for _, id in ipairs(s.quests) do
@@ -796,6 +799,9 @@ local function build()
     GameTooltip:Show()
   end)
   frame.prev:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  -- the list stays under the step box and inside its own area (never drawn over the step)
+  if sc.SetClipsChildren then sc:SetClipsChildren(true) end
+  cur:SetFrameLevel((sc:GetFrameLevel() or 1) + 6)
   sc:SetPoint("TOPLEFT", cur, "BOTTOMLEFT", 0, -20)
   sc:SetPoint("RIGHT", -8, 0)
   sc:SetPoint("BOTTOM", frame, "BOTTOM", 0, 30)
@@ -1206,4 +1212,10 @@ Q:Command("guide", "show / hide the guide", function() Q:ToggleGuide() end)
 Q:Command("guidesize", "put the guide window back to its automatic size", function() GD:ResetSize() end)
 
 -- a new look (Options > Look): paint the step again in the new colours
-Q:On("QC_LOOK", function() if GD.Frame and GD.Frame() then GD:Refresh() end end)
+-- (and once more a moment later: a new font (Ellesmere mode) changes how tall the text is, so the
+-- step box and the list under it are measured again once the text has its new size)
+Q:On("QC_LOOK", function()
+  if not (GD.Frame and GD.Frame()) then return end
+  GD:Refresh()
+  Q.After(0.1, function() if GD.Frame() then GD:Refresh() end end)
+end)
