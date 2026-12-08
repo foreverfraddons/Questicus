@@ -9,7 +9,7 @@ Q.Changelog = {
   { v = "next",
     added = {
       "Spoken: with Spoken installed, its play button shows on each quest in Questicus' tracker that it has a voice for, and on the guide's current step - click to hear the quest, again to stop it.",
-      "Ellesmere mode: with EllesmereUI installed, Questicus takes on its colours, font and panels, its windows join EllesmereUI's Unlock Mode, and EllesmereUI's quest tracker shows your route's quests (or keep Questicus' own tracker in EllesmereUI's style - Options > Look).",
+      "Ellesmere mode: with EllesmereUI installed, Questicus takes on its accent colour, panels and font (and follows them when you change them there), gets its own section in EllesmereUI's options, and its windows join EllesmereUI's Unlock Mode. EllesmereUI's quest tracker shows your route's quests, with each quest's route step and Spoken's play button on its row (or keep Questicus' own tracker in EllesmereUI's style - Options > Look).",
     },
     fixed = {
       "The skull and X Questicus puts over quest mobs go the moment the mob dies.",

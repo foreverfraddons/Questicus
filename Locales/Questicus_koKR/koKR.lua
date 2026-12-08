@@ -1323,4 +1323,9 @@ QuesticusLocales.koKR = {
   ["Click: stop"] = "클릭: 멈추기",
   ["Click: hear this quest"] = "클릭: 이 퀘스트 듣기",
   ["Spoken buttons: "] = "Spoken 버튼: ",
+  ["All Questicus options"] = "Questicus 설정 전체",
+  ["All highlight settings"] = "강조 표시 설정 전체",
+  ["Your questing guide: route, arrow, tracker and highlights."] = "퀘스트 가이드: 경로, 화살표, 추적기, 강조 표시.",
+  ["The step you're on"] = "지금 진행 중인 단계",
+  ["Click: go here first"] = "클릭: 여기 먼저 가기",
 }

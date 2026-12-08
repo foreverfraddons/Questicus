@@ -1323,4 +1323,9 @@ QuesticusLocales.frFR = {
   ["Click: stop"] = "Clic : arrêter",
   ["Click: hear this quest"] = "Clic : écouter cette quête",
   ["Spoken buttons: "] = "Boutons de Spoken : ",
+  ["All Questicus options"] = "Toutes les options de Questicus",
+  ["All highlight settings"] = "Tous les réglages de mise en évidence",
+  ["Your questing guide: route, arrow, tracker and highlights."] = "Votre guide de quêtes : itinéraire, flèche, suivi et mises en évidence.",
+  ["The step you're on"] = "L'étape où vous en êtes",
+  ["Click: go here first"] = "Clic : y aller d'abord",
 }
