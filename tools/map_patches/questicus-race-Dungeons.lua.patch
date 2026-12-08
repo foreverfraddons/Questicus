@@ -1,0 +1,18 @@
+diff --git a/Questicus/WorldMap/Map/Dungeons.lua b/Questicus/WorldMap/Map/Dungeons.lua
+index ea9ebca..abd3397 100644
+--- a/Questicus/WorldMap/Map/Dungeons.lua
++++ b/Questicus/WorldMap/Map/Dungeons.lua
+@@ -1637,7 +1637,12 @@ local function ForYou(QDB, id)
+ 	local _, _, class = UnitClass("player")
+ 	local races = QDB.QueryQuestSingle(id, "requiredRaces") or 0
+ 	local classes = QDB.QueryQuestSingle(id, "requiredClasses") or 0
+-	if race and races ~= 0 and bit.band(races, 2 ^ (race - 1)) == 0 then return false end
++	-- (Questicus' own race rule when it's there: WoW Forever's own races like the Skyborne take the
++	-- quests every classic race of their faction can)
++	local QS = Questicus and Questicus.Quests
++	if QS and QS.RaceOK then
++		if races ~= 0 and not QS.RaceOK(races, race) then return false end
++	elseif race and races ~= 0 and bit.band(races, 2 ^ (race - 1)) == 0 then return false end
+ 	if class and classes ~= 0 and bit.band(classes, 2 ^ (class - 1)) == 0 then return false end
+ 	return true
+ end

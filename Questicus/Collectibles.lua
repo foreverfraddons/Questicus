@@ -140,6 +140,8 @@ end
 function C.Wanted(item) return wanted()[item] == true end
 
 local pets
+-- faction changed (a Skyborne choosing one): the vendors you can buy from are different
+Q:On("QC_FACTION_CHANGED", function() pets = nil; for k in pairs(lists) do lists[k] = nil end end)
 local function vendorPets()
   if pets then return pets end
   pets = {}

@@ -199,10 +199,42 @@ function QS.RaceOK(mask, race, faction)
   if race and race >= 1 and race <= 8 then return Q.HasBit(mask, race) end
   if race and race > 0 and Q.HasBit(mask, race) then return true end
   local fr = FACTION_RACES[faction or Q.player.faction or ""]
-  if not fr then return false end
+  if not fr then
+    -- no faction yet (a Skyborne before choosing one): quests open to every classic race
+    for r = 1, 8 do if not Q.HasBit(mask, r) then return false end end
+    return true
+  end
   for _, r in ipairs(fr) do if not Q.HasBit(mask, r) then return false end end
   return true
 end
+
+-- Race or faction changed while playing (a Skyborne choosing Horde or Alliance, a race / faction
+-- change): read them again and work out again which quests, quest givers, flight masters, bankers
+-- and vendors are yours. (Questicus reads race and faction at login; they used to stay as they were.)
+local lastRF
+local function raceCheck()
+  if not Q.ReadPlayer then return end
+  local p = Q.player or {}
+  local before = lastRF or ((p.race or 0) .. ":" .. (p.faction or "?"))
+  Q:ReadPlayer()
+  p = Q.player or {}
+  local now = (p.race or 0) .. ":" .. (p.faction or "?")
+  lastRF = now
+  if before ~= now and QS.pool then
+    wipe(QS.cache)
+    QS:BuildPool()
+    Q:Send("QC_FACTION_CHANGED", p.race, p.faction)
+    local P = Q.Planner
+    if P then
+      if P.Reset then P:Reset() end
+      if P.BuildAsync then P:BuildAsync() end
+    end
+  end
+end
+QS.RaceCheck = raceCheck
+Q:On("NEUTRAL_FACTION_SELECT_RESULT", function() Q.After(1, raceCheck) end)
+Q:On("UNIT_FACTION", function(unit) if unit == "player" then Q.After(1, raceCheck) end end)
+Q:On("PLAYER_ENTERING_WORLD", function() Q.After(2, raceCheck) end)
 
 -- ------------------------------------------------------------------ professions
 -- the skill lines you know, [skillLine] = rank. nil when the game doesn't tell (then nothing is
