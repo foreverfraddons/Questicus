@@ -7,7 +7,11 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Ellesmere mode: with EllesmereUI installed, Questicus takes on its colours, font and panels, its windows join EllesmereUI's Unlock Mode, and EllesmereUI's quest tracker shows your route's quests (or keep Questicus' own tracker in EllesmereUI's style - Options > Look).",
+    },
     fixed = {
+      "The skull and X Questicus puts over quest mobs go the moment the mob dies.",
       "Stat weights: haste, expertise, parry, block chance, ranged attack power, spell damage, your spell schools' damage, spell penetration, health per 5 and feral attack power were missing - items with them were scored as if those stats weren't there. WoW Forever's hit, crit, expertise, dodge, parry and block ratings now count as the percentages they give.",
     },
   },

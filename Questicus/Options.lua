@@ -170,7 +170,21 @@ local function build()
 
   -- Look: theme, borders, corners, transparency and colours of your own, for every Questicus window
   p = page("Look", "How every Questicus window looks. Changes show straight away.")
-  buttons(p, { { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." } })
+  -- EllesmereUI installed: Ellesmere mode (Ellesmere.lua) - its look, its Unlock Mode, its quest tracker
+  if Q.Ellesmere and Q.Ellesmere.Present() then
+    group(p, "Ellesmere mode")
+    check(p, "Questicus in EllesmereUI's style", function() return Q.Ellesmere.On() end, function(v)
+      db.ellesmere = v and true or false
+      Q.Ellesmere.Apply()
+      applyLook()
+    end, "EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on.")
+    choice(p, "Quest tracker", { { "ellesmere", "EllesmereUI's", "EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first." },
+      { "questicus", "Questicus'", "Questicus' own quest tracker, in EllesmereUI's style." } },
+      Q.Ellesmere.TrackerChoice, function(v)
+        db.ellesmereTracker = v
+        Q.Ellesmere.Apply()
+      end, 110)
+  end
   local themes, borders = {}, {}
   for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2], t[3] } end
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
@@ -215,6 +229,7 @@ local function build()
       lk.theme, lk.border, lk.square, lk.alpha, lk.colors = "classic", "theme", false, 1, nil
       applyLook()
     end, "Classic theme, themed borders, rounded corners, no transparency, no colours of your own." },
+    { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." },
   })
 
   -- Arrow look: its shape, its colour (colour wheel) and its size

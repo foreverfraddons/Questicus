@@ -79,6 +79,8 @@ local function attach(e)
     f:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0)
   end)
 end
+-- (Ellesmere.lua: EllesmereUI's Unlock Mode moves these same things)
+LM.ScaleOf, LM.SetScale, LM.Spot, LM.SetSpot, LM.Apply = scaleOf, setScale, spot, setSpot, plainApply
 local function applyTo(e)
   if active and not LM.leaving and LM.previewing and e.preview then attach(e) else plainApply(e) end
 end
@@ -507,6 +509,8 @@ end
 function LM:Active() return active end
 function LM:Enter()
   if active then return end
+  -- Ellesmere mode: EllesmereUI's own Unlock Mode (Questicus' things are in it, with everything else)
+  if Q.Ellesmere and Q.Ellesmere.OpenUnlock and Q.Ellesmere.OpenUnlock() then return end
   if InCombatLockdown and InCombatLockdown() then Q:Print(L["Not in combat - try the layout again after the fight."]) return end
   active = true
   LM.leaving = nil
