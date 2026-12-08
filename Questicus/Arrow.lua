@@ -8,6 +8,26 @@ Q.Arrow = A
 local atan2 = math.atan2 or math.atan
 local frame
 
+-- the arrow's look (Options > Arrow): one of five shapes (Media\\arrow, arrow2 ... arrow5, all pointing up)
+-- and its colour: by where it points (green ahead, gold to the side, red behind), the theme's
+-- highlight colour, or a colour of your own from the colour wheel
+A.SHAPES = { "Classic", "Chevrons", "Needle", "Dart", "Broad" }
+A.COLORS = { { "direction", "By direction" }, { "theme", "Theme colour" }, { "mine", "My colour" } }
+function A.Art(n)
+  n = n or Q.db.arrow.style or 1
+  if type(n) ~= "number" or n < 2 or n > #A.SHAPES then return Q.MEDIA .. "arrow" end
+  return Q.MEDIA .. "arrow" .. n
+end
+local function tint(f)
+  local cfg = Q.db.arrow
+  local mode = cfg.colorMode or "direction"
+  if mode == "theme" then local a = T.c.accent; return a[1], a[2], a[3] end
+  if mode == "mine" then local c = cfg.color or { 0.3, 1, 0.45 }; return c[1], c[2], c[3] end
+  if f < 0.5 then return 0.3 + f * 1.4, 1, 0.45 - f * 0.5 end
+  return 1, 1 - (f - 0.5) * 1.4, 0.2
+end
+A.Tint = tint
+
 local function build()
   local cfg = Q.db.arrow
   frame = CreateFrame("Button", "QuesticusArrow", UIParent)
@@ -33,7 +53,7 @@ local function build()
   frame.glow:SetSize(92, 92)
   frame.glow:SetVertexColor(Q.T.c.accent[1], Q.T.c.accent[2], Q.T.c.accent[3], 0.35)
   frame.arrow = frame:CreateTexture(nil, "ARTWORK")
-  frame.arrow:SetTexture(Q.MEDIA .. "arrow")
+  frame.arrow:SetTexture(A.Art())
   frame.arrow:SetAllPoints()
   frame.here = frame:CreateTexture(nil, "ARTWORK")
   frame.here:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
@@ -191,16 +211,18 @@ function A:Update()
   -- green straight ahead, gold to the side, red behind
   local a = math.abs(((rel + math.pi) % (2 * math.pi)) - math.pi)
   local f = a / math.pi
-  if f < 0.5 then frame.arrow:SetVertexColor(0.3 + f * 1.4, 1, 0.45 - f * 0.5)
-  else frame.arrow:SetVertexColor(1, 1 - (f - 0.5) * 1.4, 0.2) end
+  frame.arrow:SetVertexColor(tint(f))
   frame.dist:SetText(L("%d yd", math.floor(d)))
 end
 
 function A:Refresh()
   if not frame then build() end
   frame:SetScale(Q.db.arrow.scale or 1)
+  frame.arrow:SetTexture(A.Art())
+  frame.glow:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.35)
   A:Update()
 end
+Q:On("QC_LOOK", function() if frame then A:Refresh() end end)
 
 Q:On("QC_TARGET_CHANGED", function() if Q.char and Q.char.surveyDone then A:Refresh() end end)
 Q:On("QC_PLAN_UPDATED", function() if Q.char and Q.char.surveyDone and Q.db.arrow.shown then A:Refresh() end end)

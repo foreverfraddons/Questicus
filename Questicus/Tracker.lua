@@ -120,7 +120,7 @@ function TR:Refresh()
   if not c.on or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
   frame:Show()
   if not TR.sizing then frame:SetWidth(c.width) end
-  frame.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], c.alpha)
+  frame.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], (c.alpha or 1) * (T.alpha or 1))
   local ri = routeIndex()
   local list = {}
   for id, e in pairs(QS.log or {}) do
@@ -725,3 +725,6 @@ Q:Command("tracker", "the quest tracker: /qc tracker (show / hide), /qc tracker 
   TR:ApplyBlizzard()
   TR:Refresh()
 end)
+
+-- a new look (Options > Look): the list again in the new colours
+Q:On("QC_LOOK", function() if TR.Refresh then TR:Refresh() end end)
