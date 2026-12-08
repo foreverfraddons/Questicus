@@ -10,6 +10,9 @@ Q.Changelog = {
     added = {
       "EverArrow: with EverArrow installed, it shows the way along your Questicus route - with the step, its quests and objectives - and Questicus' own arrow, waypoint and marker step back, so there's only one arrow and one marker on screen (Options > Arrow).",
     },
+    changed = {
+      "Ellesmere mode uses Questicus' own quest tracker again by default (in EllesmereUI's look), with its quest menu, route buttons and dungeon boxes - turn EllesmereUI's quest tracker off in its options to have one tracker. If you pick EllesmereUI's tracker instead, right-click a quest's route step on its row for Questicus' quest menu.",
+    },
     fixed = {
       "The guide's route list starts at the next step again when you resize the guide or move on a step - it could stay scrolled further down and hide the next steps.",
       "The skull, X and star Questicus puts on nameplates sit above the mob's name now, also with nameplate addons (EllesmereUI and others) that write the name above the bar - they used to cover it.",

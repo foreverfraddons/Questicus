@@ -1317,9 +1317,7 @@ QuesticusLocales.frFR = {
   ["Questicus in EllesmereUI's style"] = "Questicus au style d'EllesmereUI",
   ["EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on."] = "Les couleurs, la police et les panneaux d'EllesmereUI sur chaque fenêtre de Questicus, les fenêtres de Questicus dans son mode déverrouillage, et son suivi des quêtes. Le thème ci-dessous ne s'applique pas tant que c'est activé.",
   ["EllesmereUI's"] = "Celui d'EllesmereUI",
-  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "Le suivi des quêtes d'EllesmereUI affiche vos quêtes ; Questicus y garde suivies les quêtes de votre itinéraire, celle de l'étape en cours en premier.",
   ["Questicus'"] = "Celui de Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style."] = "Le suivi des quêtes de Questicus, au style d'EllesmereUI.",
   ["Click: stop"] = "Clic : arrêter",
   ["Click: hear this quest"] = "Clic : écouter cette quête",
   ["Spoken buttons: "] = "Boutons de Spoken : ",
@@ -1330,4 +1328,7 @@ QuesticusLocales.frFR = {
   ["Click: go here first"] = "Clic : y aller d'abord",
   ["Let EverArrow lead"] = "Laisser EverArrow guider",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow est installé : il montre le chemin de l'itinéraire de Questicus, et la flèche et le point de passage de Questicus s'effacent, pour qu'il n'y ait qu'une flèche à l'écran.",
+  ["Right-click: Questicus' quest menu"] = "Clic droit : menu de quête de Questicus",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Le suivi des quêtes de Questicus, au style d'EllesmereUI - avec son menu de quête, ses boutons d'itinéraire et ses encadrés de donjon. (Désactivez le suivi des quêtes d'EllesmereUI dans ses options pour n'avoir qu'un seul suivi.)",
+  ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Le suivi des quêtes d'EllesmereUI affiche vos quêtes ; Questicus y garde les quêtes de votre itinéraire suivies, celles de l'étape en cours d'abord, et ajoute à chaque ligne l'étape de l'itinéraire et son menu de quête (clic droit).",
 }
