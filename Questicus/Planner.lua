@@ -1158,7 +1158,7 @@ local function bestAction(st, cands)
     -- finish the zone you're in first (survey "Finish a zone's quests before moving on" / completionist)
     if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
       local zm = P.MapOf(a.point)
-      if zm and zm ~= P.zoneFocus then score = score * 0.12 end
+      if zm and zm ~= P.zoneFocus then score = score * (P.zoneHold or 0.12) end
     end
     -- the author's saved route: "this right after that"
     if st.lastKey and P.Hint and P.Hint(st.lastKey) == P.ActionKey(a) then score = score * 6 end
@@ -1259,7 +1259,8 @@ local function bestAction(st, cands)
         -- last in line: everything with a known place comes first
         offer({ type = "complete", id = id, point = wp, bundle = { id }, parts = { { id = id, lines = {} } }, t = t,
           unknown = true }, v * 0.05 / (t + 300))
-      elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id]))
+      elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
+          or P.Unguided())
         and not (P.dset and not P.dset[id]) then               -- dungeon mode: only its quests
         local open = st.open[id]
         local totalT = linesTime(id, m, (function() local l = {} for li in pairs(open) do l[#l + 1] = li end return l end)(), open, lv)
@@ -1365,7 +1366,7 @@ local function bestAction(st, cands)
     end
     -- dungeon mode: picking up flight paths on the way pays off for the next legs
     -- completionist: uncover the map (exploration XP, the zone's Explorer achievement)
-    if Q.prefs.style == "complete" and not P.dset and not Q.char.noExplore then
+    if Q.prefs.style == "complete" and not P.dset and not Q.char.noExplore and not P.Unguided() then
       for _, ar in ipairs(exploreNear(st)) do
         local key = "explore" .. ar.key
         if not P.later[key] then
@@ -1375,7 +1376,7 @@ local function bestAction(st, cands)
       end
     end
     -- route tasks (books, secrets, companions): not in dungeon mode
-    if not P.dset and #P.TaskProviders > 0 then
+    if not P.dset and #P.TaskProviders > 0 and not P.Unguided() then
       local function add(task, point, t, value)
         if not (task and task.key and point and t and value and value > 0) then return end
         if st.tasks[task.key] or P.later["task" .. task.key] or (Q.char.noTask and Q.char.noTask[task.key]) then return end
@@ -1386,7 +1387,7 @@ local function bestAction(st, cands)
         if not ok and P.trace then P.trace[#P.trace + 1] = { err = err } end
       end
     end
-    for _, n in ipairs(Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
+    for _, n in ipairs(P.Unguided() and {} or Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
       if not st.fp[n.id] then
         local t = travel(st.pos, n, lv) + 8
         offer({ type = "fp", node = n, point = Q.Flight.MasterPoint and Q.Flight.MasterPoint(n) or n, t = t }, (P.dset and DVALUE * 0.5 or QS.QuestXP(lv, lv) * 0.4) / t)
@@ -1394,7 +1395,7 @@ local function bestAction(st, cands)
     end
   end
   -- gear from vendors on the way
-  if P.vendorUps and Q.prefs.gear == "route" then
+  if P.vendorUps and Q.prefs.gear == "route" and not P.Unguided() then
     for _, u in ipairs(P.vendorUps) do
       if not st.bought[u.item] and D.Dist(st.pos, u.point) <= 260 then
         local t = travel(st.pos, u.point, lv) + 10
@@ -1886,6 +1887,15 @@ function P:DungeonMode(area)
   Q:Send("QC_DMODE_CHANGED", area)
 end
 
+-- Unguided mode (Options > Questing, /qc unguided): the route only finishes and hands in the quests you
+-- already have - no pick-ups, explore steps, route tasks or vendor stops (dungeon mode keeps its own route)
+function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode or false end
+Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
+  Q.prefs.unguided = not P.Unguided()
+  Q:Print(Q.prefs.unguided and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
+  Q:Send("QC_PREFS_CHANGED")
+end)
+
 function P:Build()
   if not (D:Ready() and QS.pool) then return end
   if P.co and coroutine.running() ~= P.co then P.co = nil end   -- a direct build replaces a sliced one
@@ -1893,11 +1903,16 @@ function P:Build()
   K = Q.Learn and Q.Learn:TimeScale() or 1
   B = {}
   -- the zone to finish first
-  P.zoneFocus = nil
-  if (Q.prefs.allInZone or Q.prefs.style == "complete") and not Q.char.dmode then
+  -- (finishing zones - survey / completionist - holds you there firmly; otherwise the zone you're in still
+  -- comes first, more softly: its quests before you move on, as long as it has some worth doing.
+  -- Options > Questing "Quest the zone I'm in first", on unless turned off)
+  P.zoneFocus, P.zoneHold = nil, nil
+  local firm = Q.prefs.allInZone or Q.prefs.style == "complete"
+  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not P.Unguided() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+    P.zoneHold = firm and 0.12 or 0.3
   end
   P.dset = nil
   if Q.char.dmode then
@@ -1918,7 +1933,8 @@ function P:Build()
     P.vendorUps = ok and ups or nil
   end
   local steps = {}
-  local cands = effCut(candidates(st), st)
+  -- unguided: only the quests already in your log - nothing new to pick up
+  local cands = P.Unguided() and {} or effCut(candidates(st), st)
   local lastLevel = st.level
   -- the hearthstone: once per route, when it's ready by then and gets you to the step faster
   local F = Q.Flight
@@ -1991,7 +2007,7 @@ function P:Build()
     for k = #steps, 1, -1 do if steps[k].counted then break end; elapsed = elapsed + (steps[k].t or 0); steps[k].counted = true end
     apply(st, a)
     if a.type == "turnin" or st.level ~= lastLevel then
-      cands = effCut(candidates(st), st)       -- new quests unlocked / new level window
+      cands = P.Unguided() and {} or effCut(candidates(st), st)       -- new quests unlocked / new level window
       lastLevel = st.level
     else
       for i = #cands, 1, -1 do

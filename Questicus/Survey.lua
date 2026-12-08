@@ -146,6 +146,12 @@ local function pageRoute(p)
   w[5]:SetPoint("TOPLEFT", 24, -326); w[5]:SetWidth(560)
   w[6] = T.Check(p, L["Use my hearthstone in routes"], getter("hearth"), setter("hearth"))
   w[6]:SetPoint("TOPLEFT", 24, -350)
+  w[8] = T.Check(p, L["Quest the zone I'm in first"], function() return pr().stayInZone ~= false end, setter("stayInZone"),
+    L["The quests of the zone you're in come before moving on to the next one."])
+  w[8]:SetPoint("TOPLEFT", 24, -374); w[8]:SetWidth(300)
+  w[9] = T.Check(p, L["Unguided: only my current quests"], getter("unguided"), setter("unguided"),
+    L["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."])
+  w[9]:SetPoint("TOPLEFT", 330, -374); w[9]:SetWidth(300)
   function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
 end
 

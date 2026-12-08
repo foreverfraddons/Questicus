@@ -1350,4 +1350,12 @@ QuesticusLocales.zhCN = {
   ["Arrange my windows when I'm done (layout mode)"] = "完成后布置我的窗口（布局模式）",
   ["Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "按你的喜好移动并调整指南、箭头、抬头提示、任务追踪器和弹出窗口的大小。之后：选项 > 外观 > 编辑布局和外观，或 /qc layout。",
   ["Arrow colour"] = "箭头颜色",
+  ["Unguided: no quests in your log to follow."] = "无引导：任务日志中没有可跟随的任务。",
+  ["Pick up quests yourself, or turn unguided off (/qc unguided)."] = "自己接任务，或关闭无引导模式（/qc unguided）。",
+  ["Quest the zone I'm in first"] = "先完成我所在的区域",
+  ["The quests of the zone you're in come before moving on to the next one."] = "在前往下一个区域之前，先完成你所在区域的任务。",
+  ["Unguided: only my current quests"] = "无引导：只跟随我当前的任务",
+  ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "路线只会完成并交付你已有的任务——从不建议接新任务。",
+  ["unguided: the route only follows the quests you have"] = "无引导：路线只跟随你已有的任务",
+  ["guided: the route picks up new quests again"] = "引导：路线重新开始接新任务",
 }

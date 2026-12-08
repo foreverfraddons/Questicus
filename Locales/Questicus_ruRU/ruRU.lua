@@ -1350,4 +1350,12 @@ QuesticusLocales.ruRU = {
   ["Arrange my windows when I'm done (layout mode)"] = "Расставить мои окна, когда закончу (режим расстановки)",
   ["Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Перемещайте и меняйте размер гида, стрелки, подсказки на экране, трекера заданий и всплывающих окон как хотите. Позже: Настройки > Внешний вид > Изменить расстановку и вид или /qc layout.",
   ["Arrow colour"] = "Цвет стрелки",
+  ["Unguided: no quests in your log to follow."] = "Без подсказок: в журнале нет заданий, которые можно вести.",
+  ["Pick up quests yourself, or turn unguided off (/qc unguided)."] = "Берите задания сами или выключите режим без подсказок (/qc unguided).",
+  ["Quest the zone I'm in first"] = "Сначала зона, где я нахожусь",
+  ["The quests of the zone you're in come before moving on to the next one."] = "Задания зоны, где вы находитесь, идут раньше, чем переход в следующую.",
+  ["Unguided: only my current quests"] = "Без подсказок: только мои текущие задания",
+  ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "Маршрут только выполняет и сдаёт уже взятые задания – новые взять он никогда не предлагает.",
+  ["unguided: the route only follows the quests you have"] = "без подсказок: маршрут ведёт только по вашим заданиям",
+  ["guided: the route picks up new quests again"] = "с подсказками: маршрут снова берёт новые задания",
 }

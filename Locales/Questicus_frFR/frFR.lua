@@ -1350,4 +1350,12 @@ QuesticusLocales.frFR = {
   ["Arrange my windows when I'm done (layout mode)"] = "Disposer mes fenêtres quand j'ai fini (mode disposition)",
   ["Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Déplacez et redimensionnez le guide, la flèche, l'affichage tête haute, le suivi de quêtes et les fenêtres surgissantes comme vous le souhaitez. Plus tard : Options > Apparence > Modifier la disposition et l'apparence, ou /qc layout.",
   ["Arrow colour"] = "Couleur de la flèche",
+  ["Unguided: no quests in your log to follow."] = "Sans guidage : aucune quête dans votre journal à suivre.",
+  ["Pick up quests yourself, or turn unguided off (/qc unguided)."] = "Prenez des quêtes vous-même, ou désactivez le mode sans guidage (/qc unguided).",
+  ["Quest the zone I'm in first"] = "D'abord la zone où je suis",
+  ["The quests of the zone you're in come before moving on to the next one."] = "Les quêtes de la zone où vous êtes passent avant le départ vers la suivante.",
+  ["Unguided: only my current quests"] = "Sans guidage : seulement mes quêtes actuelles",
+  ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "L'itinéraire ne fait que terminer et rendre les quêtes que vous avez déjà - il ne propose jamais d'en prendre de nouvelles.",
+  ["unguided: the route only follows the quests you have"] = "sans guidage : l'itinéraire ne suit que vos quêtes",
+  ["guided: the route picks up new quests again"] = "avec guidage : l'itinéraire reprend de nouvelles quêtes",
 }

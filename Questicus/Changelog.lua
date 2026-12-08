@@ -7,7 +7,11 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided).",
+    },
     changed = {
+      "Routes stay in the zone you're in: its quests come first before the route moves on to the next zone (Options > Questing, on by default).",
       "Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows.",
     },
   },

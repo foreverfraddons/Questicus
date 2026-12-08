@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided)."] = "无引导模式：路线只跟随你已有的任务——完成并交付——从不建议接新任务（选项 > 任务、首次设置或 /qc unguided）。"
+t["Routes stay in the zone you're in: its quests come first before the route moves on to the next zone (Options > Questing, on by default)."] = "路线会留在你所在的区域：先完成该区域的任务，然后路线才会前往下一个区域（选项 > 任务，默认开启）。"
 t["Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows."] = "选项：抬头提示有了自己的标签页（EllesmereUI 的选项中也有），放不下的页面会滚动而不再超出窗口，首次设置现在会询问外观、箭头和抬头提示，然后打开布局模式来布置你的窗口。"
 t["Heads up: what the arrow says - where it points, how far, the skull when your target's mob is in view, the step's icon, the step and its objectives - is now a window of its own. Move and size it apart from the arrow in the layout mode (and EllesmereUI's Unlock Mode), and choose what it shows in Options > Arrow."] = "抬头提示：箭头所显示的内容——指向哪里、距离多远、目标怪物进入视野时的骷髅、步骤图标、步骤及其目标——现在有了独立的窗口。可在布局模式（以及 EllesmereUI 的解锁模式）中独立于箭头移动和调整大小，并在 选项 > 箭头 中选择显示哪些内容。"
 t["Map and minimap: the skulls, X marks and dots on kill and collect spots no longer pile up or touch each other - zoomed out fewer show, zoom in and more appear as there's room."] = "地图与小地图：击杀和收集地点上的骷髅、X 标记和圆点不再堆叠或相互接触——缩小时显示得更少，放大后有空间时会出现更多。"
