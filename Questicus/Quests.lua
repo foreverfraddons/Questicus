@@ -187,6 +187,23 @@ local function giverOK(key, fac)
   return not f or f == "AH" or f == fac
 end
 
+-- ------------------------------------------------------------------ races
+-- Can this character's race take a quest with this race mask? The classic races go by their bit.
+-- WoW Forever's own races (Skyborne ...) have race ids the quest data doesn't always list (a "Horde"
+-- quest is 178 + bit 34, an "Alliance" one 77 + bit 33): a quest open to every classic race of your
+-- faction is open to you too.
+local FACTION_RACES = { A = { 1, 3, 4, 7 }, H = { 2, 5, 6, 8 } }
+function QS.RaceOK(mask, race, faction)
+  if not mask or mask == 0 then return true end
+  race = race or Q.player.race
+  if race and race >= 1 and race <= 8 then return Q.HasBit(mask, race) end
+  if race and race > 0 and Q.HasBit(mask, race) then return true end
+  local fr = FACTION_RACES[faction or Q.player.faction or ""]
+  if not fr then return false end
+  for _, r in ipairs(fr) do if not Q.HasBit(mask, r) then return false end end
+  return true
+end
+
 -- ------------------------------------------------------------------ professions
 -- the skill lines you know, [skillLine] = rank. nil when the game doesn't tell (then nothing is
 -- filtered by profession)
@@ -271,7 +288,7 @@ function QS:Info(id)
   -- race / class
   local races = QS.RACE_FIX[id]
   if races == nil then races = x[1] end
-  if races ~= 0 and not Q.HasBit(races, p.race) then return end
+  if races ~= 0 and not QS.RaceOK(races, p.race, p.faction) then return end
   if not Q.HasBit(x[2], p.classID) then return end
   local sort = x[11]
   -- secrets / hidden collectibles: their own rules (Secrets.lua) - no category or repeatable filter,
@@ -490,7 +507,7 @@ function QS:CanEverTake(id)
   local ok = q ~= nil
   local races = QS.RACE_FIX[id]
   if races == nil then races = x[1] end
-  if ok and races ~= 0 and not Q.HasBit(races, p.race) then ok = false end
+  if ok and races ~= 0 and not QS.RaceOK(races, p.race, p.faction) then ok = false end
   if ok and not Q.HasBit(x[2], p.classID) then ok = false end
   if ok and not D.startItem[id] then
     local any = false
