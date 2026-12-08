@@ -1323,4 +1323,9 @@ QuesticusLocales.esES = {
   ["Click: stop"] = "Clic: detener",
   ["Click: hear this quest"] = "Clic: escuchar esta misión",
   ["Spoken buttons: "] = "Botones de Spoken: ",
+  ["All Questicus options"] = "Todas las opciones de Questicus",
+  ["All highlight settings"] = "Todos los ajustes de resaltado",
+  ["Your questing guide: route, arrow, tracker and highlights."] = "Tu guía de misiones: ruta, flecha, seguimiento y resaltados.",
+  ["The step you're on"] = "El paso en el que estás",
+  ["Click: go here first"] = "Clic: ir aquí primero",
 }

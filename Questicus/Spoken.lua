@@ -114,6 +114,27 @@ function SP.DressRow(r, id)
   r.spk:Show()
 end
 
+-- a row of EllesmereUI's Custom Quest Tracker (Ellesmere.lua hands Questicus' slot over): the button
+-- at the slot's right end; true when it shows
+local slotBtn = {}
+function SP.DressSlot(slot, id)
+  local b = slotBtn[slot]
+  if not (id and SP.Has(id)) then
+    if b then b:Hide() end
+    return false
+  end
+  if not b then
+    b = button(slot, 14)
+    b:SetPoint("RIGHT", slot, "RIGHT", 0, 0)
+    b:SetFrameLevel((slot:GetFrameLevel() or 1) + 3)   -- (above Questicus' route-step mark)
+    slotBtn[slot] = b
+  end
+  b.quest = id
+  paint(b)
+  b:Show()
+  return true
+end
+
 -- the guide's current step card: the button at its bottom left, for the step's quest
 local guideBtn
 function SP.DressGuide()
@@ -144,6 +165,7 @@ local function hook()
   pcall(s.RegisterCallback, s, "PART_SWITCHED", function()
     Q.After(0, function()
       if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
+      if Q.Ellesmere and Q.Ellesmere.RefreshRows then Q.Ellesmere.RefreshRows() end
       SP.DressGuide()
     end)
   end)
@@ -162,6 +184,7 @@ local function hook()
   pcall(s.RegisterCallback, s, "VOICE_PACKS_LOADED", function()
     Q.After(0, function()
       if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
+      if Q.Ellesmere and Q.Ellesmere.RefreshRows then Q.Ellesmere.RefreshRows() end
       SP.DressGuide()
     end)
   end)

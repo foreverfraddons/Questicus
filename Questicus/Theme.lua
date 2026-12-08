@@ -88,7 +88,7 @@ function T.Apply()
   local th
   for _, t in ipairs(T.THEMES) do if t[1] == look.theme then th = t[4] end end
   -- Ellesmere mode: EllesmereUI's look (its accent colour, flat dark panels, its font, square corners)
-  local em = Q.Ellesmere and Q.Ellesmere.On and Q.Ellesmere.On()
+  local em = Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()
   if em then th = Q.Ellesmere.Colors() end
   for k, v in pairs(th or ccColors or {}) do src[k] = v end
   local mine = type(look.colors) == "table" and look.colors or {}
@@ -250,7 +250,7 @@ local function slices(f, file, layer, sub, radius, inset, noCenter)
     end
   end
   s.r0 = s.r
-  if T.Look().square or (Q.Ellesmere and Q.Ellesmere.On and Q.Ellesmere.On()) then s.r = math.min(2, s.r0) end
+  if T.Look().square or (Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) then s.r = math.min(2, s.r0) end
   allSets[#allSets + 1] = s
   s:Layout()
   if f.HookScript then f:HookScript("OnSizeChanged", function() s:Layout() end) end

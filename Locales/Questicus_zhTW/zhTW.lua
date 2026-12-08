@@ -1323,4 +1323,9 @@ QuesticusLocales.zhTW = {
   ["Click: stop"] = "點擊：停止",
   ["Click: hear this quest"] = "點擊：收聽這個任務",
   ["Spoken buttons: "] = "Spoken 按鈕：",
+  ["All Questicus options"] = "全部 Questicus 選項",
+  ["All highlight settings"] = "全部高亮設定",
+  ["Your questing guide: route, arrow, tracker and highlights."] = "你的任務指南：路線、箭頭、追蹤和高亮。",
+  ["The step you're on"] = "你所在的步驟",
+  ["Click: go here first"] = "點擊：先去這裡",
 }

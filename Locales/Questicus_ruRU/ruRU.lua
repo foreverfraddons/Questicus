@@ -1323,4 +1323,9 @@ QuesticusLocales.ruRU = {
   ["Click: stop"] = "Щелчок: остановить",
   ["Click: hear this quest"] = "Щелчок: прослушать задание",
   ["Spoken buttons: "] = "Кнопки Spoken: ",
+  ["All Questicus options"] = "Все настройки Questicus",
+  ["All highlight settings"] = "Все настройки подсветки",
+  ["Your questing guide: route, arrow, tracker and highlights."] = "Ваш путеводитель по заданиям: маршрут, стрелка, список заданий и подсветка.",
+  ["The step you're on"] = "Шаг, на котором вы сейчас",
+  ["Click: go here first"] = "Щелчок: сначала сюда",
 }
