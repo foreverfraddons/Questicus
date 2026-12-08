@@ -1320,4 +1320,7 @@ QuesticusLocales.esES = {
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "El seguimiento de misiones de EllesmereUI muestra tus misiones; Questicus mantiene en él las misiones de tu ruta, primero la del paso actual.",
   ["Questicus'"] = "El de Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style."] = "El seguimiento de misiones propio de Questicus, con el estilo de EllesmereUI.",
+  ["Click: stop"] = "Clic: detener",
+  ["Click: hear this quest"] = "Clic: escuchar esta misión",
+  ["Spoken buttons: "] = "Botones de Spoken: ",
 }

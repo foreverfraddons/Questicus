@@ -1320,4 +1320,7 @@ QuesticusLocales.koKR = {
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "EllesmereUI의 퀘스트 추적기에 퀘스트가 표시되고, Questicus가 경로의 퀘스트를 현재 단계부터 추적해 둡니다.",
   ["Questicus'"] = "Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style."] = "EllesmereUI 스타일의 Questicus 자체 퀘스트 추적기.",
+  ["Click: stop"] = "클릭: 멈추기",
+  ["Click: hear this quest"] = "클릭: 이 퀘스트 듣기",
+  ["Spoken buttons: "] = "Spoken 버튼: ",
 }

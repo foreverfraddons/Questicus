@@ -1084,6 +1084,7 @@ function GD:Refresh()
   cur.fold:SetText(Q.db.guide.dunOpen and L["Collapse"] or L["Expand"])
   cur.fold:ClearAllPoints()
   cur.fold:SetPoint("RIGHT", cur.lfg:IsShown() and cur.lfg or cur.skip, "LEFT", -4, 0)
+  if Q.Spoken then Q.Spoken.DressGuide() end
   -- the route list: every step after the current one when the window was sized by hand (it
   -- scrolls), otherwise the next few (More) and the window grows to fit
   local g = Q.db.guide
@@ -1186,6 +1187,7 @@ function Q:ToggleGuide()
   end
 end
 GD.Frame = function() return frame end
+GD.Card = function() return cur end
 
 Q:On("QC_PLAN_UPDATED", function()
   GD.focus = 1

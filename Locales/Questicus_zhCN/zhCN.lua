@@ -1320,4 +1320,7 @@ QuesticusLocales.zhCN = {
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "EllesmereUI 的任务追踪显示你的任务；Questicus 会在其中追踪你路线上的任务，当前步骤的排在最前。",
   ["Questicus'"] = "Questicus 的",
   ["Questicus' own quest tracker, in EllesmereUI's style."] = "Questicus 自己的任务追踪，EllesmereUI 风格。",
+  ["Click: stop"] = "点击：停止",
+  ["Click: hear this quest"] = "点击：收听这个任务",
+  ["Spoken buttons: "] = "Spoken 按钮：",
 }
