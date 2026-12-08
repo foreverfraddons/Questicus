@@ -183,6 +183,8 @@ function TR:Refresh()
     else
       r.bar:Hide()
     end
+    -- Spoken (Spoken.lua): its play button on a quest's title row
+    if Q.Spoken then Q.Spoken.DressRow(r, data and data.header and data.id) end
     r:ClearAllPoints()
     r:SetPoint("TOPLEFT", 0, -y)
     r:SetPoint("RIGHT", 0, 0)

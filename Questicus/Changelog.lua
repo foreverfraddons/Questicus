@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Spoken: with Spoken installed, its play button shows on each quest in Questicus' tracker that it has a voice for, and on the guide's current step - click to hear the quest, again to stop it.",
       "Ellesmere mode: with EllesmereUI installed, Questicus takes on its colours, font and panels, its windows join EllesmereUI's Unlock Mode, and EllesmereUI's quest tracker shows your route's quests (or keep Questicus' own tracker in EllesmereUI's style - Options > Look).",
     },
     fixed = {

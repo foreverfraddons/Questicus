@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Spoken: with Spoken installed, its play button shows on each quest in Questicus' tracker that it has a voice for, and on the guide's current step - click to hear the quest, again to stop it."] = "Spoken：安装了 Spoken 时，Questicus 追踪中有语音的任务和指南的当前步骤会显示它的播放按钮——点击收听任务，再点一次停止。"
 t["Ellesmere mode: with EllesmereUI installed, Questicus takes on its colours, font and panels, its windows join EllesmereUI's Unlock Mode, and EllesmereUI's quest tracker shows your route's quests (or keep Questicus' own tracker in EllesmereUI's style - Options > Look)."] = "Ellesmere 模式：安装了 EllesmereUI 时，Questicus 使用它的颜色、字体和面板，窗口加入 EllesmereUI 的解锁模式，EllesmereUI 的任务追踪显示你路线上的任务（也可以保留 EllesmereUI 风格的 Questicus 追踪——选项 > 外观）。"
 t["The skull and X Questicus puts over quest mobs go the moment the mob dies."] = "Questicus 放在任务怪物头上的骷髅和 X 会在怪物死亡时立刻消失。"
 t["Stat weights: haste, expertise, parry, block chance, ranged attack power, spell damage, your spell schools' damage, spell penetration, health per 5 and feral attack power were missing - items with them were scored as if those stats weren't there. WoW Forever's hit, crit, expertise, dodge, parry and block ratings now count as the percentages they give."] = "属性权重：之前缺少急速、精准、招架、格挡几率、远程攻击强度、法术伤害、你的法术系别伤害、法术穿透、每5秒生命值和野性攻击强度——带这些属性的物品会被当成没有它们来评分。WoW Forever 的命中、暴击、精准、躲闪、招架和格挡等级现在按它们给的百分比计算。"

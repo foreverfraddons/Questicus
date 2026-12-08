@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Spoken: with Spoken installed, its play button shows on each quest in Questicus' tracker that it has a voice for, and on the guide's current step - click to hear the quest, again to stop it."] = "Spoken: Spoken이 설치되어 있으면 음성이 있는 퀘스트마다 Questicus 추적기와 가이드의 현재 단계에 재생 버튼이 표시됩니다 - 클릭하면 퀘스트를 듣고, 다시 클릭하면 멈춥니다."
 t["Ellesmere mode: with EllesmereUI installed, Questicus takes on its colours, font and panels, its windows join EllesmereUI's Unlock Mode, and EllesmereUI's quest tracker shows your route's quests (or keep Questicus' own tracker in EllesmereUI's style - Options > Look)."] = "Ellesmere 모드: EllesmereUI가 설치되어 있으면 Questicus가 그 색, 글꼴, 패널을 쓰고, 창이 EllesmereUI 잠금 해제 모드에 들어가며, EllesmereUI 퀘스트 추적기에 경로의 퀘스트가 표시됩니다 (또는 EllesmereUI 스타일의 Questicus 추적기 사용 - 옵션 > 외형)."
 t["The skull and X Questicus puts over quest mobs go the moment the mob dies."] = "Questicus가 퀘스트 몬스터 위에 붙이는 해골과 X가 몬스터가 죽는 즉시 사라집니다."
 t["Stat weights: haste, expertise, parry, block chance, ranged attack power, spell damage, your spell schools' damage, spell penetration, health per 5 and feral attack power were missing - items with them were scored as if those stats weren't there. WoW Forever's hit, crit, expertise, dodge, parry and block ratings now count as the percentages they give."] = "능력치 가중치: 가속, 숙련, 무기 막기, 방패 막기 확률, 원거리 전투력, 주문 피해, 내 주문 계열 피해, 주문 관통력, 5초당 생명력, 야성 전투력이 빠져 있어 이 능력치가 있는 아이템을 그것이 없는 것처럼 평가했습니다. WoW Forever의 적중, 치명타, 숙련, 회피, 무기 막기, 방패 막기 등급은 이제 주는 % 그대로 계산됩니다."

@@ -1320,4 +1320,7 @@ QuesticusLocales.ruRU = {
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first."] = "Список заданий EllesmereUI показывает ваши задания; Questicus держит в нем задания вашего маршрута, задание текущего шага первым.",
   ["Questicus'"] = "Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style."] = "Собственный список заданий Questicus в стиле EllesmereUI.",
+  ["Click: stop"] = "Щелчок: остановить",
+  ["Click: hear this quest"] = "Щелчок: прослушать задание",
+  ["Spoken buttons: "] = "Кнопки Spoken: ",
 }
