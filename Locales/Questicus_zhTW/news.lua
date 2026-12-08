@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Highlights no longer give the people you look at a nameplate and health bar - only the objects that light up get one."] = "醒目提示不再給你看著的人物顯示名條和生命條——只有發光的物體才有。"
 t["Options > Look: themes (Classic, Midnight, Forest, Slate, Ember), borders, rounded or square corners, transparency for the guide and tracker, and colours of your own picked on the colour wheel - for every Questicus window. Options > Arrow: five arrow shapes, its colour (by direction, the theme's or your own) and a size slider."] = "選項 > 外觀：主題（經典、午夜、森林、石板、餘烬）、邊框、圓角或直角、指南和追蹤的透明度，以及在色輪上挑選的自定義顏色——適用於所有 Questicus 視窗。選項 > 箭頭：五種箭頭形狀、它的顏色（按方向、主題顏色或你自己的顏色）和大小滑塊。"
 t["Skyborne characters get their faction's quests - quests the data only lists for the classic races (most dungeon quests, City of Dalaran, Scarlet Monastery ...) were left out, so Get all quests had nothing to route. This now holds everywhere in Questicus, the map's dungeon cards included, and choosing a faction as a Skyborne takes effect right away, without a reload."] = "天裔角色可以獲得其陣營的任務——資料中只為經典種族列出的任務（大多數地城任務、City of Dalaran、Scarlet Monastery等）被漏掉，導致“獲取全部任務”沒有可加入路線的任務。現在這在Questicus各處都生效，包括地圖上的地城卡片；天裔選擇陣營後立即生效，無需重新載入。"
 t["The dungeon list no longer breaks when a dungeon has someone inside the database doesn't know yet - Get all quests (dungeon mode) works again for City of Dalaran and the other dungeons it stopped."] = "地城中有資料庫尚不認識的對象時，地城列表不再出錯——City of Dalaran和其他受影響的地城的“獲取全部任務”（地城模式）恢復正常。"
