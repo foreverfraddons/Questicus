@@ -178,8 +178,8 @@ local function build()
       Q.Ellesmere.Apply()
       applyLook()
     end, "EllesmereUI's colours, font and panels on every Questicus window, Questicus' windows in its Unlock Mode, and its quest tracker. The theme below doesn't apply while this is on.")
-    choice(p, "Quest tracker", { { "questicus", "Questicus'", "Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)" },
-      { "ellesmere", "EllesmereUI's", "EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row." } },
+    choice(p, "Quest tracker", { { "ellesmere", "EllesmereUI's", "EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row." },
+      { "questicus", "Questicus'", "Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)" } },
       Q.Ellesmere.TrackerChoice, function(v)
         db.ellesmereTracker = v
         Q.Ellesmere.Apply()
