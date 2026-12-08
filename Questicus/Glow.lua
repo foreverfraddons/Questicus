@@ -147,7 +147,11 @@ function G.ApplyCVars()
   -- (objects' nameplates as far out as a bobber can land)
   local far = tonumber(c.orig.nameplateGameObjectMaxDistance or "") or 0
   if far < 60 then setc("nameplateGameObjectMaxDistance", 60) end
-  setc("SoftTargetNameplateInteract", 1)                         -- the object gets a nameplate: the light's anchor
+  -- no nameplate for what the game picks: with soft targeting "always" the game also picks friendly
+  -- NPCs you merely look at, and this setting is what gave THEM a nameplate and health bar (user
+  -- 2026-12-08: shopkeepers in Stormwind got plates just from looking at them). Objects get theirs from
+  -- SoftTargetIconGameObject below, so the light doesn't need it (Lueur found the same in game, 2026-11-30).
+  setc("SoftTargetNameplateInteract", 0)
   -- the game's icon on objects stays on: it's what makes the game give an object its nameplate,
   -- which the light hangs from (turned off, objects got no plate and no light)
   setc("SoftTargetIconGameObject", 1)
