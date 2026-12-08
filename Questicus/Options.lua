@@ -374,7 +374,7 @@ local function build()
       if k then
         r.stat = k
         r.label:SetText(L[G.STAT_NAMES[k] or k])
-        local v = (mine and mine[k]) or (not mine and G:Weights(role)[k]) or 0
+        local v = G:Weights(role)[k] or 0
         r.box:SetText(("%g"):format(math.floor(v * 1000 + 0.5) / 1000))
         local d = G.DefaultWeight(role, k)
         r.label:SetTextColor(math.abs(v - d) > 1e-6 and 1 or 0.9, math.abs(v - d) > 1e-6 and 0.82 or 0.9, math.abs(v - d) > 1e-6 and 0.3 or 0.9)
@@ -394,15 +394,30 @@ local function build()
   end
   group(p, "Worth per point")
   local top = p.y
-  for i = 1, 18 do
-    local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+  -- three columns (27 stats at most: every stat plus a role's own weapon damage); a label too long for
+  -- its column is cut short, the whole name shows when the mouse is over it
+  local NROW = 27
+  for i = 1, NROW do
+    local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
     local r = CreateFrame("Frame", nil, p)
-    r:SetSize(215, 22)
-    r:SetPoint("TOPLEFT", 8 + col * 225, top - row * 25)
-    r.label = T.Text(r, 11)
+    r:SetSize(146, 22)
+    r:SetPoint("TOPLEFT", 8 + col * 151, top - row * 24)
+    r.label = T.Text(r, 10)
     r.label:SetPoint("LEFT")
+    r.label:SetWidth(96)
+    r.label:SetWordWrap(false)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(s)
+      if not s.stat then return end
+      GameTooltip:SetOwner(s, "ANCHOR_TOP")
+      GameTooltip:SetText(L[G.STAT_NAMES[s.stat] or s.stat], 1, 1, 1)
+      if G.PCT_STATS[s.stat] then GameTooltip:AddLine(L["Worth per 1%"], 0.8, 0.8, 0.8) end
+      if s.stat == "HASTE" then GameTooltip:AddLine(L["Worth per point of haste rating"], 0.8, 0.8, 0.8) end
+      GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     local box = CreateFrame("EditBox", nil, r)
-    box:SetSize(64, 20)
+    box:SetSize(46, 20)
     box:SetPoint("RIGHT")
     box:SetAutoFocus(false)
     box:SetFontObject(GameFontHighlightSmall)
@@ -431,7 +446,7 @@ local function build()
     r.box = box
     wrows[i] = r
   end
-  p.y = top - 9 * 25 - 4
+  p.y = top - math.ceil(NROW / 3) * 24 - 4
   wnote = T.Text(p, 10, T.c.dim)
   wnote:SetPoint("TOPLEFT", 8, p.y)
   wnote:SetWidth(440)

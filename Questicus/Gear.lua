@@ -15,31 +15,86 @@ G.ROLES = {
 G.ROLE_NAMES = { melee = "Melee (Strength)", agile = "Melee (Agility)", ranged = "Ranged", caster = "Caster",
   heal = "Healer", tank = "Tank" }
 
-local S = {  -- stat keys from GetItemStats
+-- stat keys from GetItemStats: each of Questicus' stats can come from several of the game's
+local S = {
   STR = "ITEM_MOD_STRENGTH_SHORT", AGI = "ITEM_MOD_AGILITY_SHORT", STA = "ITEM_MOD_STAMINA_SHORT",
-  INT = "ITEM_MOD_INTELLECT_SHORT", SPI = "ITEM_MOD_SPIRIT_SHORT", ARMOR = "RESISTANCE0_NAME",
-  AP = "ITEM_MOD_ATTACK_POWER_SHORT", RAP = "ITEM_MOD_RANGED_ATTACK_POWER_SHORT", SP = "ITEM_MOD_SPELL_POWER_SHORT",
-  HEAL = "ITEM_MOD_SPELL_HEALING_DONE_SHORT", CRIT = "ITEM_MOD_CRIT_RATING_SHORT", HIT = "ITEM_MOD_HIT_RATING_SHORT",
-  MP5 = "ITEM_MOD_MANA_REGENERATION_SHORT", DEF = "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT",
-  DODGE = "ITEM_MOD_DODGE_RATING_SHORT", BLOCK = "ITEM_MOD_BLOCK_VALUE_SHORT", DPS = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT",
+  INT = "ITEM_MOD_INTELLECT_SHORT", SPI = "ITEM_MOD_SPIRIT_SHORT", ARMOR = { "RESISTANCE0_NAME", "ITEM_MOD_EXTRA_ARMOR_SHORT" },
+  AP = "ITEM_MOD_ATTACK_POWER_SHORT", RAP = "ITEM_MOD_RANGED_ATTACK_POWER_SHORT",
+  FAP = { "ITEM_MOD_FERAL_ATTACK_POWER_SHORT", "ITEM_MOD_MELEE_ATTACK_POWER_SHORT" },
+  SP = "ITEM_MOD_SPELL_POWER_SHORT", SDMG = "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
+  HEAL = "ITEM_MOD_SPELL_HEALING_DONE_SHORT", SPEN = "ITEM_MOD_SPELL_PENETRATION_SHORT",
+  CRIT = { "ITEM_MOD_CRIT_RATING_SHORT", "ITEM_MOD_CRIT_MELEE_RATING_SHORT", "ITEM_MOD_CRIT_RANGED_RATING_SHORT", "ITEM_MOD_CRIT_SPELL_RATING_SHORT" },
+  HIT = { "ITEM_MOD_HIT_RATING_SHORT", "ITEM_MOD_HIT_MELEE_RATING_SHORT", "ITEM_MOD_HIT_RANGED_RATING_SHORT", "ITEM_MOD_HIT_SPELL_RATING_SHORT" },
+  HASTE = { "ITEM_MOD_HASTE_RATING_SHORT", "ITEM_MOD_HASTE_MELEE_RATING_SHORT", "ITEM_MOD_HASTE_RANGED_RATING_SHORT", "ITEM_MOD_HASTE_SPELL_RATING_SHORT" },
+  EXP = "ITEM_MOD_EXPERTISE_RATING_SHORT",
+  MP5 = { "ITEM_MOD_MANA_REGENERATION_SHORT", "ITEM_MOD_POWER_REGEN0_SHORT" }, HP5 = "ITEM_MOD_HEALTH_REGEN_SHORT",
+  DEF = "ITEM_MOD_DEFENSE_SKILL_RATING_SHORT", DODGE = "ITEM_MOD_DODGE_RATING_SHORT", PARRY = "ITEM_MOD_PARRY_RATING_SHORT",
+  BLOCKPCT = "ITEM_MOD_BLOCK_RATING_SHORT", BLOCK = "ITEM_MOD_BLOCK_VALUE_SHORT", DPS = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT",
 }
 G.STATKEYS = S
+-- spell damage of one school ("Increases damage done by Fire spells"): counts for the classes that use it
+local SCHOOL = { ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT = "arcane", ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = "fire",
+  ITEM_MOD_FROST_DAMAGE_DONE_SHORT = "frost", ITEM_MOD_HOLY_DAMAGE_DONE_SHORT = "holy",
+  ITEM_MOD_NATURE_DAMAGE_DONE_SHORT = "nature", ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = "shadow" }
+local SCHOOLS = { MAGE = { arcane = true, fire = true, frost = true }, WARLOCK = { shadow = true, fire = true },
+  PRIEST = { shadow = true, holy = true }, DRUID = { arcane = true, nature = true },
+  SHAMAN = { nature = true, fire = true, frost = true }, PALADIN = { holy = true } }
+-- WoW Forever's gear hit, crit, expertise, dodge, parry and block chance are flat "+X%" effects. When
+-- the game reports them as rating it is at the level-60 rate (ForeverLevelingBiS found the same):
+-- 10 hit, 14 crit, 10 expertise, 12 dodge, 15 parry, 5 block a 1%. Questicus weighs them per 1%, so a
+-- rating-sized number is turned into percent; haste is weighed per point of rating (a small "+1%" is
+-- turned into rating the other way, at about 15.8 a 1%).
+G.PCT = { HIT = 10, CRIT = 14, EXP = 10, DODGE = 12, PARRY = 15, BLOCKPCT = 5 }
+local HASTE_PER_PCT = 15.8
+-- an item's stats in Questicus' terms: { STR = 5, CRIT = 1 (%), HASTE = 16 (rating), ... }
+local function norm(st)
+  local out = {}
+  if type(st) ~= "table" then return out end
+  for k, keys in pairs(S) do
+    local v = 0
+    if type(keys) == "table" then
+      for _, key in ipairs(keys) do v = v + (tonumber(st[key]) or 0) end
+    else
+      v = tonumber(st[keys]) or 0
+    end
+    if v ~= 0 then
+      local rate = G.PCT[k]
+      if rate and v > 5 then v = math.floor(v / rate * 100 + 0.5) / 100 end
+      if k == "HASTE" and v <= 5 then v = v * HASTE_PER_PCT end
+      out[k] = v
+    end
+  end
+  local mine = SCHOOLS[Q.player and Q.player.class or ""] or {}
+  for key, school in pairs(SCHOOL) do
+    local v = tonumber(st[key]) or 0
+    if v ~= 0 and mine[school] then out.SCHOOL = math.max(out.SCHOOL or 0, v) end
+  end
+  return out
+end
+G.NormStats = norm
 
--- weights per point, tuned for levelling (weapon speed/DPS matters a lot early)
+-- weights per point, tuned for levelling (weapon speed/DPS matters a lot early); hit, crit, expertise,
+-- dodge, parry and block chance per 1%, haste per point of rating
 local W = {
-  melee = { STR = 2.0, AGI = 1.0, STA = 0.7, INT = 0.25, AP = 0.9, CRIT = 16, HIT = 16, DPS = 9, ARMOR = 0.012 },
-  agile = { AGI = 2.0, STR = 1.0, STA = 0.7, AP = 0.9, CRIT = 16, HIT = 16, DPS = 8, ARMOR = 0.012 },
-  ranged = { AGI = 2.2, STA = 0.7, INT = 0.5, AP = 0.5, RAP = 0.9, CRIT = 16, HIT = 16, DPS = 1.5, RDPS = 9, ARMOR = 0.01 },
-  caster = { INT = 1.0, SPI = 0.7, STA = 0.8, SP = 1.2, CRIT = 9, HIT = 9, MP5 = 1.5, WDPS = 4, ARMOR = 0.005 },
-  heal = { INT = 1.0, SPI = 1.0, STA = 0.5, SP = 0.6, HEAL = 0.8, MP5 = 2.0, ARMOR = 0.005 },
-  tank = { STA = 1.6, AGI = 1.0, STR = 1.0, ARMOR = 0.05, DEF = 2.0, DODGE = 14, BLOCK = 0.5, DPS = 4 },
+  melee = { STR = 2.0, AGI = 1.0, STA = 0.7, INT = 0.25, AP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, EXP = 5, HP5 = 0.3, DPS = 9, ARMOR = 0.012 },
+  agile = { AGI = 2.0, STR = 1.0, STA = 0.7, AP = 0.9, FAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.6, EXP = 5, HP5 = 0.3, DPS = 8, ARMOR = 0.012 },
+  ranged = { AGI = 2.2, STA = 0.7, INT = 0.5, AP = 0.5, RAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, HP5 = 0.2, DPS = 1.5, RDPS = 9, ARMOR = 0.01 },
+  caster = { INT = 1.0, SPI = 0.7, STA = 0.8, SP = 1.2, SDMG = 1.2, SCHOOL = 1.0, SPEN = 0.3, CRIT = 9, HIT = 9, HASTE = 0.5, MP5 = 1.5, WDPS = 4, ARMOR = 0.005 },
+  heal = { INT = 1.0, SPI = 1.0, STA = 0.5, SP = 0.6, HEAL = 0.8, HASTE = 0.3, MP5 = 2.0, ARMOR = 0.005 },
+  tank = { STA = 1.6, AGI = 1.0, STR = 1.0, FAP = 0.3, ARMOR = 0.05, DEF = 2.0, DODGE = 14, PARRY = 13.5, BLOCKPCT = 3, BLOCK = 0.5, EXP = 4, HP5 = 0.6, HASTE = 0.1, DPS = 4 },
 }
 G.WEIGHTS = W
 G.STAT_NAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor",
-  AP = L["Attack power"], RAP = L["Ranged attack power"], SP = L["Spell power"], HEAL = "Healing", CRIT = "Crit", HIT = "Hit",
-  MP5 = L["Mana per 5"], DEF = "Defense", DODGE = "Dodge", BLOCK = "Block", DPS = L["Weapon damage"],
+  AP = L["Attack power"], RAP = L["Ranged attack power"], FAP = "Feral attack power", SP = L["Spell power"],
+  SDMG = "Spell damage", SCHOOL = "School spell damage", HEAL = "Healing", SPEN = "Spell penetration",
+  CRIT = "Crit", HIT = "Hit", HASTE = "Haste", EXP = "Expertise",
+  MP5 = L["Mana per 5"], HP5 = "Health per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry",
+  BLOCKPCT = "Block chance", BLOCK = "Block", DPS = L["Weapon damage"],
   RDPS = "Ranged weapon damage", WDPS = "Weapon damage (casters)" }
-G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "SP", "HEAL", "CRIT", "HIT", "MP5", "ARMOR", "DEF", "DODGE", "BLOCK", "DPS" }
+G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SDMG", "SCHOOL", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
+  "MP5", "HP5", "SPEN", "ARMOR", "DEF", "DODGE", "PARRY", "BLOCKPCT", "BLOCK", "DPS" }
+-- (shown with a % in the explanations)
+G.PCT_STATS = { CRIT = true, HIT = true, EXP = true, DODGE = true, PARRY = true, BLOCKPCT = true }
 G.WEAPON_NAMES = { [0] = "One-hand axes", [1] = "Two-hand axes", [2] = "Bows", [3] = "Guns", [4] = "One-hand maces",
   [5] = L["Two-hand maces"], [6] = "Polearms", [7] = L["One-hand swords"], [8] = L["Two-hand swords"], [10] = "Staves",
   [13] = "Fist weapons", [15] = "Daggers", [16] = "Thrown", [18] = "Crossbows", [19] = "Wands" }
@@ -100,6 +155,8 @@ function G:Weights(role)
   if mine then
     local w = {}
     for k, v in pairs(mine) do w[k] = v end
+    -- (a stat added after you set your own weights: its default until you change it)
+    for k, v in pairs(W[role] or W.melee) do if w[k] == nil then w[k] = v end end
     return w
   end
   local base = W[role] or W.melee
@@ -114,7 +171,7 @@ function G:Weights(role)
       inPrio[k] = true
       local mult = ({ 1.6, 1.35, 1.15, 1.05, 1.0 })[i] or 1
       local v = w[k] or (top > 0 and top * 0.6) or 1
-      if k == "CRIT" or k == "HIT" or k == "DODGE" then v = w[k] or 12 end
+      if G.PCT_STATS[k] then v = w[k] or 12 end
       if k == "DPS" then v = w[k] or 6 end
       w[k] = v * mult
     end
@@ -175,7 +232,7 @@ local function stats(link)
   local f = (C_Item and C_Item.GetItemStats) or GetItemStats
   if not f then return {} end
   local ok, t = pcall(f, link)
-  return ok and t or {}
+  return norm(ok and t or {})
 end
 
 -- reputation an item needs (ForeverDB item fields 13 / 14: faction, standing 0 Hated ... 7 Exalted)
@@ -236,8 +293,7 @@ function G:Score(link, role)
   local w = G:Weights(role)
   local st = stats(it.link)
   local score = 0
-  for k, key in pairs(S) do
-    local v = st[key]
+  for k, v in pairs(st) do
     if v and v ~= 0 then
       if k == "DPS" then
         local ranged = it.loc == "INVTYPE_RANGED" or it.loc == "INVTYPE_RANGEDRIGHT" or it.loc == "INVTYPE_THROWN"
@@ -441,15 +497,14 @@ function G:Explain(item)
   local w = G:Weights(role)
   local st = stats(it.link)
   local parts = {}
-  for k, key in pairs(S) do
-    local v = st[key]
+  for k, v in pairs(st) do
     if v and v ~= 0 and (w[k] or 0) > 0 then parts[#parts + 1] = { k = k, v = v, s = v * w[k] } end
   end
   table.sort(parts, function(a, b) return a.s > b.s end)
   local t = {}
   for i = 1, math.min(3, #parts) do
     local p = parts[i]
-    t[#t + 1] = ("%s %s"):format(p.k == "DPS" and ("%.1f"):format(p.v) or ("+" .. p.v), Q.L[G.STAT_NAMES[p.k] or p.k])
+    t[#t + 1] = ("%s %s"):format(p.k == "DPS" and ("%.1f"):format(p.v) or ("+" .. p.v .. (G.PCT_STATS[p.k] and "%" or "")), Q.L[G.STAT_NAMES[p.k] or p.k])
   end
   if #t > 0 then out[#out + 1] = L["Mostly from "] .. table.concat(t, ", ") .. " (" .. (G.ROLE_NAMES[role] or role) .. ")" end
   local prio = Q.prefs.statPrio
@@ -484,8 +539,8 @@ function G:Deny(item, reason)
     local w = G:Weights(G:Role())
     local st = stats(it.link)
     local parts = {}
-    for k, key in pairs(S) do
-      if st[key] and (w[k] or 0) > 0 and k ~= "DPS" and k ~= "ARMOR" then parts[#parts + 1] = { k = k, s = st[key] * w[k] } end
+    for k, v in pairs(st) do
+      if (w[k] or 0) > 0 and k ~= "DPS" and k ~= "ARMOR" then parts[#parts + 1] = { k = k, s = v * w[k] } end
     end
     table.sort(parts, function(a, b) return a.s > b.s end)
     for i = 1, math.min(2, #parts) do

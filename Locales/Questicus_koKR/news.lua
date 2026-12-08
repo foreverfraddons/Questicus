@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Stat weights: haste, expertise, parry, block chance, ranged attack power, spell damage, your spell schools' damage, spell penetration, health per 5 and feral attack power were missing - items with them were scored as if those stats weren't there. WoW Forever's hit, crit, expertise, dodge, parry and block ratings now count as the percentages they give."] = "능력치 가중치: 가속, 숙련, 무기 막기, 방패 막기 확률, 원거리 전투력, 주문 피해, 내 주문 계열 피해, 주문 관통력, 5초당 생명력, 야성 전투력이 빠져 있어 이 능력치가 있는 아이템을 그것이 없는 것처럼 평가했습니다. WoW Forever의 적중, 치명타, 숙련, 회피, 무기 막기, 방패 막기 등급은 이제 주는 % 그대로 계산됩니다."
 t["Highlights no longer give the people you look at a nameplate and health bar - only the objects that light up get one."] = "하이라이트가 더 이상 바라보는 NPC에게 이름표와 생명력 바를 붙이지 않습니다 - 빛나는 물체에만 붙습니다."
 t["Edit layout and look (Options, or /qc layout): the guide, the arrow, the quest tracker, the pop-ups and the boss tracker show as boxes on a grid - drag them about, drag a corner to resize, and click one for its settings, changing it while you watch."] = "배치와 외형 편집 (옵션 또는 /qc layout): 가이드, 화살표, 퀘스트 추적기, 팝업, 우두머리 추적기가 격자 위의 상자로 보입니다 - 끌어서 옮기고, 모서리를 끌어 크기를 바꾸고, 상자를 클릭하면 설정이 열려 바로 바뀌는 모습을 볼 수 있습니다."
 t["Highlights fade by distance (Highlight settings): the light fades away when you're right on top of the object so you can see it, and can fade in from a distance you pick."] = "하이라이트가 거리에 따라 사라집니다 (하이라이트 설정): 물체 바로 위에 서면 빛이 사라져 물체가 보이고, 고른 거리부터 나타나게 할 수도 있습니다."
