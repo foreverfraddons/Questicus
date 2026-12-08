@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it.",
+    },
+  },
   { v = "0.9.044",
     added = {
       "Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided).",

@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it."] = "데이터에는 호위 퀘스트로 표시되지만 실제로는 아닌 퀘스트(Scarlet Diversions 등)에서 더 이상 \"호위 시작\"을 묻지 않습니다. 퀘스트 본문이 판단하며, 경로가 이를 기억합니다."
 t["Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided)."] = "안내 없음 모드: 경로가 이미 가진 퀘스트만 따라가며(완료하고 보고하기) 새 퀘스트를 받으라고 제안하지 않습니다 (설정 > 퀘스트, 처음 설정 또는 /qc unguided)."
 t["Routes stay in the zone you're in: its quests come first before the route moves on to the next zone (Options > Questing, on by default)."] = "경로가 지금 있는 지역에 머뭅니다: 다음 지역으로 넘어가기 전에 그 지역의 퀘스트를 먼저 합니다 (설정 > 퀘스트, 기본으로 켜짐)."
 t["Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows."] = "설정: 헤드업 표시에 전용 탭이 생겼고(EllesmereUI 설정에도), 창에 다 들어가지 않는 페이지는 밖으로 넘치지 않고 스크롤되며, 처음 설정에서 이제 모양, 화살표, 헤드업 표시를 묻고 창을 배치할 수 있도록 배치 모드를 엽니다."

@@ -726,9 +726,25 @@ end
 -- ------------------------------------------------------------------ escort / cooking opt-out
 local function hasBit(v, b) return v and (math.floor(v / b) % 2 == 1) end
 local kindCache = {}
+-- what the quest's own text said when it was offered (Auto.lua): false = flagged like an escort but
+-- isn't one. Kept account-wide (QuesticusDB.escortSeen) - quest text is the same for every character.
+function P.LearnEscort(id, isEsc)
+  if not id then return end
+  Q.db.escortSeen = Q.db.escortSeen or {}
+  if Q.db.escortSeen[id] ~= isEsc then
+    Q.db.escortSeen[id] = isEsc
+    kindCache[id] = nil
+    if P.Reset then P:Reset() end
+    if P.BuildAsync then P:BuildAsync() end
+  end
+end
 function P.Kind(id)
   local k = kindCache[id]
-  if k == nil then k = P.StaticKind(id) or false; kindCache[id] = k end
+  if k == nil then
+    k = P.StaticKind(id) or false
+    if k == "escort" and Q.db and Q.db.escortSeen and Q.db.escortSeen[id] == false then k = false end
+    kindCache[id] = k
+  end
   if k then return k end
   local e = QS.log[id]
   for _, o in ipairs(e and e.objectives or {}) do
