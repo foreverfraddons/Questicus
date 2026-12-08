@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "The dungeon list no longer breaks when a dungeon has someone inside the database doesn't know yet - Get all quests (dungeon mode) works again for City of Dalaran and the other dungeons it stopped.",
+    },
+  },
   { v = "0.9.036",
     added = {
       "Completionist routes now pick up WoW Forever's library books zone by zone, put them in the bank when you pass one while the librarian is far away, take them out again near your librarian and hand them in when a reward is due or you're there anyway.",

@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The dungeon list no longer breaks when a dungeon has someone inside the database doesn't know yet - Get all quests (dungeon mode) works again for City of Dalaran and the other dungeons it stopped."] = "地城中有資料庫尚不認識的對象時，地城列表不再出錯——City of Dalaran和其他受影響的地城的“獲取全部任務”（地城模式）恢復正常。"
 t["Completionist routes now pick up WoW Forever's library books zone by zone, put them in the bank when you pass one while the librarian is far away, take them out again near your librarian and hand them in when a reward is due or you're there anyway."] = "完美主義者路線現在會逐個區域拾取WoW Forever的圖書馆藏書，在圖書管理員很遠時路過銀行就存起來，到圖書管理員附近再取出，並在可以領獎或本來就在那裡時上交。"
 t["Completionist routes include more secrets: the Cozy Sleeping Bag chain, the Night Watchman's Torch, the start of Dawn Waker (Ancient Hilt, Eluvi'ana, Ancient Heirloom) and the hidden Excitable Slime, Prairie Chicken and Musical Gustjumper companions - each at a level that suits it, with tips for every step."] = "完美主義者路線包含更多秘密：舒適的睡袋任務線、守夜人的火把、喚晓者的開端（遠古劍柄、艾露維安娜、遠古傳家寶），以及隱藏的小伙伴興奮的軟泥怪、草原鸡和音乐風跃蛙——每個都在合適的等級，並為每一步附上提示。"
 t["Completionist routes buy the vendor companions you don't have yet when the route passes their seller."] = "完美主義者路線經過商人時會購買你還沒有的商人小伙伴。"
