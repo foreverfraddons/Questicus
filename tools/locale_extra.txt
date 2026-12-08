@@ -320,3 +320,11 @@ Expertise
 Health per 5
 Parry
 Block chance
+Explore the whole zone along the way
+Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements).
+Library books
+Picks up library books in each zone and hands them in for the rewards.
+Secrets and hidden quests
+WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more.
+Companions from vendors
+Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them.

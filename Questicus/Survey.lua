@@ -155,6 +155,7 @@ local function pageRoute(p)
   function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
 end
 
+local EXTRAS = { explore = true, books = true, secrets = true, companions = true }
 local function pageComplete(p)
   header(p, L["Completionist"], L["What to include beyond the main levelling route."])
   label(p, L["Breadcrumb quests (the ones that send you to a new place)"], 24, -84)
@@ -176,10 +177,15 @@ local function pageComplete(p)
     { "forever", "WoW Forever's new zones and quests" },
     { "legacy", "Classic (legacy) zones and routes" },
     { "collectibles", "Show rares and notable drops on the map" },
+    { "explore", "Explore the whole zone along the way", "Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)." },
+    { "books", "Library books", "Picks up library books in each zone and hands them in for the rewards." },
+    { "secrets", "Secrets and hidden quests", "WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more." },
+    { "companions", "Companions from vendors", "Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them." },
   }
   for i, c in ipairs(checks) do
     -- escort / cooking are in unless you turn them off; everything else is off unless turned on
-    local get = (c[1] == "escort" or c[1] == "cooking") and function() return pr()[c[1]] ~= false end or getter(c[1])
+    local get = (c[1] == "escort" or c[1] == "cooking") and function() return pr()[c[1]] ~= false end
+      or (EXTRAS[c[1]] and function() return Q.WantExtra(c[1]) end) or getter(c[1])
     local b = T.Check(p, c[2], get, setter(c[1]), c[3])
     b:SetPoint("TOPLEFT", 24 + ((i - 1) % 2) * 310, -146 - math.floor((i - 1) / 2) * 28)
     b:SetWidth(300)

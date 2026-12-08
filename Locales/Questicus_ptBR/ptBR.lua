@@ -1358,4 +1358,11 @@ QuesticusLocales.ptBR = {
   ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "A rota só conclui e entrega as missões que você já tem - nunca sugere pegar novas.",
   ["unguided: the route only follows the quests you have"] = "sem guia: a rota só segue as suas missões",
   ["guided: the route picks up new quests again"] = "com guia: a rota volta a pegar missões novas",
+  ["Explore the whole zone along the way"] = "Explorar a zona inteira pelo caminho",
+  ["Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)."] = "Revela cada área da zona onde você faz missões (XP de exploração, as conquistas de Explorador).",
+  ["Picks up library books in each zone and hands them in for the rewards."] = "Pega os livros de biblioteca de cada zona e os entrega pelas recompensas.",
+  ["Secrets and hidden quests"] = "Segredos e missões ocultas",
+  ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "As cadeias secretas e missões ocultas do WoW Forever: saco de dormir, tocha, Alcaz e mais.",
+  ["Companions from vendors"] = "Mascotes de vendedores",
+  ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "Leva você a vendedores que vendem mascotes que você ainda não tem, quando puder comprá-los.",
 }

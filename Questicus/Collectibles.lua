@@ -180,7 +180,7 @@ local function provider(st, lv, add, travel)
   if not st.pos then return end
   local money = GetMoney and GetMoney() or 0
   -- Completionist: vendor companions on the way
-  if Q.prefs and Q.prefs.style == "complete" and money >= MONEY then
+  if Q.WantExtra and Q.WantExtra("companions") and money >= MONEY then
     for _, p in ipairs(vendorPets()) do
       if not owned(p.item) and not C.Wanted(p.item) then
         local key = "c" .. p.npc

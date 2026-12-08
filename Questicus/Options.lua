@@ -383,6 +383,17 @@ local function build()
     function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
   check(p, "Unguided: only my current quests", function() return Q.prefs.unguided == true end,
     function(v) Q.prefs.unguided = v; Q:Send("QC_PREFS_CHANGED") end, "The route only finishes and hands in the quests you already have - it never suggests new ones to pick up.")
+  for _, it in ipairs({
+      { "explore", "Explore the whole zone along the way", "Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)." },
+      { "books", "Library books", "Picks up library books in each zone and hands them in for the rewards." },
+      { "secrets", "Secrets and hidden quests", "WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more." },
+      { "companions", "Companions from vendors", "Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them." } }) do
+    local k = it[1]
+    check(p, it[2], function() return Q.WantExtra(k) end, function(v)
+      Q.prefs[k] = v and true or false
+      Q:Send("QC_PREFS_CHANGED")
+    end, it[3])
+  end
   check(p, "Include escort quests", function() return Q.prefs.escort ~= false end,
     function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
   check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,

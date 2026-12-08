@@ -1358,4 +1358,11 @@ QuesticusLocales.ruRU = {
   ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "Маршрут только выполняет и сдаёт уже взятые задания – новые взять он никогда не предлагает.",
   ["unguided: the route only follows the quests you have"] = "без подсказок: маршрут ведёт только по вашим заданиям",
   ["guided: the route picks up new quests again"] = "с подсказками: маршрут снова берёт новые задания",
+  ["Explore the whole zone along the way"] = "Исследовать всю зону по пути",
+  ["Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)."] = "Открывает все области зоны, где вы выполняете задания (опыт за исследование, достижения «Исследователь»).",
+  ["Picks up library books in each zone and hands them in for the rewards."] = "Собирает библиотечные книги в каждой зоне и сдаёт их за награды.",
+  ["Secrets and hidden quests"] = "Секреты и скрытые задания",
+  ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "Секретные цепочки и скрытые задания WoW Forever: спальный мешок, факел, Алказ и другое.",
+  ["Companions from vendors"] = "Питомцы у торговцев",
+  ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "Ведёт к торговцам, продающим питомцев, которых у вас ещё нет, когда вам хватает денег.",
 }

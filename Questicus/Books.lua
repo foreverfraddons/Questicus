@@ -62,7 +62,7 @@ function B.AutoWanted(id)
   return false
 end
 
-function B.Wanted() return Q.prefs and Q.prefs.style == "complete" end
+function B.Wanted() return Q.WantExtra and Q.WantExtra("books") end
 
 -- ------------------------------------------------------------------ live state
 local function count(it)
