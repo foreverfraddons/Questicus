@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.042",
     changed = {
       "Ellesmere mode: with EllesmereUI's quest tracker installed, it's the quest tracker by default again - each row shows the quest's route step, and right-click it for Questicus' quest menu. Questicus' own tracker is one click away in Options > Look.",
     },
