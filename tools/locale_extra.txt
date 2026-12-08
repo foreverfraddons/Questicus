@@ -279,3 +279,28 @@ Night Watchman's Torch
 Dawn Waker
 Excitable Slime
 Prairie Chicken
+# Options > Look / Arrow (Theme.lua T.THEMES / T.BORDERS / T.ROLES, Arrow.lua A.SHAPES / A.COLORS)
+Classic
+Midnight
+Forest
+Slate
+Ember
+Questicus' warm look - or Command Center's colours when it's installed.
+Themed
+Gold
+Bright
+None
+Background
+Panels
+Title bars
+Accent
+Titles
+Text
+Soft text
+Chevrons
+Needle
+Dart
+Broad
+By direction
+Theme colour
+My colour

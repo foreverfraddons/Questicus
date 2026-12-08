@@ -1202,3 +1202,6 @@ Q:On("QC_READY", function()
 end)
 Q:Command("guide", "show / hide the guide", function() Q:ToggleGuide() end)
 Q:Command("guidesize", "put the guide window back to its automatic size", function() GD:ResetSize() end)
+
+-- a new look (Options > Look): paint the step again in the new colours
+Q:On("QC_LOOK", function() if GD.Frame and GD.Frame() then GD:Refresh() end end)

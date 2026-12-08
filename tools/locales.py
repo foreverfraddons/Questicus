@@ -24,7 +24,7 @@ PACKS = os.path.join(ROOT, "Locales")
 CODES = ["deDE", "frFR", "esES", "esMX", "itIT", "ptBR", "ruRU", "koKR", "zhCN", "zhTW"]
 SKIP_FILES = {"Author.lua", "Relay.lua", "AuthorNotes.lua", "Changelog.lua", "Secrets.lua"}  # author-only / data
 HELPERS = ["T.Button", "T.Check", "T.Card", "T.Window", "page", "group", "check", "choice", "sizeRow",
-           "header", "label", "add", "stepper", "wnote", "T.Segments", "row", "Q.CopyBox"]
+           "header", "label", "add", "stepper", "wnote", "T.Segments", "row", "Q.CopyBox", "buttons", "slider", "note", "T.Swatch"]
 # helpers that only take text in some files (Details' add() takes finished lines - not scanned there)
 NOSCAN = {("Details.lua", "add"), ("Bosses.lua", "add"), ("Cleanup.lua", "row"), ("Tracker.lua", "row"), ("Zones.lua", "row")}
 

@@ -107,6 +107,41 @@ local function build()
     pg.y = pg.y - 32
   end
 
+  local function choice(pg, text, opts, get, set, w, x)
+    local f = CreateFrame("Frame", nil, pg)
+    f:SetSize(440, 26)
+    f:SetPoint("TOPLEFT", 8, pg.y)
+    local l = T.Text(f, 12)
+    l:SetPoint("LEFT")
+    l:SetText(L[text])
+    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_OPTION") end, w or 64)
+    seg:SetPoint("LEFT", x or 130, 0)
+    refresh[#refresh + 1] = seg.Refresh
+    pg.y = pg.y - 30
+  end
+  local function slider(pg, text, lo, hi, step, get, set, fmt)
+    local f = CreateFrame("Frame", nil, pg)
+    f:SetSize(440, 26)
+    f:SetPoint("TOPLEFT", 8, pg.y)
+    local l = T.Text(f, 12)
+    l:SetPoint("LEFT")
+    l:SetText(L[text])
+    local sl = T.Slider(f, lo, hi, step, get, set, fmt, 200)
+    sl:SetPoint("LEFT", 130, 0)
+    refresh[#refresh + 1] = sl.Refresh
+    pg.y = pg.y - 30
+  end
+  local function note(pg, text, lines)
+    local n = T.Text(pg, 11, T.c.dim)
+    n:SetPoint("TOPLEFT", 8, pg.y)
+    n:SetWidth(440)
+    n:SetJustifyH("LEFT")
+    n:SetText(L[text])
+    pg.y = pg.y - (lines or 1) * 14 - 6
+  end
+  local look = T.Look
+  local function applyLook() T.Apply(); for _, f in ipairs(refresh) do f() end end
+
   -- 1. General
   local p = page("General", "The guide window, the arrow that points the way, and where to start over.")
   group(p, "Guide window")
@@ -115,7 +150,7 @@ local function build()
     if v then Q:ShowGuide() elseif Q.Guide.Frame() then Q.Guide.Frame():Hide() end
   end)
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
-  size(p, "Size", function() return db.guide.scale end, function(v)
+  slider(p, "Size", 0.6, 1.8, 0.05, function() return db.guide.scale or 1 end, function(v)
     db.guide.scale = v
     local f = Q.Guide.Frame()
     if f then f:SetScale(v) end
@@ -123,13 +158,124 @@ local function build()
   group(p, "Arrow")
   check(p, "Show the arrow", function() return db.arrow.shown end, function(v) db.arrow.shown = v; Q.Arrow:Refresh() end)
   check(p, "Lock it in place", function() return db.arrow.locked end, function(v) db.arrow.locked = v end)
-  size(p, "Size", function() return db.arrow.scale end, function(v) db.arrow.scale = v; Q.Arrow:Refresh() end)
+  slider(p, "Size", 0.6, 2.5, 0.05, function() return db.arrow.scale or 1 end, function(v) db.arrow.scale = v; Q.Arrow:Refresh() end)
   check(p, "Show the minimap button", function() return not db.minimap.hide end,
     function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
   buttons(p, {
     { "Setup questions again", 160, function() frame:Hide(); Q.Survey:Show() end, "Answer the setup questions again: play style, quests, gear, helpers." },
     { "Rebuild route", 110, function() Q.Planner:Build() end, "Works the route out again now." },
     { "Unskip all", 90, function() SlashCmdList.QUESTICUS("unskip") end, "Brings back every quest and step you skipped." },
+  })
+
+  -- Look: theme, borders, corners, transparency and colours of your own, for every Questicus window
+  p = page("Look", "How every Questicus window looks. Changes show straight away.")
+  local themes, borders = {}, {}
+  for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2], t[3] } end
+  for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
+  choice(p, "Theme", themes, function() return look().theme or "classic" end, function(v) look().theme = v; applyLook() end, 66, 96)
+  choice(p, "Borders", borders, function() return look().border or "theme" end, function(v) look().border = v; applyLook() end, 64)
+  choice(p, "Corners", { { false, "Rounded" }, { true, "Square" } }, function() return look().square and true or false end,
+    function(v) look().square = v; applyLook() end, 80)
+  slider(p, "Transparency", 0, 0.8, 0.05, function() return 1 - (look().alpha or 1) end, function(v) look().alpha = 1 - v; T.Apply() end)
+  note(p, "Transparency is for the windows you look through while playing: the guide, the quest tracker, bosses, collectibles.", 2)
+  group(p, "Colours of your own")
+  note(p, "Click a colour to pick it on the colour wheel. Right-click it to go back to the theme's colour.")
+  local sw = {}
+  for i, r in ipairs(T.ROLES) do
+    local key = r[1]
+    local b = T.Swatch(p, r[2], function() return T.c[key] end, function(cr, cg, cb)
+      local lk = look()
+      lk.colors = lk.colors or {}
+      lk.colors[key] = { cr, cg, cb }
+      T.Apply()
+      for _, o in ipairs(sw) do o:Refresh() end
+    end, function()
+      local lk = look()
+      if lk.colors then lk.colors[key] = nil end
+      applyLook()
+    end, 108, function()
+      local prev = look().colors and look().colors[key]
+      return function()
+        local lk = look()
+        if prev or lk.colors then lk.colors = lk.colors or {}; lk.colors[key] = prev end
+        applyLook()
+      end
+    end)
+    b:SetPoint("TOPLEFT", 8 + ((i - 1) % 4) * 112, p.y - math.floor((i - 1) / 4) * 26)
+    sw[i] = b
+    refresh[#refresh + 1] = function() b:Refresh() end
+  end
+  p.y = p.y - math.ceil(#T.ROLES / 4) * 26 - 4
+  buttons(p, {
+    { "Reset colours", 120, function() look().colors = nil; applyLook() end, "Back to the theme's own colours." },
+    { "Reset the look", 120, function()
+      local lk = look()
+      lk.theme, lk.border, lk.square, lk.alpha, lk.colors = "classic", "theme", false, 1, nil
+      applyLook()
+    end, "Classic theme, themed borders, rounded corners, no transparency, no colours of your own." },
+  })
+
+  -- Arrow look: its shape, its colour (colour wheel) and its size
+  p = page("Arrow", "The arrow that points the way: its shape, colour and size.")
+  local ar = function() return db.arrow end
+  group(p, "Shape")
+  local shapes = {}
+  for i, name in ipairs(Q.Arrow.SHAPES) do
+    local b = CreateFrame("Button", nil, p)
+    b:SetSize(50, 50)
+    b:SetPoint("TOPLEFT", 8 + (i - 1) * 60, p.y)
+    T.RFill(b, T.c.bg2, 6)
+    T.Border(b, T.c.line, 6)
+    b.tex = b:CreateTexture(nil, "ARTWORK")
+    b.tex:SetTexture(Q.Arrow.Art(i))
+    b.tex:SetSize(36, 36)
+    b.tex:SetPoint("CENTER")
+    b:SetScript("OnClick", function() ar().style = i; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end)
+    b:SetScript("OnEnter", function(s)
+      GameTooltip:SetOwner(s, "ANCHOR_TOP")
+      GameTooltip:SetText(L[name], 1, 1, 1)
+      GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    shapes[i] = b
+  end
+  refresh[#refresh + 1] = function()
+    for i, b in ipairs(shapes) do
+      local on = (ar().style or 1) == i
+      local c = on and T.c.accent or T.c.line
+      T.SetBorderColor(b, c[1], c[2], c[3], on and 1 or (c[4] or 1))
+      b.tex:SetVertexColor(Q.Arrow.Tint(0))
+    end
+  end
+  p.y = p.y - 60
+  group(p, "Colour")
+  local colors = {}
+  for i, c in ipairs(Q.Arrow.COLORS) do colors[i] = { c[1], c[2] } end
+  choice(p, "Colour", colors, function() return ar().colorMode or "direction" end,
+    function(v) ar().colorMode = v; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end, 100)
+  local mine = T.Swatch(p, "My colour", function() return ar().color or { 0.3, 1, 0.45 } end, function(r, g, b)
+    ar().color = { r, g, b }
+    ar().colorMode = "mine"
+    Q.Arrow:Refresh()
+    for _, f in ipairs(refresh) do f() end
+  end, function() ar().color = nil; Q.Arrow:Refresh() end, 160, function()
+    local a = ar()
+    local pc, pm = a.color, a.colorMode
+    return function() a.color, a.colorMode = pc, pm; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end
+  end)
+  mine:SetPoint("TOPLEFT", 138, p.y)
+  refresh[#refresh + 1] = function() mine:Refresh() end
+  p.y = p.y - 30
+  note(p, "By direction: green when you face the way, gold to the side, red behind you.")
+  group(p, "Size")
+  slider(p, "Size", 0.6, 2.5, 0.05, function() return ar().scale or 1 end, function(v) ar().scale = v; Q.Arrow:Refresh() end)
+  buttons(p, {
+    { "Reset the arrow", 130, function()
+      local a = ar()
+      a.style, a.colorMode, a.color, a.scale = 1, "direction", nil, 1
+      Q.Arrow:Refresh()
+      for _, f in ipairs(refresh) do f() end
+    end, "Classic shape, coloured by direction, normal size." },
   })
 
   -- 2. Automation: everything Questicus does on its own (all of it off until you turn it on)
@@ -295,18 +441,6 @@ local function build()
 
   -- Waypoint (the marker in the world, your own pins) - Beacon.lua, Waypoint.lua, Way.lua
   local bc = function() return db.beacon end
-  local function choice(pg, text, opts, get, set, w)
-    local f = CreateFrame("Frame", nil, pg)
-    f:SetSize(440, 26)
-    f:SetPoint("TOPLEFT", 8, pg.y)
-    local l = T.Text(f, 12)
-    l:SetPoint("LEFT")
-    l:SetText(L[text])
-    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_OPTION") end, w or 64)
-    seg:SetPoint("LEFT", 130, 0)
-    refresh[#refresh + 1] = seg.Refresh
-    pg.y = pg.y - 30
-  end
   local function beaconRefresh() if Q.Beacon then Q.Beacon.Refresh() end end
   local function pickColor(key)
     local c = bc()[key] or Q.Beacon.COLORS.pin
@@ -521,6 +655,11 @@ local function build()
   news:SetScript("OnClick", function() Q.News:Show(nil) end)
 
   frame:SetScript("OnShow", function() for _, f in ipairs(refresh) do f() end end)
+  Q:On("QC_LOOK", function()
+    if not frame:IsShown() then return end
+    show(frame.page or 1)
+    for _, f in ipairs(refresh) do f() end
+  end)
   function frame.ShowPage(title)
     for i, t in ipairs(tabs) do if t.key == title or t.label:GetText() == title then show(i) return end end
   end
