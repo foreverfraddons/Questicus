@@ -286,6 +286,14 @@ local function build()
   note(p, "By direction: green when you face the way, gold to the side, red behind you.")
   group(p, "Size")
   slider(p, "Size", 0.6, 2.5, 0.05, function() return ar().scale or 1 end, function(v) ar().scale = v; Q.Arrow:Refresh() end)
+  if rawget(_G, "EverArrow") then
+    check(p, "Let EverArrow lead", function() return ar().everArrow ~= false end, function(v)
+      ar().everArrow = v and true or false
+      if not v then Q.Arrow.HandOff() end
+      Q.Arrow:Refresh()
+      if Q.Waypoint and Q.Waypoint.Follow then Q.Waypoint:Follow(true) end
+    end, "EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen.")
+  end
   buttons(p, {
     { "Reset the arrow", 130, function()
       local a = ar()

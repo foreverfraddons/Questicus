@@ -1328,4 +1328,6 @@ QuesticusLocales.frFR = {
   ["Your questing guide: route, arrow, tracker and highlights."] = "Votre guide de quêtes : itinéraire, flèche, suivi et mises en évidence.",
   ["The step you're on"] = "L'étape où vous en êtes",
   ["Click: go here first"] = "Clic : y aller d'abord",
+  ["Let EverArrow lead"] = "Laisser EverArrow guider",
+  ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow est installé : il montre le chemin de l'itinéraire de Questicus, et la flèche et le point de passage de Questicus s'effacent, pour qu'il n'y ait qu'une flèche à l'écran.",
 }

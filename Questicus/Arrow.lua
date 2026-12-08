@@ -149,6 +149,35 @@ local function corpse()
 end
 A.Corpse = corpse
 
+-- EverArrow installed: it leads and Questicus' arrow steps back (one arrow on screen). Questicus hands
+-- it the route's target through EverArrow's public API (EverArrow:SetTarget, source "Questicus") and
+-- puts no waypoint of its own down (Waypoint.lua). Options > Arrow, "Let EverArrow lead" (on by default).
+function A.EverArrow()
+  if not (Q.db and Q.db.arrow) or Q.db.arrow.everArrow == false then return nil end
+  local e = rawget(_G, "EverArrow")
+  if type(e) ~= "table" or type(rawget(e, "SetTarget")) ~= "function" or type(rawget(e, "ClearTarget")) ~= "function" then return nil end
+  return e
+end
+local handed                              -- what Questicus last gave EverArrow
+local function handTo(ea, p, title)
+  if not p then
+    if handed then pcall(ea.ClearTarget, ea, "Questicus"); handed = nil end
+    return
+  end
+  if handed and handed.i == p.i and math.abs(handed.x - p.x) < 3 and math.abs(handed.y - p.y) < 3 and handed.t == title then return end
+  handed = { i = p.i, x = p.x, y = p.y, t = title }
+  local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, title = title,
+    priority = 60, stay = true, quiet = true })
+  if not (ok and done) then handed = nil end
+end
+function A.HandOff()
+  if handed then
+    local ea = rawget(_G, "EverArrow")
+    if type(ea) == "table" and ea.ClearTarget then pcall(ea.ClearTarget, ea, "Questicus") end
+    handed = nil
+  end
+end
+
 -- layout mode: the arrow stays up with an example on it, so you can see what you move and resize
 function A:Preview(on)
   A.preview = on and true or nil
@@ -158,7 +187,7 @@ function A:Preview(on)
 end
 function A:Update()
   if A.preview then
-    frame:Show()
+    frame:Show(); frame:SetAlpha(1)
     frame.here:Hide(); frame.skull:Hide()
     frame.arrow:Show()
     frame.arrow:SetRotation(0.5)
@@ -171,6 +200,17 @@ function A:Update()
   local here = D:PlayerPos()
   local body = corpse()
   if body then p, s = body, nil end
+  -- EverArrow leads: Questicus' arrow is there but unseen (its updates keep EverArrow on the route)
+  local ea = A.EverArrow()
+  if ea then
+    frame:Show(); frame:SetAlpha(0); frame:EnableMouse(false); A.ceded = true
+    local off = Q.CollectOnly and Q.CollectOnly()
+    handTo(ea, (not off) and p or nil, body and L["Your corpse"] or shortText(s))
+    return
+  elseif A.ceded then
+    A.ceded = nil; A.HandOff()
+    frame:SetAlpha(1); frame:EnableMouse(true)
+  end
   if not p or not here or not Q.db.arrow.shown or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
   frame:Show()
   frame.label:SetText(body and L["Your corpse"] or shortText(s))

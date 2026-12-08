@@ -114,6 +114,11 @@ local stepKey = W.stepKey
 function W:Follow(force)
   if not (Q.db.pins.autoPin ~= false and Q.char and Q.char.surveyDone) then return end
   if Q.CollectOnly and Q.CollectOnly() then return end
+  -- EverArrow leads (Arrow.lua hands it the target): no waypoint of Questicus' own beside it
+  if Q.Arrow and Q.Arrow.EverArrow and Q.Arrow.EverArrow() then
+    if W:IsOurs() then W:Clear() end
+    return
+  end
   -- a ghost: the waypoint goes on your corpse (once), and back on the step when you're alive
   local body = Q.Arrow and Q.Arrow.Corpse and Q.Arrow.Corpse()
   if body then

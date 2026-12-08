@@ -6,7 +6,14 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    added = {
+      "EverArrow: with EverArrow installed, it shows the way along your Questicus route and Questicus' own arrow and waypoint step back, so there's only one arrow on screen (Options > Arrow).",
+    },
+    fixed = {
+      "Ellesmere mode: Questicus' windows now use EllesmereUI's own panel colour, edges and font, and the rows of EllesmereUI's quest tracker show each quest's route step (NOW for the step you're on) - before, the windows kept a blue tint and the rows showed nothing.",
+    },
+  },
   { v = "0.9.040",
     added = {
       "Spoken: with Spoken installed, its play button shows on each quest in Questicus' tracker that it has a voice for, and on the guide's current step - click to hear the quest, again to stop it.",
