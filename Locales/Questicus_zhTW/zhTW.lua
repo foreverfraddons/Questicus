@@ -1358,4 +1358,11 @@ QuesticusLocales.zhTW = {
   ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "路線只會完成並回報你已有的任務——從不建议接新任務。",
   ["unguided: the route only follows the quests you have"] = "無引導：路線只跟隨你已有的任務",
   ["guided: the route picks up new quests again"] = "引導：路線重新開始接新任務",
+  ["Explore the whole zone along the way"] = "沿途探索整個區域",
+  ["Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)."] = "揭開你做任務所在區域的每個地區（探索經驗、探索者成就）。",
+  ["Picks up library books in each zone and hands them in for the rewards."] = "在每個區域收集圖書馆書籍並上交以獲得獎勵。",
+  ["Secrets and hidden quests"] = "秘密與隱藏任務",
+  ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "WoW Forever 的秘密任務鏈和隱藏任務：睡袋、火炬、阿爾卡茲等。",
+  ["Companions from vendors"] = "商人出售的宠物",
+  ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "在你買得起時，帶你去出售你還沒有的宠物的商人那裡。",
 }

@@ -1358,4 +1358,11 @@ QuesticusLocales.koKR = {
   ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "경로는 이미 가진 퀘스트를 완료하고 보고만 하며, 새 퀘스트를 받으라고 제안하지 않습니다.",
   ["unguided: the route only follows the quests you have"] = "안내 없음: 경로가 가진 퀘스트만 따라갑니다",
   ["guided: the route picks up new quests again"] = "안내: 경로가 다시 새 퀘스트를 받습니다",
+  ["Explore the whole zone along the way"] = "가는 길에 지역 전체 탐험",
+  ["Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)."] = "퀘스트하는 지역의 모든 곳을 밝힙니다 (탐험 경험치, 탐험가 업적).",
+  ["Picks up library books in each zone and hands them in for the rewards."] = "각 지역에서 도서관 책을 모아 보상을 받고 반납합니다.",
+  ["Secrets and hidden quests"] = "비밀과 숨겨진 퀘스트",
+  ["WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more."] = "WoW Forever의 비밀 연계 퀘스트와 숨겨진 퀘스트: 침낭, 횃불, 알카즈 등.",
+  ["Companions from vendors"] = "상인에게서 사는 애완동물",
+  ["Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them."] = "아직 없는 애완동물을 파는 상인에게 살 돈이 있을 때 안내합니다.",
 }

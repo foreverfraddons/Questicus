@@ -1111,7 +1111,7 @@ P.ExploreNear = exploreNear
 -- the area costs less than coming back for it later). Returns the ones to take in walking order.
 local PASS_NEAR = 45                   -- yards: walking this close to an area's middle uncovers it
 function P.ExploreOnTheWay(st, a, b)
-  if not (a and b and a.i == b.i) or Q.prefs.style ~= "complete" or P.dset or Q.char.noExplore then return nil end
+  if not (a and b and a.i == b.i) or not Q.WantExtra("explore") or P.dset or Q.char.noExplore then return nil end
   local d = D.Dist(a, b)
   if d < 30 then return nil end
   local seen, out = {}, {}
@@ -1382,7 +1382,7 @@ local function bestAction(st, cands)
     end
     -- dungeon mode: picking up flight paths on the way pays off for the next legs
     -- completionist: uncover the map (exploration XP, the zone's Explorer achievement)
-    if Q.prefs.style == "complete" and not P.dset and not Q.char.noExplore and not P.Unguided() then
+    if Q.WantExtra("explore") and not P.dset and not Q.char.noExplore and not P.Unguided() then
       for _, ar in ipairs(exploreNear(st)) do
         local key = "explore" .. ar.key
         if not P.later[key] then
@@ -1905,6 +1905,15 @@ end
 
 -- Unguided mode (Options > Questing, /qc unguided): the route only finishes and hands in the quests you
 -- already have - no pick-ups, explore steps, route tasks or vendor stops (dungeon mode keeps its own route)
+-- the completionist extras (survey Completionist page, Options > Questing): exploring the whole zone,
+-- library books, secrets, vendor companions. Unset = on for the Completionist style, off otherwise.
+function Q.WantExtra(key)
+  local pr = Q.prefs
+  if not pr then return false end
+  if pr[key] ~= nil then return pr[key] and true or false end
+  return pr.style == "complete"
+end
+
 function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode or false end
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
   Q.prefs.unguided = not P.Unguided()

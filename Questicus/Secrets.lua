@@ -40,7 +40,7 @@ for key, ch in pairs(S.CHAINS) do S.NAMES[key] = ch.name end
 
 function S.Is(id) return S.QUESTS[id] end
 -- secrets go on the route only on a Completionist route
-function S.Wanted() return Q.prefs and Q.prefs.style == "complete" end
+function S.Wanted() return Q.WantExtra and Q.WantExtra("secrets") end
 
 -- ------------------------------------------------------------------ what you own
 local TORCH, HEIRLOOM, GUSTJUMPER = 280612, 264908, 268109
