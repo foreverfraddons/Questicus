@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.041",
     added = {
       "EverArrow: with EverArrow installed, it shows the way along your Questicus route - with the step, its quests and objectives - and Questicus' own arrow, waypoint and marker step back, so there's only one arrow and one marker on screen (Options > Arrow).",
     },
