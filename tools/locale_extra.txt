@@ -304,3 +304,9 @@ Broad
 By direction
 Theme colour
 My colour
+# layout mode (Layout.lua ELEMS: labels and notes)
+Guide
+Arrow
+Quest tracker
+Pop-ups
+Boss tracker

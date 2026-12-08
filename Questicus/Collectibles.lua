@@ -411,7 +411,7 @@ end
 
 function C:Show()
   if not C.win then
-    local win = T.Window("QuesticusCollectibles", 480, 560, "Collectibles", "collectWin")
+    local win = T.Window("QuesticusCollectibles", 480, 560, "Collectibles", (function() Q.db.collectWin = Q.db.collectWin or {}; return Q.db.collectWin end)())
     C.win = win
     local opts = {}
     for _, k in ipairs(KINDS) do opts[#opts + 1] = { k[1], L[k[2]] } end

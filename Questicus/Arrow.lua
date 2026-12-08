@@ -149,7 +149,24 @@ local function corpse()
 end
 A.Corpse = corpse
 
+-- layout mode: the arrow stays up with an example on it, so you can see what you move and resize
+function A:Preview(on)
+  A.preview = on and true or nil
+  if not frame then build() end
+  if not on then frame:SetAlpha(1) end
+  A:Refresh()
+end
 function A:Update()
+  if A.preview then
+    frame:Show()
+    frame.here:Hide(); frame.skull:Hide()
+    frame.arrow:Show()
+    frame.arrow:SetRotation(0.5)
+    frame.arrow:SetVertexColor(tint(0.16))
+    frame.dist:SetText(L("%d yd", 128))
+    frame.label:SetText(L["Example target"])
+    return
+  end
   local p, s = Q.Guide:Target()
   local here = D:PlayerPos()
   local body = corpse()

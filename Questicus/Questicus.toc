@@ -51,6 +51,7 @@ Beacon.lua
 Way.lua
 LFG.lua
 Options.lua
+Layout.lua
 Minimap.lua
 Integrate.lua
 Changelog.lua

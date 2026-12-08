@@ -120,6 +120,7 @@ function TR:Refresh()
   if not c.on or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
   frame:Show()
   if not TR.sizing then frame:SetWidth(c.width) end
+  if not (Q.Layout and Q.Layout:Active()) then frame:SetScale(c.scale or 1) end
   frame.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], (c.alpha or 1) * (T.alpha or 1))
   local ri = routeIndex()
   local list = {}
@@ -293,8 +294,9 @@ function TR:PinTop()
   local ut, ur = UIParent:GetTop(), UIParent:GetRight()
   if not (top and right and ut and ur) then return end
   local s1, s2 = frame:GetEffectiveScale() or 1, UIParent:GetEffectiveScale() or 1
-  local x = right * s1 / s2 - ur
-  local y = top * s1 / s2 - ut
+  -- (offsets in the tracker's own scale: it can be made bigger or smaller in the layout mode)
+  local x = right - ur * s2 / s1
+  local y = top - ut * s2 / s1
   frame:ClearAllPoints()
   frame:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", x, y)
   cfg().at = { "TOPRIGHT", x, y }
@@ -609,6 +611,7 @@ function TR:Build()
   if frame then return end
   local c = cfg()
   frame = T.Window("QuesticusTracker", c.width, 200, "Quests", c)
+  frame:SetScale(c.scale or 1)
   frame.close:Hide()
   if not c.at then frame:ClearAllPoints(); frame:SetPoint("RIGHT", UIParent, "RIGHT", -40, 60) end
   -- buttons in the title: add a quest, settings, fold all
