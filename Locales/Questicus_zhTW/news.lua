@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Heads up: what the arrow says - where it points, how far, the skull when your target's mob is in view, the step's icon, the step and its objectives - is now a window of its own. Move and size it apart from the arrow in the layout mode (and EllesmereUI's Unlock Mode), and choose what it shows in Options > Arrow."] = "抬頭提示：箭頭所顯示的內容——指向哪裡、距離多遠、目標怪物進入視野時的骷髏、步驟圖示、步驟及其目標——現在有了獨立的視窗。可在布局模式（以及 EllesmereUI 的解鎖模式）中獨立於箭頭移動和調整大小，並在 選項 > 箭頭 中選擇顯示哪些內容。"
 t["Map and minimap: the skulls, X marks and dots on kill and collect spots no longer pile up or touch each other - zoomed out fewer show, zoom in and more appear as there's room."] = "地圖與小地圖：擊殺和收集地點上的骷髏、X 標記和圓點不再堆疊或相互接觸——縮小時顯示得更少，放大後有空間時會出現更多。"
 t["Ellesmere mode: with EllesmereUI's quest tracker installed, it's the quest tracker by default again - each row shows the quest's route step, and right-click it for Questicus' quest menu. Questicus' own tracker is one click away in Options > Look."] = "Ellesmere 模式：安裝了 EllesmereUI 的任務追蹤器時，它重新成為預設的任務追蹤器——每一行顯示該任務的路線步驟，右鍵點擊可開啟 Questicus 的任務選單。Questicus 自己的追蹤器只需在 選項 > 外觀 中點一下即可切換。"
 t["EverArrow: with EverArrow installed, it shows the way along your Questicus route - with the step, its quests and objectives - and Questicus' own arrow, waypoint and marker step back, so there's only one arrow and one marker on screen (Options > Arrow)."] = "EverArrow：安裝了 EverArrow 時，由它沿你的 Questicus 路線指路（顯示步驟、任務和目標），Questicus 自己的箭頭、導航點和標記讓位，畫面上只有一個箭頭和一個標記（選項 > 箭頭）。"

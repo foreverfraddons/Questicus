@@ -7,6 +7,9 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Heads up: what the arrow says - where it points, how far, the skull when your target's mob is in view, the step's icon, the step and its objectives - is now a window of its own. Move and size it apart from the arrow in the layout mode (and EllesmereUI's Unlock Mode), and choose what it shows in Options > Arrow.",
+    },
     changed = {
       "Map and minimap: the skulls, X marks and dots on kill and collect spots no longer pile up or touch each other - zoomed out fewer show, zoom in and more appear as there's room.",
     },

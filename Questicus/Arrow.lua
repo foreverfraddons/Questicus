@@ -91,6 +91,7 @@ local function build()
         frame.inFlight = true
         frame.arrow:Hide(); frame.here:Hide(); frame.skull:Hide()
         frame.dist:SetText(L["in flight"])
+        A.HudSync()
       end
       return
     end
@@ -218,7 +219,7 @@ function A:Preview(on)
   if not on then frame:SetAlpha(1) end
   A:Refresh()
 end
-function A:Update()
+local function update()
   if A.preview then
     frame:Show(); frame:SetAlpha(1)
     frame.here:Hide(); frame.skull:Hide()
@@ -233,6 +234,7 @@ function A:Update()
   local here = D:PlayerPos()
   local body = corpse()
   if body then p, s = body, nil end
+  A.lastStep = s
   -- EverArrow leads: Questicus' arrow is there but unseen (its updates keep EverArrow on the route)
   local ea = A.EverArrow()
   if ea then
@@ -244,8 +246,12 @@ function A:Update()
     A.ceded = nil; A.HandOff()
     frame:SetAlpha(1); frame:EnableMouse(true)
   end
-  if not p or not here or not Q.db.arrow.shown or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
+  -- (the heads up shows this arrow's text: with the arrow itself off it keeps working, unseen)
+  local hud = A.HudOn()
+  if not p or not here or not (Q.db.arrow.shown or hud) or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
   frame:Show()
+  frame:SetAlpha(Q.db.arrow.shown and 1 or 0)
+  frame:EnableMouse(Q.db.arrow.shown and true or false)
   frame.label:SetText(body and L["Your corpse"] or shortText(s))
   -- on a flight: where to and how long is left - no arrow (the bird does the flying)
   if Q.OnTaxi and Q.OnTaxi() then
@@ -304,6 +310,125 @@ function A:Update()
   frame.arrow:SetVertexColor(tint(f))
   frame.dist:SetText(L("%d yd", math.floor(d)))
 end
+
+function A:Update()
+  update()
+  -- the text under the arrow: there, or in the heads up (its own window) when that's on
+  local hud = A.HudOn()
+  frame.dist:SetShown(not hud); frame.label:SetShown(not hud)
+  A.HudSync()
+end
+
+-- ------------------------------------------------------------------ the heads up
+-- What the arrow says, in a window of its own (user 2026-12-08): the step's icon (the skull when its
+-- mob is in view), what the arrow points at, how far / "in view - go for the skull", the step and its
+-- objectives. Each part can be turned off; moved and sized in Questicus' layout mode and EllesmereUI's
+-- Unlock Mode, apart from the arrow. While EverArrow leads it shows the step itself (one of each).
+local hudF
+local HUD_W = 260
+local function hcfg()
+  Q.db.headsup = Q.db.headsup or {}
+  local h = Q.db.headsup
+  for k, v in pairs({ shown = true, scale = 1, icon = true, title = true, dist = true, step = true, objectives = true }) do
+    if h[k] == nil then h[k] = v end
+  end
+  return h
+end
+A.HudCfg = hcfg
+function A.HudOn() return hcfg().shown and true or false end
+local function buildHud()
+  local h = hcfg()
+  hudF = CreateFrame("Button", "QuesticusHeadsUp", UIParent)
+  hudF:SetSize(HUD_W, 40)
+  hudF:SetMovable(true)
+  hudF:SetClampedToScreen(true)
+  hudF:RegisterForDrag("LeftButton")
+  hudF:RegisterForClicks("RightButtonUp")
+  hudF:SetScale(h.scale or 1)
+  if h.at then hudF:SetPoint(h.at[1], UIParent, h.at[1], h.at[2], h.at[3]) else hudF:SetPoint("TOP", 0, -215) end
+  hudF:SetScript("OnDragStart", function(f) if not hcfg().locked then f:StartMoving() end end)
+  hudF:SetScript("OnDragStop", function(f)
+    f:StopMovingOrSizing()
+    local left, top = f:GetLeft(), f:GetTop()
+    if left and top then hcfg().at = { "TOPLEFT", left, top - (UIParent:GetHeight() or 900) } end
+  end)
+  hudF:SetScript("OnClick", function() if Q.ShowOptions then Q:ShowOptions() end end)
+  hudF:SetScript("OnEnter", function(f)
+    GameTooltip:SetOwner(f, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Heads up"], 0.25, 0.82, 0.79)
+    GameTooltip:AddLine(L["Drag to move. Right-click for options."], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  hudF:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  hudF.icon = hudF:CreateTexture(nil, "ARTWORK")
+  hudF.icon:SetSize(30, 30)
+  hudF.title = T.Text(hudF, 12, T.c.gold, "OUTLINE")
+  hudF.title:SetJustifyH("LEFT"); hudF.title:SetWordWrap(false)
+  hudF.dist = T.Text(hudF, 13, T.c.text, "OUTLINE")
+  hudF.dist:SetJustifyH("LEFT"); hudF.dist:SetWordWrap(false)
+  hudF.step = T.Text(hudF, 11, T.c.text, "OUTLINE")
+  hudF.step:SetJustifyH("LEFT"); hudF.step:SetWordWrap(true)
+  hudF.obj = T.Text(hudF, 10, T.c.text, "OUTLINE")
+  hudF.obj:SetJustifyH("LEFT"); hudF.obj:SetWordWrap(true)
+  hudF:Hide()
+end
+A.BuildHud = function() if not hudF then buildHud() end; return hudF end
+
+local SKULL_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+local stepCache = {}
+local function layoutHud(iconTex, title, dist, step, obj)
+  local h, f = hcfg(), hudF
+  local useIcon = h.icon and iconTex
+  local x = useIcon and 36 or 0
+  f.icon:SetShown(useIcon and true or false)
+  if useIcon then f.icon:SetTexture(iconTex); f.icon:ClearAllPoints(); f.icon:SetPoint("TOPLEFT", 0, 0) end
+  local y = 0
+  local function put(fs, on, text, left, width)
+    if not (on and text and text ~= "") then fs:Hide(); return end
+    fs:Show()
+    fs:SetWidth(width)
+    fs:SetText(text)
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", left, -y)
+    y = y + (fs:GetStringHeight() or 12) + 3
+  end
+  put(f.title, h.title, title, x, HUD_W - x)
+  put(f.dist, h.dist, dist, x, HUD_W - x)
+  if useIcon and y < 32 then y = 32 end
+  put(f.step, h.step, step, 0, HUD_W)
+  put(f.obj, h.objectives, obj, 0, HUD_W)
+  f:SetHeight(math.max(y, useIcon and 30 or 12))
+end
+function A.HudSync()
+  local h = hcfg()
+  if not (h.shown and frame) then if hudF then hudF:Hide() end return end
+  if not hudF then buildHud() end
+  hudF:SetScale(h.scale or 1)
+  if A.preview then
+    hudF:Show()
+    layoutHud(Q.MEDIA .. "icon", L["Example target"], L("%d yd", 128), L["Example step: what to do there"], L["Objectives of the step"])
+    return
+  end
+  -- EverArrow leads: it shows the step (its own heads up); nothing of Questicus' arrow is on screen
+  if A.ceded or not frame:IsShown() then hudF:Hide(); return end
+  local s = A.lastStep
+  local inView = s and s.type == "complete" and Q.Guide.inView
+  local icon = inView and SKULL_ICON or (s and Q.Guide.StepIcon and Q.Guide.StepIcon(s)) or nil
+  if frame.inFlight then icon = "Interface\\Icons\\Ability_Mount_Gryphon_01" end
+  -- (the step's text and objectives change rarely: worked out again twice a second at most)
+  local now = GetTime and GetTime() or 0
+  if stepCache.s ~= s or now - (stepCache.t or 0) > 0.5 then
+    stepCache.s, stepCache.t = s, now
+    stepCache.step = s and Q.Guide.StepText and Q.Guide.StepText(s) or nil
+    local lines = s and Q.Guide.ObjectiveLines and Q.Guide.ObjectiveLines(s) or {}
+    local out = {}
+    for i = 1, math.min(4, #lines) do out[#out + 1] = (lines[i]:gsub("^%s+", "")) end
+    stepCache.obj = #out > 0 and table.concat(out, "\n") or nil
+  end
+  hudF:Show()
+  layoutHud(icon, frame.label:GetText(), frame.dist:GetText(), stepCache.step, stepCache.obj)
+end
+Q:On("QC_LOOK", function() if hudF then hudF.title:SetTextColor(T.c.gold[1], T.c.gold[2], T.c.gold[3]) end end)
 
 function A:Refresh()
   if not frame then build() end

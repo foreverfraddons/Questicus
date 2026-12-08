@@ -1331,4 +1331,13 @@ QuesticusLocales.koKR = {
   ["Right-click: Questicus' quest menu"] = "오른쪽 클릭: Questicus 퀘스트 메뉴",
   ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "EllesmereUI 스타일의 Questicus 자체 퀘스트 추적기 - 퀘스트 메뉴, 경로 버튼, 던전 상자 포함. (추적기가 하나만 보이도록 EllesmereUI 설정에서 EllesmereUI 퀘스트 추적기를 끄세요.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 퀘스트 추적기가 퀘스트를 보여 줍니다. Questicus는 경로의 퀘스트(현재 단계의 것부터)를 그 안에 추적해 두고, 각 줄에 경로 단계와 퀘스트 메뉴(오른쪽 클릭)를 더합니다.",
+  ["Heads up"] = "헤드업 표시",
+  ["Example step: what to do there"] = "예시 단계: 그곳에서 할 일",
+  ["Objectives of the step"] = "단계의 목표",
+  ["Show the heads up"] = "헤드업 표시 보이기",
+  ["Step icon (the skull when its mob is in view)"] = "단계 아이콘 (대상이 시야에 있을 때는 해골)",
+  ["Where the arrow points"] = "화살표가 가리키는 곳",
+  ["The step"] = "단계",
+  ["Reset the heads up"] = "헤드업 표시 초기화",
+  ["What the arrow says, in a window of its own: move it and choose what it shows."] = "화살표가 알려주는 내용을 별도의 창으로: 옮기고 표시할 항목을 고르세요.",
 }

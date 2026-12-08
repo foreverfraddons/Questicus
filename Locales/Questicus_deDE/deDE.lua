@@ -1331,4 +1331,13 @@ QuesticusLocales.deDE = {
   ["Right-click: Questicus' quest menu"] = "Rechtsklick: Quest-Menü von Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Der eigene Quest-Tracker von Questicus im Stil von EllesmereUI - mit seinem Quest-Menü, den Routen-Knöpfen und den Dungeon-Kästen. (Schalte den Quest-Tracker von EllesmereUI in dessen Optionen aus, damit es nur einen Tracker gibt.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Der Quest-Tracker von EllesmereUI zeigt deine Quests; Questicus hält die Quests deiner Route darin verfolgt, die des aktuellen Schritts zuerst, und fügt jeder Zeile den Routenschritt und sein Quest-Menü (Rechtsklick) hinzu.",
+  ["Heads up"] = "Heads-up",
+  ["Example step: what to do there"] = "Beispielschritt: was dort zu tun ist",
+  ["Objectives of the step"] = "Ziele des Schritts",
+  ["Show the heads up"] = "Heads-up anzeigen",
+  ["Step icon (the skull when its mob is in view)"] = "Schritt-Symbol (der Totenkopf, wenn sein Gegner in Sicht ist)",
+  ["Where the arrow points"] = "Wohin der Pfeil zeigt",
+  ["The step"] = "Der Schritt",
+  ["Reset the heads up"] = "Heads-up zurücksetzen",
+  ["What the arrow says, in a window of its own: move it and choose what it shows."] = "Was der Pfeil sagt, in einem eigenen Fenster: verschiebe es und wähle, was es zeigt.",
 }

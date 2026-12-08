@@ -34,6 +34,9 @@ local ELEMS = {
   { key = "arrow", label = "Arrow", point = "TOP", x = 0, y = -140, min = 0.6, max = 2.5,
     store = function() return Q.db.arrow end, scaleKey = "scale",
     size = function() return 64, 64 end, frame = function() return _G.QuesticusArrow end, preview = true },
+  { key = "headsup", label = "Heads up", point = "TOP", x = 0, y = -215, min = 0.6, max = 2,
+    store = function() return Q.Arrow.HudCfg() end, scaleKey = "scale",
+    size = frameSize("QuesticusHeadsUp", 260, 60), frame = function() return Q.Arrow.BuildHud() end, preview = true },
   { key = "tracker", label = "Quest tracker", point = "RIGHT", x = -40, y = 60, min = 0.6, max = 1.6,
     store = trk, scaleKey = "scale",
     size = frameSize("QuesticusTracker", 260, 200), frame = function() return _G.QuesticusTracker end, preview = true },
@@ -384,6 +387,23 @@ BUILD.arrow = function()
     a.style, a.colorMode, a.color, a.scale, a.at = 1, "direction", nil, 1, nil
     Q.Arrow:Refresh(); LM:Replace()
   end)
+  F.done()
+  return w
+end
+BUILD.headsup = function()
+  local w, F = optWindow("headsup", "Heads up", 300)
+  local h = Q.Arrow.HudCfg()
+  local function upd() Q.Arrow:Refresh(); LM:Refresh() end
+  F.note("What the arrow says, in a window of its own: move it and choose what it shows.", 2)
+  F.check("Show the heads up", function() return h.shown end, function(v) h.shown = v; upd() end)
+  F.check("Step icon (the skull when its mob is in view)", function() return h.icon end, function(v) h.icon = v; upd() end)
+  F.check("Where the arrow points", function() return h.title end, function(v) h.title = v; upd() end)
+  F.check("Distance", function() return h.dist end, function(v) h.dist = v; upd() end)
+  F.check("The step", function() return h.step end, function(v) h.step = v; upd() end)
+  F.check("Objectives", function() return h.objectives end, function(v) h.objectives = v; upd() end)
+  F.slider("Size", 0.6, 2, 0.05, function() return h.scale or 1 end, function(v) h.scale = v; upd() end, pct)
+  F.check("Lock it in place", function() return h.locked end, function(v) h.locked = v end)
+  F.button("Reset the heads up", function() h.scale, h.at = 1, nil; Q.Arrow:Refresh(); LM:Replace() end)
   F.done()
   return w
 end

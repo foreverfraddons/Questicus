@@ -286,6 +286,13 @@ local function build()
   note(p, "By direction: green when you face the way, gold to the side, red behind you.")
   group(p, "Size")
   slider(p, "Size", 0.6, 2.5, 0.05, function() return ar().scale or 1 end, function(v) ar().scale = v; Q.Arrow:Refresh() end)
+  group(p, "Heads up")
+  note(p, "What the arrow says, in a window of its own: move it and choose what it shows.")
+  local hud = Q.Arrow.HudCfg()
+  for _, it in ipairs({ { "shown", "Show the heads up" }, { "icon", "Step icon (the skull when its mob is in view)" },
+      { "title", "Where the arrow points" }, { "dist", "Distance" }, { "step", "The step" }, { "objectives", "Objectives" } }) do
+    check(p, it[2], function() return hud[it[1]] end, function(v) hud[it[1]] = v; Q.Arrow:Refresh() end)
+  end
   if rawget(_G, "EverArrow") then
     check(p, "Let EverArrow lead", function() return ar().everArrow ~= false end, function(v)
       ar().everArrow = v and true or false
