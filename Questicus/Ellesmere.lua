@@ -30,9 +30,9 @@ function EM.On() return EUI() ~= nil and Q.db ~= nil and Q.db.ellesmere ~= false
 -- player has third-party skinning off for Questicus over there)
 function EM.Look() return EM.On() and EM.skin ~= nil end
 function EM.HasTracker() return type(rawget(_G, "EllesmereUIQuestTracker")) == "table" end
--- whose quest tracker: "questicus" (Questicus' own, in EllesmereUI's look - the default: its route
--- menu, dungeon boxes, focus ... only exist there) or "ellesmere" (EllesmereUI's, with Questicus'
--- route step and menu on each row)
+-- whose quest tracker: "ellesmere" (EllesmereUI's, with Questicus' route step and menu on each
+-- row - the default when EllesmereUI's quest tracker is installed, user 2026-12-08) or "questicus"
+-- (Questicus' own, in EllesmereUI's look: its route menu, dungeon boxes, focus ...)
 function EM.TrackerChoice()
   local db = Q.db
   if db and not db.ellesmereTracker2 then
@@ -42,7 +42,7 @@ function EM.TrackerChoice()
   end
   local c = db and db.ellesmereTracker
   if c == "questicus" or c == "ellesmere" then return c end
-  return "questicus"
+  return EM.HasTracker() and "ellesmere" or "questicus"
 end
 function EM.UseTheirTracker() return EM.On() and EM.HasTracker() and EM.TrackerChoice() == "ellesmere" end
 
@@ -116,7 +116,7 @@ pages.General = function(parent, y)
   if EM.HasTracker() then
     y = y - row(w.SectionHeader, w, parent, L["Quest tracker"], y)
     y = y - row(w.Dropdown, w, parent, L["Quest tracker"], y, { ellesmere = L["EllesmereUI's"], questicus = L["Questicus'"] },
-      EM.TrackerChoice, function(v) db.ellesmereTracker = v; EM.Apply() end, { "questicus", "ellesmere" })
+      EM.TrackerChoice, function(v) db.ellesmereTracker = v; EM.Apply() end, { "ellesmere", "questicus" })
   end
   y = y - row(w.SectionHeader, w, parent, L["Automation"], y)
   y = y - row(w.Toggle, w, parent, L["Accept route quests automatically"], y,
