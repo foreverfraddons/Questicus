@@ -27,8 +27,23 @@ function SP.On()
   if s.IsPartOn then local ok, on = pcall(s.IsPartOn, s, "quests"); if ok and on == false then return false end end
   return true
 end
+-- Spoken's own setting "play button in the objective tracker" (Spoken > Quests): Questicus' tracker
+-- and guide follow it - off there, no buttons here either. (Spoken_Quests keeps it in its AceDB
+-- profile, TrackerPlayButton, unset = on; read through its VoiceOver environment.)
+local function quests()
+  local vo = rawget(_G, "VoiceOver")
+  return type(vo) == "table" and vo or nil
+end
+function SP.TrackerButtonsOn()
+  local vo = quests()
+  local addon = vo and rawget(vo, "Addon")
+  local db = type(addon) == "table" and rawget(addon, "db")
+  local prof = type(db) == "table" and db.profile
+  if type(prof) == "table" and prof.TrackerPlayButton == false then return false end
+  return true
+end
 function SP.Has(id)
-  local s = SP.On() and S()
+  local s = SP.On() and SP.TrackerButtonsOn() and S()
   if not (s and type(id) == "number") then return false end
   local ok, has = pcall(s.HasStory, s, "quest", id)
   return ok and has and true or false
@@ -132,6 +147,17 @@ local function hook()
       SP.DressGuide()
     end)
   end)
+  -- Spoken's tracker button setting switched: Spoken re-sweeps its own buttons, Questicus its own
+  local vo = quests()
+  local ui = vo and rawget(vo, "QuestOverlayUI")
+  if type(ui) == "table" and type(ui.UpdateTrackerButtons) == "function" and hooksecurefunc then
+    pcall(hooksecurefunc, ui, "UpdateTrackerButtons", function()
+      Q.After(0, function()
+        if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
+        SP.DressGuide()
+      end)
+    end)
+  end
   -- Spoken_Quests loads its voice packs after login: the buttons come once they're there
   pcall(s.RegisterCallback, s, "VOICE_PACKS_LOADED", function()
     Q.After(0, function()
