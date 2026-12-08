@@ -1294,4 +1294,9 @@ QuesticusLocales.zhCN = {
   ["Guide"] = "指南",
   ["Boss tracker"] = "首领追踪",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "在网格上移动指南、箭头、任务追踪和弹窗并调整大小，还可以改变它们的外观（也可以用 /qc layout）。",
+  ["Fade out when this close"] = "靠近到此距离时淡出",
+  ["%.1f yd"] = "%.1f码",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "站在物体正上方时光会淡去，让你看清物体本身。0：从不淡出。",
+  ["Fade in from"] = "从此距离淡入",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "进入这个距离时光逐渐出现。0：游戏选中物体就出现。仅限矿石、草药、宝箱和任务物体（数据库知道它们的位置）。",
 }

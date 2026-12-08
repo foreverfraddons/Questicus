@@ -1294,4 +1294,9 @@ QuesticusLocales.koKR = {
   ["Guide"] = "가이드",
   ["Boss tracker"] = "우두머리 추적기",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "가이드, 화살표, 퀘스트 추적기, 팝업을 격자 위에서 옮기고 크기를 바꾸며 모양도 바꿉니다 (/qc layout).",
+  ["Fade out when this close"] = "이만큼 가까우면 사라짐",
+  ["%.1f yd"] = "%.1f미터",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "물체 바로 위에서는 빛이 사라져 물체 자체가 보입니다. 0: 사라지지 않음.",
+  ["Fade in from"] = "나타나는 거리",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "이 거리 안으로 들어오면 빛이 서서히 나타납니다. 0: 게임이 물체를 고르자마자. 광석, 약초, 상자, 퀘스트 물체만 (데이터베이스가 위치를 압니다).",
 }

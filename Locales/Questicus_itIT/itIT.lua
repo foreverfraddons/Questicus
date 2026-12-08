@@ -1294,4 +1294,9 @@ QuesticusLocales.itIT = {
   ["Guide"] = "Guida",
   ["Boss tracker"] = "Tracciamento dei boss",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "Sposta e ridimensiona la guida, la freccia, il tracciamento delle missioni e i pop-up su una griglia, e cambiane l'aspetto (anche /qc layout).",
+  ["Fade out when this close"] = "Sparisce a questa distanza",
+  ["%.1f yd"] = "%.1f m",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "Proprio sopra l'oggetto la luce svanisce, così vedi l'oggetto stesso. 0: non svanisce mai.",
+  ["Fade in from"] = "Appare da",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "La luce appare quando arrivi entro questa distanza. 0: appena il gioco sceglie l'oggetto. Solo minerali, erbe, forzieri e oggetti delle missioni (il database sa dove sono).",
 }

@@ -1294,4 +1294,9 @@ QuesticusLocales.deDE = {
   ["Guide"] = "Guide",
   ["Boss tracker"] = "Boss-Tracker",
   ["Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)."] = "Verschiebe den Guide, den Pfeil, den Quest-Tracker und die Pop-ups auf einem Raster, ändere ihre Größe und wie sie aussehen (auch /qc layout).",
+  ["Fade out when this close"] = "Ausblenden, wenn so nah",
+  ["%.1f yd"] = "%.1f m",
+  ["Right on top of the object the light fades away, so you can see the object itself. 0: it never fades out."] = "Direkt auf dem Objekt verblasst das Licht, damit du das Objekt selbst siehst. 0: es verblasst nie.",
+  ["Fade in from"] = "Einblenden ab",
+  ["The light fades in as you come within this distance. 0: as soon as the game picks the object. Ore, herbs, chests and quest objects only (the database knows where they are)."] = "Das Licht blendet sich ein, wenn du näher als diese Entfernung kommst. 0: sobald das Spiel das Objekt auswählt. Nur Erz, Kräuter, Truhen und Questobjekte (die Datenbank weiß, wo sie sind).",
 }
