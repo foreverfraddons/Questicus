@@ -35,7 +35,7 @@ local function build()
   T.RFill(side, T.c.bg2, 6)
 
   local function show(i)
-    for k, pg in ipairs(pages) do pg:SetShown(k == i) end
+    for k, pg in ipairs(pages) do pg.sf:SetShown(k == i) end
     for k, t in ipairs(tabs) do
       local on = k == i
       t.sel:SetShown(on)
@@ -47,10 +47,38 @@ local function build()
   -- one page: title, one line about it, then settings added top to bottom
   local function page(title, about)
     local i = #pages + 1
-    local pg = CreateFrame("Frame", nil, frame)
-    pg:SetPoint("TOPLEFT", side, "TOPRIGHT", 16, 0)
-    pg:SetPoint("BOTTOMRIGHT", -16, 40)
-    pg:Hide()
+    -- (a page taller than the window scrolls with the mouse wheel: nothing runs off the bottom)
+    local sf = CreateFrame("ScrollFrame", nil, frame)
+    sf:SetPoint("TOPLEFT", side, "TOPRIGHT", 16, 0)
+    sf:SetPoint("BOTTOMRIGHT", -16, 40)
+    sf:Hide()
+    local pg = CreateFrame("Frame", nil, sf)
+    pg:SetSize(W - SIDE - 52, 10)
+    sf:SetScrollChild(pg)
+    pg.sf = sf
+    local thumb = sf:CreateTexture(nil, "OVERLAY")
+    thumb:SetColorTexture(1, 1, 1, 0.25)
+    thumb:SetWidth(3)
+    thumb:Hide()
+    local function scrollTo(v)
+      local max = math.max(0, (pg:GetHeight() or 0) - (sf:GetHeight() or 0))
+      v = math.max(0, math.min(max, v))
+      sf:SetVerticalScroll(v)
+      local vh = sf:GetHeight() or 1
+      if max > 1 and vh > 1 then
+        local th = math.max(20, vh * vh / (pg:GetHeight() or vh))
+        thumb:SetHeight(th)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPRIGHT", sf, "TOPRIGHT", 10, -(vh - th) * v / max)
+        thumb:Show()
+      else
+        thumb:Hide()
+      end
+    end
+    pg.ScrollTo = scrollTo
+    sf:EnableMouseWheel(true)
+    sf:SetScript("OnMouseWheel", function(_, d) scrollTo((sf:GetVerticalScroll() or 0) - d * 40) end)
+    sf:SetScript("OnShow", function() scrollTo(sf:GetVerticalScroll() or 0) end)
     local h = T.Text(pg, 15, T.c.gold)
     h:SetPoint("TOPLEFT", 0, -4)
     h:SetText(L[title])
@@ -286,13 +314,6 @@ local function build()
   note(p, "By direction: green when you face the way, gold to the side, red behind you.")
   group(p, "Size")
   slider(p, "Size", 0.6, 2.5, 0.05, function() return ar().scale or 1 end, function(v) ar().scale = v; Q.Arrow:Refresh() end)
-  group(p, "Heads up")
-  note(p, "What the arrow says, in a window of its own: move it and choose what it shows.")
-  local hud = Q.Arrow.HudCfg()
-  for _, it in ipairs({ { "shown", "Show the heads up" }, { "icon", "Step icon (the skull when its mob is in view)" },
-      { "title", "Where the arrow points" }, { "dist", "Distance" }, { "step", "The step" }, { "objectives", "Objectives" } }) do
-    check(p, it[2], function() return hud[it[1]] end, function(v) hud[it[1]] = v; Q.Arrow:Refresh() end)
-  end
   if rawget(_G, "EverArrow") then
     check(p, "Let EverArrow lead", function() return ar().everArrow ~= false end, function(v)
       ar().everArrow = v and true or false
@@ -309,6 +330,29 @@ local function build()
       for _, f in ipairs(refresh) do f() end
     end, "Classic shape, coloured by direction, normal size." },
   })
+
+  -- Heads up: what the arrow says, in a window of its own (Arrow.lua)
+  p = page("Heads up", "What the arrow says, in a window of its own: move it and choose what it shows.")
+  local hud = Q.Arrow.HudCfg()
+  group(p, "Heads up")
+  check(p, "Show the heads up", function() return hud.shown end, function(v) hud.shown = v; Q.Arrow:Refresh() end)
+  group(p, "What it shows")
+  for _, it in ipairs(Q.Arrow.HUD_PARTS) do
+    check(p, it[2], function() return hud[it[1]] end, function(v) hud[it[1]] = v; Q.Arrow:Refresh() end)
+  end
+  group(p, "Size")
+  slider(p, "Size", 0.6, 2, 0.05, function() return hud.scale or 1 end, function(v) hud.scale = v; Q.Arrow:Refresh() end)
+  check(p, "Lock it in place", function() return hud.locked end, function(v) hud.locked = v end)
+  buttons(p, {
+    { "Move it (layout mode)", 170, function() frame:Hide(); Q.Layout:Enter() end, "Drag the heads up where you want it, apart from the arrow." },
+    { "Reset the heads up", 150, function()
+      hud.scale, hud.at = 1, nil
+      if Q.Layout and Q.Layout.Replace then Q.Layout:Replace() end
+      Q.Arrow:Refresh()
+      for _, f in ipairs(refresh) do f() end
+    end },
+  })
+  note(p, "While EverArrow leads, it shows the step and Questicus' heads up steps back, so there's one on screen.", 2)
 
   -- 2. Automation: everything Questicus does on its own (all of it off until you turn it on)
   p = page("Automation", "What Questicus does for you on its own. Hold Shift while talking to someone to do it yourself once.")
@@ -707,6 +751,15 @@ local function build()
     show(frame.page or 1)
     for _, f in ipairs(refresh) do f() end
   end)
+  -- each page as tall as what's on it (it scrolls when that's more than the window), and the
+  -- section list fitted to the side panel however many sections there are
+  for _, pg in ipairs(pages) do pg:SetHeight(math.max(10, -pg.y + 12)) end
+  local step = math.min(30, math.floor(((H - 74) - 8) / math.max(1, #tabs)))
+  for i, t in ipairs(tabs) do
+    t:SetHeight(math.min(26, step - 2))
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", 4, -6 - (i - 1) * step)
+  end
   function frame.ShowPage(title)
     for i, t in ipairs(tabs) do if t.key == title or t.label:GetText() == title then show(i) return end end
   end

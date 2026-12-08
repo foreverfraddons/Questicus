@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    changed = {
+      "Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows.",
+    },
+  },
   { v = "0.9.043",
     added = {
       "Heads up: what the arrow says - where it points, how far, the skull when your target's mob is in view, the step's icon, the step and its objectives - is now a window of its own. Move and size it apart from the arrow in the layout mode (and EllesmereUI's Unlock Mode), and choose what it shows in Options > Arrow.",

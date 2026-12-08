@@ -335,6 +335,8 @@ local function hcfg()
   return h
 end
 A.HudCfg = hcfg
+A.HUD_PARTS = { { "icon", "Step icon (the skull when its mob is in view)" }, { "title", "Where the arrow points" },
+  { "dist", "Distance" }, { "step", "The step" }, { "objectives", "Objectives" } }
 function A.HudOn() return hcfg().shown and true or false end
 local function buildHud()
   local h = hcfg()
