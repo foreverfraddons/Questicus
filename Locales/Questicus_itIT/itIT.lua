@@ -1350,4 +1350,12 @@ QuesticusLocales.itIT = {
   ["Arrange my windows when I'm done (layout mode)"] = "Sistema le mie finestre quando ho finito (modalità layout)",
   ["Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Sposta e ridimensiona la guida, la freccia, le indicazioni a schermo, il tracker delle missioni e i pop-up come preferisci. In seguito: Opzioni > Aspetto > Modifica layout e aspetto, oppure /qc layout.",
   ["Arrow colour"] = "Colore della freccia",
+  ["Unguided: no quests in your log to follow."] = "Senza guida: nessuna missione nel registro da seguire.",
+  ["Pick up quests yourself, or turn unguided off (/qc unguided)."] = "Prendi le missioni da solo o disattiva la modalità senza guida (/qc unguided).",
+  ["Quest the zone I'm in first"] = "Prima la zona in cui mi trovo",
+  ["The quests of the zone you're in come before moving on to the next one."] = "Le missioni della zona in cui ti trovi vengono prima di passare alla successiva.",
+  ["Unguided: only my current quests"] = "Senza guida: solo le mie missioni attuali",
+  ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "Il percorso completa e consegna solo le missioni che hai già: non suggerisce mai di prenderne di nuove.",
+  ["unguided: the route only follows the quests you have"] = "senza guida: il percorso segue solo le tue missioni",
+  ["guided: the route picks up new quests again"] = "con guida: il percorso torna a prendere nuove missioni",
 }

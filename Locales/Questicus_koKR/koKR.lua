@@ -1350,4 +1350,12 @@ QuesticusLocales.koKR = {
   ["Arrange my windows when I'm done (layout mode)"] = "설정을 마치면 창 배치하기 (배치 모드)",
   ["Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "가이드, 화살표, 헤드업 표시, 퀘스트 추적기, 팝업을 원하는 곳으로 옮기고 크기를 바꾸세요. 나중에: 설정 > 모양 > 배치와 모양 편집, 또는 /qc layout.",
   ["Arrow colour"] = "화살표 색",
+  ["Unguided: no quests in your log to follow."] = "안내 없음: 따라갈 퀘스트가 퀘스트 목록에 없습니다.",
+  ["Pick up quests yourself, or turn unguided off (/qc unguided)."] = "퀘스트를 직접 받거나 안내 없음 모드를 끄세요 (/qc unguided).",
+  ["Quest the zone I'm in first"] = "지금 있는 지역부터",
+  ["The quests of the zone you're in come before moving on to the next one."] = "다음 지역으로 넘어가기 전에 지금 있는 지역의 퀘스트를 먼저 합니다.",
+  ["Unguided: only my current quests"] = "안내 없음: 현재 퀘스트만",
+  ["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."] = "경로는 이미 가진 퀘스트를 완료하고 보고만 하며, 새 퀘스트를 받으라고 제안하지 않습니다.",
+  ["unguided: the route only follows the quests you have"] = "안내 없음: 경로가 가진 퀘스트만 따라갑니다",
+  ["guided: the route picks up new quests again"] = "안내: 경로가 다시 새 퀘스트를 받습니다",
 }

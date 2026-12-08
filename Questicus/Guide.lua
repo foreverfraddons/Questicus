@@ -993,6 +993,9 @@ function GD:Refresh()
     elseif not Q.char.surveyDone then
       cur.text:SetText(L["Answer a few questions to start."])
       cur.obj:SetText(L["/qc survey"])
+    elseif Q.Planner.Unguided and Q.Planner.Unguided() then
+      cur.text:SetText(L["Unguided: no quests in your log to follow."])
+      cur.obj:SetText(L["Pick up quests yourself, or turn unguided off (/qc unguided)."])
     else
       cur.text:SetText(L["No quests to route right now."])
       cur.obj:SetText(L["Try a wider level range in /qc options, or /qc unskip."])

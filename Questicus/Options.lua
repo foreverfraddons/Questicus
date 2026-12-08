@@ -379,6 +379,10 @@ local function build()
   check(p, "Use my hearthstone in the route", function() return Q.prefs.hearth ~= false end,
     function(v) Q.prefs.hearth = v; Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
   group(p, "Route")
+  check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
+    function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
+  check(p, "Unguided: only my current quests", function() return Q.prefs.unguided == true end,
+    function(v) Q.prefs.unguided = v; Q:Send("QC_PREFS_CHANGED") end, "The route only finishes and hands in the quests you already have - it never suggests new ones to pick up.")
   check(p, "Include escort quests", function() return Q.prefs.escort ~= false end,
     function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
   check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,
