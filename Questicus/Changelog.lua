@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.044",
     added = {
       "Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided).",
     },
