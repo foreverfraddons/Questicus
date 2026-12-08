@@ -1331,4 +1331,13 @@ QuesticusLocales.esES = {
   ["Right-click: Questicus' quest menu"] = "Clic derecho: menú de misión de Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "El seguimiento de misiones de Questicus, al estilo de EllesmereUI, con su menú de misión, sus botones de ruta y sus recuadros de mazmorra. (Desactiva el seguimiento de misiones de EllesmereUI en sus opciones para tener uno solo.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "El seguimiento de misiones de EllesmereUI muestra tus misiones; Questicus mantiene seguidas en él las misiones de tu ruta, primero las del paso actual, y añade a cada fila el paso de la ruta y su menú de misión (clic derecho).",
+  ["Heads up"] = "Aviso en pantalla",
+  ["Example step: what to do there"] = "Paso de ejemplo: qué hacer allí",
+  ["Objectives of the step"] = "Objetivos del paso",
+  ["Show the heads up"] = "Mostrar el aviso en pantalla",
+  ["Step icon (the skull when its mob is in view)"] = "Icono del paso (la calavera cuando su enemigo está a la vista)",
+  ["Where the arrow points"] = "Adónde apunta la flecha",
+  ["The step"] = "El paso",
+  ["Reset the heads up"] = "Restablecer el aviso en pantalla",
+  ["What the arrow says, in a window of its own: move it and choose what it shows."] = "Lo que dice la flecha, en una ventana propia: muévela y elige qué muestra.",
 }

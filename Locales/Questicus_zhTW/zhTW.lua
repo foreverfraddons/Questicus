@@ -1331,4 +1331,13 @@ QuesticusLocales.zhTW = {
   ["Right-click: Questicus' quest menu"] = "右鍵：Questicus 任務選單",
   ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Questicus 自己的任務追蹤，使用 EllesmereUI 風格——帶有任務選單、路線按鈕和地城分組框。（在 EllesmereUI 的選項中關閉它的任務追蹤，這樣只有一個追蹤器。）",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 的任務追蹤顯示你的任務；Questicus 會讓你路線上的任務在其中保持追蹤（當前步驟的優先），並在每一行加上路線步驟和它的任務選單（右鍵）。",
+  ["Heads up"] = "抬頭提示",
+  ["Example step: what to do there"] = "示例步驟：在那裡要做什麼",
+  ["Objectives of the step"] = "步驟目標",
+  ["Show the heads up"] = "顯示抬頭提示",
+  ["Step icon (the skull when its mob is in view)"] = "步驟圖示（目標進入視野時顯示骷髏）",
+  ["Where the arrow points"] = "箭頭指向的地方",
+  ["The step"] = "該步驟",
+  ["Reset the heads up"] = "重置抬頭提示",
+  ["What the arrow says, in a window of its own: move it and choose what it shows."] = "箭頭所說的內容，放在獨立的視窗中：可以移動它並選擇顯示哪些內容。",
 }

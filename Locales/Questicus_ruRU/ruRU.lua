@@ -1331,4 +1331,13 @@ QuesticusLocales.ruRU = {
   ["Right-click: Questicus' quest menu"] = "Правый щелчок: меню задания Questicus",
   ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Собственный список заданий Questicus в стиле EllesmereUI - с его меню заданий, кнопками маршрута и блоками подземелий. (Отключите список заданий EllesmereUI в его настройках, чтобы список был один.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Список заданий EllesmereUI показывает ваши задания; Questicus держит в нем отслеживаемыми задания вашего маршрута, сначала задания текущего шага, и добавляет к каждой строке шаг маршрута и свое меню задания (правый щелчок).",
+  ["Heads up"] = "Подсказка на экране",
+  ["Example step: what to do there"] = "Пример шага: что там сделать",
+  ["Objectives of the step"] = "Цели шага",
+  ["Show the heads up"] = "Показывать подсказку на экране",
+  ["Step icon (the skull when its mob is in view)"] = "Значок шага (череп, когда его противник в поле зрения)",
+  ["Where the arrow points"] = "Куда указывает стрелка",
+  ["The step"] = "Шаг",
+  ["Reset the heads up"] = "Сбросить подсказку на экране",
+  ["What the arrow says, in a window of its own: move it and choose what it shows."] = "То, что говорит стрелка, в отдельном окне: перемещайте его и выбирайте, что в нём показано.",
 }
