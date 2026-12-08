@@ -98,12 +98,39 @@ Q:On("GOSSIP_SHOW", function() if not paused() then after(gossip) end end)
 Q:On("QUEST_GREETING", function() if not paused() then after(greeting) end end)
 
 -- an escort: the NPC sets off as soon as it's accepted
+-- The data's flags ("party accept" + "scripted event") also fit quests that aren't escorts at all
+-- (Scarlet Diversions: burn a tent, plant a banner). So on an English client the quest's own text
+-- decides: an escort / event that starts on accept talks about escorting, protecting, keeping
+-- someone alive, an escape ... The verdict is remembered per quest (P.LearnEscort) for the route.
+local ESCORT_WORDS = { "escort", "accompan", "protect", "keep me alive", "keep him alive", "keep her alive",
+  "keep them alive", "keep us alive", "escape", "safely", "guard me", "guard us", "defend", "follow me",
+  "lead me", "lead us", "get me out", "get us out", "watch my back", "ambush", "see me to", "see us to" }
+local function escortText()
+  local d = GetQuestText and GetQuestText()
+  local o = GetObjectiveText and GetObjectiveText()
+  if type(d) ~= "string" or type(o) ~= "string" or Q.Secret(d) or Q.Secret(o) then return nil end
+  local t = (d .. " " .. o):lower()
+  if t:gsub("%s", "") == "" then return nil end
+  for _, w in ipairs(ESCORT_WORDS) do if t:find(w, 1, true) then return true, t end end
+  return false, t
+end
 local function isEscort(id)
   local P = Q.Planner
+  local flagged = id and P and P.StaticKind and P.StaticKind(id) == "escort"
+  if Q.ENGLISH then
+    local ev, t = escortText()
+    if ev ~= nil then
+      if flagged then
+        if P.LearnEscort then P.LearnEscort(id, ev) end
+        return ev
+      end
+      return t:find("escort", 1, true) ~= nil
+    end
+  end
   if id and P and P.Kind and P.Kind(id) == "escort" then return true end
-  local o = GetObjectiveText and GetObjectiveText()
-  return Q.ENGLISH and type(o) == "string" and not Q.Secret(o) and o:lower():find("escort", 1, true) ~= nil
+  return false
 end
+Q.IsEscortDetail = isEscort
 
 Q:On("QUEST_DETAIL", function()
   local id = GetQuestID and GetQuestID()

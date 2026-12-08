@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it."] = "数据中标记为护送但实际并非护送的任务（Scarlet Diversions 等）不再询问“开始护送”：由任务本身的文本决定，路线会记住这一点。"
 t["Unguided mode: the route only follows the quests you already have - finishing and handing them in - and never suggests new ones to pick up (Options > Questing, the first-time setup, or /qc unguided)."] = "无引导模式：路线只跟随你已有的任务——完成并交付——从不建议接新任务（选项 > 任务、首次设置或 /qc unguided）。"
 t["Routes stay in the zone you're in: its quests come first before the route moves on to the next zone (Options > Questing, on by default)."] = "路线会留在你所在的区域：先完成该区域的任务，然后路线才会前往下一个区域（选项 > 任务，默认开启）。"
 t["Options: the heads up has a tab of its own (also in EllesmereUI's options), pages that don't fit the window scroll instead of running off it, and the first-time setup now asks about the look, the arrow and the heads up, then opens the layout mode to arrange your windows."] = "选项：抬头提示有了自己的标签页（EllesmereUI 的选项中也有），放不下的页面会滚动而不再超出窗口，首次设置现在会询问外观、箭头和抬头提示，然后打开布局模式来布置你的窗口。"
