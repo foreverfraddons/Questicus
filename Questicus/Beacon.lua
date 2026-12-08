@@ -310,6 +310,15 @@ end
 
 function B:Update()
   local c = cfg()
+  -- EverArrow leads (Questicus hands it the route): its marker shows the step - Questicus' stands down
+  -- (and leaves the game's own marker to EverArrow)
+  local ceded = Q.Arrow and Q.Arrow.EverArrow and Q.Arrow.EverArrow()
+  if ceded then
+    if frame and frame:IsShown() then frame:Hide() end
+    if B.active then B.active = false end
+    lastD, speed, lastKey, wasNear, B.lastDest = nil, 0, nil, nil, nil
+    return
+  end
   local f = c.on and not B.standDown and navFrame()
   local d = f and distance()
   if not f or not d or (Q.CollectOnly and Q.CollectOnly()) then

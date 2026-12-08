@@ -117,41 +117,46 @@ local function overlay(plate)
   return o
 end
 
--- above the plate's own text: nameplate addons (EllesmereUI, Plater ...) write the name above the
--- bar, outside the plate's box - the mark goes over the highest text the plate shows
-local function textTop(f, depth, skip, best)
-  if not f or f == skip or depth > 4 then return best end
+-- above the plate's own name: nameplate addons (EllesmereUI, Plater ...) write the name above the
+-- bar, outside the plate's box, so the mark hangs on the name's text itself. Nothing on the plate is
+-- MEASURED (GetTop / GetRect ... on an enemy's plate is a blocked action on WoW Forever, reported
+-- even inside pcall) - the mark is only anchored to the name, which needs no measuring.
+local LETTER = "%a"
+local function nameText(f, depth, skip, want)
+  if not f or f == skip or depth > 4 then return end
   local ok, regions = pcall(function() return { f:GetRegions() } end)
+  local any
   for _, r in ipairs(ok and regions or {}) do
-    if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsVisible() then
-      local okT, top = pcall(r.GetTop, r)
-      local txt = r.GetText and r:GetText()
-      if okT and type(top) == "number" and not Q.Secret(top) and txt and not Q.Secret(txt) and txt ~= "" then
-        local sc = (r.GetEffectiveScale and r:GetEffectiveScale()) or (f.GetEffectiveScale and f:GetEffectiveScale()) or 1
-        local y = top * sc
-        if not best or y > best then best = y end
+    if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsShown() then
+      local okT, txt = pcall(r.GetText, r)
+      if okT and type(txt) == "string" and not Q.Secret(txt) and txt ~= "" then
+        if want and txt == want then return r, true end
+        -- a name has letters (not "100%" or a level number)
+        if not any and txt:find(LETTER) and not txt:find("%%") then any = r end
       end
     end
   end
   local okC, kids = pcall(function() return { f:GetChildren() } end)
   for _, k in ipairs(okC and kids or {}) do
-    if k:IsVisible() then best = textTop(k, depth + 1, skip, best) end
+    if k:IsShown() then
+      local r, exact = nameText(k, depth + 1, skip, want)
+      if exact then return r, true end
+      any = any or r
+    end
   end
-  return best
+  return any
 end
-local function place(plate, o)
-  local lift = 2
-  local okP, ptop = pcall(plate.GetTop, plate)
-  local psc = plate.GetEffectiveScale and plate:GetEffectiveScale() or 1
-  if okP and type(ptop) == "number" and not Q.Secret(ptop) and psc > 0 then
-    local best = textTop(plate, 1, o, nil)
-    if best then lift = math.max(2, (best - ptop * psc) / psc + 2) end
+local function place(plate, o, unit)
+  local want
+  if unit and UnitName then
+    local ok, n = pcall(UnitName, unit)
+    if ok and type(n) == "string" and not Q.Secret(n) then want = n end
   end
-  if o.lift ~= lift then
-    o.lift = lift
-    o:ClearAllPoints()
-    o:SetPoint("BOTTOM", plate, "TOP", 0, lift)
-  end
+  local fs = nameText(plate, 1, o, want)
+  if o.anchor == (fs or plate) then return end
+  o.anchor = fs or plate
+  o:ClearAllPoints()
+  if fs then o:SetPoint("BOTTOM", fs, "TOP", 0, 2) else o:SetPoint("BOTTOM", plate, "TOP", 0, 2) end
 end
 M.PlaceOn = place
 
@@ -165,13 +170,15 @@ function M:Plate(unit)
   o = overlay(plate)
   o.tex:SetTexture(ICON[kind])
   o:Show()
-  place(plate, o)
-  -- (the plate's addon lays its text out a moment after the plate appears, and again on targeting)
-  Q.After(0.05, function() if o:IsShown() then place(plate, o) end end)
+  place(plate, o, unit)
+  -- (the plate's addon writes its text a moment after the plate appears)
+  Q.After(0.05, function() if o:IsShown() then place(plate, o, unit) end end)
 end
 Q:On("PLAYER_TARGET_CHANGED", function()
   Q.After(0.05, function()
-    for plate, o in pairs(overlays) do if o:IsShown() then place(plate, o) end end
+    for plate, o in pairs(overlays) do
+      if o:IsShown() then place(plate, o, plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)) end
+    end
   end)
 end)
 

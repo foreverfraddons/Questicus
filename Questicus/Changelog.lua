@@ -8,7 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
-      "EverArrow: with EverArrow installed, it shows the way along your Questicus route and Questicus' own arrow and waypoint step back, so there's only one arrow on screen (Options > Arrow).",
+      "EverArrow: with EverArrow installed, it shows the way along your Questicus route - with the step, its quests and objectives - and Questicus' own arrow, waypoint and marker step back, so there's only one arrow and one marker on screen (Options > Arrow).",
     },
     fixed = {
       "The guide's route list starts at the next step again when you resize the guide or move on a step - it could stay scrolled further down and hide the next steps.",
