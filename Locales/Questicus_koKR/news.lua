@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking."] = "밖에서 할 일을 모두 마쳤고 귀환석이 준비되어 보고 장소 근처에 귀환 지점이 설정되어 있으면, 경로가 걸어가는 대신 귀환석으로 돌아가게 합니다."
+t["Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill)."] = "퀘스트용 물품을 마을 상인에게서 사는 일은 이제 따로 처리되어, 같은 퀘스트의 바깥 몬스터는 가는 길에 처리합니다(The Chill of Death: 밖에 있을 때 박쥐, Brill에 돌아와서 실)."
 t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "근처에서 진행 중인 다른 퀘스트가 같은 마을에서 완료된다면 보고를 미루고, 그 퀘스트들을 먼저 끝낸 뒤(Brill로 가기 전에 The Mills Overrun) 왔다 갔다 하지 않고 한 번에 모두 보고합니다."
 t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "오브젝트에서 받자마자 완료하는 퀘스트(Mrs. Dalson's Diary 등)에서 더 이상 경로가 멈추지 않고, 완료되는 즉시 다음으로 넘어갑니다."
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "먼저 아이템이 필요한 오브젝트에서 받는 퀘스트(Locked Cabinet의 Locked Away - 열쇠, Corrupted Songflower - 연고 등)는 이제 그 아이템이 가방에 있을 때만 경로에 들어갑니다."

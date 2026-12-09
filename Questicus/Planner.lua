@@ -964,11 +964,14 @@ local function groupsOf(id, m, open)
     local c = (not wait) and m.lc[li] or nil
     if c then
       local g
+      -- buying from a vendor is a town errand of its own, never one trip with mobs out in the fields
+      -- (The Chill of Death: Coarse Thread in Brill, Duskbat Pelts north of it)
+      local buy = l and l.vendor and true or false
       for _, gg in ipairs(out) do
-        if gg.centre.i == c.i and D.Dist(gg.centre, c) <= GROUP then g = gg; break end
+        if gg.centre.i == c.i and D.Dist(gg.centre, c) <= GROUP and (gg.buy or false) == buy then g = gg; break end
       end
       if g then g.lines[#g.lines + 1] = li
-      else out[#out + 1] = { id = id, lines = { li }, centre = c } end
+      else out[#out + 1] = { id = id, lines = { li }, centre = c, buy = buy or nil } end
     end
   end
   for _, g in ipairs(out) do table.sort(g.lines) end
@@ -997,7 +1000,7 @@ end
 -- going to `to` from `from`, how much further you'd be from objectives still waiting nearby (you'd
 -- have to come back for them). `skip[g]` = groups the action itself does.
 local PENDING = 700
-local TOWN = 150                       -- hand-ins this close together count as one trip to town
+local TOWN = 250                       -- hand-ins this close together count as one trip to town
 local function detour(pending, from, to, lv, skip)
   if not (from and to) then return 0 end
   local best, bd
@@ -1270,8 +1273,13 @@ local function bestAction(st, cands)
               if e2 and e2.i == p.i and D.Dist(e2, p) <= TOWN then
                 -- (walking in now and again later costs: here -> town -> them -> town, instead of
                 -- here -> them -> town: the difference is the extra walk this hand-in causes)
-                local extra = t + travel(p, g.centre, lv) - travel(st.pos, g.centre, lv)
-                if extra > 60 then townLater = true; same = same or g end
+                -- each objective of the group on its own: a group can hold a vendor in town and the mobs
+                -- out in the fields (The Chill of Death: thread in Brill, duskbats to the north)
+                for _, li in ipairs(g.lines) do
+                  local c = m2.lc[li] or g.centre
+                  local extra = t + travel(p, c, lv) - travel(st.pos, c, lv)
+                  if extra > 30 then townLater = true; same = same or g; break end
+                end
               end
             end
           end
@@ -1283,7 +1291,16 @@ local function bestAction(st, cands)
         local runIt = insideIt and P.dset and Q.char.dmode and dPending == 0
           and (Q.char.dmode == p.dungeon or ((D:Dungeon(Q.char.dmode) or {})[1] == (D:Dungeon(p.dungeon) or {})[1]))
         if not insideIt or runIt then
-          offer({ type = "turnin", id = id, point = p, t = t, back = back, sameEnder = same and same.id },
+          -- your hearthstone is ready and set near the hand-in: count the hearth, not the walk (all done
+          -- out in the fields -> hearth back to town and hand everything in)
+          local viaHearth
+          local hsP = st.hs
+          if hsP and p and st.pos and hsP.i == p.i and D.Dist(hsP, p) <= 2 * TOWN
+            and not (st.pos.i == p.i and D.Dist(st.pos, p) <= 300) then
+            local th = (Q.Flight.HEARTH_T or 25) + travel(hsP, p, lv) + 6
+            if th < t - 60 then t, viaHearth = th, true end
+          end
+          offer({ type = "turnin", id = id, point = p, t = t, back = back, sameEnder = same and same.id, viaHearth = viaHearth },
             v * 1.15 / (t + back) * (townLater and 0.08 or 1))
         end
       elseif st.udone and st.udone[id] then
@@ -1992,14 +2009,16 @@ function P:Build()
   for n = 1, P.MAX_STEPS do
     maybeYield()
     P.stick = (n == 1)
+    st.hs = (hs and hsReady and elapsed >= hsReady) and hs or nil
     local a, alt = bestAction(st, cands)
+    st.hs = nil
     P.stick = false
     if not a then break end
     if hs and hsReady and elapsed >= hsReady and a.point and st.pos and #steps < P.MAX_STEPS - 1
       and D.Dist(st.pos, hs) > 150 then
       local normal = travel(st.pos, a.point, st.level)
       local via = F.HEARTH_T + travel(hs, a.point, st.level)
-      if via < normal - 90 then
+      if via < normal - 90 or (a.viaHearth and via < normal) then
         steps[#steps + 1] = { type = "hearth", point = st.pos, to = hs, level = st.level, quests = {}, t = F.HEARTH_T,
           key = "hearth", why = { L("Hearthing to %s saves about %s (%s instead of %s)", hs.name or L["your inn"],
             mins(normal - via), mins(via), mins(normal)) } }

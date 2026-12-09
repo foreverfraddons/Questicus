@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking."] = "當野外的事都做完、爐石已就緒且綁定在交任務處附近時，路線會讓你用爐石回去，而不是走回去。"
+t["Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill)."] = "為任務向城鎮商人購買物品現在是單獨的一件事，所以同一任務在野外的怪物會在路上順便完成（The Chill of Death：在外面時打蝙蝠，回到布瑞爾再買線）。"
 t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "如果附近正在做的其他任務也在同一個城鎮回報，交任務會先等一等：路線會先完成它們（進布瑞爾之前先做 The Mills Overrun），然後一次性全部回報，而不是來回奔波。"
 t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "在物體上接取後立即完成的任務（Mrs. Dalson's Diary 等）不再讓路線卡住——完成後立即繼續下一步。"
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "需要先有某件物品才能在物體上接取的任務（Locked Cabinet 的 Locked Away 需要鑰匙、Corrupted Songflower 需要藥膏等），現在只有在該物品已在你的背包中時才會加入路線。"
