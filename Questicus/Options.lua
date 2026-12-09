@@ -378,6 +378,10 @@ local function build()
     function(v) Q.prefs.flights = v; Q.Planner:Build() end, "Flies when it beats running, with the flight masters you know. Unknown ones nearby become a step.")
   check(p, "Use my hearthstone in the route", function() return Q.prefs.hearth ~= false end,
     function(v) Q.prefs.hearth = v; Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
+  choice(p, "Stick to the roads", { { "always", "Always", "Every walk keeps to the roads where it can." },
+    { "ask", "Ask", "A walk of 700 yards or more asks whether you'd rather stick to the roads, when that way is clearly more road and not much longer." },
+    { "never", "Never", "The shortest way, roads or not." } },
+    function() return Q.db.roads or "ask" end, function(v) Q.db.roads = v; if Q.Nav and Q.Nav.RoadsChanged then Q.Nav.RoadsChanged() end end, 60)
   group(p, "Route")
   check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
     function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
