@@ -2,7 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
-t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie (when Questie is installed), raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "选项 > 图标：为地图和小地图上的每个图标提供主题——Questicus、Blizzard（游戏自带的任务图标和金色高亮）、Questie（安装了 Questie 时）、团队标记和图片——并且每种图标都可以单独设置，各有五张图片和大小。"
+t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "选项 > 图标：为地图和小地图上的每个图标提供主题——Questicus、Blizzard（游戏自带的任务图标和金色高亮）、Questie 风格、团队标记和图片——并且每种图标都可以单独设置，各有五张图片和大小。"
 t["Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never."] = "安装 ForeverDB_Nav 插件后，步行路线会使用 ForeverDB 的世界地图：绕开建筑、岩石、悬崖和水域，走楼梯、穿过门。新选项“沿道路走”（选项 > 任务）：总是、询问（较长的路程会询问是否沿道路走）或从不。"
 t["Taking the flight automatically is now off unless you turn it on (Options > Automation, or the first-time setup)."] = "自动开始飞行现在默认关闭，需要你自己打开（选项 > 自动化，或首次设置）。"
 t["When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking."] = "当野外的事都做完、炉石已就绪且绑定在交任务处附近时，路线会让你用炉石回去，而不是走回去。"

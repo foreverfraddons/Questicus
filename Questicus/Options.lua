@@ -429,9 +429,7 @@ local function build()
   local IC = Q.Icons
   local themeOpts = {}
   for i, th in ipairs(IC.THEMES) do
-    local tip = th[3]
-    if th.needs and not IC.HasQuestie() then tip = tip .. "\n\n" .. L["Questie isn't installed: its pictures can't be shown."] end
-    themeOpts[i] = { th[1], th[2], tip }
+    themeOpts[i] = { th[1], th[2], th[3] }
   end
   local iconRows = {}
   local function refreshIcons() for _, f in ipairs(iconRows) do f() end end
@@ -480,7 +478,6 @@ local function build()
         GameTooltip:SetOwner(s, "ANCHOR_TOP")
         local th = IC.THEMES[v]
         GameTooltip:AddLine(L[kind[2]] .. " - " .. L[th[2]], 1, 0.82, 0.3)
-        if s.off then GameTooltip:AddLine(L["Questie isn't installed: its pictures can't be shown."], 1, 0.5, 0.4, true) end
         GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
