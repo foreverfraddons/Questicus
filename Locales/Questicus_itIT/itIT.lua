@@ -1423,4 +1423,6 @@ QuesticusLocales.itIT = {
   ["Rare mobs and their notable drops (Map & minimap > Rares and notable drops)."] = "Nemici rari e i loro bottini notevoli (Mappa e minimappa > Rari e bottini notevoli).",
   ["Objective spots"] = "Punti degli obiettivi",
   ["The spots of each step's objectives, in the step's colour."] = "I punti degli obiettivi di ogni passo, nel colore del passo.",
+  ["Questie style"] = "Stile Questie",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Icone marcate e contornate nello stile che i giocatori di Questie conoscono: ! e ?, una spada, un sacco, un ingranaggio, una lente.",
 }

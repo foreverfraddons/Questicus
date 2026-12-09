@@ -1423,4 +1423,6 @@ QuesticusLocales.koKR = {
   ["Rare mobs and their notable drops (Map & minimap > Rares and notable drops)."] = "희귀 몬스터와 주목할 만한 전리품(지도 및 미니맵 > 희귀 몬스터와 주목할 만한 전리품).",
   ["Objective spots"] = "목표 지점",
   ["The spots of each step's objectives, in the step's colour."] = "각 단계 목표의 지점, 단계의 색으로.",
+  ["Questie style"] = "Questie 스타일",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 사용자에게 익숙한 스타일의 굵은 테두리 아이콘: !와 ?, 검, 자루, 톱니바퀴, 돋보기.",
 }

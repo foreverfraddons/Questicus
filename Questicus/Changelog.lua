@@ -8,7 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
-      "Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie (when Questie is installed), raid marks and pictures - and every kind of icon on its own, with five pictures and a size each.",
+      "Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each.",
       "Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never.",
     },
     changed = {

@@ -2,15 +2,14 @@
 -- (Questicus, Blizzard, Questie, ...) and each kind on its own - five pictures to pick from, and a size.
 -- Options > Icons. Pins.lua asks here for each icon: IC.Set(texture, kind) dresses a texture.
 --
--- The Questie theme shows Questie's own pictures from Questie's folder - only when Questie is
--- installed (they're Questie's work and aren't shipped with Questicus); without it that theme and
--- those pictures are greyed out and the Questicus picture stands in.
+-- The "Questie style" theme: Questicus' own pictures in that style (Media\qi_*.tga, drawn for
+-- Questicus - no Questie files are used or needed).
 local Q = Questicus
 local L = Q.L
 local IC = {}
 Q.Icons = IC
 
-local QIE = "Interface\\AddOns\\Questie\\Icons\\"
+local QI = Q.MEDIA .. "qi_"
 local RT = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_"
 local GOSSIP = "Interface\\GossipFrame\\"
 local TRACK = "Interface\\Minimap\\Tracking\\"
@@ -20,13 +19,13 @@ local TRACK = "Interface\\Minimap\\Tracking\\"
 IC.THEMES = {
   { "questicus", "Questicus", "Questicus' own icons and coloured route highlights.", 1, ring = true, area = "route" },
   { "blizzard", "Blizzard", "The game's own quest icons (! to pick up, ? to hand in), its raid marks and tracking icons, and gold quest-area highlights like the game's.", 2, ring = false, area = { 1, 0.82, 0.1 } },
-  { "questie", "Questie", "Questie's icons (needs Questie installed - Questicus uses the pictures from Questie's folder).", 3, ring = false, area = "route", needs = "Questie" },
+  { "questie", "Questie style", "Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass.", 3, ring = false, area = "route" },
   { "marks", "Raid marks", "Raid target marks for every kind of objective - easy to tell apart at a glance.", 4, ring = true, area = "route" },
   { "items", "Pictures", "A picture of the thing for each kind of objective: a sword, a box, a hand, a spyglass, a coin.", 5, ring = true, area = "route" },
 }
 
 -- each kind: { key, label, about, five pictures }. A picture: a texture path, "@atlas|fallback path",
--- or false (the Questicus picture). "Q:" = from Questie's folder (needs Questie).
+-- or false (the Questicus picture). "Q:" = Questicus' Questie-style pictures (Media\qi_<name>).
 IC.KINDS = {
   { "accept", "Quest to pick up", "A route step where you pick up a quest.", {
     GOSSIP .. "AvailableQuestIcon", "@QuestNormal|" .. GOSSIP .. "AvailableQuestIcon", "Q:available",
@@ -47,22 +46,22 @@ IC.KINDS = {
     "Interface\\Icons\\INV_Misc_Map_01", "Interface\\WorldMap\\WorldMap-Icon", "Q:event",
     RT .. "6", "Interface\\Icons\\INV_Misc_Spyglass_02" } },
   { "buy", "Things to buy", "Objectives where you buy something from a vendor.", {
-    "Interface\\Icons\\INV_Misc_Coin_02", GOSSIP .. "VendorGossipIcon", "Q:loot",
+    "Interface\\Icons\\INV_Misc_Coin_02", GOSSIP .. "VendorGossipIcon", "Q:coin",
     RT .. "2", TRACK .. "Banker" } },
   { "travel", "Travel", "Flight masters, flights, boats and your hearthstone on the route.", {
-    false, TRACK .. "FlightMaster", "Q:mount_up",
+    false, TRACK .. "FlightMaster", "Q:wing",
     GOSSIP .. "TaxiGossipIcon", "Interface\\Icons\\Ability_Mount_Gryphon_01" } },
   { "available", "Other quests", "Every other quest you can pick up (Map & minimap > Every quest you can pick up).", {
-    RT .. "1", "@QuestNormal|" .. GOSSIP .. "AvailableQuestIcon", "Q:available",
+    RT .. "1", "@QuestNormal|" .. GOSSIP .. "AvailableQuestIcon", "Q:available_gray",
     GOSSIP .. "AvailableQuestIcon", GOSSIP .. "DailyQuestIcon" } },
   { "mob", "Mobs of your step", "The mobs to kill for the step you're on.", {
     RT .. "8", "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "Q:slay",
     RT .. "7", "Interface\\Icons\\Ability_Hunter_SniperShot" } },
   { "mobOther", "Other mobs", "On the minimap: mobs of your other quests.", {
-    RT .. "7", "Interface\\COMMON\\Indicator-Red", "Q:slay",
+    RT .. "7", "Interface\\COMMON\\Indicator-Red", "Q:slay_red",
     RT .. "2", Q.MEDIA .. "dot" } },
   { "rare", "Rares", "Rare mobs and their notable drops (Map & minimap > Rares and notable drops).", {
-    "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "Interface\\Tooltips\\EliteNameplateIcon", "Q:slay",
+    "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", "Interface\\Tooltips\\EliteNameplateIcon", "Q:slay_red",
     RT .. "1", "Interface\\Icons\\INV_Misc_Head_Dragon_01" } },
   { "spot", "Objective spots", "The spots of each step's objectives, in the step's colour.", {
     Q.MEDIA .. "dot", "Interface\\COMMON\\Indicator-Yellow", "Q:node",
@@ -81,18 +80,6 @@ local function cfg()
   return c
 end
 IC.Cfg = cfg
-
-local questie
-function IC.HasQuestie()
-  if questie ~= nil then return questie end
-  local info = C_AddOns and C_AddOns.GetAddOnInfo or rawget(_G, "GetAddOnInfo")
-  questie = false
-  if info then
-    local ok, name, _, _, _, reason = pcall(info, "Questie")
-    questie = ok and name ~= nil and reason ~= "MISSING" and true or false
-  end
-  return questie
-end
 
 function IC.Theme()
   local t = cfg().theme or "questicus"
@@ -140,10 +127,7 @@ local function resolve(kind, v)
   local k = BY[kind]
   local p = k and k[4][v]
   if p == false or p == nil then return nil end
-  if p:sub(1, 2) == "Q:" then
-    if not IC.HasQuestie() then return nil end
-    return QIE .. p:sub(3)
-  end
+  if p:sub(1, 2) == "Q:" then return QI .. p:sub(3) end
   return p
 end
 IC.Resolve = resolve

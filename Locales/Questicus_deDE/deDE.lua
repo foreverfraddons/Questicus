@@ -1423,4 +1423,6 @@ QuesticusLocales.deDE = {
   ["Rare mobs and their notable drops (Map & minimap > Rares and notable drops)."] = "Seltene Gegner und ihre nennenswerte Beute (Karte & Minikarte > Seltene Gegner und nennenswerte Beute).",
   ["Objective spots"] = "Zielpunkte",
   ["The spots of each step's objectives, in the step's colour."] = "Die Punkte der Ziele jedes Schritts, in der Farbe des Schritts.",
+  ["Questie style"] = "Questie-Stil",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Kräftige umrandete Symbole im Stil, den Questie-Spieler kennen: ! und ?, ein Schwert, ein Sack, ein Zahnrad, eine Lupe.",
 }

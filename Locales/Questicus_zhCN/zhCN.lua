@@ -1423,4 +1423,6 @@ QuesticusLocales.zhCN = {
   ["Rare mobs and their notable drops (Map & minimap > Rares and notable drops)."] = "稀有怪物及其值得注意的掉落（地图和小地图 > 稀有怪物和值得注意的掉落）。",
   ["Objective spots"] = "目标点",
   ["The spots of each step's objectives, in the step's colour."] = "每个步骤目标的点，用该步骤的颜色。",
+  ["Questie style"] = "Questie 风格",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 玩家熟悉的粗描边图标风格：! 和 ?、一把剑、一个袋子、一个齿轮、一个放大镜。",
 }

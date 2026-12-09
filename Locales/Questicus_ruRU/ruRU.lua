@@ -1423,4 +1423,6 @@ QuesticusLocales.ruRU = {
   ["Rare mobs and their notable drops (Map & minimap > Rares and notable drops)."] = "Редкие противники и их заметная добыча (Карта и миникарта > Редкие противники и заметная добыча).",
   ["Objective spots"] = "Точки целей",
   ["The spots of each step's objectives, in the step's colour."] = "Точки целей каждого шага, в цвете шага.",
+  ["Questie style"] = "Стиль Questie",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Яркие значки с обводкой в стиле, знакомом игрокам Questie: ! и ?, меч, мешок, шестерёнка, лупа.",
 }
