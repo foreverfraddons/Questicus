@@ -328,3 +328,39 @@ Secrets and hidden quests
 WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more.
 Companions from vendors
 Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them.
+Questicus
+Questicus' own icons and coloured route highlights.
+Blizzard
+The game's own quest icons (! to pick up, ? to hand in), its raid marks and tracking icons, and gold quest-area highlights like the game's.
+Questie
+Questie's icons (needs Questie installed - Questicus uses the pictures from Questie's folder).
+Raid marks
+Raid target marks for every kind of objective - easy to tell apart at a glance.
+Pictures
+A picture of the thing for each kind of objective: a sword, a box, a hand, a spyglass, a coin.
+Quest to pick up
+A route step where you pick up a quest.
+Quest to hand in
+Where a finished quest is handed in.
+Mobs to kill
+Objectives where you kill something (and route steps that do objectives).
+Items to collect
+Objectives where you loot or pick something up.
+Things to use
+Objectives where you use or click something.
+Places to explore
+Objectives where you go somewhere.
+Things to buy
+Objectives where you buy something from a vendor.
+Travel
+Flight masters, flights, boats and your hearthstone on the route.
+Other quests
+Every other quest you can pick up (Map & minimap > Every quest you can pick up).
+Mobs of your step
+The mobs to kill for the step you're on.
+Other mobs
+On the minimap: mobs of your other quests.
+Rares
+Rare mobs and their notable drops (Map & minimap > Rares and notable drops).
+Objective spots
+The spots of each step's objectives, in the step's colour.

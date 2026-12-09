@@ -76,12 +76,32 @@ local function pool(parent, size)
   return p
 end
 
-local function style(b, tex, size, r, g, bl, a, num)
-  b.tex:SetTexture(tex)
+-- tex: a texture, or "#kind" (Icons.lua: the picture Options > Icons gives that kind; `def` = the
+-- Questicus picture for it, e.g. a route step's own travel icon)
+local function style(b, tex, size, r, g, bl, a, num, def)
+  if type(tex) == "string" and tex:sub(1, 1) == "#" and Q.Icons then
+    local kind = tex:sub(2)
+    size = size * Q.Icons.Set(b.tex, kind, def)
+    -- (a real icon in its own colours; spots / plain shapes keep the colour they're given)
+    if not Q.Icons.TINTED[kind] then r, g, bl = 1, 1, 1 end
+  else
+    b.tex:SetTexture(tex)
+    b.tex:SetTexCoord(0, 1, 0, 1)
+  end
   b.tex:SetVertexColor(r or 1, g or 1, bl or 1, a or 1)
   b:SetSize(size, size)
   b.num:SetText(num or "")
 end
+-- the kind of a route step's icon, and its Questicus picture
+local TRAVEL = { fly = true, fp = true, boat = true, zeppelin = true, hearth = true }
+local function stepKind(s)
+  local t = s.type
+  if t == "accept" or t == "turnin" or t == "buy" or t == "explore" then return "#" .. t, ICON[t] end
+  if TRAVEL[t] then return "#travel", ICON[t] end
+  if ICON[t] and t ~= "kill" then return ICON[t] end
+  return "#kill", ICON.kill
+end
+PN.StepKind = stepKind
 
 -- position of a point on map `mapID` (0-1), or nil
 local function onMap(pt, mapID, loose)    -- loose: a little past the map's edge too (route corners)
@@ -304,7 +324,7 @@ function PN:RefreshWorld(force)
           local x, y = onMap(pt, mapID)
           if x then
             local b = wpool:Get()
-            style(b, PN.STAR, size * 0.75, 1, 1, 1, 0.9)
+            style(b, "#available", size * 0.75, 1, 1, 1, 0.9)
             b.tip = QS:QuestTip(id, D:Name(k), "Quest you can pick up")
             b.spot = { k, pt }
             place(b, x, y)
@@ -327,7 +347,7 @@ function PN:RefreshWorld(force)
         if x then
           local n = D:NPC(npc)
           local b = wpool:Get()
-          style(b, SKULL, size * 0.8, 1, 0.85, 0.4, 1)
+          style(b, "#rare", size * 0.8, 1, 0.85, 0.4, 1)
           local tip = { n[1], ("Rare, level %s"):format(n[3] or "?") }
           for _, d in ipairs(drops) do
             tip[#tip + 1] = ("%s  %s"):format(D:Name("i" .. d.item), d.chance > 0 and (("%.1f%%"):format(d.chance)) or "")
@@ -376,7 +396,7 @@ function PN:RefreshWorld(force)
             local x, y = onMap(nearest, mapID)
             if x then
               local b = wpool:Get()
-              style(b, k == 1 and PN.SKULL8 or DOT, size * (k == 1 and 0.7 or 0.5), k == 1 and 1 or col[1],
+              style(b, k == 1 and "#mob" or "#spot", size * (k == 1 and 0.7 or 0.5), k == 1 and 1 or col[1],
                 k == 1 and 1 or col[2], k == 1 and 1 or col[3], 1)
               b.tip = { QS:Info(id).title, D:Name(op.key) .. " patrols along this line", PN.LABELS[k] }
               b.step = e.index
@@ -391,9 +411,9 @@ function PN:RefreshWorld(force)
             local b = wpool:Get()
             local mob = type(op.key) == "string" and op.key:sub(1, 1) == "c"
             if k == 1 and mob then
-              style(b, PN.SKULL8, size * 0.62, 1, 1, 1, 1)    -- the step you're on: skull on its mobs
+              style(b, "#mob", size * 0.62, 1, 1, 1, 1)    -- the step you're on: skull on its mobs
             else
-              style(b, DOT, size * (k == 1 and 0.55 or 0.42), col[1], col[2], col[3], k == 1 and 0.95 or 0.7)
+              style(b, "#spot", size * (k == 1 and 0.55 or 0.42), col[1], col[2], col[3], k == 1 and 0.95 or 0.7)
             end
             b.tip = { QS:Info(id).title, D:Name(op.key or ""), PN.LABELS[k] }
             b.step = e.index
@@ -443,13 +463,14 @@ function PN:RefreshWorld(force)
       -- coloured ring under the step icon
       local ring = wpool:Get()
       style(ring, DOT, size * (k == 1 and 1.9 or 1.5), col[1], col[2], col[3], 0.9)
+      if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
       place(ring, x, y)
       ring:SetFrameLevel(ring:GetFrameLevel() + 1)
       ring.lvlOff = 6
       local b = wpool:Get()
-      local icon = (Q.Guide.EscortOf(s) and Q.Guide.ESCORT_ICON) or (s.type == "accept" and ICON.accept) or (s.type == "turnin" and ICON.turnin) or
-        (s.type == "buy" and ICON.buy) or ICON[s.type] or ICON.kill
-      style(b, icon, size * (k == 1 and 1.3 or 1.0), 1, 1, 1, 1, tostring(e.index))
+      local icon, def = stepKind(s)
+      if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
+      style(b, icon, size * (k == 1 and 1.3 or 1.0), 1, 1, 1, 1, tostring(e.index), def)
       if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon = ring, b end
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.lvlOff = 8
@@ -805,7 +826,7 @@ function PN:Objectives(mapID, size, place)
           local x, y = onMap(pt, mapID)
           if x then
             local b = wpool:Get()
-            style(b, ICON.turnin, size * 0.9, 1, 1, 1, 1)
+            style(b, "#turnin", size * 0.9, 1, 1, 1, 1)
             b.tip = { title, "Hand in to " .. D:Name(k), "Finished" }
             b.quest = id
             place(b, x, y)
@@ -836,7 +857,7 @@ function PN:Objectives(mapID, size, place)
                 placed[#placed + 1] = { x, y }
                 local b = wpool:Get()
                 local kind = (l and l.kind) or "explore"
-                style(b, PN.OBJ_ICON[kind] or PN.OBJ_ICON.explore, size * 0.6, 1, 1, 1, 0.9)
+                style(b, PN.OBJ_ICON[kind] and ("#" .. kind) or "#explore", size * 0.6, 1, 1, 1, 0.9)
                 b.tip = { title, prog or (l and l.name) or "Objective", pt.key and D:Name(pt.key) or nil }
                 if pt.key and pt.key:sub(1, 1) ~= "t" then b.spot = { pt.key, pt } end
                 b.quest = id
@@ -1083,8 +1104,9 @@ function PN:Areas(list, col, k, cw, ch)
       local t = areaTex()
       ellipseTex(t.fill, cx, cy, a, b, th)
       ellipseTex(t.ring, cx, cy, a, b, th)
-      t.fill:SetVertexColor(col[1], col[2], col[3], k == 1 and 0.2 or 0.09)
-      t.ring:SetVertexColor(col[1], col[2], col[3], k == 1 and 0.55 or 0.25)
+      local ac = Q.Icons and Q.Icons.AreaColor() or col      -- (Options > Icons: the theme's highlight colour)
+      t.fill:SetVertexColor(ac[1], ac[2], ac[3], k == 1 and 0.2 or 0.09)
+      t.ring:SetVertexColor(ac[1], ac[2], ac[3], k == 1 and 0.55 or 0.25)
       areaHit(cx, cy, math.max(8, b), g, PN.LABELS[k] .. (g[1][5] and (" - step " .. g[1][5]) or ""))
       made = made + 1
     end
@@ -1370,11 +1392,11 @@ local function mmMobs(here, list, skull)
           if x and mmFree(x, y, skull and 6.5 or 5.5) then
             local b = mpool:Get()
             if skull then
-              style(b, PN.SKULL8, 13, 1, 1, 1, 1)
+              style(b, "#mob", 13, 1, 1, 1, 1)
               b:SetFrameLevel(b:GetFrameLevel() + 2)
               b.tipFn = MMTIP.skull
             else
-              style(b, PN.CROSS, 11, 1, 1, 1, 0.9)
+              style(b, "#mobOther", 11, 1, 1, 1, 0.9)
               b.tipFn = MMTIP.mob
             end
             b.ta, b.tb = npc, title
@@ -1459,7 +1481,7 @@ function PN:RefreshMinimap(force)
             local x, y = minimapXY(here, gp)
             if x then
               local b = mpool:Get()
-              style(b, PN.STAR, 12, 1, 1, 1, 0.95)
+              style(b, "#available", 12, 1, 1, 1, 0.95)
               b.tipFn, b.ta, b.tb = MMTIP.giver, id, k
               b.spotK, b.spotP = k, gp
               mmPut(b, x, y)
@@ -1512,7 +1534,7 @@ function PN:RefreshMinimap(force)
             local x, y = minimapXY(here, op)
             if x and mmFree(x, y, k == 1 and 4 or 3) then
               local b = mpool:Get()
-              style(b, DOT, k == 1 and 8 or 6, col[1], col[2], col[3], k == 1 and 0.9 or 0.6)
+              style(b, "#spot", k == 1 and 8 or 6, col[1], col[2], col[3], k == 1 and 0.9 or 0.6)
               b.tipFn, b.ta, b.tb, b.tc = MMTIP.obj, op.key, id, k
               if op.key and op.key:sub(1, 1) ~= "t" then b.spotK, b.spotP = op.key, op end
               mmPut(b, x, y)
@@ -1558,10 +1580,12 @@ function PN:RefreshMinimap(force)
     if x then
       local ring = mpool:Get()
       style(ring, DOT, k == 1 and 20 or 15, col[1], col[2], col[3], 0.9)
+      if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
       mmPut(ring, x, y)
       local b = mpool:Get()
-      style(b, (Q.Guide.EscortOf(s) and Q.Guide.ESCORT_ICON) or s.type == "turnin" and ICON.turnin or (s.type == "accept" and ICON.accept) or
-        (s.type == "buy" and ICON.buy or ICON[s.type] or ICON.kill), k == 1 and 14 or 11, 1, 1, 1, 1)
+      local icon, def = stepKind(s)
+      if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
+      style(b, icon, k == 1 and 14 or 11, 1, 1, 1, 1, nil, def)
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.tipFn, b.ta, b.tb, b.tc, b.td = MMTIP.step, s, k, e.index, pt.key
       if pt.key and (pt.key:sub(1, 1) == "c" or pt.key:sub(1, 1) == "o") then b.spotK, b.spotP = pt.key, pt end

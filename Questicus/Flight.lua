@@ -353,7 +353,7 @@ Q:On("TAXIMAP_OPENED", function()
   if Q.Planner then Q.Planner:Replan(0.2) end
   -- auto fly: the current step is a flight from here
   local s = Q.Planner and Q.Planner.steps and Q.Planner.steps[1]
-  if s and s.type == "fly" and s.to and Q.prefs.autoFly ~= false and not (IsShiftKeyDown and IsShiftKeyDown()) then
+  if s and s.type == "fly" and s.to and Q.prefs.autoFly == true and not (IsShiftKeyDown and IsShiftKeyDown()) then
     local n = byId[s.to.id]
     if n and n.slot and TakeTaxiNode then
       Q.After(0.3, function()
