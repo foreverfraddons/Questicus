@@ -1425,4 +1425,6 @@ QuesticusLocales.ruRU = {
   ["The spots of each step's objectives, in the step's colour."] = "Точки целей каждого шага, в цвете шага.",
   ["Questie style"] = "Стиль Questie",
   ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Яркие значки с обводкой в стиле, знакомом игрокам Questie: ! и ?, меч, мешок, шестерёнка, лупа.",
+  ["Search settings"] = "Поиск настроек",
+  ["No settings match"] = "Нет подходящих настроек",
 }

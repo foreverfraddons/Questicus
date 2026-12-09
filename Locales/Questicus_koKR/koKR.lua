@@ -1425,4 +1425,6 @@ QuesticusLocales.koKR = {
   ["The spots of each step's objectives, in the step's colour."] = "각 단계 목표의 지점, 단계의 색으로.",
   ["Questie style"] = "Questie 스타일",
   ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 사용자에게 익숙한 스타일의 굵은 테두리 아이콘: !와 ?, 검, 자루, 톱니바퀴, 돋보기.",
+  ["Search settings"] = "설정 검색",
+  ["No settings match"] = "일치하는 설정 없음",
 }

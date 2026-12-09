@@ -20,12 +20,223 @@ local function sizeRow(parent, text, get, set)
   return f
 end
 
+-- ------------------------------------------------------------------ search box
+-- A box over the list of sections: type a word and the settings that match come up underneath
+-- (their name, then page > group). Click one, or Enter for the first: its page opens, scrolled to
+-- it, and it lights up for a moment. Up / Down pick in the list, Esc clears the box.
+local OS = {}
+Q.OptionsSearch = OS
+local MAXROWS = 8
+
+local function words(q)
+  local w = {}
+  for part in q:lower():gmatch("%S+") do w[#w + 1] = part end
+  return w
+end
+
+-- index: { {pi, y, t = label, tip, g = group, page = true for a page itself}, ... }; pageNames[pi]
+function OS.Match(index, pageNames, q)
+  q = (q or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if q == "" then return {} end
+  local lq, ws = q:lower(), words(q)
+  local found, seen = {}, {}
+  for n, e in ipairs(index) do
+    local t = (e.t or ""):lower()
+    local rest = ((e.tip or "") .. " " .. (e.g or "") .. " " .. (pageNames[e.pi] or "")):lower()
+    local score, ok = 0, true
+    for _, w in ipairs(ws) do
+      if t:find(w, 1, true) then
+        score = score + 10
+        if t:sub(1, #w) == w or t:find(" " .. w, 1, true) then score = score + 4 end
+      elseif rest:find(w, 1, true) then
+        score = score + 2
+      else
+        ok = false
+        break
+      end
+    end
+    local key = e.pi .. ":" .. e.y .. ":" .. t
+    if ok and not seen[key] then
+      seen[key] = true
+      if t:sub(1, #lq) == lq then score = score + 60
+      elseif t:find(lq, 1, true) then score = score + 30 end
+      if e.page then score = score + 6 end
+      found[#found + 1] = { e = e, s = score - #t / 100, n = n }
+    end
+  end
+  table.sort(found, function(a, b) if a.s ~= b.s then return a.s > b.s end return a.n < b.n end)
+  local out = {}
+  for i = 1, #found do out[i] = found[i].e end
+  return out
+end
+
+function OS.Attach(frame, side, index, pages, show)
+  local pageNames = {}
+  for _, e in ipairs(index) do if e.page then pageNames[e.pi] = e.t end end
+
+  local box = CreateFrame("EditBox", nil, side)
+  box:SetHeight(24)
+  box:SetPoint("TOPLEFT", 6, -6)
+  box:SetPoint("TOPRIGHT", -6, -6)
+  box:SetAutoFocus(false)
+  box:SetFont(T.FONT, 12, "")
+  box:SetTextColor(0.95, 0.92, 0.85)
+  box:SetTextInsets(22, 20, 0, 0)
+  box:SetMaxLetters(40)
+  T.RFill(box, { T.c.bg[1] * 0.6, T.c.bg[2] * 0.6, T.c.bg[3] * 0.6, 1 }, 5)
+  T.Border(box, T.c.line, 5)
+  local glass = box:CreateTexture(nil, "OVERLAY")
+  glass:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+  glass:SetSize(14, 14)
+  glass:SetPoint("LEFT", 6, -1)
+  glass:SetVertexColor(0.75, 0.75, 0.75)
+  local hint = T.Text(box, 11, T.c.dim)
+  hint:SetPoint("LEFT", 22, 0)
+  hint:SetPoint("RIGHT", -20, 0)
+  hint:SetWordWrap(false)
+  hint:SetText(L["Search settings"])
+  local clear = CreateFrame("Button", nil, box)
+  clear:SetSize(16, 16)
+  clear:SetPoint("RIGHT", -4, 0)
+  clear.x = T.Text(clear, 12, T.c.dim)
+  clear.x:SetPoint("CENTER")
+  clear.x:SetText("x")
+  clear:Hide()
+
+  -- the list of suggestions under the box (wider than the side panel, over the page)
+  local list = CreateFrame("Frame", nil, frame)
+  list:SetFrameStrata("FULLSCREEN_DIALOG")
+  list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
+  list:SetWidth(330)
+  T.RFill(list, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.98 }, 6)
+  T.Border(list, T.c.line, 6)
+  list:EnableMouse(true)
+  list:Hide()
+  local rows, results, sel = {}, {}, 1
+  local none = T.Text(list, 11, T.c.dim)
+  none:SetPoint("TOPLEFT", 10, -8)
+  none:SetText(L["No settings match"])
+
+  local flash = CreateFrame("Frame", nil, frame)
+  flash:Hide()
+  local glow
+  local function light(pg, y)
+    if not glow then
+      glow = pg:CreateTexture(nil, "BACKGROUND")
+      glow:SetColorTexture(T.c.accent[1], T.c.accent[2], T.c.accent[3], 1)
+    end
+    glow:SetParent(pg)
+    glow:ClearAllPoints()
+    glow:SetPoint("TOPLEFT", pg, "TOPLEFT", 0, y + 2)
+    glow:SetSize(pg:GetWidth() - 4, 26)
+    glow:Show()
+    flash.t = 0
+    flash:Show()
+  end
+  flash:SetScript("OnUpdate", function(self, el)
+    self.t = self.t + el
+    local a = self.t < 0.3 and 0.35 or math.max(0, 0.35 * (1 - (self.t - 0.3) / 1.3))
+    if glow then glow:SetAlpha(a) end
+    if self.t > 1.6 then self:Hide(); if glow then glow:Hide() end end
+  end)
+
+  local function go(e)
+    if not e then return end
+    list:Hide()
+    box:ClearFocus()
+    show(e.pi)
+    local pg = pages[e.pi]
+    if pg and pg.ScrollTo then pg.ScrollTo(e.page and 0 or (-e.y - 40)) end
+    if pg and not e.page then light(pg, e.y) end
+  end
+
+  local function paint()
+    for i, r in ipairs(rows) do r.sel:SetShown(i == sel and r:IsShown()) end
+  end
+  local function update()
+    local text = box:GetText() or ""
+    hint:SetShown(text == "" and not box:HasFocus())
+    clear:SetShown(text ~= "")
+    if text:gsub("%s", "") == "" then list:Hide(); return end
+    results = OS.Match(index, pageNames, text)
+    sel = 1
+    local n = math.min(MAXROWS, #results)
+    for i = 1, n do
+      local r = rows[i]
+      if not r then
+        r = CreateFrame("Button", nil, list)
+        r:SetSize(318, 34)
+        r:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 36)
+        r.sel = T.RFill(r, { T.c.accent[1] * 0.35, T.c.accent[2] * 0.35, T.c.accent[3] * 0.35, 1 }, 5)
+        r.name = T.Text(r, 12)
+        r.name:SetPoint("TOPLEFT", 8, -4)
+        r.name:SetPoint("RIGHT", -6, 0)
+        r.name:SetWordWrap(false)
+        r.path = T.Text(r, 10, T.c.dim)
+        r.path:SetPoint("TOPLEFT", 8, -19)
+        r.path:SetPoint("RIGHT", -6, 0)
+        r.path:SetWordWrap(false)
+        r:SetScript("OnClick", function(s) go(s.e) end)
+        r:SetScript("OnEnter", function(s) sel = s.i; paint() end)
+        rows[i] = r
+      end
+      local e = results[i]
+      r.e, r.i = e, i
+      r.name:SetText(e.t)
+      local where = pageNames[e.pi] or ""
+      if e.page then where = e.tip or where
+      elseif e.g and e.g ~= e.t then where = where .. "  >  " .. e.g end
+      r.path:SetText(where)
+      r:Show()
+    end
+    for i = n + 1, #rows do rows[i]:Hide() end
+    none:SetShown(n == 0)
+    list:SetHeight(n == 0 and 30 or (n * 36 + 10))
+    list:Show()
+    paint()
+  end
+
+  box:SetScript("OnTextChanged", update)
+  box:SetScript("OnEditFocusGained", function() hint:Hide(); if (box:GetText() or "") ~= "" then update() end end)
+  box:SetScript("OnEditFocusLost", function() hint:SetShown((box:GetText() or "") == "") end)
+  box:SetScript("OnEnterPressed", function() go(list:IsShown() and results[sel]) end)
+  box:SetScript("OnEscapePressed", function()
+    if (box:GetText() or "") ~= "" then box:SetText("") else box:ClearFocus() end
+  end)
+  box:SetScript("OnTabPressed", function()
+    local n = math.min(MAXROWS, #results)
+    if n > 0 then sel = sel % n + 1; paint() end
+  end)
+  box:SetScript("OnKeyDown", function(_, key)
+    local n = math.min(MAXROWS, #results)
+    if n == 0 then return end
+    if key == "DOWN" then sel = sel % n + 1; paint()
+    elseif key == "UP" then sel = (sel - 2) % n + 1; paint() end
+  end)
+  clear:SetScript("OnClick", function() box:SetText(""); box:ClearFocus() end)
+  frame:HookScript("OnHide", function() list:Hide() end)
+  frame.HideSearchList = function() list:Hide() end
+  frame.search = box
+  function frame.Search(text)
+    box:SetText(text or "")
+    box:SetFocus()
+    box:SetCursorPosition(#(text or ""))
+  end
+end
+
 local function build()
   frame = T.Window("QuesticusOptions", W, H, "Questicus options", nil)
   frame:SetFrameStrata("DIALOG")
   local db, pr = Q.db, function() return Q.prefs end
   local refresh = {}
   local pages, tabs = {}, {}
+  -- everything on every page, for the search box (label, its tip, page and group, where it sits)
+  local index = {}
+  local function idx(pg, text, tip, y)
+    if type(text) ~= "string" or text == "" then return end
+    index[#index + 1] = { pi = pg.pi, y = y or pg.y, t = L[text], tip = type(tip) == "string" and L[tip] or nil, g = type(pg.grp) == "string" and pg.grp or nil }
+  end
+  local TABTOP = -40
 
   -- left: the sections
   local side = CreateFrame("Frame", nil, frame)
@@ -42,6 +253,7 @@ local function build()
       t.label:SetTextColor(on and 1 or 0.8, on and 0.85 or 0.8, on and 0.35 or 0.82)
     end
     frame.page = i
+    if frame.HideSearchList then frame.HideSearchList() end
   end
 
   -- one page: title, one line about it, then settings added top to bottom
@@ -88,10 +300,12 @@ local function build()
     a:SetJustifyH("LEFT")
     a:SetText(L[about])
     pg.y = -56
+    pg.pi = i
     pages[i] = pg
+    index[#index + 1] = { pi = i, y = 0, t = L[title], tip = L[about], page = true }
     local t = CreateFrame("Button", nil, side)
     t:SetSize(SIDE - 8, 26)
-    t:SetPoint("TOPLEFT", 4, -6 - (i - 1) * 30)
+    t:SetPoint("TOPLEFT", 4, TABTOP - (i - 1) * 30)
     t.sel = T.RFill(t, { T.c.accent[1] * 0.35, T.c.accent[2] * 0.35, T.c.accent[3] * 0.35, 1 }, 5)
     t.label = T.Text(t, 12)
     t.label:SetPoint("LEFT", 10, 0)
@@ -103,12 +317,15 @@ local function build()
   end
   local function group(pg, text)
     pg.y = pg.y - 6
+    pg.grp = L[text]
+    idx(pg, text)
     local g = T.Text(pg, 12, T.c.gold)
     g:SetPoint("TOPLEFT", 0, pg.y)
     g:SetText(L[text])
     pg.y = pg.y - 20
   end
   local function check(pg, text, get, set, tip)
+    idx(pg, text, tip)
     local b = T.Check(pg, text, get, function(v) set(v); Q:Send("QC_OPTION") end, tip)
     b:SetPoint("TOPLEFT", 8, pg.y)
     b:SetWidth(440)
@@ -117,6 +334,7 @@ local function build()
     return b
   end
   local function size(pg, text, get, set)
+    idx(pg, text)
     local r = sizeRow(pg, text, get, set)
     r:SetPoint("TOPLEFT", 8, pg.y)
     refresh[#refresh + 1] = r.Refresh
@@ -126,6 +344,7 @@ local function build()
     pg.y = pg.y - 6
     local x = 8
     for _, b in ipairs(list) do
+      idx(pg, b[1], b[4])
       local btn = T.Button(pg, b[1], b[2], 24)
       btn:SetPoint("TOPLEFT", x, pg.y)
       btn.tip = b[4]
@@ -136,6 +355,12 @@ local function build()
   end
 
   local function choice(pg, text, opts, get, set, w, x)
+    local words = {}
+    for _, o in ipairs(opts) do
+      if type(o[2]) == "string" then words[#words + 1] = L[o[2]] end
+      if type(o[3]) == "string" then words[#words + 1] = L[o[3]] end
+    end
+    idx(pg, text, table.concat(words, " "))
     local f = CreateFrame("Frame", nil, pg)
     f:SetSize(440, 26)
     f:SetPoint("TOPLEFT", 8, pg.y)
@@ -148,6 +373,7 @@ local function build()
     pg.y = pg.y - 30
   end
   local function slider(pg, text, lo, hi, step, get, set, fmt)
+    idx(pg, text)
     local f = CreateFrame("Frame", nil, pg)
     f:SetSize(440, 26)
     f:SetPoint("TOPLEFT", 8, pg.y)
@@ -226,6 +452,7 @@ local function build()
   note(p, "Click a colour to pick it on the colour wheel. Right-click it to go back to the theme's colour.")
   local sw = {}
   for i, r in ipairs(T.ROLES) do
+    idx(p, r[2], nil, p.y - math.floor((i - 1) / 4) * 26)
     local key = r[1]
     local b = T.Swatch(p, r[2], function() return T.c[key] end, function(cr, cg, cb)
       local lk = look()
@@ -266,6 +493,7 @@ local function build()
   group(p, "Shape")
   local shapes = {}
   for i, name in ipairs(Q.Arrow.SHAPES) do
+    idx(p, name)
     local b = CreateFrame("Button", nil, p)
     b:SetSize(50, 50)
     b:SetPoint("TOPLEFT", 8 + (i - 1) * 60, p.y)
@@ -298,6 +526,7 @@ local function build()
   for i, c in ipairs(Q.Arrow.COLORS) do colors[i] = { c[1], c[2] } end
   choice(p, "Colour", colors, function() return ar().colorMode or "direction" end,
     function(v) ar().colorMode = v; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end, 100)
+  idx(p, "My colour")
   local mine = T.Swatch(p, "My colour", function() return ar().color or { 0.3, 1, 0.45 } end, function(r, g, b)
     ar().color = { r, g, b }
     ar().colorMode = "mine"
@@ -442,6 +671,7 @@ local function build()
   group(p, "Each kind of icon")
   for _, kind in ipairs(IC.KINDS) do
     local key = kind[1]
+    idx(p, kind[2], kind[3])
     local row = CreateFrame("Frame", nil, p)
     row:SetSize(460, 30)
     row:SetPoint("TOPLEFT", 8, p.y)
@@ -568,6 +798,7 @@ local function build()
   end
   group(p, "Worth per point")
   local top = p.y
+  for _, k in ipairs(G:RoleStats(roleNow()) or {}) do idx(p, G.STAT_NAMES[k] or k, "Worth per point", top) end
   -- three columns (27 stats at most: every stat plus a role's own weapon damage); a label too long for
   -- its column is cut short, the whole name shows when the mouse is over it
   local NROW = 27
@@ -786,6 +1017,7 @@ local function build()
     p.y = p.y - 34
     group(p, "Languages")
     for _, l in ipairs(Q.LANGS) do
+      idx(p, l.name)
       local r = CreateFrame("Frame", nil, p)
       r:SetSize(440, 18)
       r:SetPoint("TOPLEFT", 8, p.y)
@@ -854,12 +1086,13 @@ local function build()
   -- each page as tall as what's on it (it scrolls when that's more than the window), and the
   -- section list fitted to the side panel however many sections there are
   for _, pg in ipairs(pages) do pg:SetHeight(math.max(10, -pg.y + 12)) end
-  local step = math.min(30, math.floor(((H - 74) - 8) / math.max(1, #tabs)))
+  local step = math.min(30, math.floor(((H - 74) + TABTOP - 2) / math.max(1, #tabs)))
   for i, t in ipairs(tabs) do
     t:SetHeight(math.min(26, step - 2))
     t:ClearAllPoints()
-    t:SetPoint("TOPLEFT", 4, -6 - (i - 1) * step)
+    t:SetPoint("TOPLEFT", 4, TABTOP - (i - 1) * step)
   end
+  Q.OptionsSearch.Attach(frame, side, index, pages, show)
   function frame.ShowPage(title)
     for i, t in ipairs(tabs) do if t.key == title or t.label:GetText() == title then show(i) return end end
   end
@@ -881,7 +1114,12 @@ function Q:ShowOptions(pageTitle)
   frame:UpdateMeta()
 end
 
-Q:Command("options", "open the options", function() Q:ShowOptions() end)
+-- /qc options        the window
+-- /qc options words  the window with those words in its search box
+Q:Command("options", "open the options (add words to search them)", function(arg)
+  Q:ShowOptions()
+  if type(arg) == "string" and arg:find("%S") and frame.Search then frame.Search((arg:gsub("^%s+", ""):gsub("%s+$", ""))) end
+end)
 
 -- entry in the game's settings (Esc > Options > AddOns)
 Q:On("QC_READY", function()

@@ -1424,5 +1424,7 @@ QuesticusLocales.zhTW = {
   ["Objective spots"] = "目標點",
   ["The spots of each step's objectives, in the step's colour."] = "每個步驟目標的點，用該步驟的顏色。",
   ["Questie style"] = "Questie 風格",
-  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 玩家熟悉的粗描邊圖示風格：! 和 ?、一把劍、一個袋子、一個齒輪、一個放大镜。",
+  ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 玩家熟悉的粗描邊圖示風格：! 和 ?、一把劍、一個袋子、一個齒輪、一個放大鏡。",
+  ["Search settings"] = "搜尋設定",
+  ["No settings match"] = "沒有符合的設定",
 }
