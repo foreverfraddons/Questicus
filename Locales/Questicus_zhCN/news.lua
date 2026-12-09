@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "需要先有某件物品才能在物体上接取的任务（Locked Cabinet 的 Locked Away 需要钥匙、Corrupted Songflower 需要药膏等），现在只有在该物品已在你的背包中时才会加入路线。"
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "全收集 页面和 选项 > 任务 中有了各自的开关：沿途探索整个区域、图书馆书籍、秘密与隐藏任务、商人出售的宠物——在 全收集 风格下默认开启，现在任何风格都可使用。"
 t["While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two."] = "当 EverArrow 引导你的路线时，地图和小地图上只显示一条通往当前步骤的线（EverArrow 的），而不是两条。"
 t["Quests the data marks like an escort but that aren't one (Scarlet Diversions and others) no longer ask \"Start escort\": the quest's own text decides, and the route remembers it."] = "数据中标记为护送但实际并非护送的任务（Scarlet Diversions 等）不再询问“开始护送”：由任务本身的文本决定，路线会记住这一点。"

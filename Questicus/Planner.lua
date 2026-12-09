@@ -2201,6 +2201,11 @@ Q:On("BAG_UPDATE_DELAYED", function()
       end
     end
   end
+  -- the key of a quest you take at an object (Dalson Cabinet Key -> Locked Away) came or went
+  local keys = QS.KeyItemIndex()
+  for item in pairs(keys) do
+    if (new[item] == true) ~= (old[item] == true) then P:Replan(0.5); return end
+  end
   local changed = false
   for item in pairs(new) do if startOf[item] and not old[item] and QS:Info(startOf[item]) then changed = true break end end
   if not changed then

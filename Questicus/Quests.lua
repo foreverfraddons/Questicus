@@ -549,6 +549,46 @@ function QS:CanEverTake(id)
   everCache[id] = ok
   return ok
 end
+-- Quests started AND handed in at the same object (Locked Cabinet, Corrupted Songflower, Crystal
+-- Pylons ...) that list items: those items open / use the object - you can't take the quest without
+-- them (Locked Away needs the Dalson Cabinet Key). Returns the item list, else nil.
+local keyCache = {}
+function QS.KeyItems(id)
+  local c = keyCache[id]
+  if c ~= nil then return c or nil end
+  keyCache[id] = false
+  local x = D:QuestExtra(id)
+  local g, e = D:Givers(id), D:Enders(id)
+  if not (x and x[10] and #x[10] > 0 and g and e and #g > 0 and #g == #e) then return end
+  for i, k in ipairs(g) do
+    if not tostring(k):match("^o") or e[i] ~= k then return end
+  end
+  keyCache[id] = x[10]
+  return x[10]
+end
+local function hasItem(it)
+  local P = Q.Planner
+  if P and P.bagSet then return P.bagSet[it] == true end
+  local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(it)) or (GetItemCount and GetItemCount(it)) or 0
+  return n > 0
+end
+function QS.HasKeyItems(id)
+  for _, it in ipairs(QS.KeyItems(id) or {}) do
+    if not hasItem(it) then return false end
+  end
+  return true
+end
+-- item id -> true for every such item (the planner replans when one comes / goes)
+local keyIndex
+function QS.KeyItemIndex()
+  if keyIndex then return keyIndex end
+  keyIndex = {}
+  for id in pairs(D.db and D.db.qg or {}) do
+    for _, it in ipairs(QS.KeyItems(id) or {}) do keyIndex[it] = true end
+  end
+  return keyIndex
+end
+
 local function anyOf(list, done)
   local takeable = false
   for _, pre in ipairs(list) do
@@ -674,6 +714,8 @@ function QS:Available(id, st)
   if done[id] or log[id] then return false end
   if level < info.min then return false end
   if QS.RepBlock(id, info.givers) then return false end
+  -- needs an item to open / use its object (a key): not before it's in your bags
+  if not log[id] and not QS.HasKeyItems(id) then return false end
   -- the quest giver didn't offer it when you stood there: not available yet (cleared on level up /
   -- turn-ins, which can unlock it). Only for the live state, not for planning ahead.
   if not st and Q.char.blocked and Q.char.blocked[id] then return false end
