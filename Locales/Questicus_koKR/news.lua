@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "근처에서 진행 중인 다른 퀘스트가 같은 마을에서 완료된다면 보고를 미루고, 그 퀘스트들을 먼저 끝낸 뒤(Brill로 가기 전에 The Mills Overrun) 왔다 갔다 하지 않고 한 번에 모두 보고합니다."
 t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "오브젝트에서 받자마자 완료하는 퀘스트(Mrs. Dalson's Diary 등)에서 더 이상 경로가 멈추지 않고, 완료되는 즉시 다음으로 넘어갑니다."
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "먼저 아이템이 필요한 오브젝트에서 받는 퀘스트(Locked Cabinet의 Locked Away - 열쇠, Corrupted Songflower - 연고 등)는 이제 그 아이템이 가방에 있을 때만 경로에 들어갑니다."
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "완벽주의 페이지와 설정 > 퀘스트에 가는 길에 지역 전체 탐험, 도서관 책, 비밀과 숨겨진 퀘스트, 상인에게서 사는 애완동물을 위한 스위치가 생겼습니다. 완벽주의 방식에서는 기본으로 켜지며, 이제 어떤 방식에서도 쓸 수 있습니다."

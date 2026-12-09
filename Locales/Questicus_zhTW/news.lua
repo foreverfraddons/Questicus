@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "如果附近正在做的其他任務也在同一個城鎮回報，交任務會先等一等：路線會先完成它們（進布瑞爾之前先做 The Mills Overrun），然後一次性全部回報，而不是來回奔波。"
 t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "在物體上接取後立即完成的任務（Mrs. Dalson's Diary 等）不再讓路線卡住——完成後立即繼續下一步。"
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "需要先有某件物品才能在物體上接取的任務（Locked Cabinet 的 Locked Away 需要鑰匙、Corrupted Songflower 需要藥膏等），現在只有在該物品已在你的背包中時才會加入路線。"
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "全收集 頁面和 選項 > 任務 中有了各自的開關：沿途探索整個區域、圖書馆書籍、秘密與隱藏任務、商人出售的宠物——在 全收集 風格下預設開啟，現在任何風格都可使用。"

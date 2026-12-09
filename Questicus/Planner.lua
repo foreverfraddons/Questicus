@@ -997,6 +997,7 @@ end
 -- going to `to` from `from`, how much further you'd be from objectives still waiting nearby (you'd
 -- have to come back for them). `skip[g]` = groups the action itself does.
 local PENDING = 700
+local TOWN = 150                       -- hand-ins this close together count as one trip to town
 local function detour(pending, from, to, lv, skip)
   if not (from and to) then return 0 end
   local best, bd
@@ -1254,6 +1255,27 @@ local function bestAction(st, cands)
           end
         end
         if same then back = math.max(back, travel(p, same.centre, lv) * 0.9) end
+        -- other quests still being done in this zone that are handed in in the same town: walking in now
+        -- means walking in again for those. Finish them first and hand everything in on one trip (Brill:
+        -- the Agamand Mills quest and the duskbat pelts before the hand-ins, not in between)
+        local townLater = false
+        if st.pos and p and p.i == st.pos.i then
+          for _, g in ipairs(pending) do
+            if g.id ~= id and g.centre.i == p.i and (D.Dist(st.pos, g.centre) <= PENDING or sameZone(st.pos, g.centre)) then
+              local m2 = questMeta(g.id)
+              -- (only quests the route will really do now: not ones above your level range)
+              local doing = m2 and (m2.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2)
+                or (Q.char.forced and Q.char.forced[g.id]) or P.Unguided())
+              local e2 = doing and D.Nearest(p, m2.enders)
+              if e2 and e2.i == p.i and D.Dist(e2, p) <= TOWN then
+                -- (walking in now and again later costs: here -> town -> them -> town, instead of
+                -- here -> them -> town: the difference is the extra walk this hand-in causes)
+                local extra = t + travel(p, g.centre, lv) - travel(st.pos, g.centre, lv)
+                if extra > 60 then townLater = true; same = same or g end
+              end
+            end
+          end
+        end
         -- a hand-in inside a dungeon (its NPC / object is in there) is part of a run of that dungeon: never
         -- a step of its own from outside. In dungeon mode for it, once every quest you can get outside is
         -- picked up, it's on the run like the dungeon's objectives; inside the dungeon, always.
@@ -1262,7 +1284,7 @@ local function bestAction(st, cands)
           and (Q.char.dmode == p.dungeon or ((D:Dungeon(Q.char.dmode) or {})[1] == (D:Dungeon(p.dungeon) or {})[1]))
         if not insideIt or runIt then
           offer({ type = "turnin", id = id, point = p, t = t, back = back, sameEnder = same and same.id },
-            v * 1.15 / (t + back))
+            v * 1.15 / (t + back) * (townLater and 0.08 or 1))
         end
       elseif st.udone and st.udone[id] then
         -- (already planned once below: one "Do" step for it is enough)
