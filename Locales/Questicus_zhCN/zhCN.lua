@@ -1425,4 +1425,6 @@ QuesticusLocales.zhCN = {
   ["The spots of each step's objectives, in the step's colour."] = "每个步骤目标的点，用该步骤的颜色。",
   ["Questie style"] = "Questie 风格",
   ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Questie 玩家熟悉的粗描边图标风格：! 和 ?、一把剑、一个袋子、一个齿轮、一个放大镜。",
+  ["Search settings"] = "搜索设置",
+  ["No settings match"] = "没有匹配的设置",
 }

@@ -1425,4 +1425,6 @@ QuesticusLocales.ptBR = {
   ["The spots of each step's objectives, in the step's colour."] = "Os pontos dos objetivos de cada etapa, na cor da etapa.",
   ["Questie style"] = "Estilo Questie",
   ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Ícones grossos e contornados no estilo que os jogadores do Questie conhecem: ! e ?, uma espada, um saco, uma engrenagem, uma lupa.",
+  ["Search settings"] = "Buscar configurações",
+  ["No settings match"] = "Nenhuma configuração corresponde",
 }

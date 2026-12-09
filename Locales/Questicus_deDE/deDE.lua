@@ -1425,4 +1425,6 @@ QuesticusLocales.deDE = {
   ["The spots of each step's objectives, in the step's colour."] = "Die Punkte der Ziele jedes Schritts, in der Farbe des Schritts.",
   ["Questie style"] = "Questie-Stil",
   ["Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass."] = "Kräftige umrandete Symbole im Stil, den Questie-Spieler kennen: ! und ?, ein Schwert, ein Sack, ein Zahnrad, eine Lupe.",
+  ["Search settings"] = "Einstellungen suchen",
+  ["No settings match"] = "Keine passenden Einstellungen",
 }
