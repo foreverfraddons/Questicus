@@ -11,6 +11,8 @@ Q.Changelog = {
       "Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never.",
     },
     changed = {
+      "When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking.",
+      "Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill).",
       "Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth.",
     },
     fixed = {
