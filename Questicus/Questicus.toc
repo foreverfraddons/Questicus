@@ -24,6 +24,7 @@ Collectibles.lua
 Survey.lua
 Guide.lua
 Spots.lua
+NavMesh.lua
 Nav.lua
 Arrow.lua
 Pins.lua
