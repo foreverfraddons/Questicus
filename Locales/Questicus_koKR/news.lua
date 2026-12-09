@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never."] = "ForeverDB_Nav 애드온이 설치되어 있으면 도보 경로가 ForeverDB의 세계 지도를 사용합니다: 건물, 바위, 절벽, 물을 돌아가고 계단을 오르며 문을 지나갑니다. 새 옵션 \"도로 따라가기\"(설정 > 퀘스트): 항상, 묻기(긴 이동 시 도로로 갈지 묻기) 또는 안 함."
 t["When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking."] = "밖에서 할 일을 모두 마쳤고 귀환석이 준비되어 보고 장소 근처에 귀환 지점이 설정되어 있으면, 경로가 걸어가는 대신 귀환석으로 돌아가게 합니다."
 t["Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill)."] = "퀘스트용 물품을 마을 상인에게서 사는 일은 이제 따로 처리되어, 같은 퀘스트의 바깥 몬스터는 가는 길에 처리합니다(The Chill of Death: 밖에 있을 때 박쥐, Brill에 돌아와서 실)."
 t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "근처에서 진행 중인 다른 퀘스트가 같은 마을에서 완료된다면 보고를 미루고, 그 퀘스트들을 먼저 끝낸 뒤(Brill로 가기 전에 The Mills Overrun) 왔다 갔다 하지 않고 한 번에 모두 보고합니다."
