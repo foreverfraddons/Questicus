@@ -342,6 +342,7 @@ local function pageHelpers(p)
   local list = {
     { pr, "autoAccept", "Accept route quests automatically", "Hold Shift when talking to skip it once. Escort quests always ask first." },
     { pr, "autoTurnIn", "Turn in finished quests automatically" },
+    { pr, "autoFly", "Take the flight automatically", "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself." },
     { function() return Q.db.guide end, "shown", "Step-by-step guide window" },
     { function() return Q.db.arrow end, "shown", "Waypoint arrow" },
     { function() return Q.db.pins end, "world", "Pins on the world map" },

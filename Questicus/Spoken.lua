@@ -117,9 +117,22 @@ end
 -- a row of EllesmereUI's Custom Quest Tracker (Ellesmere.lua hands Questicus' slot over): the button
 -- at the slot's right end; true when it shows
 local slotBtn = {}
+-- EllesmereUI's tracker puts Spoken's own Play button on its rows itself (EllesmereUIQuestTracker's
+-- QuestAudio bridge, WoW Forever): then Questicus adds none, or every row has two.
+local function loaded(name)
+  local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or rawget(_G, "IsAddOnLoaded")
+  return f and f(name) and true or false
+end
+function SP.EllesmereDressesRows()
+  local eui, vo, s = rawget(_G, "EllesmereUI"), rawget(_G, "VoiceOver"), rawget(_G, "Spoken")
+  local ui = type(vo) == "table" and rawget(vo, "QuestOverlayUI")
+  return type(eui) == "table" and eui.IS_FOREVER and type(ui) == "table" and type(ui.ShowsTrackerButton) == "function"
+    and type(ui.BindPlayButton) == "function" and type(s) == "table" and type(s.DressBoxButton) == "function"
+    and loaded("EllesmereUIQuestTracker") and true or false
+end
 function SP.DressSlot(slot, id)
   local b = slotBtn[slot]
-  if not (id and SP.Has(id)) then
+  if not (id and SP.Has(id)) or SP.EllesmereDressesRows() then
     if b then b:Hide() end
     return false
   end

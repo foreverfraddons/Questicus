@@ -23,6 +23,7 @@ Books.lua
 Collectibles.lua
 Survey.lua
 Guide.lua
+Icons.lua
 Spots.lua
 NavMesh.lua
 Nav.lua

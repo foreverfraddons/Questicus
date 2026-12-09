@@ -8,14 +8,18 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie (when Questie is installed), raid marks and pictures - and every kind of icon on its own, with five pictures and a size each.",
       "Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never.",
     },
     changed = {
+      "Taking the flight automatically is now off unless you turn it on (Options > Automation, or the first-time setup).",
       "When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking.",
       "Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill).",
       "Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth.",
     },
     fixed = {
+      "With EllesmereUI's quest tracker, each quest shows one Spoken play button instead of two.",
+      "When you track a quest yourself (click it in the quest tracker), the waypoint in the world names that quest instead of the route's step.",
       "Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done.",
       "Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags.",
     },

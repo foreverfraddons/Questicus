@@ -364,7 +364,7 @@ local function build()
   check(p, "Suggest the best reward", function() return pr().autoReward end, function(v) pr().autoReward = v end,
     "The reward that's the biggest upgrade for you (or sells for the most) - you confirm it before the quest is handed in.")
   group(p, "Travel")
-  check(p, "Take the flight automatically", function() return Q.prefs.autoFly ~= false end,
+  check(p, "Take the flight automatically", function() return Q.prefs.autoFly == true end,
     function(v) Q.prefs.autoFly = v end, "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself.")
   group(p, "Map")
   check(p, "Pin the next objective on the map automatically", function() return db.pins.autoPin ~= false end,
@@ -423,6 +423,90 @@ local function build()
   check(p, "Route lines on the minimap", function() return db.pins.mmRoute ~= false end,
     function(v) db.pins.mmRoute = v end, "Your next steps as lines on the minimap, and the paths of mobs that walk around.")
   buttons(p, { { "Questicus Maps settings", 180, function() frame:Hide(); Q.MapSettings() end, "The stitched world map's own settings (also /qc map)." } })
+
+  -- Icons: themes for every map / minimap icon, and each kind on its own (Icons.lua)
+  p = page("Icons", "Every icon Questicus puts on the world map and the minimap. Pick a theme, then change any kind of icon on its own: five pictures each, and a size.")
+  local IC = Q.Icons
+  local themeOpts = {}
+  for i, th in ipairs(IC.THEMES) do
+    local tip = th[3]
+    if th.needs and not IC.HasQuestie() then tip = tip .. "\n\n" .. L["Questie isn't installed: its pictures can't be shown."] end
+    themeOpts[i] = { th[1], th[2], tip }
+  end
+  local iconRows = {}
+  local function refreshIcons() for _, f in ipairs(iconRows) do f() end end
+  choice(p, "Theme", themeOpts, function() return IC.Custom() and "custom" or IC.Theme()[1] end,
+    function(v) IC.SetTheme(v); refreshIcons() end, 80, 60)
+  note(p, "A theme sets every icon below. Change one afterwards and the theme shows as yours.")
+  check(p, "Coloured ring under route step icons", function() return IC.Ring() end, function(v)
+    IC.Cfg().ring = v; IC.Changed()
+  end, "The route's colour behind each step's icon on the map and minimap (the step you're on, then the next ones).")
+  group(p, "Each kind of icon")
+  for _, kind in ipairs(IC.KINDS) do
+    local key = kind[1]
+    local row = CreateFrame("Frame", nil, p)
+    row:SetSize(460, 30)
+    row:SetPoint("TOPLEFT", 8, p.y)
+    local lab = T.Text(row, 12)
+    lab:SetPoint("LEFT", 0, 0)
+    lab:SetWidth(126)
+    lab:SetJustifyH("LEFT")
+    lab:SetText(L[kind[2]])
+    local hit = CreateFrame("Frame", nil, row)
+    hit:SetAllPoints(lab)
+    hit:EnableMouse(true)
+    hit:SetScript("OnEnter", function(s)
+      GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+      GameTooltip:AddLine(L[kind[2]], 1, 0.82, 0.3)
+      GameTooltip:AddLine(L[kind[3]], 0.9, 0.9, 0.9, true)
+      GameTooltip:Show()
+    end)
+    hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    local btns = {}
+    for v = 1, 5 do
+      local b = CreateFrame("Button", nil, row)
+      b:SetSize(26, 26)
+      b:SetPoint("LEFT", 130 + (v - 1) * 30, 0)
+      b.bg = T.RFill(b, T.c.bg2, 4)
+      T.Border(b, T.c.line, 4)
+      b.pic = b:CreateTexture(nil, "ARTWORK")
+      b.pic:SetPoint("TOPLEFT", 3, -3)
+      b.pic:SetPoint("BOTTOMRIGHT", -3, 3)
+      b:SetScript("OnClick", function()
+        if b.off then return end
+        IC.SetPick(key, v); refreshIcons()
+      end)
+      b:SetScript("OnEnter", function(s)
+        GameTooltip:SetOwner(s, "ANCHOR_TOP")
+        local th = IC.THEMES[v]
+        GameTooltip:AddLine(L[kind[2]] .. " - " .. L[th[2]], 1, 0.82, 0.3)
+        if s.off then GameTooltip:AddLine(L["Questie isn't installed: its pictures can't be shown."], 1, 0.5, 0.4, true) end
+        GameTooltip:Show()
+      end)
+      b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      btns[v] = b
+    end
+    local sl = T.Slider(row, 0.6, 1.6, 0.1, function() return IC.Scale(key) end, function(val) IC.SetScale(key, val) end, nil, 90)
+    sl:SetPoint("LEFT", 286, 0)
+    iconRows[#iconRows + 1] = function()
+      local pick = IC.Pick(key)
+      for v, b in ipairs(btns) do
+        local path, atlas = IC.Preview(key, v)
+        b.off = (path == nil and atlas == nil)
+        if atlas then b.pic:SetAtlas(atlas) else b.pic:SetTexture(path or IC.Preview(key, 1)); b.pic:SetTexCoord(0, 1, 0, 1) end
+        if b.pic.SetDesaturated then b.pic:SetDesaturated(b.off) end
+        b.pic:SetAlpha(b.off and 0.35 or 1)
+        if key == "spot" or key == "mobOther" then b.pic:SetVertexColor(0.25, 0.82, 0.79) else b.pic:SetVertexColor(1, 1, 1) end
+        local on = v == pick
+        T.SetBorderColor(b, on and T.c.accent[1] or T.c.line[1], on and T.c.accent[2] or T.c.line[2], on and T.c.accent[3] or T.c.line[3], on and 1 or 0.5)
+      end
+      sl.Refresh()
+    end
+    p.y = p.y - 32
+  end
+  refresh[#refresh + 1] = refreshIcons
+  buttons(p, { { "Reset the icons", 140, function() IC.Reset(); refreshIcons(); for _, f in ipairs(refresh) do f() end end,
+    "The Questicus theme, every icon at its normal size." } })
 
   -- 4. Tracker & alerts
   p = page("Tracker & alerts", "Your quest list on the screen, pop-ups and the marks over mobs.")

@@ -44,6 +44,21 @@ end
 function B.Context()
   local W = Q.Waypoint
   if W and W.onCorpse then return { kind = "corpse", name = "Your corpse", sub = "Run back here to resurrect" } end
+  -- a quest you track yourself (a click on it in the game's / EllesmereUI's tracker or quest log): the
+  -- game's marker now leads there, so say that quest - not the route step Questicus' pin is on
+  local ST = C_SuperTrack
+  local qid = ST and ST.GetSuperTrackedQuestID and ST.GetSuperTrackedQuestID()
+  local onPin = ST and ST.IsSuperTrackingUserWaypoint and ST.IsSuperTrackingUserWaypoint()
+  if qid and qid > 0 and not onPin then
+    local title = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(qid)
+    if not title or title == "" then
+      local i = Q.Quests and Q.Quests.Info and Q.Quests:Info(qid)
+      title = i and i.title or ""
+    end
+    local done = C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(qid)
+    if done then return { kind = "turnin", name = title, sub = "Ready to hand in" } end
+    return { kind = "complete", name = title, sub = "Objectives" }
+  end
   local man = W and W.manual
   if man then
     return { kind = "pin", name = man.name or L["Map pin"], sub = coordText(man.m, man.x, man.y) }
