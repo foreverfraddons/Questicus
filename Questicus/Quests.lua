@@ -780,12 +780,13 @@ local function sameLog(old, new)
   for id in pairs(old) do if not new[id] then return false end end
   return true
 end
-local function changed()
+local function changed(force)
   local old = QS.log
   QS:ReadLog()
-  if sameLog(old, QS.log) then return end
+  if not force and sameLog(old, QS.log) then return end
   Q:Send("QC_QUESTS_CHANGED")
 end
+local function changedNow() changed(true) end
 Q:On("QC_READY", function(ok)
   if not ok then return end
   QS:ReadDone()
@@ -817,6 +818,9 @@ end)
 -- bring them all back (Remote Contact / Betrayed kept reappearing).
 Q:On("QUEST_TURNED_IN", function(id)
   if id then QS.done[id] = true end
+  -- counted, so the route moves on even when the log looks the same: quests taken and handed in at
+  -- once (Mrs. Dalson's Diary, Locked Away ...) never show up in the quest log
+  QS.turnins = (QS.turnins or 0) + 1
   local bl = Q.char and Q.char.blocked
   local done = id and QS:Info(id)
   if bl and next(bl) and done then
@@ -828,7 +832,7 @@ Q:On("QUEST_TURNED_IN", function(id)
       for _, k in ipairs(bi and bi.givers or {}) do if at[k] then bl[bid] = nil; break end end
     end
   end
-  Q.Throttle("log", 0.2, changed)
+  Q.Throttle("turnin", 0.2, changedNow)
 end)
 Q:On("PLAYER_LEVEL_UP", function() if Q.char and Q.char.blocked then wipe(Q.char.blocked) end end)
 

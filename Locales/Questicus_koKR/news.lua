@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "오브젝트에서 받자마자 완료하는 퀘스트(Mrs. Dalson's Diary 등)에서 더 이상 경로가 멈추지 않고, 완료되는 즉시 다음으로 넘어갑니다."
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "먼저 아이템이 필요한 오브젝트에서 받는 퀘스트(Locked Cabinet의 Locked Away - 열쇠, Corrupted Songflower - 연고 등)는 이제 그 아이템이 가방에 있을 때만 경로에 들어갑니다."
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "완벽주의 페이지와 설정 > 퀘스트에 가는 길에 지역 전체 탐험, 도서관 책, 비밀과 숨겨진 퀘스트, 상인에게서 사는 애완동물을 위한 스위치가 생겼습니다. 완벽주의 방식에서는 기본으로 켜지며, 이제 어떤 방식에서도 쓸 수 있습니다."
 t["While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two."] = "EverArrow가 경로를 안내하는 동안 지도와 미니맵에 현재 단계까지의 선이 두 개가 아니라 하나(EverArrow의 선)만 표시됩니다."
