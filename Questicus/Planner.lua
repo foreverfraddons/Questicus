@@ -2272,3 +2272,32 @@ Q:Command("unskip", "bring back every quest you skipped", function()
   P:Build()
   Q:Print(L["skipped quests are back in the route"])
 end)
+
+-- ------------------------------------------------------------------ route snapshot (bug reports)
+-- On logout / reload: where you were, your quest log with its objective counts, your level and the
+-- first steps of the route, in your character's saved variables - so a route that looks wrong can be
+-- rebuilt exactly as you saw it. Small (one entry, replaced each time).
+Q:On("PLAYER_LOGOUT", function()
+  if not Q.char then return end
+  local ok = pcall(function()
+    local pos = D:PlayerPos()
+    local log = {}
+    for id, e in pairs(QS.log or {}) do
+      local o = {}
+      for i, ob in ipairs(e.objectives or {}) do
+        o[i] = { ob.text, ob.finished and true or false, ob.numFulfilled, ob.numRequired, ob.type }
+      end
+      log[id] = { c = e.complete and true or nil, o = o }
+    end
+    local steps = {}
+    for i, s in ipairs(P.steps or {}) do
+      if i > 12 then break end
+      steps[i] = s.type .. ":" .. tostring(s.id or (s.quests and table.concat(s.quests, ",")) or "")
+    end
+    local hs = Q.Flight and Q.Flight.Hearth and Q.Flight:Hearth()
+    Q.char.snap = { t = time and time(), lv = Q.player and Q.player.level, pos = pos and { pos.i, pos.x, pos.y },
+      log = log, steps = steps, hs = hs and { hs.i, hs.x, hs.y, hs.name },
+      hscd = Q.Flight and Q.Flight.HearthCooldown and Q.Flight:HearthCooldown() }
+  end)
+  if not ok then Q.char.snap = nil end
+end)
