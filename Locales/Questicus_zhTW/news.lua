@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Quests taken and handed in at once at an object (Mrs. Dalson's Diary and others) no longer leave the route stuck on them - it moves on as soon as they're done."] = "在物體上接取後立即完成的任務（Mrs. Dalson's Diary 等）不再讓路線卡住——完成後立即繼續下一步。"
 t["Quests you take at an object that needs an item first - Locked Away at the Locked Cabinet (its key), the Corrupted Songflowers (the salve) and others - only join your route once that item is in your bags."] = "需要先有某件物品才能在物體上接取的任務（Locked Cabinet 的 Locked Away 需要鑰匙、Corrupted Songflower 需要藥膏等），現在只有在該物品已在你的背包中時才會加入路線。"
 t["The Completionist page and Options > Questing have their own switches for exploring the whole zone along the way, library books, secrets and hidden quests, and companions from vendors - on by default for the Completionist style, and now available with any style."] = "全收集 頁面和 選項 > 任務 中有了各自的開關：沿途探索整個區域、圖書馆書籍、秘密與隱藏任務、商人出售的宠物——在 全收集 風格下預設開啟，現在任何風格都可使用。"
 t["While EverArrow leads your route, the map and minimap show one line to the step you're on (EverArrow's) instead of two."] = "當 EverArrow 引導你的路線時，地圖和小地圖上只顯示一條通往當前步驟的線（EverArrow 的），而不是兩條。"

@@ -2164,6 +2164,7 @@ local function logSig()
     for i, o in ipairs(e.objectives or {}) do if o.finished then parts[#parts + 1] = id .. "o" .. i end end
   end
   table.sort(parts)
+  parts[#parts + 1] = "t" .. (QS.turnins or 0)       -- every hand-in, in the log or not
   return table.concat(parts, ",")
 end
 Q:On("QC_QUESTS_CHANGED", function()
