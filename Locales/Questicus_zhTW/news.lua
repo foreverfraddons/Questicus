@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never."] = "安裝 ForeverDB_Nav 插件後，步行路線會使用 ForeverDB 的世界地圖：繞開建築、岩石、懸崖和水域，走楼梯、穿過門。新選項“沿道路走”（選項 > 任務）：總是、詢問（較長的路程會詢問是否沿道路走）或從不。"
 t["When everything is done out in the fields and your hearthstone is ready and set near the hand-ins, the route hearths you back instead of walking."] = "當野外的事都做完、爐石已就緒且綁定在交任務處附近時，路線會讓你用爐石回去，而不是走回去。"
 t["Buying something for a quest from a vendor in town is its own errand now, so the mobs for the same quest out in the fields get done on the way (The Chill of Death: duskbats while you're out, thread when you're back in Brill)."] = "為任務向城鎮商人購買物品現在是單獨的一件事，所以同一任務在野外的怪物會在路上順便完成（The Chill of Death：在外面時打蝙蝠，回到布瑞爾再買線）。"
 t["Hand-ins wait while other quests you're doing nearby end in the same town: the route finishes them first (The Mills Overrun before walking into Brill) and hands everything in on one trip instead of walking back and forth."] = "如果附近正在做的其他任務也在同一個城鎮回報，交任務會先等一等：路線會先完成它們（進布瑞爾之前先做 The Mills Overrun），然後一次性全部回報，而不是來回奔波。"
