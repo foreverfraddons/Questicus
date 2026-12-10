@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "队伍路线：加入队长使用 Questicus 的队伍时，会询问你是否跟随队长的路线——按队长的顺序做队长的任务，无论你的等级或设置如何，一起做任务（选项 > 任务，/qc sync）。"
+t["Dungeon quests whose objective has no known spot (Destruction in Deadmines and others) send you to the dungeon's entrance instead of a spot outside that has nothing to do with them."] = "目标位置未知的地下城任务（Destruction in Deadmines 等）现在会引导你去地下城入口，而不是一个与任务无关的野外地点。"
 t["While you're dead and EverArrow leads, the map shows one line to your corpse instead of two."] = "当你死亡且由 EverArrow 引导时，地图上只显示一条通往你尸体的线，而不是两条。"
 t["Quests an NPC gives and an object takes back (Better Late Than Never at Janice's Parcel, Galen's Escape, The Den and others) now send you to the NPC to pick them up, not to the object, which can't give them."] = "由 NPC 发放、在物体处交还的任务（Janice's Parcel 处的 Better Late Than Never、Galen's Escape、The Den 等）现在会引导你去 NPC 那里接取，而不是去无法发放任务的物体处。"
 t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "选项 > 图标：为地图和小地图上的每个图标提供主题——Questicus、Blizzard（游戏自带的任务图标和金色高亮）、Questie 风格、团队标记和图片——并且每种图标都可以单独设置，各有五张图片和大小。"
