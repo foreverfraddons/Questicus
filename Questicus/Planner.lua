@@ -1217,12 +1217,6 @@ local function bestAction(st, cands)
       if hit then score = score * 40 end
     end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
-    -- following the party leader: the leader's order decides (each step far ahead of the next one);
-    -- anything not on the leader's route waits until the leader's steps are done
-    if P.sync and P.sync.order then
-      local k = syncIdx(a)
-      if k then score = score * 1e9 * 0.4 ^ math.min(k - 1, 60) else score = score * 1e-30 end
-    end
     -- finish the zone you're in first (survey "Finish a zone's quests before moving on" / completionist)
     if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
       local zm = P.MapOf(a.point)
@@ -1240,6 +1234,12 @@ local function bestAction(st, cands)
     -- stick to the step you're already on unless something is clearly better: re-planning as you
     -- walk must not flip you between two targets that are about as good
     if P.stick and P.stickKey and P.ActionKey(a) == P.stickKey then score = score * 1.6 end
+    -- following the party leader: the leader's order decides outright - how good a step is only breaks a
+    -- tie between steps at the same place in it; anything not on the leader's route waits until after
+    if P.sync and P.sync.order then
+      local k = syncIdx(a)
+      if k then score = (100000 - k) + 0.5 * (score / (score + 1)) else score = score * 1e-250 end
+    end
     a.score = score
     if trace then trace[#trace + 1] = { a = a, score = score } end
     if not bestScore or score > bestScore then
@@ -1720,7 +1720,10 @@ local function reasons(a, alt, st)
     why[#why + 1] = L["A flight path you don't have yet, a few seconds away - later routes can fly from here"]
   end
   if a.t and a.t > 0 then why[#why + 1] = L["About "] .. mins(a.t + (a.back or 0)) end
-  if alt and alt.score and a.score and a.score > 0 then
+  if P.Syncing() then
+    -- following the party leader: the order is the leader's (the scores aren't XP per minute any more)
+    if syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?") end
+  elseif alt and alt.score and a.score and a.score > 0 then
     local x = a.score / math.max(1e-6, alt.score)
     why[#why + 1] = L("Next best was to %s: %s", short(alt) or "?",
       x >= 1.05 and L("this is %.1fx more XP per minute", x) or L["about as good, this one is closer"])

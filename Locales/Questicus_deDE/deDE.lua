@@ -1448,4 +1448,5 @@ QuesticusLocales.deDE = {
   ["Party route messages are no longer shown."] = "Gruppenroute-Nachrichten werden nicht mehr angezeigt.",
   ["Help %s: %s"] = "%s helfen: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "Auf der Route deines Gruppenanführers – du kannst diese Quest nicht selbst machen, also gehst du mit und hilfst.",
+  ["Next on %s's route"] = "Als Nächstes auf der Route von %s",
 }

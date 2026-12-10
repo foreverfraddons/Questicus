@@ -1448,4 +1448,5 @@ QuesticusLocales.ruRU = {
   ["Party route messages are no longer shown."] = "Сообщения маршрута группы больше не показываются.",
   ["Help %s: %s"] = "Помочь %s: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "На маршруте лидера группы — вы не можете выполнить это задание сами, поэтому идёте вместе и помогаете.",
+  ["Next on %s's route"] = "Следующее на маршруте %s",
 }
