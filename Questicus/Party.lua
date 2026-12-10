@@ -190,6 +190,7 @@ S.Ask = ask
 
 local asked = {}                -- leader -> true (asked once per group)
 S.versions = {}                 -- name -> Questicus version it announced (News.lua)
+S.hinted = {}                   -- name -> true: told you why there was no question
 S.heardL = {}                   -- name -> true: said it leads with a Questicus that shares routes
 Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
   if prefix ~= "Questicus" or type(text) ~= "string" or Q.Secret(text) then return end
@@ -255,6 +256,16 @@ local function rosterChanged()
   end
   if leader and (not wasIn or leader ~= lastLeader) and askOn() then
     Q.After(2, function() if leaderName() == leader then send("H") end end)
+    -- no answer: say why there's no question, once per leader (a leader with an older Questicus
+    -- announces its version; one without Questicus says nothing at all)
+    Q.After(16, function()
+      if leaderName() ~= leader or S.heardL[leader] or asked[leader] or (P.sync and P.sync.leader == leader) then return end
+      if S.hinted[leader] then return end
+      S.hinted[leader] = true
+      local v = S.versions[leader]
+      if v then Q:Print(L("%s runs Questicus %s, which can't share its route - they need to update Questicus.", leader, v))
+      else Q:Print(L("No route from %s yet - they need the newest Questicus for this.", leader)) end
+    end)
   end
   wasIn, lastLeader = true, leader or false
 end
