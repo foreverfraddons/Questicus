@@ -1446,4 +1446,6 @@ QuesticusLocales.frFR = {
   ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "Vous suivez l'itinéraire de %s : %d des %d quêtes du chef sont dans votre journal ou à prendre pour vous.",
   ["Party route messages are shown in chat."] = "Les messages de l'itinéraire du groupe s'affichent dans la discussion.",
   ["Party route messages are no longer shown."] = "Les messages de l'itinéraire du groupe ne s'affichent plus.",
+  ["Help %s: %s"] = "Aider %s : %s",
+  ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "Sur l'itinéraire de votre chef de groupe – vous ne pouvez pas faire cette quête vous-même, alors vous l'accompagnez pour l'aider.",
 }

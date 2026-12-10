@@ -1446,4 +1446,6 @@ QuesticusLocales.koKR = {
   ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "%s 님의 경로를 따르는 중: 퀘스트 목록에 있거나 받을 수 있는 퀘스트 %d개 / 파티장의 퀘스트 %d개.",
   ["Party route messages are shown in chat."] = "파티 경로 메시지를 대화창에 표시합니다.",
   ["Party route messages are no longer shown."] = "파티 경로 메시지를 더 이상 표시하지 않습니다.",
+  ["Help %s: %s"] = "%s 돕기: %s",
+  ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "파티장의 경로에 있는 퀘스트입니다. 직접 할 수는 없으니 함께 가서 돕습니다.",
 }

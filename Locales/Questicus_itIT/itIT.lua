@@ -1446,4 +1446,6 @@ QuesticusLocales.itIT = {
   ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "Segui il percorso di %s: %d delle %d missioni del capo sono nel tuo registro o puoi accettarle.",
   ["Party route messages are shown in chat."] = "I messaggi del percorso del gruppo sono mostrati in chat.",
   ["Party route messages are no longer shown."] = "I messaggi del percorso del gruppo non sono più mostrati.",
+  ["Help %s: %s"] = "Aiuta %s: %s",
+  ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "Sul percorso del capogruppo: non puoi fare questa missione tu, quindi lo accompagni e aiuti.",
 }

@@ -1446,4 +1446,6 @@ QuesticusLocales.zhCN = {
   ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "正在跟随 %s 的路线：在你的任务日志中或可以接取的任务 %d 个 / 队长的任务共 %d 个。",
   ["Party route messages are shown in chat."] = "队伍路线消息会显示在聊天中。",
   ["Party route messages are no longer shown."] = "不再显示队伍路线消息。",
+  ["Help %s: %s"] = "协助 %s：%s",
+  ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "在队长的路线上——你自己无法做这个任务，所以一起去帮忙。",
 }
