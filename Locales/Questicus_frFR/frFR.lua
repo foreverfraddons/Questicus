@@ -1494,4 +1494,5 @@ QuesticusLocales.frFR = {
   ["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."] = "L'apparence de la flèche, l'affichage tête haute et le repère dans le monde se règlent dans les réglages d'EverArrow (/everarrow).",
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Placez et redimensionnez le guide, le suivi des quêtes et les fenêtres surgissantes comme vous le voulez. Plus tard : Options > Apparence > Modifier la disposition et l'apparence, ou /qc layout.",
   ["To share it: click the quest in the quest log, then Share."] = "Pour la partager : cliquez sur la quête dans le journal de quêtes, puis sur Partager.",
+  ["Not on right now - you can pick it while the event is on."] = "Pas en cours - vous pourrez le choisir pendant l'événement.",
 }

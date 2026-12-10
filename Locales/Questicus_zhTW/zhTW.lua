@@ -1494,4 +1494,5 @@ QuesticusLocales.zhTW = {
   ["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."] = "箭頭外觀、提示面板和世界中的標記在 EverArrow 自己的設定中調整（/everarrow）。",
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "隨意移動並調整指南、任務追蹤器和彈出視窗的大小。之後：選項 > 外觀 > 編輯版面和外觀，或 /qc layout。",
   ["To share it: click the quest in the quest log, then Share."] = "要分享它：在任務日誌中點擊該任務，然後點擊分享。",
+  ["Not on right now - you can pick it while the event is on."] = "現在未進行——活動進行期間可以選擇它。",
 }

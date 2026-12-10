@@ -7,6 +7,17 @@ Q.Minimap = MM
 
 local btn
 
+-- EllesmereUI's minimap (EllesmereUIMinimap) draws addon buttons as a flat black square with the icon inside:
+-- the button wears that look when it's loaded, the round tracking ring otherwise
+function MM.EllesmereLook()
+  if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("EllesmereUIMinimap")
+    or IsAddOnLoaded and IsAddOnLoaded("EllesmereUIMinimap")) then return false end
+  return true
+end
+local function square()
+  return GetMinimapShape and GetMinimapShape() == "SQUARE" or false
+end
+
 local function place()
   if not btn then return end
   local deg = Q.db.minimap.angle or 200
@@ -14,6 +25,12 @@ local function place()
   local x, y
   if CC and CC.MinimapEdge then
     x, y = CC.MinimapEdge(deg, 10)   -- Command Center's minimap: follows its shape (square / rounded / round)
+  elseif square() then
+    -- a square minimap: along its edge (the bigger of the two reaches the side)
+    local a, r = math.rad(deg), (Minimap:GetWidth() / 2) + (btn.sq and 2 or 10)
+    local c, s = math.cos(a), math.sin(a)
+    local m = math.max(math.abs(c), math.abs(s))
+    x, y = c / m * r, s / m * r
   else
     local a, r = math.rad(deg), (Minimap:GetWidth() / 2) + 10
     x, y = math.cos(a) * r, math.sin(a) * r
@@ -38,17 +55,36 @@ local function build()
   btn:SetFrameLevel(8)
   btn:RegisterForClicks("LeftButtonUp", "RightButtonUp", "MiddleButtonUp")
   btn:RegisterForDrag("LeftButton")
-  btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  local icon = btn:CreateTexture(nil, "BACKGROUND")
-  icon:SetTexture(Q.MEDIA .. "icon")
-  icon:SetSize(20, 20)
-  icon:SetPoint("CENTER", 0, 1)
-  btn.icon = icon
-  local border = btn:CreateTexture(nil, "OVERLAY")
-  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-  border:SetSize(53, 53)
-  border:SetPoint("TOPLEFT")
+  if MM.EllesmereLook() then
+    -- EllesmereUI's look: a 24 px black box, the icon 3 px inside it, its edges trimmed
+    btn.sq = true
+    btn:SetSize(24, 24)
+    local bg = btn:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.8)
+    btn.bg = bg
+    local icon = btn:CreateTexture(nil, "ARTWORK")
+    icon:SetTexture(Q.MEDIA .. "icon")
+    icon:SetPoint("TOPLEFT", 3, -3)
+    icon:SetPoint("BOTTOMRIGHT", -3, 3)
+    icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+    btn.icon = icon
+    local hl = btn:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.15)
+  else
+    btn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    local icon = btn:CreateTexture(nil, "BACKGROUND")
+    icon:SetTexture(Q.MEDIA .. "icon")
+    icon:SetSize(20, 20)
+    icon:SetPoint("CENTER", 0, 1)
+    btn.icon = icon
+    local border = btn:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+    border:SetSize(53, 53)
+    border:SetPoint("TOPLEFT")
+  end
 
   btn:SetScript("OnClick", function(_, button)
     if button == "RightButton" then

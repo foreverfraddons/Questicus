@@ -217,12 +217,17 @@ function EV:Menu(anchor)
     local n = counts[e.key] or 0
     if n > 0 then
       local on = EV.Active(e.key)
+      local cur = Q.char.emode == e.key
+      -- only an event that's on now can be picked ("Other events" have no dates: always; the one you're in: to leave it)
+      local can = on or e.key == "other" or cur
       local label = L[e.name] .. "  |cff9d9d9d(" .. n .. ")|r" .. (on and ("  |cff7fdc5a" .. L["on now"] .. "|r") or "")
-      if Q.char.emode == e.key then label = "|cffffd100> |r" .. label end
-      items[#items + 1] = { text = label, icon = e.icon, key = e.key,
-        tip = Q.char.emode == e.key and L["Event mode is on for this event - click to leave it"]
+      if not can then label = "|cff7f7f7f" .. L[e.name] .. "  (" .. n .. ")|r" end
+      if cur then label = "|cffffd100> |r" .. label end
+      items[#items + 1] = { text = label, icon = e.icon, key = e.key, off = not can,
+        tip = cur and L["Event mode is on for this event - click to leave it"]
+          or (not can and L["Not on right now - you can pick it while the event is on."])
           or L("Route every %s quest you can do (%d)", L[e.name], n),
-        fn = function() EV.Mode(Q.char.emode ~= e.key and e.key or nil) end }
+        fn = can and function() EV.Mode(not cur and e.key or nil) end or nil }
     end
   end
   items[#items + 1] = { text = (Q.prefs.seasonal and "|cff7fdc5a[x]|r " or "|cff9d9d9d[ ]|r ") .. L["Events that are on now in my normal route"],
@@ -260,9 +265,12 @@ function EV:Menu(anchor)
     r:SetPoint("RIGHT", menu, "RIGHT", -6, 0)
     r.icon:SetTexture(it.icon)
     r.icon:SetShown(it.icon ~= nil)
+    r.icon:SetDesaturated(it.off == true)
+    r.icon:SetAlpha(it.off and 0.5 or 1)
     r.text:SetText(it.text)
     r.tip = it.tip
-    r:SetScript("OnClick", function() menu:Hide(); it.fn() end)
+    r.hl:SetShown(not it.off)
+    r:SetScript("OnClick", function() if not it.fn then return end menu:Hide(); it.fn() end)
     r:Show()
     y = y - 23
   end
@@ -289,6 +297,7 @@ Q:Command("events", "event mode: route every quest of a holiday / world event (/
   if arg == "off" then EV.Mode(nil); Q:Print(L["event mode off"]); return end
   for _, e in ipairs(EV.LIST) do
     if arg ~= "" and (e.key == arg or e.name:lower():find(arg, 1, true)) then
+      if e.key ~= "other" and not EV.Active(e.key) then Q:Print(L["Not on right now - you can pick it while the event is on."]); return end
       EV.Mode(e.key); Q:Print(L("event mode: %s", L[e.name])); return
     end
   end

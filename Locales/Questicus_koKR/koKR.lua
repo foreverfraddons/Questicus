@@ -1494,4 +1494,5 @@ QuesticusLocales.koKR = {
   ["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."] = "화살표 모양, 헤드업, 월드의 표시는 EverArrow 자체 설정에서 정합니다 (/everarrow).",
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "가이드, 퀘스트 추적기, 팝업을 원하는 곳으로 옮기고 크기를 바꾸세요. 나중에: 설정 > 외형 > 배치와 외형 편집, 또는 /qc layout.",
   ["To share it: click the quest in the quest log, then Share."] = "공유하려면: 퀘스트 목록에서 퀘스트를 클릭한 다음 공유를 누르세요.",
+  ["Not on right now - you can pick it while the event is on."] = "지금은 진행 중이 아닙니다. 이벤트가 진행되는 동안 선택할 수 있습니다.",
 }
