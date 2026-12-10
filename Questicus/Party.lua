@@ -374,21 +374,30 @@ local helpTasks = {}
 P.AddTasks(function(st, lv, add, travel)
   local sync = P.sync
   if not (sync and sync.list and st.pos) then return end
+  -- one step per quest of the leader's you can't do: at its objectives, or - for a quest that is only
+  -- picked up and handed in (Mrs. Dalson's Diary, a talk-to quest) - where the leader picks it up / hands it in
+  local pick = {}
   for _, e in ipairs(sync.list) do
-    if e.t == "complete" and e.p and not (sync.alias and sync.alias[e.id]) and not st.log[e.id] and not QS:Available(e.id, st) then
+    if e.p and e.t ~= "buy" then
+      local cur = pick[e.id]
+      if not cur or (e.t == "complete" and cur.t ~= "complete") then pick[e.id] = e end
+    end
+  end
+  for _, e in ipairs(sync.list) do
+    if pick[e.id] == e and not (sync.alias and sync.alias[e.id]) and not st.log[e.id] and not QS:Available(e.id, st) then
       local task = helpTasks[e.id]
       if not task then
         local q = D:Quest(e.id)
         local title = (QS:Info(e.id) or {}).title or (q and q[1]) or ("#" .. e.id)
-        task = { key = "help:" .. e.id, sync = "complete:" .. e.id, tex = "Interface\\Icons\\Ability_Warrior_BattleShout",
-          title = title }
+        task = { key = "help:" .. e.id, tex = "Interface\\Icons\\Ability_Warrior_BattleShout", title = title }
         helpTasks[e.id] = task
       end
+      task.sync = e.t .. ":" .. e.id
       local tag = QS:IsDone(e.id) and (" |cff7fdc5a(" .. L["completed"] .. ")|r") or ""
       task.text = L("Help %s: %s", sync.leader or "?", "|cffffd100" .. task.title .. "|r") .. tag
       task.short = L("Help %s: %s", sync.leader or "?", task.title) .. tag
       task.why = { L["On your party leader's route - you can't do this quest yourself, so you go along and help."] }
-      local t = travel(st.pos, e.p, lv) + 90
+      local t = travel(st.pos, e.p, lv) + (e.t == "complete" and 90 or 20)
       add(task, e.p, t, QS.QuestXP(lv, lv))
     end
   end
