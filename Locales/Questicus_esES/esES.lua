@@ -1449,4 +1449,7 @@ QuesticusLocales.esES = {
   ["Help %s: %s"] = "Ayudar a %s: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "En la ruta del líder de tu grupo: no puedes hacer esta misión tú, así que lo acompañas y ayudas.",
   ["Next on %s's route"] = "Lo siguiente en la ruta de %s",
+  ["Yours only - on the way of %s's route, so %s waits for you here"] = "Solo tuya - de camino en la ruta de %s, así que %s te espera aquí",
+  ["Wait for %s: %s"] = "Esperar a %s: %s",
+  ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Tu compañero de grupo sigue tu ruta - esta misión suya está justo aquí, así que espéralo mientras la hace.",
 }

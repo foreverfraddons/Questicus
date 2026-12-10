@@ -1449,4 +1449,7 @@ QuesticusLocales.zhCN = {
   ["Help %s: %s"] = "协助 %s：%s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "在队长的路线上——你自己无法做这个任务，所以一起去帮忙。",
   ["Next on %s's route"] = "%s 路线上的下一步",
+  ["Yours only - on the way of %s's route, so %s waits for you here"] = "仅限你 - 就在 %s 的路线上，%s 会在这里等你",
+  ["Wait for %s: %s"] = "等待 %s：%s",
+  ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "你的队友正在跟随你的路线 - 他的这个任务就在这里，等他完成吧。",
 }

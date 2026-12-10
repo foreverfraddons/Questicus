@@ -869,6 +869,35 @@ local function syncIdx(a)
 end
 P.SyncIdx = syncIdx
 
+-- following the party leader: a quest of your own (one the leader can't do or has done - Mrs. Dalson's
+-- Diary) that is right by the leader's route goes in right after the leader's step nearest to it, so you
+-- do it as you both pass by (the leader gets a "Wait for <you>" step there)
+local SLOT_NEAR = 250
+function P.SyncSlot(p)
+  local list = P.sync and P.sync.list
+  if not (list and p and p.i) then return nil end
+  local best, bd
+  for _, e in ipairs(list) do
+    if e.p and e.p.i == p.i then
+      local d = D.Dist(e.p, p)
+      if d <= SLOT_NEAR and (not bd or d < bd) then best, bd = e.n, d end
+    end
+  end
+  return best and (best + 0.5) or nil
+end
+local function nearRoute(id)
+  local m = questMeta(id)
+  if not m then return false end
+  local ok
+  for _, g in ipairs(m.givers) do if P.SyncSlot(g) then ok = true; break end end
+  if not ok and not P.HasStartItem(m.info) then return false end
+  ok = false
+  for _, e in ipairs(m.enders) do if P.SyncSlot(e) then ok = true; break end end
+  if not ok then return false end
+  for _, c in pairs(m.lc or {}) do if not P.SyncSlot(c) then return false end end
+  return true
+end
+
 local function candidates(st)
   local pr = Q.prefs
   local list = {}
@@ -878,6 +907,16 @@ local function candidates(st)
       if not st.log[id] and QS:Available(id, st) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
+      end
+    end
+    -- your own quests right by the leader's route (your usual choice of quests)
+    local sync = P.sync
+    if sync.list then
+      P.sync = nil
+      local own = candidates(st)
+      P.sync = sync
+      for _, id in ipairs(own) do
+        if not sync.quests[id] and nearRoute(id) then list[#list + 1] = id end
       end
     end
     table.sort(list)
@@ -1238,6 +1277,10 @@ local function bestAction(st, cands)
     -- tie between steps at the same place in it; anything not on the leader's route waits until after
     if P.sync and P.sync.order then
       local k = syncIdx(a)
+      if not k and a.point and (a.type == "accept" or a.type == "complete" or a.type == "turnin") then
+        k = P.SyncSlot(a.point)
+        if k then a.slotted = true end
+      end
       if k then score = (100000 - k) + 0.5 * (score / (score + 1)) else score = score * 1e-250 end
     end
     a.score = score
@@ -1722,7 +1765,8 @@ local function reasons(a, alt, st)
   if a.t and a.t > 0 then why[#why + 1] = L["About "] .. mins(a.t + (a.back or 0)) end
   if P.Syncing() then
     -- following the party leader: the order is the leader's (the scores aren't XP per minute any more)
-    if syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?") end
+    if syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?")
+    elseif a.slotted then why[#why + 1] = L("Yours only - on the way of %s's route, so %s waits for you here", P.sync.leader or "?", P.sync.leader or "?") end
   elseif alt and alt.score and a.score and a.score > 0 then
     local x = a.score / math.max(1e-6, alt.score)
     why[#why + 1] = L("Next best was to %s: %s", short(alt) or "?",
