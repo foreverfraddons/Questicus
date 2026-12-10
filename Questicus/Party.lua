@@ -173,7 +173,30 @@ local function applyRoute(leader, route)
       end
     end
   end
-  P.sync = { leader = leader, order = order, quests = quests, list = list, at = now() }
+  -- the same quest under another id: one of a pair you can only ever take one of (Sister Pamela /
+  -- Little Pamela - two givers, one hand-in). The leader has one, you the other: yours takes the
+  -- leader's place in the order
+  local alias = {}
+  for id in pairs(quests) do
+    if not QS.log[id] and not QS:Available(id) then
+      local x = D:QuestExtra(id)
+      local info = QS:Info(id)
+      for _, ex in ipairs(x and x[5] or {}) do
+        local exi = QS:Info(ex)
+        local same = exi and info and exi.enders and info.enders and exi.enders[1] == info.enders[1]
+        if same and not quests[ex] and (QS.log[ex] or QS:Available(ex)) then
+          alias[id] = ex
+          for _, t in ipairs({ "accept", "complete", "turnin" }) do
+            local k = order[t .. ":" .. id]
+            if k and not order[t .. ":" .. ex] then order[t .. ":" .. ex] = k end
+          end
+          break
+        end
+      end
+    end
+  end
+  for id, ex in pairs(alias) do quests[ex] = true end
+  P.sync = { leader = leader, order = order, quests = quests, list = list, alias = alias, at = now() }
   local can, have, total = 0, 0, 0
   for id in pairs(quests) do
     total = total + 1
@@ -353,7 +376,7 @@ P.AddTasks(function(st, lv, add, travel)
   local sync = P.sync
   if not (sync and sync.list and st.pos) then return end
   for _, e in ipairs(sync.list) do
-    if e.t == "complete" and e.p and not st.log[e.id] and not QS:Available(e.id, st) then
+    if e.t == "complete" and e.p and not (sync.alias and sync.alias[e.id]) and not st.log[e.id] and not QS:Available(e.id, st) then
       local task = helpTasks[e.id]
       if not task then
         local q = D:Quest(e.id)
