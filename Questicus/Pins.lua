@@ -649,7 +649,7 @@ function PN:DrawLeg()
     end
   end
   if L and canvas and here and L.mapID == lastMap and Q.db.pins.world and not (Q.OnTaxi() or (IsFlying and IsFlying()))
-      and (body or not eaLeads()) then
+      and not eaLeads() then   -- (EverArrow leading draws its own line - to the step, or to your corpse)
     local px, py = onMap(here, L.mapID)
     local x, y = onMap(L.pt, L.mapID)
     if px and x then
@@ -1595,7 +1595,7 @@ function PN:RefreshMinimap(force)
     prev, prevX, prevY = pt, x or prevX, y or prevY
   end
   -- a ghost: the route line leads to your corpse (along the walkable path)
-  if body and lines and body.i == here.i then
+  if body and lines and body.i == here.i and not eaLeads() then   -- (EverArrow leading draws that one)
     local col = PN.COLORS[1]
     local ax, ay = minimapRaw(here, here)
     local path = Q.Nav and navRoute(here, body)
