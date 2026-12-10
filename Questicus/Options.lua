@@ -552,6 +552,8 @@ local function build()
   buttons(p, { { "Open the collectibles tracker", 220, function() if Q.Collectibles then Q.Collectibles:Show() end end } })
   size(p, "Icon size", function() return db.pins.size end, function(v) db.pins.size = v; Q.Pins:RefreshWorld() end)
   group(p, "Minimap")
+  check(p, "Show the minimap button", function() return not db.minimap.hide end,
+    function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
   check(p, "Show the route on the minimap", function() return db.pins.minimap end, function(v) db.pins.minimap = v end)
   check(p, "Route lines on the minimap", function() return db.pins.mmRoute ~= false end,
     function(v) db.pins.mmRoute = v end, "Your next steps as lines on the minimap, and the paths of mobs that walk around.")

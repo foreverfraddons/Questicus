@@ -15,6 +15,11 @@ Q.Changelog = {
       "Event mode: the new event button at the top of the guide lists every event with quests you can do (and which are on now) - pick one to route all of its quests.",
       "EverArrow now comes with Questicus and shows the way for it: the arrow, the heads up, the line on the map and the marker in the world. Questicus' own arrow and pathing are gone - the arrow's settings are EverArrow's (/everarrow, or Options > Arrow).",
     },
+    changed = {
+      "Event mode: only events that are on now can be picked in the event list - the others are greyed out until they start (\"Other events\" have no dates and can always be picked).",
+      "With EllesmereUI's minimap, Questicus' minimap button is square like EllesmereUI's own buttons, and on a square minimap it follows the square's edge.",
+      "The \"Show the minimap button\" switch is also in Options > Map & minimap.",
+    },
     fixed = {
       "Cloth donations (A Donation of Wool and the others) and battleground mark and insignia hand-ins no longer fill up your route - they only come in with \"Repeatable quests and reputation turn-ins\" on (completionist turns it on).",
       "Sharing a quest from the quest log works again: Questicus' tracker opened the quest's page in a way that blocked its Share button. Clicking a quest in the tracker now opens the map at its zone with the quest log - click the quest there for its page - and Alt-click shows the quest log to share it from (the game only lets its own Share button share quests).",
