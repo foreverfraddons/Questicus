@@ -859,6 +859,7 @@ local function syncIdx(a)
   local order = P.sync and P.sync.order
   if not order then return nil end
   local best
+  if a.type == "task" then return a.task and a.task.sync and order[a.task.sync] or nil end
   if a.type == "buy" and a.item then best = order["buy:" .. a.item] end
   for _, id in ipairs(a.bundle or { a.id }) do
     local k = id and order[a.type .. ":" .. id]

@@ -1446,4 +1446,6 @@ QuesticusLocales.ruRU = {
   ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "Вы следуете маршруту %s: %d из %d заданий лидера есть в вашем журнале или доступны вам.",
   ["Party route messages are shown in chat."] = "Сообщения маршрута группы показываются в чате.",
   ["Party route messages are no longer shown."] = "Сообщения маршрута группы больше не показываются.",
+  ["Help %s: %s"] = "Помочь %s: %s",
+  ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "На маршруте лидера группы — вы не можете выполнить это задание сами, поэтому идёте вместе и помогаете.",
 }

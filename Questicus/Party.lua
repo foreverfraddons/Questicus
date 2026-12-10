@@ -16,6 +16,7 @@ local S = {}
 Q.Party = S
 
 local PREFIX = "QuesticusP"
+local D = Q.Data
 local MAX_KEYS = 60              -- steps of the leader's route that are sent
 local CHUNK = 230                -- characters of route per message (an addon message holds 255)
 
@@ -90,15 +91,20 @@ S.Send = send
 -- followers: name -> true (they asked for the route)
 S.followers = {}
 local lastRoute, routeVer = nil, 0
--- the route as quest keys in order: a123 (pick up), c123 (do), t123 (hand in), b<item> (buy)
+-- the route as quest keys in order: a123 (pick up), c123 (do), t123 (hand in), b<item> (buy). Objective
+-- steps carry where they are, "c123@<instance>:<x>:<y>" (world yards): a follower who can't do that quest
+-- still goes there with you ("Help <leader>: ...")
 function S.RouteKeys(steps)
   local out, seen = {}, {}
   for _, s in ipairs(steps or {}) do
     local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
     if letter then
+      local at = ""
+      local p = letter == "c" and s.point
+      if p and p.i and p.x and p.y then at = ("@%d:%d:%d"):format(p.i, math.floor(p.x + 0.5), math.floor(p.y + 0.5)) end
       for _, id in ipairs(s.quests or {}) do
         local k = letter .. id
-        if not seen[k] then seen[k] = true; out[#out + 1] = k end
+        if not seen[k] then seen[k] = true; out[#out + 1] = k .. at end
       end
     elseif s.type == "buy" and s.item then
       local k = "b" .. s.item
@@ -149,10 +155,12 @@ end
 S.Stop = stopSync
 
 local function applyRoute(leader, route)
-  local order, quests = {}, {}
+  local order, quests, list = {}, {}, {}
   local n = 0
   for k in route:gmatch("[^,]+") do
-    local letter, id = k:sub(1, 1), tonumber(k:sub(2))
+    local letter, rest = k:sub(1, 1), k:sub(2)
+    local idS, pi, px, py = rest:match("^(%d+)@(%-?%d+):(%-?%d+):(%-?%d+)$")
+    local id = tonumber(idS or rest)
     if id then
       n = n + 1
       local t = (letter == "a" and "accept") or (letter == "c" and "complete") or (letter == "t" and "turnin") or (letter == "b" and "buy")
@@ -160,10 +168,12 @@ local function applyRoute(leader, route)
         local key = t .. ":" .. id
         if not order[key] then order[key] = n end
         if t ~= "buy" then quests[id] = true end
+        list[#list + 1] = { t = t, id = id, n = n,
+          p = pi and { i = tonumber(pi), x = tonumber(px), y = tonumber(py) } or nil }
       end
     end
   end
-  P.sync = { leader = leader, order = order, quests = quests, at = now() }
+  P.sync = { leader = leader, order = order, quests = quests, list = list, at = now() }
   local can, have, total = 0, 0, 0
   for id in pairs(quests) do
     total = total + 1
@@ -260,6 +270,32 @@ function S.OnMessage(prefix, text, ch, sender)
     end
   end
 end
+
+-- the leader's objective steps you can't do yourself (a quest you already did, or can't take yet): a
+-- "Help <leader>" step at that spot, in the leader's order - so you stay together. It goes away when the
+-- leader's route moves on (the leader's next route no longer has it).
+local helpTasks = {}
+P.AddTasks(function(st, lv, add, travel)
+  local sync = P.sync
+  if not (sync and sync.list and st.pos) then return end
+  for _, e in ipairs(sync.list) do
+    if e.t == "complete" and e.p and not st.log[e.id] and not QS:Available(e.id, st) then
+      local task = helpTasks[e.id]
+      if not task then
+        local q = D:Quest(e.id)
+        local title = (QS:Info(e.id) or {}).title or (q and q[1]) or ("#" .. e.id)
+        task = { key = "help:" .. e.id, sync = "complete:" .. e.id, tex = "Interface\\Icons\\Ability_Warrior_BattleShout",
+          title = title }
+        helpTasks[e.id] = task
+      end
+      task.text = L("Help %s: %s", sync.leader or "?", "|cffffd100" .. task.title .. "|r")
+      task.short = L("Help %s: %s", sync.leader or "?", task.title)
+      task.why = { L["On your party leader's route - you can't do this quest yourself, so you go along and help."] }
+      local t = travel(st.pos, e.p, lv) + 90
+      add(task, e.p, t, QS.QuestXP(lv, lv))
+    end
+  end
+end)
 
 -- joining a group / the lead changing hands: look for a leader with Questicus
 local wasIn, lastLeader = false, nil
