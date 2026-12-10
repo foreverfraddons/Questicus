@@ -1,0 +1,260 @@
+-- Questicus party sync: follow the party leader's route.
+-- Joining a group whose leader runs Questicus asks whether you want to follow the leader's route. Yes:
+-- the leader's Questicus sends its route (the quests, in order) to the group in addon messages (nothing
+-- shows in chat) every time it changes, and your route takes the leader's quests in the leader's order -
+-- whatever their level or your own settings (zone first, unguided, level range, speed cut). Your own
+-- quests that aren't on the leader's route wait until the leader's steps are done. Things only you can
+-- do (a quest you already did, one the leader has and you can't take yet) simply drop out.
+--  * Options > Questing "Ask to follow the party leader's route" (on) - off: no question, no syncing.
+--  * Leaving the group, the leader leaving or handing the lead over ends it (a new leader asks again).
+--  * /qc sync: follow / stop following now.
+local Q = Questicus
+local L = Q.L
+local P = Q.Planner
+local QS = Q.Quests
+local S = {}
+Q.Party = S
+
+local PREFIX = "QuesticusP"
+local MAX_KEYS = 60              -- steps of the leader's route that are sent
+local CHUNK = 230                -- characters of route per message (an addon message holds 255)
+
+local function now() return GetTime and GetTime() or 0 end
+local function cfg() return Q.prefs end
+local function askOn() return cfg() and cfg().partySync ~= false end
+
+local function short(name)
+  if not name then return nil end
+  if Ambiguate then return Ambiguate(name, "none") end
+  return (name:gsub("%-.*$", ""))
+end
+local function me() return UnitName and UnitName("player") end
+local function isMe(sender) return short(sender) == me() end
+
+local function channel()
+  if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+  if IsInRaid and IsInRaid() then return "RAID" end
+  if IsInGroup and IsInGroup() then return "PARTY" end
+end
+local function amLeader() return UnitIsGroupLeader and UnitIsGroupLeader("player") or false end
+-- the group leader's name (nil when you lead or aren't in a group)
+local function leaderName()
+  if not (IsInGroup and IsInGroup()) or amLeader() then return nil end
+  local raid = IsInRaid and IsInRaid()
+  local n = raid and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 4
+  for i = 1, n do
+    local u = (raid and "raid" or "party") .. i
+    if UnitExists and UnitExists(u) and UnitIsGroupLeader(u) then return UnitName(u) end
+  end
+end
+S.LeaderName = leaderName
+
+local function canSend()
+  if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
+  if C_ChatInfo.InChatMessagingLockdown then
+    local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
+    if ok and locked then return false end
+  end
+  return channel() ~= nil
+end
+local function send(text)
+  if not canSend() then return false end
+  pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel())
+  return true
+end
+S.Send = send
+
+-- ------------------------------------------------------------------ the leader's side
+-- followers: name -> true (they asked for the route)
+S.followers = {}
+local lastRoute, routeVer = nil, 0
+-- the route as quest keys in order: a123 (pick up), c123 (do), t123 (hand in), b<item> (buy)
+function S.RouteKeys(steps)
+  local out, seen = {}, {}
+  for _, s in ipairs(steps or {}) do
+    local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
+    if letter then
+      for _, id in ipairs(s.quests or {}) do
+        local k = letter .. id
+        if not seen[k] then seen[k] = true; out[#out + 1] = k end
+      end
+    elseif s.type == "buy" and s.item then
+      local k = "b" .. s.item
+      if not seen[k] then seen[k] = true; out[#out + 1] = k end
+    end
+    if #out >= MAX_KEYS then break end
+  end
+  return table.concat(out, ",")
+end
+-- "R:<version>:<part>/<parts>:<keys>" - one route in as many messages as it takes
+function S.SendRoute(force)
+  if not amLeader() or not next(S.followers) then return end
+  local route = S.RouteKeys(P.steps)
+  if route == lastRoute and not force then return end
+  lastRoute = route
+  routeVer = (routeVer % 999) + 1
+  local parts = {}
+  local i = 1
+  while i <= #route do
+    -- cut after a comma so a key isn't split
+    local j = math.min(#route, i + CHUNK - 1)
+    if j < #route then
+      local c = route:sub(i, j):match(".*(),")
+      if c then j = i + c - 1 end
+    end
+    parts[#parts + 1] = route:sub(i, j)
+    i = j + 1
+  end
+  if #parts == 0 then parts[1] = "" end
+  for n, part in ipairs(parts) do send(("R:%d:%d/%d:%s"):format(routeVer, n, #parts, part)) end
+end
+Q:On("QC_PLAN_UPDATED", function()
+  if amLeader() and next(S.followers) then Q.Throttle("partyroute", 2, function() S.SendRoute() end) end
+end)
+
+-- ------------------------------------------------------------------ the follower's side
+local incoming = {}            -- version -> { parts }
+local function stopSync(quiet)
+  local was = P.sync
+  P.sync = nil
+  if was then
+    if not quiet then Q:Print(L("You no longer follow %s's route.", was.leader or "?")) end
+    send("U")
+    P:Replan(0.2)
+  end
+  if Q.Guide and Q.Guide.Refresh then pcall(Q.Guide.Refresh, Q.Guide) end
+end
+S.Stop = stopSync
+
+local function applyRoute(leader, route)
+  local order, quests = {}, {}
+  local n = 0
+  for k in route:gmatch("[^,]+") do
+    local letter, id = k:sub(1, 1), tonumber(k:sub(2))
+    if id then
+      n = n + 1
+      local t = (letter == "a" and "accept") or (letter == "c" and "complete") or (letter == "t" and "turnin") or (letter == "b" and "buy")
+      if t then
+        local key = t .. ":" .. id
+        if not order[key] then order[key] = n end
+        if t ~= "buy" then quests[id] = true end
+      end
+    end
+  end
+  P.sync = { leader = leader, order = order, quests = quests, at = now() }
+  P:Replan(0.2)
+end
+
+local function follow(leader)
+  if not leader then return end
+  P.sync = { leader = leader }            -- (no order yet: your own route until the leader's arrives)
+  send("S")
+  Q:Print(L("Following %s's route. /qc sync to stop.", leader))
+end
+S.Follow = follow
+
+-- the question: "follow <leader>'s route?"
+local card
+local function ask(leader)
+  local T = Q.T
+  if not card then
+    card = T.Window("QuesticusPartySync", 320, 132, "Party route", nil)
+    card:SetFrameStrata("DIALOG")
+    card.text = T.Text(card, 12, T.c.text)
+    card.text:SetPoint("TOPLEFT", 14, -32)
+    card.text:SetPoint("RIGHT", -14, 0)
+    card.text:SetJustifyH("LEFT")
+    card.go = T.Button(card, L["Follow"], 96, 22)
+    card.go:SetPoint("BOTTOMLEFT", 14, 12)
+    card.go:SetScript("OnClick", function() card:Hide(); follow(card.leader) end)
+    card.no = T.Button(card, L["Not now"], 90, 22)
+    card.no:SetPoint("LEFT", card.go, "RIGHT", 8, 0)
+    card.no:SetScript("OnClick", function() card:Hide() end)
+  end
+  card.leader = leader
+  card.text:SetText(Q.Color("ffd24d", L("%s leads your group and uses Questicus.", leader)) .. "\n" ..
+    Q.Color("c0c0c0", L["Follow the leader's route? You'll do the leader's quests in the same order, whatever your level or settings."]))
+  card:ClearAllPoints()
+  card:SetPoint("CENTER", 0, 160)
+  card:Show()
+end
+S.Ask = ask
+
+local asked = {}                -- leader -> true (asked once per group)
+function S.OnMessage(prefix, text, ch, sender)
+  if prefix ~= PREFIX or type(text) ~= "string" or isMe(sender) then return end
+  if Q.Secret and Q.Secret(text) then return end
+  local who = short(sender)
+  if text == "H" then
+    -- someone joined and looks for a leader with Questicus
+    if amLeader() then send("L") end
+  elseif text == "L" then
+    if who == leaderName() and askOn() and not (P.sync and P.sync.leader == who) and not asked[who] then
+      asked[who] = true
+      ask(who)
+    end
+  elseif text == "S" then
+    if amLeader() then S.followers[who] = true; Q.After(0.5, function() S.SendRoute(true) end) end
+  elseif text == "U" then
+    S.followers[who] = nil
+  else
+    local v, n, total, part = text:match("^R:(%d+):(%d+)/(%d+):(.*)$")
+    if not v or not (P.sync and P.sync.leader == who) then return end
+    v, n, total = tonumber(v), tonumber(n), tonumber(total)
+    local buf = incoming[v] or { parts = {}, got = 0 }
+    incoming[v] = buf
+    if not buf.parts[n] then buf.parts[n] = part; buf.got = buf.got + 1 end
+    if buf.got >= total then
+      incoming = {}
+      applyRoute(who, table.concat(buf.parts, "", 1, total))
+    end
+  end
+end
+
+-- joining a group / the lead changing hands: look for a leader with Questicus
+local wasIn, lastLeader = false, nil
+local function rosterChanged()
+  local inGroup = IsInGroup and IsInGroup() or false
+  if not inGroup then
+    if P.sync then stopSync() end
+    S.followers, asked = {}, {}
+    wasIn, lastLeader = false, nil
+    return
+  end
+  local leader = leaderName()
+  -- the one you followed isn't leading any more
+  if P.sync and P.sync.leader ~= leader then stopSync() end
+  if amLeader() then
+    -- followers who left the group
+    for name in pairs(S.followers) do
+      if not (UnitInParty and (UnitInParty(name) or (UnitInRaid and UnitInRaid(name)))) then S.followers[name] = nil end
+    end
+  end
+  if leader and (not wasIn or leader ~= lastLeader) and askOn() then
+    Q.After(2, function() if leaderName() == leader then send("H") end end)
+  end
+  wasIn, lastLeader = true, leader
+end
+Q:On("GROUP_ROSTER_UPDATE", function() Q.Throttle("partysync", 1, rosterChanged) end)
+Q:On("PARTY_LEADER_CHANGED", function() Q.Throttle("partysync", 1, rosterChanged) end)
+Q:On("QC_READY", function() Q.After(5, rosterChanged) end)
+
+-- following: ask for the route again now and then (the leader may have reloaded and forgotten you)
+local tick = CreateFrame("Frame")
+local acc = 0
+tick:SetScript("OnUpdate", function(_, el)
+  acc = acc + el
+  if acc < 60 then return end
+  acc = 0
+  if P.sync and P.sync.leader == leaderName() then send("S") end
+end)
+
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
+Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender) S.OnMessage(prefix, text, ch, sender) end)
+
+Q:Command("sync", "follow the party leader's route / stop following it", function()
+  if P.sync then stopSync(); return end
+  local leader = leaderName()
+  if not leader then Q:Print(L["You need to be in a group someone else leads."]); return end
+  follow(leader)
+end)

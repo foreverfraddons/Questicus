@@ -608,8 +608,13 @@ P.Meta = questMeta
 
 -- quests your settings leave out completely, even when they're in your log (picked up by hand or
 -- by auto accept): dungeon quests with dungeons off, elite quests with "solo only". Reason or nil.
+-- a quest on the party leader's route you follow (Party.lua): your settings don't leave it out
+local function leaderQ(id) return P.sync and P.sync.quests and P.sync.quests[id] or false end
+P.LeaderQuest = leaderQ
+
 function P.Excluded(id)
   if P.dset and P.dset[id] then return end          -- dungeon mode: its quests and their chains
+  if leaderQ(id) then return end                    -- the party leader's route
   if Q.char.forced and Q.char.forced[id] then return end   -- you added it yourself
   local pr = Q.prefs
   local info = QS:Info(id)
@@ -833,14 +838,41 @@ end
 -- an escort in your log with escorts turned off: no objective work (abandon it, or add it in the
 -- tracker to do it anyway)
 function P.EscortOff(id)
-  if Q.prefs.escort ~= false or (Q.char.forced and Q.char.forced[id]) or (P.dset and P.dset[id]) then return false end
+  if Q.prefs.escort ~= false or (Q.char.forced and Q.char.forced[id]) or (P.dset and P.dset[id]) or leaderQ(id) then return false end
   return P.Kind(id) == "escort"
 end
 
 -- quests in the level window that are worth routing at all
+-- following the party leader's route (Party.lua): P.sync = { leader, order = { ["accept:123"] = 1, ... },
+-- quests = { [id] = true } } - the leader's quests at any level, in the leader's order
+function P.Syncing() return P.sync ~= nil and P.sync.order ~= nil end
+local function syncIdx(a)
+  local order = P.sync and P.sync.order
+  if not order then return nil end
+  local best
+  if a.type == "buy" and a.item then best = order["buy:" .. a.item] end
+  for _, id in ipairs(a.bundle or { a.id }) do
+    local k = id and order[a.type .. ":" .. id]
+    if k and (not best or k < best) then best = k end
+  end
+  return best
+end
+P.SyncIdx = syncIdx
+
 local function candidates(st)
   local pr = Q.prefs
   local list = {}
+  -- following the party leader: the leader's quests you can take, whatever their level or your settings
+  if P.Syncing() then
+    for id in pairs(P.sync.quests or {}) do
+      if not st.log[id] and QS:Available(id, st) then
+        local m = questMeta(id)
+        if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
+      end
+    end
+    table.sort(list)
+    return list
+  end
   -- dungeon mode: only that dungeon's quests and the chains leading to them, any level you can take
   if P.dset then
     for id in pairs(P.dset) do
@@ -887,7 +919,7 @@ end
 
 -- efficiency cut: in speed mode only the better half of quests is worth a detour
 local function effCut(list, st)
-  if P.dset then return list end
+  if P.dset or P.Syncing() then return list end
   local style = Q.prefs.style
   if style == "complete" or #list < 6 then return list end
   local effs = {}
@@ -1175,6 +1207,12 @@ local function bestAction(st, cands)
       if hit then score = score * 40 end
     end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
+    -- following the party leader: the leader's order decides (each step far ahead of the next one);
+    -- anything not on the leader's route waits until the leader's steps are done
+    if P.sync and P.sync.order then
+      local k = syncIdx(a)
+      if k then score = score * 1e9 * 0.4 ^ math.min(k - 1, 60) else score = score * 1e-30 end
+    end
     -- finish the zone you're in first (survey "Finish a zone's quests before moving on" / completionist)
     if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
       local zm = P.MapOf(a.point)
@@ -1268,7 +1306,7 @@ local function bestAction(st, cands)
               local m2 = questMeta(g.id)
               -- (only quests the route will really do now: not ones above your level range)
               local doing = m2 and (m2.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2)
-                or (Q.char.forced and Q.char.forced[g.id]) or P.Unguided())
+                or (Q.char.forced and Q.char.forced[g.id]) or P.Unguided() or leaderQ(g.id))
               local e2 = doing and D.Nearest(p, m2.enders)
               if e2 and e2.i == p.i and D.Dist(e2, p) <= TOWN then
                 -- (walking in now and again later costs: here -> town -> them -> town, instead of
@@ -1315,7 +1353,7 @@ local function bestAction(st, cands)
         offer({ type = "complete", id = id, point = wp, bundle = { id }, parts = { { id = id, lines = {} } }, t = t,
           unknown = true }, v * 0.05 / (t + 300))
       elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
-          or P.Unguided())
+          or P.Unguided() or leaderQ(id))
         and not (P.dset and not P.dset[id]) then               -- dungeon mode: only its quests
         local open = st.open[id]
         local totalT = linesTime(id, m, (function() local l = {} for li in pairs(open) do l[#l + 1] = li end return l end)(), open, lv)
@@ -1770,7 +1808,7 @@ function P.QuestZone(id)
 end
 function P.ZoneOff(id)
   local off = Q.char.zoneOff
-  if not (off and next(off)) or (P.dset and P.dset[id]) then return false end
+  if not (off and next(off)) or (P.dset and P.dset[id]) or leaderQ(id) then return false end
   local z = P.QuestZone(id)
   return z and off[z] or false
 end
@@ -1953,7 +1991,7 @@ function Q.WantExtra(key)
   return pr.style == "complete"
 end
 
-function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode or false end
+function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not P.Syncing() or false end
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
   Q.prefs.unguided = not P.Unguided()
   Q:Print(Q.prefs.unguided and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
@@ -1972,14 +2010,14 @@ function P:Build()
   -- Options > Questing "Quest the zone I'm in first", on unless turned off)
   P.zoneFocus, P.zoneHold = nil, nil
   local firm = Q.prefs.allInZone or Q.prefs.style == "complete"
-  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not P.Unguided() then
+  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
     P.zoneHold = firm and 0.12 or 0.3
   end
   P.dset = nil
-  if Q.char.dmode then
+  if Q.char.dmode and not P.Syncing() then
     P.dset = P.DungeonTargets(Q.char.dmode)
     if not next(P.dset) then
       local d = D:Dungeon(Q.char.dmode)

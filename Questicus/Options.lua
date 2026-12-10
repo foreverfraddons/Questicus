@@ -631,6 +631,10 @@ local function build()
     function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
   check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,
     function(v) Q.prefs.pvp = v; Q:Send("QC_PREFS_CHANGED") end, "Off: Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands and other PvP quests are left out.")
+  group(p, "Group")
+  check(p, "Ask to follow the party leader's route", function() return Q.prefs.partySync ~= false end,
+    function(v) Q.prefs.partySync = v; if not v and Q.Party and Q.Planner.sync then Q.Party.Stop() end end,
+    "Joining a group whose leader uses Questicus asks whether you want to follow the leader's route: the leader's quests in the leader's order, whatever your level or settings. /qc sync follows or stops.")
 
   -- 4. Map
   p = page("Map & minimap", "What Questicus draws on the world map and the minimap.")
