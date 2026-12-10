@@ -344,7 +344,6 @@ local function pageHelpers(p)
     { pr, "autoTurnIn", "Turn in finished quests automatically" },
     { pr, "autoFly", "Take the flight automatically", "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself." },
     { function() return Q.db.guide end, "shown", "Step-by-step guide window" },
-    { function() return Q.db.arrow end, "shown", "Waypoint arrow" },
     { function() return Q.db.pins end, "world", "Pins on the world map" },
     { function() return Q.db.pins end, "minimap", "Pins on the minimap" },
     { function() return Q.db.pins end, "others", "Every quest you can pick up on the map (not just the route)" },
@@ -359,9 +358,9 @@ local function pageHelpers(p)
   function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
 end
 
--- how Questicus looks: theme, corners, the arrow's shape and colour (Options > Look / Arrow later)
+-- how Questicus looks: theme and corners (Options > Look later)
 local function pageLook(p)
-  header(p, L["Look"], L["How Questicus looks. Every window changes straight away - you can change all of it later in Options > Look and Options > Arrow."])
+  header(p, L["Look"], L["How Questicus looks. Every window changes straight away - you can change all of it later in Options > Look."])
   local w, y = {}, -84
   local function row(text)
     label(p, text, 24, y - 4)
@@ -381,40 +380,6 @@ local function pageLook(p)
     function(v) look().square = v; T.Apply() end, 86)
   seg:SetPoint("TOPLEFT", 170, at)
   w[#w + 1] = seg
-  -- the arrow's shape: the five arrows to click
-  at = row("Arrow")
-  local shapes = {}
-  local function paint()
-    for i, b in ipairs(shapes) do
-      local on = (Q.db.arrow.style or 1) == i
-      local c = on and T.c.accent or T.c.line
-      T.SetBorderColor(b, c[1], c[2], c[3], on and 1 or (c[4] or 1))
-      b.tex:SetVertexColor(Q.Arrow.Tint(0))
-    end
-  end
-  for i, name in ipairs(Q.Arrow.SHAPES) do
-    local b = CreateFrame("Button", nil, p)
-    b:SetSize(36, 36)
-    b:SetPoint("TOPLEFT", 170 + (i - 1) * 44, at + 6)
-    T.RFill(b, T.c.bg2, 6)
-    T.Border(b, T.c.line, 6)
-    b.tex = b:CreateTexture(nil, "ARTWORK")
-    b.tex:SetTexture(Q.Arrow.Art(i))
-    b.tex:SetSize(26, 26)
-    b.tex:SetPoint("CENTER")
-    b:SetScript("OnClick", function() Q.db.arrow.style = i; Q.Arrow:Refresh(); paint() end)
-    b:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(L[name], 1, 1, 1); GameTooltip:Show() end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    shapes[i] = b
-  end
-  y = y - 6
-  local colors = {}
-  for i, c in ipairs(Q.Arrow.COLORS) do colors[i] = { c[1], c[2] } end
-  at = row("Arrow colour")
-  seg = T.Segments(p, colors, function() return Q.db.arrow.colorMode or "direction" end,
-    function(v) Q.db.arrow.colorMode = v; Q.Arrow:Refresh(); paint() end, 120)
-  seg:SetPoint("TOPLEFT", 170, at)
-  w[#w + 1] = seg
   local n = T.Text(p, 11, T.c.dim)
   n:SetPoint("TOPLEFT", 24, y - 4)
   n:SetWidth(W - 48)
@@ -427,14 +392,13 @@ local function pageLook(p)
     e:SetJustifyH("LEFT")
     e:SetText(L["EllesmereUI is installed: Questicus takes on its look (Ellesmere mode, Options > Look)."])
   end
-  function p:Refresh() for _, x in ipairs(w) do x:Refresh() end; paint() end
+  function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
 end
 
 -- the heads up (what the arrow says, in its own window) and arranging the windows for the first time
 SV.layoutAfter = true
 local function pageHeadsUp(p)
-  header(p, L["Heads up"], L["What the arrow says, in a window of its own: move it and choose what it shows."])
-  local hud = Q.Arrow.HudCfg()
+  header(p, L["Arrow and windows"], L["EverArrow (it comes with Questicus) shows the way: the arrow, its heads up and the marker in the world."])
   local w, y = {}, -84
   local function check(text, get, set, tip)
     local b = T.Check(p, text, get, set, tip)
@@ -443,21 +407,14 @@ local function pageHeadsUp(p)
     w[#w + 1] = b
     y = y - 26
   end
-  check("Show the heads up", function() return hud.shown end, function(v) hud.shown = v; Q.Arrow:Refresh() end)
-  for _, it in ipairs(Q.Arrow.HUD_PARTS) do
-    local k = it[1]
-    check("    " .. L[it[2]], function() return hud[k] end, function(v) hud[k] = v; Q.Arrow:Refresh() end)
-  end
-  y = y - 8
-  if rawget(_G, "EverArrow") then
-    check("Let EverArrow lead", function() return Q.db.arrow.everArrow ~= false end, function(v)
-      Q.db.arrow.everArrow = v and true or false
-      if not v then Q.Arrow.HandOff() end
-      Q.Arrow:Refresh()
-    end, "EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen.")
-  end
+  local n = T.Text(p, 11, T.c.dim)
+  n:SetPoint("TOPLEFT", 24, y)
+  n:SetWidth(W - 48)
+  n:SetJustifyH("LEFT")
+  n:SetText(L["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."])
+  y = y - 40
   check("Arrange my windows when I'm done (layout mode)", function() return SV.layoutAfter end, function(v) SV.layoutAfter = v end,
-    "Move and size the guide, the arrow, the heads up, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout.")
+    "Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout.")
   function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
 end
 

@@ -13,6 +13,7 @@ Q.Changelog = {
       "A step with a lot of text shows its first few lines; the little arrow at the bottom of the step opens the rest.",
       "Holiday and world event quests (Darkmoon Faire, Hallow's End, Winter Veil, Scourge Invasion ...) no longer show up in your normal route.",
       "Event mode: the new event button at the top of the guide lists every event with quests you can do (and which are on now) - pick one to route all of its quests.",
+      "EverArrow now comes with Questicus and shows the way for it: the arrow, the heads up, the line on the map and the marker in the world. Questicus' own arrow and pathing are gone - the arrow's settings are EverArrow's (/everarrow, or Options > Arrow).",
     },
     fixed = {
       "Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage).",

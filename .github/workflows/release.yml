@@ -123,6 +123,26 @@ jobs:
           git tag -f "${{ steps.ver.outputs.tag }}"
           git ls-files Questicus/Media/Textures | wc -l
 
+      # EverArrow ships inside Questicus' download (Questicus.toc requires it): the newest EverArrow from its
+      # repository's main branch, every Questicus release (an addon of its own: Interface\AddOns\EverArrow).
+      - name: Add EverArrow
+        if: steps.check.outputs.go == 'true'
+        run: |
+          git clone -q --depth 1 https://github.com/foreverfraddons/EverArrow.git /tmp/everarrow
+          test -f /tmp/everarrow/EverArrow/EverArrow.toc
+          rm -rf EverArrow
+          cp -r /tmp/everarrow/EverArrow EverArrow
+          rm -f EverArrow/Dev*.lua EverArrow/.fdbsync-dev.json
+          # every file EverArrow's toc lists is there, and it parses
+          while IFS= read -r f; do f=$(echo "$f" | tr -d '\r' | sed 's#\\#/#g'); [ -f "EverArrow/$f" ] || { echo "EverArrow is missing $f"; exit 1; }; done \
+            < <(grep -v '^\s*#' EverArrow/EverArrow.toc | grep -E '\.(lua|xml)\s*$')
+          while IFS= read -r -d '' f; do luac5.1 -p "$f"; done < <(find EverArrow -name '*.lua' -print0)
+          echo "EverArrow $(grep -m1 '^## Version:' EverArrow/EverArrow.toc) from $(git -C /tmp/everarrow log -1 --format=%h)"
+          # (like the map art: the packager only takes files git tracks - this commit is never pushed)
+          git add -f EverArrow
+          git commit -qm "EverArrow $(git -C /tmp/everarrow log -1 --format=%h) - packaging only"
+          git tag -f "${{ steps.ver.outputs.tag }}"
+
       # The BigWigsMods packager (v2). The language packs (Locales/) go into the same zip as addons of
       # their own (.pkgmeta move-folders): CurseForge refuses additional files on WoW projects.
       - name: Package and upload (CurseForge + GitHub release)

@@ -31,12 +31,6 @@ local ELEMS = {
   { key = "guide", label = "Guide", point = "CENTER", x = 0, y = 0, min = 0.6, max = 1.8,
     store = function() return Q.db.guide end, scaleKey = "scale",
     size = frameSize("QuesticusGuide", 340, 200), frame = function() return _G.QuesticusGuide end, preview = true },
-  { key = "arrow", label = "Arrow", point = "TOP", x = 0, y = -140, min = 0.6, max = 2.5,
-    store = function() return Q.db.arrow end, scaleKey = "scale",
-    size = function() return 64, 64 end, frame = function() return _G.QuesticusArrow end, preview = true },
-  { key = "headsup", label = "Heads up", point = "TOP", x = 0, y = -215, min = 0.6, max = 2,
-    store = function() return Q.Arrow.HudCfg() end, scaleKey = "scale",
-    size = frameSize("QuesticusHeadsUp", 260, 60), frame = function() return Q.Arrow.BuildHud() end, preview = true },
   { key = "tracker", label = "Quest tracker", point = "RIGHT", x = -40, y = 60, min = 0.6, max = 1.6,
     store = trk, scaleKey = "scale",
     size = frameSize("QuesticusTracker", 260, 200), frame = function() return _G.QuesticusTracker end, preview = true },
@@ -335,75 +329,6 @@ BUILD.guide = function()
   F.button("Colours of your own...", function() LM:Leave(); Q:ShowOptions("Look") end,
     "Pick any colour on the colour wheel (Options > Look).")
   F.button("Reset the guide", function() g.scale, g.at = 1, nil; LM:Replace() end)
-  F.done()
-  return w
-end
-BUILD.arrow = function()
-  local w, F = optWindow("arrow", "Arrow", 330)
-  local a = Q.db.arrow
-  F.head("Shape")
-  w.shapes = {}
-  for i, name in ipairs(Q.Arrow.SHAPES) do
-    local b = CreateFrame("Button", nil, w)
-    b:SetSize(46, 46)
-    b:SetPoint("TOPLEFT", 14 + (i - 1) * 60, F.y)
-    T.RFill(b, T.c.bg2, 6)
-    T.Border(b, T.c.line, 6)
-    b.tex = b:CreateTexture(nil, "ARTWORK")
-    b.tex:SetTexture(Q.Arrow.Art(i))
-    b.tex:SetSize(34, 34)
-    b.tex:SetPoint("CENTER")
-    b:SetScript("OnClick", function() a.style = i; Q.Arrow:Refresh(); changed() end)
-    b:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(L[name], 1, 1, 1); GameTooltip:Show() end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    w.shapes[i] = b
-  end
-  w.updaters[#w.updaters + 1] = function()
-    for i, b in ipairs(w.shapes) do
-      local on = (a.style or 1) == i
-      local c = on and T.c.accent or T.c.line
-      T.SetBorderColor(b, c[1], c[2], c[3], on and 1 or (c[4] or 1))
-      b.tex:SetVertexColor(Q.Arrow.Tint(0))
-    end
-  end
-  F.y = F.y - 54
-  local colors = {}
-  for i, c in ipairs(Q.Arrow.COLORS) do colors[i] = { c[1], c[2] } end
-  F.seg("Colour", colors, function() return a.colorMode or "direction" end, function(v) a.colorMode = v; Q.Arrow:Refresh() end, 96)
-  local sw = T.Swatch(w, "My colour", function() return a.color or { 0.3, 1, 0.45 } end, function(r, g, b)
-    a.color, a.colorMode = { r, g, b }, "mine"
-    Q.Arrow:Refresh(); LM:RefreshOptions()
-  end, function() a.color = nil; Q.Arrow:Refresh() end, 200, function()
-    local pc, pm = a.color, a.colorMode
-    return function() a.color, a.colorMode = pc, pm; Q.Arrow:Refresh(); LM:RefreshOptions() end
-  end)
-  sw:SetPoint("TOPLEFT", 14, F.y)
-  w.updaters[#w.updaters + 1] = function() sw:Refresh() end
-  F.y = F.y - 28
-  F.slider("Size", 0.6, 2.5, 0.05, function() return a.scale or 1 end, function(v) a.scale = v; Q.Arrow:Refresh() end, pct)
-  F.check("Show the arrow", function() return a.shown end, function(v) a.shown = v; Q.Arrow:Refresh() end)
-  F.check("Lock it in place", function() return a.locked end, function(v) a.locked = v end)
-  F.button("Reset the arrow", function()
-    a.style, a.colorMode, a.color, a.scale, a.at = 1, "direction", nil, 1, nil
-    Q.Arrow:Refresh(); LM:Replace()
-  end)
-  F.done()
-  return w
-end
-BUILD.headsup = function()
-  local w, F = optWindow("headsup", "Heads up", 300)
-  local h = Q.Arrow.HudCfg()
-  local function upd() Q.Arrow:Refresh(); LM:Refresh() end
-  F.note("What the arrow says, in a window of its own: move it and choose what it shows.", 2)
-  F.check("Show the heads up", function() return h.shown end, function(v) h.shown = v; upd() end)
-  F.check("Step icon (the skull when its mob is in view)", function() return h.icon end, function(v) h.icon = v; upd() end)
-  F.check("Where the arrow points", function() return h.title end, function(v) h.title = v; upd() end)
-  F.check("Distance", function() return h.dist end, function(v) h.dist = v; upd() end)
-  F.check("The step", function() return h.step end, function(v) h.step = v; upd() end)
-  F.check("Objectives", function() return h.objectives end, function(v) h.objectives = v; upd() end)
-  F.slider("Size", 0.6, 2, 0.05, function() return h.scale or 1 end, function(v) h.scale = v; upd() end, pct)
-  F.check("Lock it in place", function() return h.locked end, function(v) h.locked = v end)
-  F.button("Reset the heads up", function() h.scale, h.at = 1, nil; Q.Arrow:Refresh(); LM:Replace() end)
   F.done()
   return w
 end
