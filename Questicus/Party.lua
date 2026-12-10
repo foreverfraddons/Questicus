@@ -331,9 +331,12 @@ P.AddTasks(function(st, lv, add, travel)
           task = { key = key, tex = "Interface\\Icons\\Spell_Holy_BorrowedTime", title = title }
           waitTasks[key] = task
         end
-        task.text = L("Wait for %s: %s", who, "|cffffd100" .. task.title .. "|r")
-        task.short = L("Wait for %s: %s", who, task.title)
-        task.why = { L["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] }
+        -- "Help Fug: Mrs. Dalson's Diary (completed)" - you did it already, they still need it
+        local tag = QS:IsDone(id) and (" |cff7fdc5a(" .. L["completed"] .. ")|r") or ""
+        task.text = L("Help %s: %s", who, "|cffffd100" .. task.title .. "|r") .. tag
+        task.short = L("Help %s: %s", who, task.title) .. tag
+        task.why = { QS:IsDone(id) and L["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."]
+          or L["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] }
         local t = travel(st.pos, p, lv)
         -- as soon as your route stands there (a step right by it) it comes next; from far away it waits
         add(task, p, t + 20, QS.QuestXP(lv, lv) * (t <= 12 and 60 or 0.3))
@@ -359,8 +362,9 @@ P.AddTasks(function(st, lv, add, travel)
           title = title }
         helpTasks[e.id] = task
       end
-      task.text = L("Help %s: %s", sync.leader or "?", "|cffffd100" .. task.title .. "|r")
-      task.short = L("Help %s: %s", sync.leader or "?", task.title)
+      local tag = QS:IsDone(e.id) and (" |cff7fdc5a(" .. L["completed"] .. ")|r") or ""
+      task.text = L("Help %s: %s", sync.leader or "?", "|cffffd100" .. task.title .. "|r") .. tag
+      task.short = L("Help %s: %s", sync.leader or "?", task.title) .. tag
       task.why = { L["On your party leader's route - you can't do this quest yourself, so you go along and help."] }
       local t = travel(st.pos, e.p, lv) + 90
       add(task, e.p, t, QS.QuestXP(lv, lv))

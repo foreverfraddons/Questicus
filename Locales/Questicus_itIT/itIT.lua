@@ -1452,4 +1452,6 @@ QuesticusLocales.itIT = {
   ["Yours only - on the way of %s's route, so %s waits for you here"] = "Solo tua - lungo il percorso di %s, quindi %s ti aspetta qui",
   ["Wait for %s: %s"] = "Aspetta %s: %s",
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Il tuo compagno di gruppo segue il tuo percorso - questa sua missione è proprio qui, quindi aspettalo mentre la completa.",
+  ["completed"] = "completata",
+  ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "Hai completato questa missione - il tuo compagno di gruppo ne ha ancora bisogno ed è lungo il tuo percorso, quindi aiutalo.",
 }

@@ -1452,4 +1452,6 @@ QuesticusLocales.zhTW = {
   ["Yours only - on the way of %s's route, so %s waits for you here"] = "僅限你 - 就在 %s 的路線上，%s 會在這裡等你",
   ["Wait for %s: %s"] = "等待 %s：%s",
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "你的隊友正在跟隨你的路線 - 他的這個任務就在這裡，等他完成吧。",
+  ["completed"] = "已完成",
+  ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "你已完成此任務 - 你的隊友仍需要它，而且它就在你的路線旁，去幫幫他吧。",
 }
