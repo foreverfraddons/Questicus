@@ -16,6 +16,8 @@ Q.Changelog = {
       "EverArrow now comes with Questicus and shows the way for it: the arrow, the heads up, the line on the map and the marker in the world. Questicus' own arrow and pathing are gone - the arrow's settings are EverArrow's (/everarrow, or Options > Arrow).",
     },
     fixed = {
+      "Cloth donations (A Donation of Wool and the others) and battleground mark and insignia hand-ins no longer fill up your route - they only come in with \"Repeatable quests and reputation turn-ins\" on (completionist turns it on).",
+      "Sharing a quest from the quest log works again: Questicus' tracker opened the quest's page in a way that blocked its Share button. Clicking a quest in the tracker now opens the map at its zone with the quest log - click the quest there for its page - and Alt-click shows the quest log to share it from (the game only lets its own Share button share quests).",
       "Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage).",
       "Dungeon quests whose objective has no known spot (Destruction in Deadmines and others) send you to the dungeon's entrance instead of a spot outside that has nothing to do with them.",
       "While you're dead and EverArrow leads, the map shows one line to your corpse instead of two.",

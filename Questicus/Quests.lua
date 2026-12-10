@@ -304,6 +304,27 @@ function QS.Replaced(id)
   return q and q[1] and withDetails[q[1]] == true or false
 end
 
+-- a reputation hand-in rather than a quest: rewards reputation, no creatures or objects to do, and every item
+-- is cloth handed in where it was taken (the cities' cloth donations), or it's for a battleground faction
+-- (marks of honor, insignia)
+local PVP_REP = { [509] = true, [510] = true, [729] = true, [730] = true, [889] = true, [890] = true }
+function QS.RepTurnIn(id, x)
+  x = x or D:QuestExtra(id) or {}
+  local rep = x[15]
+  if type(rep) ~= "table" or x[8] or x[9] or not x[10] or #x[10] == 0 then return false end
+  for i = 1, #rep, 2 do if PVP_REP[rep[i]] then return true end end
+  for _, it in ipairs(x[10]) do
+    local t = D:Item(it)
+    if not (t and t[5] == 7 and t[6] == 5) then return false end   -- (trade goods: cloth)
+  end
+  local g, e = D:Givers(id) or {}, D:Enders(id) or {}
+  if #g == 0 or #g ~= #e then return false end
+  local s = {}
+  for _, k in ipairs(g) do s[k] = true end
+  for _, k in ipairs(e) do if not s[k] then return false end end
+  return true
+end
+
 function QS:Info(id)
   local c = QS.cache[id]
   if c ~= nil then return c or nil end
@@ -357,6 +378,12 @@ function QS:Info(id)
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) then return end
   if x[13] and x[13] % 2 == 1 and not secret then                    -- repeatable
+    if not pr.repeatable then return end
+    info.repeatable = true
+  end
+  -- reputation turn-ins (cloth donations, battleground marks): one-time in the database, so no repeatable
+  -- flag, but nothing to quest for - with the repeatable ones (one already in your log stays)
+  if not secret and not info.repeatable and QS.RepTurnIn(id, x) and not (QS.log and QS.log[id]) then
     if not pr.repeatable then return end
     info.repeatable = true
   end

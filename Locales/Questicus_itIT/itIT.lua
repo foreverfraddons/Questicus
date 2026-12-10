@@ -1493,4 +1493,5 @@ QuesticusLocales.itIT = {
   ["EverArrow (it comes with Questicus) shows the way: the arrow, its heads up and the marker in the world."] = "EverArrow (fornito con Questicus) mostra la strada: la freccia, il suo riquadro informativo e il segnalino nel mondo.",
   ["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."] = "L'aspetto della freccia, il riquadro informativo e il segnalino nel mondo si impostano nelle impostazioni di EverArrow (/everarrow).",
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Sposta e ridimensiona la guida, il tracciamento delle missioni e i popup dove vuoi. Più tardi: Opzioni > Aspetto > Modifica disposizione e aspetto, oppure /qc layout.",
+  ["To share it: click the quest in the quest log, then Share."] = "Per condividerla: clicca la missione nel registro delle missioni, poi Condividi.",
 }
