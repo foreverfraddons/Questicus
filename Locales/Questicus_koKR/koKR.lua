@@ -1437,4 +1437,6 @@ QuesticusLocales.koKR = {
   ["Following %s's route. /qc sync to stop."] = "%s의 경로를 따르는 중입니다. 그만두려면 /qc sync.",
   ["%s leads your group and uses Questicus."] = "%s 님이 파티장이며 Questicus를 사용합니다.",
   ["Party route"] = "파티 경로",
+  ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s 님의 Questicus %s 버전은 경로를 공유할 수 없습니다. Questicus를 업데이트해야 합니다.",
+  ["No route from %s yet - they need the newest Questicus for this."] = "아직 %s 님의 경로가 없습니다. 최신 Questicus가 필요합니다.",
 }

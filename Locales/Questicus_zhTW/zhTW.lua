@@ -1437,4 +1437,6 @@ QuesticusLocales.zhTW = {
   ["Following %s's route. /qc sync to stop."] = "正在跟隨 %s 的路線。輸入 /qc sync 停止。",
   ["%s leads your group and uses Questicus."] = "%s 是你的隊長並且使用 Questicus。",
   ["Party route"] = "隊伍路線",
+  ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s 使用的 Questicus %s 無法共享路線——需要更新 Questicus。",
+  ["No route from %s yet - they need the newest Questicus for this."] = "還沒有收到 %s 的路線——需要最新版 Questicus。",
 }
