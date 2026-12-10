@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Quests an NPC gives and an object takes back (Better Late Than Never at Janice's Parcel, Galen's Escape, The Den and others) now send you to the NPC to pick them up, not to the object, which can't give them."] = "由 NPC 发放、在物体处交还的任务（Janice's Parcel 处的 Better Late Than Never、Galen's Escape、The Den 等）现在会引导你去 NPC 那里接取，而不是去无法发放任务的物体处。"
 t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "选项 > 图标：为地图和小地图上的每个图标提供主题——Questicus、Blizzard（游戏自带的任务图标和金色高亮）、Questie 风格、团队标记和图片——并且每种图标都可以单独设置，各有五张图片和大小。"
 t["A search box at the top of the options: type a word and the settings that match come up as you type - pick one to go straight to it, lit up on its page (also /qc options followed by words)."] = "设置顶部新增搜索框：输入一个词，匹配的设置会在输入时出现——选择一个即可直接跳转，并在其页面上高亮显示（也可用 /qc options 加关键词）。"
 t["Walking paths use ForeverDB's map of the world (the ForeverDB_Nav addon) when it's installed: round buildings, rocks, cliffs and water, up stairs and through doors. New option \"Stick to the roads\" (Options > Questing): Always, Ask (a long walk asks whether you'd rather keep to the roads) or Never."] = "安装 ForeverDB_Nav 插件后，步行路线会使用 ForeverDB 的世界地图：绕开建筑、岩石、悬崖和水域，走楼梯、穿过门。新选项“沿道路走”（选项 > 任务）：总是、询问（较长的路程会询问是否沿道路走）或从不。"

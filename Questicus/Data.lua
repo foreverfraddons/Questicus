@@ -58,7 +58,37 @@ end
 -- ------------------------------------------------------------------ records
 function D:Quest(id) return DB.quest[id] end                 -- {title, level, minLevel}
 function D:QuestExtra(id) return DB.qx and DB.qx[id] end      -- see ForeverDB README (qx)
-function D:Givers(id) return DB.qg[id] end
+-- A quest an NPC gives and an object ends sometimes lists that object as a giver too (Better Late
+-- Than Never: Janice Felstone gives it, Janice's Parcel only takes it back; Galen's Escape, The Den
+-- and ~20 more). The object can't start it, so it's left out of the givers.
+local giversCache = {}
+function D:Givers(id)
+  local g = DB.qg[id]
+  if not g then return nil end
+  local c = giversCache[id]
+  if c and c.src == g then return c.list end
+  local list = g
+  local qe = DB.qe and DB.qe[id]
+  if qe and #g > 1 then
+    local npc = false
+    for _, k in ipairs(g) do if k:sub(1, 1) == "c" then npc = true; break end end
+    if npc then
+      local ends = {}
+      for _, k in ipairs(qe) do ends[k] = true end
+      local out
+      for i, k in ipairs(g) do
+        if k:sub(1, 1) == "o" and ends[k] then
+          if not out then out = {}; for j = 1, i - 1 do out[j] = g[j] end end
+        elseif out then
+          out[#out + 1] = k
+        end
+      end
+      list = out or g
+    end
+  end
+  giversCache[id] = { src = g, list = list }
+  return list
+end
 function D:Enders(id) return DB.qe and DB.qe[id] end
 function D:NPC(id) return DB.npc[id] end                      -- {name, sub, minLv, maxLv, rank}
 function D:Object(id) return DB.obj[id] end
