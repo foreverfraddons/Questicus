@@ -494,6 +494,7 @@ local function show(i)
   for k, pg in ipairs(pages) do pg:SetShown(k == page) end
   if pages[page].Refresh then pages[page]:Refresh() end
   frame.back:SetShown(page > 1)
+  frame.skip:SetShown(page == 1)
   frame.next:SetText(page == #pages and "Start questing" or "Next")   -- (T.Button's SetText translates)
   frame.dots:SetText(("%d / %d"):format(page, #pages))
 end
@@ -514,6 +515,17 @@ local function build()
   frame.back = T.Button(frame, L["Back"], 90, 26)
   frame.back:SetPoint("BOTTOMLEFT", 16, 12)
   frame.back:SetScript("OnClick", function() show(page - 1) end)
+  -- first page: skip the setup and never show it again (on any character; /qc survey still opens it)
+  frame.skip = T.Button(frame, L["Skip - don't show again"], 190, 26)
+  frame.skip:SetPoint("BOTTOMLEFT", 16, 12)
+  frame.skip:SetScript("OnClick", function() SV:Skip() end)
+  frame.skip.tip = L["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."]
+  frame.skip:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame.skip:HookScript("OnLeave", function() GameTooltip:Hide() end)
   frame.next = T.Button(frame, L["Next"], 140, 26)
   frame.next:SetPoint("BOTTOMRIGHT", -16, 12)
   frame.next:SetScript("OnClick", function()
@@ -541,7 +553,16 @@ function SV:Finish()
   end
 end
 
+function SV:Skip()
+  Q.char.surveyDone = true
+  Q.db.surveyNever = true
+  if frame then frame:Hide() end
+  Q:Send("QC_PREFS_CHANGED")
+  if Q.ShowGuide then Q:ShowGuide() end
+  Q:Print(L["Setup skipped - it won't open by itself again. /qc survey opens it any time."])
+end
+
 Q:On("QC_READY", function(ok)
-  if ok and not Q.char.surveyDone then Q.After(3, function() SV:Show() end) end
+  if ok and not Q.char.surveyDone and not (Q.db and Q.db.surveyNever) then Q.After(3, function() SV:Show() end) end
 end)
 Q:Command("survey", "answer the setup questions again", function() SV:Show() end)

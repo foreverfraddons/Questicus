@@ -1454,4 +1454,7 @@ QuesticusLocales.ruRU = {
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Участник группы следует вашему маршруту - его задание прямо здесь, подождите, пока он его выполнит.",
   ["completed"] = "выполнено",
   ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "Вы уже выполнили это задание - участнику группы оно ещё нужно, и оно рядом с вашим маршрутом, так что помогите ему.",
+  ["Skip - don't show again"] = "Пропустить - больше не показывать",
+  ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Использовать настройки по умолчанию и больше никогда не открывать эту настройку автоматически. /qc survey или параметры меняют их в любое время.",
+  ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Настройка пропущена - она больше не откроется сама. /qc survey открывает её в любое время.",
 }
