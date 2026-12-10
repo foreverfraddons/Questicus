@@ -1449,4 +1449,7 @@ QuesticusLocales.ruRU = {
   ["Help %s: %s"] = "Помочь %s: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "На маршруте лидера группы — вы не можете выполнить это задание сами, поэтому идёте вместе и помогаете.",
   ["Next on %s's route"] = "Следующее на маршруте %s",
+  ["Yours only - on the way of %s's route, so %s waits for you here"] = "Только ваше - по пути маршрута %s, поэтому %s ждёт вас здесь",
+  ["Wait for %s: %s"] = "Подождать %s: %s",
+  ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Участник группы следует вашему маршруту - его задание прямо здесь, подождите, пока он его выполнит.",
 }

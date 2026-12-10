@@ -100,7 +100,7 @@ function S.RouteKeys(steps)
     local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
     if letter then
       local at = ""
-      local p = letter == "c" and s.point
+      local p = s.point
       if p and p.i and p.x and p.y then at = ("@%d:%d:%d"):format(p.i, math.floor(p.x + 0.5), math.floor(p.y + 0.5)) end
       for _, id in ipairs(s.quests or {}) do
         local k = letter .. id
@@ -257,6 +257,19 @@ function S.OnMessage(prefix, text, ch, sender)
     if amLeader() then S.followers[who] = true; Q.After(0.5, function() S.SendRoute(true) end) end
   elseif text == "U" then
     S.followers[who] = nil
+    if S.extras[who] then S.extras[who] = nil; P:Replan(0.5) end
+  elseif text:sub(1, 2) == "X:" then
+    -- a follower's own quests right by your route: a "Wait for <follower>" step there
+    if not S.followers[who] then return end
+    local list = {}
+    for k in text:sub(3):gmatch("[^,]+") do
+      local id, pi, px, py = k:match("^%a(%d+)@(%-?%d+):(%-?%d+):(%-?%d+)$")
+      id = tonumber(id)
+      if id and not list[id] then list[id] = { i = tonumber(pi), x = tonumber(px), y = tonumber(py) } end
+    end
+    if not next(list) then list = nil end
+    S.extras[who] = list
+    P:Replan(0.5)
   else
     local v, n, total, part = text:match("^R:(%d+):(%d+)/(%d+):(.*)$")
     if not v or not (P.sync and P.sync.leader == who) then return end
@@ -270,6 +283,64 @@ function S.OnMessage(prefix, text, ch, sender)
     end
   end
 end
+
+-- following: tell the leader where your own quests by its route are (the first step of each, with the
+-- spot), so the leader's route waits for you there; sent when it changes
+S.extras = {}                  -- (leader's side) follower -> { [quest id] = point }
+local lastExtras
+function S.ExtraKeys(steps)
+  local sync = P.sync
+  if not (sync and sync.quests) then return "" end
+  local out, seen = {}, {}
+  for _, s in ipairs(steps or {}) do
+    local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
+    local p = s.point
+    if letter and p and p.i and p.x and p.y then
+      for _, id in ipairs(s.quests or {}) do
+        if not sync.quests[id] and not seen[id] and P.SyncSlot(p) then
+          seen[id] = true
+          out[#out + 1] = ("%s%d@%d:%d:%d"):format(letter, id, p.i, math.floor(p.x + 0.5), math.floor(p.y + 0.5))
+        end
+      end
+    end
+    if #out >= 8 then break end
+  end
+  return table.concat(out, ",")
+end
+Q:On("QC_PLAN_UPDATED", function()
+  if not (P.sync and P.sync.order) then lastExtras = nil; return end
+  Q.Throttle("partyextras", 2, function()
+    if not (P.sync and P.sync.order) then return end
+    local keys = S.ExtraKeys(P.steps)
+    if keys ~= lastExtras then lastExtras = keys; send("X:" .. keys) end
+  end)
+end)
+
+-- (leader) a follower's quest by your route: wait for them there
+local waitTasks = {}
+P.AddTasks(function(st, lv, add, travel)
+  if not st.pos then return end
+  for who, list in pairs(S.extras) do
+    if S.followers[who] then
+      for id, p in pairs(list) do
+        local key = "wait:" .. who .. ":" .. id
+        local task = waitTasks[key]
+        if not task then
+          local q = D:Quest(id)
+          local title = (QS:Info(id) or {}).title or (q and q[1]) or ("#" .. id)
+          task = { key = key, tex = "Interface\\Icons\\Spell_Holy_BorrowedTime", title = title }
+          waitTasks[key] = task
+        end
+        task.text = L("Wait for %s: %s", who, "|cffffd100" .. task.title .. "|r")
+        task.short = L("Wait for %s: %s", who, task.title)
+        task.why = { L["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] }
+        local t = travel(st.pos, p, lv)
+        -- as soon as your route stands there (a step right by it) it comes next; from far away it waits
+        add(task, p, t + 20, QS.QuestXP(lv, lv) * (t <= 12 and 60 or 0.3))
+      end
+    end
+  end
+end)
 
 -- the leader's objective steps you can't do yourself (a quest you already did, or can't take yet): a
 -- "Help <leader>" step at that spot, in the leader's order - so you stay together. It goes away when the
