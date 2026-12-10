@@ -450,7 +450,11 @@ tick:SetScript("OnUpdate", function(_, el)
   acc = acc + el
   if acc < 60 then return end
   acc = 0
-  if P.sync and P.sync.leader == leaderName() then send("S") end
+  if P.sync and P.sync.leader == leaderName() then
+    send("S")
+    -- and your own quests by the route again (the leader may have reloaded and lost them)
+    if lastExtras and lastExtras ~= "" then Q.After(1, function() send("X:" .. lastExtras) end) end
+  end
 end)
 
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
