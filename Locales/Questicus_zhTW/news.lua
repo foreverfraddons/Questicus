@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "隊伍路線：加入隊長使用 Questicus 的隊伍時，會詢問你是否跟隨隊長的路線——按隊長的順序做隊長的任務，無論你的等級或設定如何，一起做任務（選項 > 任務，/qc sync）。"
 t["While you're dead and EverArrow leads, the map shows one line to your corpse instead of two."] = "當你死亡且由 EverArrow 引導時，地圖上只顯示一條通往你屍體的線，而不是兩條。"
 t["Quests an NPC gives and an object takes back (Better Late Than Never at Janice's Parcel, Galen's Escape, The Den and others) now send you to the NPC to pick them up, not to the object, which can't give them."] = "由 NPC 發放、在物體處交還的任務（Janice's Parcel 處的 Better Late Than Never、Galen's Escape、The Den 等）現在會引導你去 NPC 那裡接取，而不是去無法發放任務的物體處。"
 t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "選項 > 圖示：為地圖和小地圖上的每個圖示提供主題——Questicus、Blizzard（遊戲自帶的任務圖示和金色醒目提示）、Questie 風格、團隊標記和圖片——並且每種圖示都可以單獨設定，各有五張圖片和大小。"
