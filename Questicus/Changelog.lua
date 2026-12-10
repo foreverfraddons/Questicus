@@ -11,6 +11,7 @@ Q.Changelog = {
       "Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync).",
     },
     fixed = {
+      "Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage).",
       "Dungeon quests whose objective has no known spot (Destruction in Deadmines and others) send you to the dungeon's entrance instead of a spot outside that has nothing to do with them.",
       "While you're dead and EverArrow leads, the map shows one line to your corpse instead of two.",
       "Quests an NPC gives and an object takes back (Better Late Than Never at Janice's Parcel, Galen's Escape, The Den and others) now send you to the NPC to pick them up, not to the object, which can't give them.",

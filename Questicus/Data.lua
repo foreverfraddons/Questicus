@@ -86,8 +86,24 @@ function D:Givers(id)
       list = out or g
     end
   end
+  -- a giver the data only has a map spot for (no recorded spawn), next to one that has real spawns: the
+  -- map spot is usually where it shows up in a scripted event (Carrion Grubbage: "Lord Tirion Fordring"
+  -- at 54, 24 in Western Plaguelands - Tirion Fordring himself is at his cottage). Leave it out.
+  if #list > 1 then
+    local real, keep = false, {}
+    for _, k in ipairs(list) do if D:HasSpawn(k) then real = true; keep[#keep + 1] = k end end
+    if real and #keep < #list then list = keep end
+  end
   giversCache[id] = { src = g, list = list }
   return list
+end
+-- has the data (or your own recordings) seen this NPC / object stand somewhere
+function D:HasSpawn(key)
+  if DB.spw and DB.spw[key] then return true end
+  local own = QuesticusCollect and QuesticusCollect.nspawn and QuesticusCollect.nspawn[key]
+  if type(own) == "table" and #own > 0 then return true end
+  if DB.ind and DB.ind[key] then return true end
+  return false
 end
 function D:Enders(id) return DB.qe and DB.qe[id] end
 function D:NPC(id) return DB.npc[id] end                      -- {name, sub, minLv, maxLv, rank}
