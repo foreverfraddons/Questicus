@@ -1443,4 +1443,7 @@ QuesticusLocales.zhCN = {
   ["Party route: you lead your group. Questicus heard from: %s."] = "队伍路线：你是队长。收到 Questicus 的成员：%s。",
   ["Party route: %s leads your group and shares routes (Questicus %s)."] = "队伍路线：%s 是你的队长并共享路线（Questicus %s）。",
   ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "队伍路线：%s 是你的队长，但其 Questicus 没有回应（Questicus %s）——需要最新版 Questicus。",
+  ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "正在跟随 %s 的路线：在你的任务日志中或可以接取的任务 %d 个 / 队长的任务共 %d 个。",
+  ["Party route messages are shown in chat."] = "队伍路线消息会显示在聊天中。",
+  ["Party route messages are no longer shown."] = "不再显示队伍路线消息。",
 }

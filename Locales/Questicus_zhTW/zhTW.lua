@@ -1443,4 +1443,7 @@ QuesticusLocales.zhTW = {
   ["Party route: you lead your group. Questicus heard from: %s."] = "隊伍路線：你是隊長。收到 Questicus 的成員：%s。",
   ["Party route: %s leads your group and shares routes (Questicus %s)."] = "隊伍路線：%s 是你的隊長並共享路線（Questicus %s）。",
   ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "隊伍路線：%s 是你的隊長，但其 Questicus 沒有回應（Questicus %s）——需要最新版 Questicus。",
+  ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "正在跟隨 %s 的路線：在你的任務日誌中或可以接取的任務 %d 個 / 隊長的任務共 %d 個。",
+  ["Party route messages are shown in chat."] = "隊伍路線訊息會顯示在聊天中。",
+  ["Party route messages are no longer shown."] = "不再顯示隊伍路線訊息。",
 }
