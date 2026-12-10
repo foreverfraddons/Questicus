@@ -1457,4 +1457,6 @@ QuesticusLocales.ptBR = {
   ["Skip - don't show again"] = "Pular - não mostrar de novo",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Usar as configurações padrão e nunca mais abrir esta configuração sozinha. /qc survey ou as Opções as alteram a qualquer momento.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configuração pulada - ela não abrirá mais sozinha. /qc survey a abre a qualquer momento.",
+  ["Show all"] = "Mostrar tudo",
+  ["Show less"] = "Mostrar menos",
 }

@@ -1457,4 +1457,6 @@ QuesticusLocales.koKR = {
   ["Skip - don't show again"] = "건너뛰기 - 다시 표시 안 함",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "기본 설정을 사용하고 이 설정 창을 다시는 자동으로 열지 않습니다. /qc survey 또는 설정에서 언제든 바꿀 수 있습니다.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "설정을 건너뛰었습니다 - 다시 자동으로 열리지 않습니다. /qc survey로 언제든 열 수 있습니다.",
+  ["Show all"] = "모두 보기",
+  ["Show less"] = "간단히 보기",
 }

@@ -1457,4 +1457,6 @@ QuesticusLocales.itIT = {
   ["Skip - don't show again"] = "Salta - non mostrare più",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Usa le impostazioni predefinite e non aprire mai più questa configurazione da sola. /qc survey o le Opzioni le cambiano in qualsiasi momento.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configurazione saltata - non si aprirà più da sola. /qc survey la apre in qualsiasi momento.",
+  ["Show all"] = "Mostra tutto",
+  ["Show less"] = "Mostra meno",
 }

@@ -1457,4 +1457,6 @@ QuesticusLocales.esMX = {
   ["Skip - don't show again"] = "Omitir - no volver a mostrar",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Usar la configuración predeterminada y no volver a abrir esta configuración por sí sola. /qc survey u Opciones la cambian en cualquier momento.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configuración omitida - no se volverá a abrir sola. /qc survey la abre en cualquier momento.",
+  ["Show all"] = "Mostrar todo",
+  ["Show less"] = "Mostrar menos",
 }

@@ -1457,4 +1457,6 @@ QuesticusLocales.frFR = {
   ["Skip - don't show again"] = "Passer - ne plus afficher",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Utiliser les réglages par défaut et ne plus jamais ouvrir cette configuration d'elle-même. /qc survey ou les Options les modifient à tout moment.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configuration passée - elle ne s'ouvrira plus d'elle-même. /qc survey l'ouvre à tout moment.",
+  ["Show all"] = "Tout afficher",
+  ["Show less"] = "Afficher moins",
 }

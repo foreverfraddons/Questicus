@@ -10,6 +10,7 @@ Q.Changelog = {
     added = {
       "Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync).",
       "The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it).",
+      "A step with a lot of text shows its first few lines; the little arrow at the bottom of the step opens the rest.",
     },
     fixed = {
       "Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage).",

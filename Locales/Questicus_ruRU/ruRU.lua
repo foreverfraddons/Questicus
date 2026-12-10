@@ -1457,4 +1457,6 @@ QuesticusLocales.ruRU = {
   ["Skip - don't show again"] = "Пропустить - больше не показывать",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Использовать настройки по умолчанию и больше никогда не открывать эту настройку автоматически. /qc survey или параметры меняют их в любое время.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Настройка пропущена - она больше не откроется сама. /qc survey открывает её в любое время.",
+  ["Show all"] = "Показать всё",
+  ["Show less"] = "Показать меньше",
 }
