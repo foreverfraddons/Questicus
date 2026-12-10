@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["While you're dead and EverArrow leads, the map shows one line to your corpse instead of two."] = "죽은 상태에서 EverArrow가 안내할 때 지도에 시체까지의 선이 두 개가 아니라 하나만 표시됩니다."
 t["Quests an NPC gives and an object takes back (Better Late Than Never at Janice's Parcel, Galen's Escape, The Den and others) now send you to the NPC to pick them up, not to the object, which can't give them."] = "NPC가 주고 물체에 완료하는 퀘스트(Janice's Parcel의 Better Late Than Never, Galen's Escape, The Den 등)는 이제 퀘스트를 줄 수 없는 물체가 아니라 NPC에게 받으러 가도록 안내합니다."
 t["Options > Icons: themes for every icon on the map and minimap - Questicus, Blizzard (the game's own quest icons and gold highlights), Questie style, raid marks and pictures - and every kind of icon on its own, with five pictures and a size each."] = "설정 > 아이콘: 지도와 미니맵의 모든 아이콘에 테마 적용 - Questicus, Blizzard(게임 자체 퀘스트 아이콘과 금색 강조), Questie 스타일, 공격대 징표, 그림 - 그리고 아이콘 종류마다 따로 그림 다섯 개와 크기를 고를 수 있습니다."
 t["A search box at the top of the options: type a word and the settings that match come up as you type - pick one to go straight to it, lit up on its page (also /qc options followed by words)."] = "설정 맨 위에 검색 상자: 단어를 입력하면 입력하는 동안 일치하는 설정이 나타납니다. 하나를 고르면 바로 그 설정으로 이동하고 해당 페이지에서 강조 표시됩니다(/qc options 뒤에 단어를 붙여도 됩니다)."
