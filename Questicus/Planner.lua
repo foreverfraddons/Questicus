@@ -948,7 +948,10 @@ local function candidates(st)
     for n, id in ipairs(QS.pool) do
       if n % 100 == 0 then maybeYield() end
       local info = QS:Info(id)
-      if info and info.level >= lo and info.level <= hi and not optedOut(id) then
+      -- holiday / world event quests only in event mode (or when the event is on and "Events that are
+      -- on now in my normal route" is ticked)
+      if info and info.level >= lo and info.level <= hi and not optedOut(id)
+        and not (info.event and not (Q.Events and Q.Events.InRoute(info.event))) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) then out[#out + 1] = id end
       end
@@ -2034,11 +2037,19 @@ function P.DungeonTargets(area)
 end
 function P:DungeonMode(area)
   Q.char.dmode = area
+  if area then Q.char.emode = nil end
   wipe(meta)
   P:Reset()
   if QS.pool then QS:BuildPool() end
   P:BuildAsync()
   Q:Send("QC_DMODE_CHANGED", area)
+end
+-- event mode (Events.lua) changed: rebuild everything the same way
+function P:ModeChanged()
+  wipe(meta)
+  P:Reset()
+  if QS.pool then QS:BuildPool() end
+  P:BuildAsync()
 end
 
 -- Unguided mode (Options > Questing, /qc unguided): the route only finishes and hands in the quests you
@@ -2052,7 +2063,7 @@ function Q.WantExtra(key)
   return pr.style == "complete"
 end
 
-function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not P.Syncing() or false end
+function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not P.Syncing() or false end
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
   Q.prefs.unguided = not P.Unguided()
   Q:Print(Q.prefs.unguided and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
@@ -2071,7 +2082,7 @@ function P:Build()
   -- Options > Questing "Quest the zone I'm in first", on unless turned off)
   P.zoneFocus, P.zoneHold = nil, nil
   local firm = Q.prefs.allInZone or Q.prefs.style == "complete"
-  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not P.Unguided() and not P.Syncing() then
+  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not Q.char.emode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
@@ -2084,6 +2095,16 @@ function P:Build()
       local d = D:Dungeon(Q.char.dmode)
       Q:Print(L("dungeon mode: every quest for %s is done - back to the normal route", d and d[1] or L["the dungeon"]))
       Q.char.dmode = nil
+      P.dset = nil
+      wipe(meta)
+    end
+  end
+  -- event mode: every quest of that event you can still do, at any level you can take it
+  if not P.dset and Q.char.emode and not P.Syncing() and Q.Events then
+    P.dset = Q.Events.Targets(Q.char.emode)
+    if not next(P.dset) then
+      Q:Print(L("event mode: every quest of %s you can do is done - back to the normal route", Q.Events.Name(Q.char.emode)))
+      Q.char.emode = nil
       P.dset = nil
       wipe(meta)
     end

@@ -17,6 +17,7 @@ Data.lua
 Secrets.lua
 Flight.lua
 Quests.lua
+Events.lua
 Gear.lua
 Planner.lua
 Books.lua

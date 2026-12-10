@@ -479,6 +479,9 @@ local function menuItems(index)
   if Q.char.dmode then
     add(L["Leave dungeon mode"], L["Back to your normal route"], function() P:DungeonMode(nil); GD.focus = 1 end)
   end
+  if Q.char.emode and Q.Events then
+    add(L["Leave event mode"], L["Back to your normal route"], function() Q.Events.Mode(nil); GD.focus = 1 end)
+  end
   if next(P.prefer) or next(P.later) then
     add(L["Back to the normal order"], L["Forget \"do this next\" / \"skip for now\""], function()
       wipe(P.prefer); wipe(P.later); GD.focus = 1; P:Build()
@@ -655,8 +658,31 @@ local function build()
     GameTooltip:Show()
   end)
   frame.zn:SetScript("OnLeave", function(self) self.icon:SetAlpha(0.75); GameTooltip:Hide() end)
+  -- events: event mode (every quest of a holiday / world event)
+  frame.ev = CreateFrame("Button", nil, frame.bar)
+  frame.ev:SetSize(20, 20)
+  frame.ev:SetPoint("RIGHT", frame.zn, "LEFT", -1, 0)
+  frame.ev:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.ev.icon = frame.ev:CreateTexture(nil, "OVERLAY")
+  frame.ev.icon:SetSize(15, 15)
+  frame.ev.icon:SetPoint("CENTER")
+  frame.ev.icon:SetTexture("Interface\\Icons\\INV_Misc_Ticket_Darkmoon_01")
+  frame.ev.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  frame.ev.icon:SetAlpha(0.75)
+  if frame.ev.icon.SetDesaturated then frame.ev.icon:SetDesaturated(true) end
+  GD.evButton = frame.ev
+  frame.ev:SetScript("OnClick", function(self) if Q.Events then GameTooltip:Hide(); Q.Events:Menu(self) end end)
+  frame.ev:SetScript("OnEnter", function(self)
+    self.icon:SetAlpha(1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Events"], 1, 1, 1)
+    GameTooltip:AddLine(Q.char.emode and L("Event mode: %s", Q.Events.Name(Q.char.emode))
+      or L["Holiday and world event quests stay out of your route - pick an event to route all of its quests."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  frame.ev:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.emode and 1 or 0.75); GameTooltip:Hide() end)
   frame.lvl = T.Text(frame.bar, 11, T.c.dim)
-  frame.lvl:SetPoint("RIGHT", frame.zn, "LEFT", -6, 0)
+  frame.lvl:SetPoint("RIGHT", frame.ev, "LEFT", -6, 0)
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
   frame.lvl:SetJustifyH("RIGHT")
@@ -987,7 +1013,14 @@ function GD:Refresh()
     frame.prev.text:SetText(ps and (Q.Color(T.HEX.good, L["Last step: "]) .. GD.StepText(ps, true)) or "")
   end
   local dm = Q.char.dmode and D:Dungeon(Q.char.dmode)
-  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1]) or ""))
+  local em = not dm and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
+  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1]) or "")
+    .. (em and Q.Color("7fdc5a", " - " .. em) or ""))
+  if frame.ev then
+    local on = Q.char.emode ~= nil
+    if frame.ev.icon.SetDesaturated then frame.ev.icon:SetDesaturated(not on) end
+    frame.ev.icon:SetAlpha(on and 1 or 0.75)
+  end
   local steps = P.steps or {}
   local lv = Q.player.level
   local xp, max = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 1
