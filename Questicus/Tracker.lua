@@ -329,8 +329,14 @@ end
 -- the quest in the game's quest log (the map's quest details on the modern UI, else the old log)
 function TR:OpenLog(id)
   if not QS.log[id] then TR:ShowOnMap(id); return end
-  if QuestMapFrame_OpenToQuestDetails then
-    if pcall(QuestMapFrame_OpenToQuestDetails, id) then return end
+  -- (not QuestMapFrame_OpenToQuestDetails: called from an addon it taints the quest's details, and their Share
+  -- button is then blocked. The map at the quest's zone with the quest selected; its title opens the details)
+  if QuestMapFrame and WorldMapFrame then
+    if C_QuestLog and C_QuestLog.SetSelectedQuest then pcall(C_QuestLog.SetSelectedQuest, id) end
+    local z = (GetQuestUiMapID and GetQuestUiMapID(id)) or (P.QuestZone and P.QuestZone(id))
+    if not WorldMapFrame:IsShown() and ToggleWorldMap then pcall(ToggleWorldMap) end
+    if z and z ~= 0 and WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, z) end
+    return
   end
   local idx = (C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id))
     or (GetQuestLogIndexByID and GetQuestLogIndexByID(id))
@@ -378,6 +384,12 @@ function TR:Share(id)
   if not (IsInGroup and IsInGroup()) then Q:Print(L["You're not in a group - nobody to share it with."]); return end
   if C_QuestLog and C_QuestLog.IsPushableQuest and not C_QuestLog.IsPushableQuest(id) then
     Q:Print(L["This quest can't be shared."])
+    return
+  end
+  -- (the game only lets its own Share button share a quest here: QuestLogPushQuest from an addon is blocked)
+  if QuestMapFrame then
+    TR:OpenLog(id)
+    Q:Print(L["To share it: click the quest in the quest log, then Share."])
     return
   end
   local idx = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)

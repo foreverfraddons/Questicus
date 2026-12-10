@@ -1493,4 +1493,5 @@ QuesticusLocales.zhCN = {
   ["EverArrow (it comes with Questicus) shows the way: the arrow, its heads up and the marker in the world."] = "EverArrow（随 Questicus 提供）为你指路：箭头、提示面板和世界中的标记。",
   ["The arrow's look, the heads up and the marker in the world are set in EverArrow's own settings (/everarrow)."] = "箭头外观、提示面板和世界中的标记在 EverArrow 自己的设置中调整（/everarrow）。",
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "随意移动并调整指南、任务追踪器和弹出窗口的大小。之后：选项 > 外观 > 编辑布局和外观，或 /qc layout。",
+  ["To share it: click the quest in the quest log, then Share."] = "要共享它：在任务日志中点击该任务，然后点击共享。",
 }
