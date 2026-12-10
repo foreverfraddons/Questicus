@@ -1437,4 +1437,6 @@ QuesticusLocales.esES = {
   ["Following %s's route. /qc sync to stop."] = "Sigues la ruta de %s. /qc sync para dejarla.",
   ["%s leads your group and uses Questicus."] = "%s lidera tu grupo y usa Questicus.",
   ["Party route"] = "Ruta del grupo",
+  ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s usa Questicus %s, que no puede compartir su ruta: tiene que actualizar Questicus.",
+  ["No route from %s yet - they need the newest Questicus for this."] = "Aún no hay ruta de %s: hace falta la versión más reciente de Questicus.",
 }

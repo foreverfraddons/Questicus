@@ -23,9 +23,9 @@ local function now() return GetTime and GetTime() or 0 end
 local function cfg() return Q.prefs end
 local function askOn() return cfg() and cfg().partySync ~= false end
 
+-- a player's name without the realm: addon messages come from "Name-Realm", UnitName gives "Name"
 local function short(name)
-  if not name then return nil end
-  if Ambiguate then return Ambiguate(name, "none") end
+  if type(name) ~= "string" then return nil end
   return (name:gsub("%-.*$", ""))
 end
 local function me() return UnitName and UnitName("player") end
@@ -150,6 +150,14 @@ local function follow(leader)
   P.sync = { leader = leader }            -- (no order yet: your own route until the leader's arrives)
   send("S")
   Q:Print(L("Following %s's route. /qc sync to stop.", leader))
+  -- nothing back from the leader: its Questicus can't share a route (an older version) or it has none
+  Q.After(12, function()
+    if P.sync and P.sync.leader == leader and not P.sync.order then
+      local v = S.versions[leader]
+      if v then Q:Print(L("%s runs Questicus %s, which can't share its route - they need to update Questicus.", leader, v))
+      else Q:Print(L("No route from %s yet - they need the newest Questicus for this.", leader)) end
+    end
+  end)
 end
 S.Follow = follow
 
@@ -181,6 +189,12 @@ end
 S.Ask = ask
 
 local asked = {}                -- leader -> true (asked once per group)
+S.versions = {}                 -- name -> Questicus version it announced (News.lua)
+Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
+  if prefix ~= "Questicus" or type(text) ~= "string" or Q.Secret(text) then return end
+  local v = text:match("^V:(%d+%.%d+%.?%d*)$")
+  if v and sender then S.versions[short(sender)] = v end
+end)
 function S.OnMessage(prefix, text, ch, sender)
   if prefix ~= PREFIX or type(text) ~= "string" or isMe(sender) then return end
   if Q.Secret and Q.Secret(text) then return end
@@ -217,7 +231,7 @@ local function rosterChanged()
   local inGroup = IsInGroup and IsInGroup() or false
   if not inGroup then
     if P.sync then stopSync() end
-    S.followers, asked = {}, {}
+    S.followers, asked, S.lastCount = {}, {}, nil
     wasIn, lastLeader = false, nil
     return
   end
@@ -225,6 +239,13 @@ local function rosterChanged()
   -- the one you followed isn't leading any more
   if P.sync and P.sync.leader ~= leader then stopSync() end
   if amLeader() then
+    -- (someone joined, or the lead came to you: say you lead with Questicus - a joiner's own "H" can
+    -- go out before its Questicus or yours was ready)
+    local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+    if n ~= S.lastCount or lastLeader ~= false then
+      Q.After(3, function() if amLeader() then send("L") end end)
+    end
+    S.lastCount = n
     -- followers who left the group
     for name in pairs(S.followers) do
       if not (UnitInParty and (UnitInParty(name) or (UnitInRaid and UnitInRaid(name)))) then S.followers[name] = nil end
@@ -233,7 +254,7 @@ local function rosterChanged()
   if leader and (not wasIn or leader ~= lastLeader) and askOn() then
     Q.After(2, function() if leaderName() == leader then send("H") end end)
   end
-  wasIn, lastLeader = true, leader
+  wasIn, lastLeader = true, leader or false
 end
 Q:On("GROUP_ROSTER_UPDATE", function() Q.Throttle("partysync", 1, rosterChanged) end)
 Q:On("PARTY_LEADER_CHANGED", function() Q.Throttle("partysync", 1, rosterChanged) end)
