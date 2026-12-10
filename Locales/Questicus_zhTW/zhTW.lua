@@ -1439,4 +1439,8 @@ QuesticusLocales.zhTW = {
   ["Party route"] = "隊伍路線",
   ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s 使用的 Questicus %s 無法共享路線——需要更新 Questicus。",
   ["No route from %s yet - they need the newest Questicus for this."] = "還沒有收到 %s 的路線——需要最新版 Questicus。",
+  ["Party route: you're not in a group."] = "隊伍路線：你不在隊伍中。",
+  ["Party route: you lead your group. Questicus heard from: %s."] = "隊伍路線：你是隊長。收到 Questicus 的成員：%s。",
+  ["Party route: %s leads your group and shares routes (Questicus %s)."] = "隊伍路線：%s 是你的隊長並共享路線（Questicus %s）。",
+  ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "隊伍路線：%s 是你的隊長，但其 Questicus 沒有回應（Questicus %s）——需要最新版 Questicus。",
 }

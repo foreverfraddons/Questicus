@@ -1439,4 +1439,8 @@ QuesticusLocales.koKR = {
   ["Party route"] = "파티 경로",
   ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s 님의 Questicus %s 버전은 경로를 공유할 수 없습니다. Questicus를 업데이트해야 합니다.",
   ["No route from %s yet - they need the newest Questicus for this."] = "아직 %s 님의 경로가 없습니다. 최신 Questicus가 필요합니다.",
+  ["Party route: you're not in a group."] = "파티 경로: 파티에 속해 있지 않습니다.",
+  ["Party route: you lead your group. Questicus heard from: %s."] = "파티 경로: 내가 파티장입니다. Questicus 응답: %s.",
+  ["Party route: %s leads your group and shares routes (Questicus %s)."] = "파티 경로: %s 님이 파티장이며 경로를 공유합니다(Questicus %s).",
+  ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "파티 경로: %s 님이 파티장이지만 Questicus가 응답하지 않았습니다(Questicus %s). 최신 Questicus가 필요합니다.",
 }

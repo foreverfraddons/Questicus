@@ -190,6 +190,7 @@ S.Ask = ask
 
 local asked = {}                -- leader -> true (asked once per group)
 S.versions = {}                 -- name -> Questicus version it announced (News.lua)
+S.heardL = {}                   -- name -> true: said it leads with a Questicus that shares routes
 Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
   if prefix ~= "Questicus" or type(text) ~= "string" or Q.Secret(text) then return end
   local v = text:match("^V:(%d+%.%d+%.?%d*)$")
@@ -203,6 +204,7 @@ function S.OnMessage(prefix, text, ch, sender)
     -- someone joined and looks for a leader with Questicus
     if amLeader() then send("L") end
   elseif text == "L" then
+    S.heardL[who] = true
     if who == leaderName() and askOn() and not (P.sync and P.sync.leader == who) and not asked[who] then
       asked[who] = true
       ask(who)
@@ -273,7 +275,31 @@ end)
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
 Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender) S.OnMessage(prefix, text, ch, sender) end)
 
-Q:Command("sync", "follow the party leader's route / stop following it", function()
+-- /qc sync status: who leads, whether their Questicus shares routes, the versions heard
+local function status()
+  if not (IsInGroup and IsInGroup()) then Q:Print(L["Party route: you're not in a group."]); return end
+  if amLeader() then
+    local v = {}
+    for name, ver in pairs(S.versions) do v[#v + 1] = name .. " " .. ver end
+    table.sort(v)
+    Q:Print(L("Party route: you lead your group. Questicus heard from: %s.", #v > 0 and table.concat(v, ", ") or "-"))
+    send("L")
+    return
+  end
+  local leader = leaderName() or "?"
+  local ver = S.versions[leader] or "?"
+  if S.heardL[leader] then
+    Q:Print(L("Party route: %s leads your group and shares routes (Questicus %s).", leader, ver))
+  else
+    Q:Print(L("Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus.", leader, ver))
+  end
+  send("H")
+  if Q.News and Q.News.Broadcast then pcall(Q.News.Broadcast) end
+end
+S.Status = status
+
+Q:Command("sync", "follow the party leader's route / stop following it (status: what it sees)", function(arg)
+  if type(arg) == "string" and arg:lower():find("status") then status(); return end
   if P.sync then stopSync(); return end
   local leader = leaderName()
   if not leader then Q:Print(L["You need to be in a group someone else leads."]); return end

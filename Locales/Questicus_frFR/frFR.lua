@@ -1439,4 +1439,8 @@ QuesticusLocales.frFR = {
   ["Party route"] = "Itinéraire du groupe",
   ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s utilise Questicus %s, qui ne peut pas partager son itinéraire – il faut mettre Questicus à jour.",
   ["No route from %s yet - they need the newest Questicus for this."] = "Pas encore d'itinéraire de %s – il faut la dernière version de Questicus pour cela.",
+  ["Party route: you're not in a group."] = "Itinéraire du groupe : vous n'êtes pas dans un groupe.",
+  ["Party route: you lead your group. Questicus heard from: %s."] = "Itinéraire du groupe : vous menez votre groupe. Questicus entendu de : %s.",
+  ["Party route: %s leads your group and shares routes (Questicus %s)."] = "Itinéraire du groupe : %s mène votre groupe et partage ses itinéraires (Questicus %s).",
+  ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "Itinéraire du groupe : %s mène votre groupe, mais son Questicus n'a pas répondu (Questicus %s) – il faut la dernière version de Questicus.",
 }
