@@ -23,12 +23,14 @@ local function now() return GetTime and GetTime() or 0 end
 local function cfg() return Q.prefs end
 local function askOn() return cfg() and cfg().partySync ~= false end
 
--- a player's name without the realm: addon messages come from "Name-Realm", UnitName gives "Name"
+-- a player's name as UnitName gives it: addon messages come from "Name-Realm" on most servers, and on
+-- WoW Forever from the full name with its surname ("Fug Le", "Baelgor Spiritbane") while the party list
+-- has "Fug" - the first word is the name
 local function short(name)
-  if type(name) ~= "string" then return nil end
-  return (name:gsub("%-.*$", ""))
+  if type(name) ~= "string" or (Q.Secret and Q.Secret(name)) then return nil end
+  return name:match("^[^%s%-]+") or name
 end
-local function me() return UnitName and UnitName("player") end
+local function me() return UnitName and short(UnitName("player")) end
 local function isMe(sender) return short(sender) == me() end
 
 local function channel()
@@ -44,10 +46,20 @@ local function leaderName()
   local n = raid and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 4
   for i = 1, n do
     local u = (raid and "raid" or "party") .. i
-    if UnitExists and UnitExists(u) and UnitIsGroupLeader(u) then return UnitName(u) end
+    if UnitExists and UnitExists(u) and UnitIsGroupLeader(u) then return short(UnitName(u)) end
   end
 end
 S.LeaderName = leaderName
+-- is someone (by name as short() gives it) in your group?
+function S.InGroup(name)
+  local raid = IsInRaid and IsInRaid()
+  local n = raid and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 4
+  for i = 1, n do
+    local u = (raid and "raid" or "party") .. i
+    if UnitExists and UnitExists(u) and short(UnitName(u)) == name then return true end
+  end
+  return false
+end
 
 local function canSend()
   if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
@@ -272,7 +284,7 @@ local function rosterChanged()
     S.lastCount = n
     -- followers who left the group
     for name in pairs(S.followers) do
-      if not (UnitInParty and (UnitInParty(name) or (UnitInRaid and UnitInRaid(name)))) then S.followers[name] = nil end
+      if not S.InGroup(name) then S.followers[name] = nil end
     end
   end
   if leader and (not wasIn or leader ~= lastLeader) and askOn() then
