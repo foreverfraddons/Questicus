@@ -1454,4 +1454,7 @@ QuesticusLocales.frFR = {
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Votre membre de groupe suit votre itinéraire - cette quête est juste ici, attendez-le pendant qu'il la fait.",
   ["completed"] = "terminée",
   ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "Vous avez terminé cette quête - votre membre de groupe en a encore besoin et elle est sur votre itinéraire, alors aidez-le.",
+  ["Skip - don't show again"] = "Passer - ne plus afficher",
+  ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Utiliser les réglages par défaut et ne plus jamais ouvrir cette configuration d'elle-même. /qc survey ou les Options les modifient à tout moment.",
+  ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configuration passée - elle ne s'ouvrira plus d'elle-même. /qc survey l'ouvre à tout moment.",
 }

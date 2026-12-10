@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "파티 경로: Questicus를 쓰는 파티장의 파티에 들어가면 파티장의 경로를 따를지 묻습니다. 레벨이나 설정과 관계없이 파티장의 퀘스트를 같은 순서로 진행해 함께 퀘스트할 수 있습니다(설정 > 퀘스트, /qc sync)."
+t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "설정 첫 페이지에 \"건너뛰기 - 다시 표시 안 함\" 버튼이 생겼습니다: 기본 설정을 사용하며 설정 창이 더 이상 자동으로 열리지 않습니다 (/qc survey로 계속 열 수 있습니다)."
 t["Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage)."] = "스크립트 이벤트 중에만 나타나는 두 번째 퀘스트 제공자가 있는 퀘스트(Carrion Grubbage, Demon Dogs, Blood Tinged Skies: \"Lord Tirion Fordring\")는 이제 항상 있는 제공자(오두막의 Tirion Fordring)에게 안내합니다."
 t["Dungeon quests whose objective has no known spot (Destruction in Deadmines and others) send you to the dungeon's entrance instead of a spot outside that has nothing to do with them."] = "목표 위치가 알려지지 않은 던전 퀘스트(Destruction in Deadmines 등)는 이제 관련 없는 바깥 지점 대신 던전 입구로 안내합니다."
 t["While you're dead and EverArrow leads, the map shows one line to your corpse instead of two."] = "죽은 상태에서 EverArrow가 안내할 때 지도에 시체까지의 선이 두 개가 아니라 하나만 표시됩니다."

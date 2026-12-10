@@ -1454,4 +1454,7 @@ QuesticusLocales.koKR = {
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "파티원이 당신의 경로를 따라옵니다 - 그의 퀘스트가 바로 여기 있으니 완료할 때까지 기다리세요.",
   ["completed"] = "완료",
   ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "이미 완료한 퀘스트입니다 - 파티원에게는 아직 필요하고 경로 바로 옆에 있으니 도와주세요.",
+  ["Skip - don't show again"] = "건너뛰기 - 다시 표시 안 함",
+  ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "기본 설정을 사용하고 이 설정 창을 다시는 자동으로 열지 않습니다. /qc survey 또는 설정에서 언제든 바꿀 수 있습니다.",
+  ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "설정을 건너뛰었습니다 - 다시 자동으로 열리지 않습니다. /qc survey로 언제든 열 수 있습니다.",
 }

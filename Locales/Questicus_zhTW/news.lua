@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "隊伍路線：加入隊長使用 Questicus 的隊伍時，會詢問你是否跟隨隊長的路線——按隊長的順序做隊長的任務，無論你的等級或設定如何，一起做任務（選項 > 任務，/qc sync）。"
+t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "設定精靈第一頁新增「跳過 - 不再顯示」按鈕：使用預設設定，精靈不再自動開啟（仍可用 /qc survey 開啟）。"
 t["Quests with a second giver that only turns up in a scripted event (Carrion Grubbage, Demon Dogs and Blood Tinged Skies: \"Lord Tirion Fordring\") send you to the one who's always there (Tirion Fordring at his cottage)."] = "有第二個只在腳本事件中出現的任務發布者的任務（Carrion Grubbage、Demon Dogs 和 Blood Tinged Skies：「Lord Tirion Fordring」）現在會引導你去一直在場的那位（小屋裡的 Tirion Fordring）。"
 t["Dungeon quests whose objective has no known spot (Destruction in Deadmines and others) send you to the dungeon's entrance instead of a spot outside that has nothing to do with them."] = "目標位置未知的地城任務（Destruction in Deadmines 等）現在會引導你去地城入口，而不是一個與任務無關的野外地點。"
 t["While you're dead and EverArrow leads, the map shows one line to your corpse instead of two."] = "當你死亡且由 EverArrow 引導時，地圖上只顯示一條通往你屍體的線，而不是兩條。"

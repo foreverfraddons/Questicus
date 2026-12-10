@@ -1454,4 +1454,7 @@ QuesticusLocales.zhCN = {
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "你的队友正在跟随你的路线 - 他的这个任务就在这里，等他完成吧。",
   ["completed"] = "已完成",
   ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "你已完成此任务 - 你的队友仍需要它，而且它就在你的路线旁，去帮帮他吧。",
+  ["Skip - don't show again"] = "跳过 - 不再显示",
+  ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "使用默认设置，以后不再自动打开此设置向导。随时可用 /qc survey 或选项更改。",
+  ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "已跳过设置 - 不会再自动打开。随时可用 /qc survey 打开。",
 }

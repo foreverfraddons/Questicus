@@ -1454,4 +1454,7 @@ QuesticusLocales.esES = {
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Tu compañero de grupo sigue tu ruta - esta misión suya está justo aquí, así que espéralo mientras la hace.",
   ["completed"] = "completada",
   ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "Ya completaste esta misión - tu compañero de grupo aún la necesita y está junto a tu ruta, así que ayúdalo.",
+  ["Skip - don't show again"] = "Omitir - no volver a mostrar",
+  ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Usar la configuración predeterminada y no volver a abrir esta configuración por sí sola. /qc survey u Opciones la cambian en cualquier momento.",
+  ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Configuración omitida - no se volverá a abrir sola. /qc survey la abre en cualquier momento.",
 }
