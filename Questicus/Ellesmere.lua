@@ -131,31 +131,6 @@ pages.General = function(parent, y)
   end)
   return math.abs(y)
 end
-pages.Arrow = function(parent, y)
-  local w, a = W(), Q.db.arrow
-  local shapes, order = {}, {}
-  for i, name in ipairs(Q.Arrow.SHAPES) do shapes[i] = L[name]; order[i] = i end
-  local colors, corder = {}, {}
-  for i, c in ipairs(Q.Arrow.COLORS) do colors[c[1]] = L[c[2]]; corder[i] = c[1] end
-  y = y - row(w.SectionHeader, w, parent, L["Arrow"], y)
-  y = y - row(w.Toggle, w, parent, L["Show the arrow"], y, function() return a.shown end, function(v) a.shown = v; Q.Arrow:Refresh() end)
-  y = y - row(w.Dropdown, w, parent, L["Shape"], y, shapes, function() return a.style or 1 end, function(v) a.style = v; Q.Arrow:Refresh() end, order)
-  y = y - row(w.Dropdown, w, parent, L["Colour"], y, colors, function() return a.colorMode or "direction" end,
-    function(v) a.colorMode = v; Q.Arrow:Refresh() end, corder)
-  y = y - row(w.Slider, w, parent, L["Size"], y, 0.6, 2.5, 0.05, function() return a.scale or 1 end, function(v) a.scale = v; Q.Arrow:Refresh() end)
-  return math.abs(y)
-end
-pages["Heads up"] = function(parent, y)
-  local w, h = W(), Q.Arrow.HudCfg()
-  y = y - row(w.SectionHeader, w, parent, L["Heads up"], y)
-  y = y - row(w.Toggle, w, parent, L["Show the heads up"], y, function() return h.shown end, function(v) h.shown = v; Q.Arrow:Refresh() end)
-  y = y - row(w.SectionHeader, w, parent, L["What it shows"], y)
-  for _, it in ipairs(Q.Arrow.HUD_PARTS) do
-    y = y - row(w.Toggle, w, parent, L[it[2]], y, function() return h[it[1]] end, function(v) h[it[1]] = v; Q.Arrow:Refresh() end)
-  end
-  y = y - row(w.Slider, w, parent, L["Size"], y, 0.6, 2, 0.05, function() return h.scale or 1 end, function(v) h.scale = v; Q.Arrow:Refresh() end)
-  return math.abs(y)
-end
 pages.Highlights = function(parent, y)
   local w, G = W(), Q.Glow
   y = y - row(w.SectionHeader, w, parent, L["Highlights"], y)
@@ -167,7 +142,7 @@ pages.Highlights = function(parent, y)
   y = y - row(w.WideButton, w, parent, L["All highlight settings"], y, function() G.ShowSettings(true) end)
   return math.abs(y)
 end
-local PAGE_ORDER = { "General", "Arrow", "Heads up", "Highlights" }
+local PAGE_ORDER = { "General", "Highlights" }
 local function registerPlugin()
   local e = EUI()
   if EM.plugin ~= nil or not (e and e.RegisterPlugin) then return end
@@ -175,7 +150,7 @@ local function registerPlugin()
     label = "Questicus",
     modules = { {
       key = "Questicus", title = "Questicus",
-      description = L["Your questing guide: route, arrow, tracker and highlights."],
+      description = L["Your questing guide: route, tracker and highlights."],
       pages = PAGE_ORDER,
       buildPage = function(name, parent, yOffset)
         local fn = pages[name]
@@ -241,7 +216,7 @@ local function register()
       end,
       clearPos = function() LM.SetSpot(el, nil) end,
       applyPos = function() LM.Apply(el) end,
-      elementOptions = moduleKey and { module = moduleKey, page = (el.key == "arrow" and "Arrow") or (el.key == "headsup" and "Heads up") or "General" } or nil,
+      elementOptions = moduleKey and { module = moduleKey, page = "General" } or nil,
     }
     local ok, made = pcall(e.MakeUnlockElement, opts)
     list[#list + 1] = (ok and type(made) == "table") and made or opts

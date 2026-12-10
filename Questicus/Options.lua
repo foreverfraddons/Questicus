@@ -397,7 +397,7 @@ local function build()
   local function applyLook() T.Apply(); for _, f in ipairs(refresh) do f() end end
 
   -- 1. General
-  local p = page("General", "The guide window, the arrow that points the way, and where to start over.")
+  local p = page("General", "The guide window, the arrow and where to start over.")
   group(p, "Guide window")
   check(p, "Show the guide window", function() return db.guide.shown end, function(v)
     db.guide.shown = v
@@ -410,9 +410,8 @@ local function build()
     if f then f:SetScale(v) end
   end)
   group(p, "Arrow")
-  check(p, "Show the arrow", function() return db.arrow.shown end, function(v) db.arrow.shown = v; Q.Arrow:Refresh() end)
-  check(p, "Lock it in place", function() return db.arrow.locked end, function(v) db.arrow.locked = v end)
-  slider(p, "Size", 0.6, 2.5, 0.05, function() return db.arrow.scale or 1 end, function(v) db.arrow.scale = v; Q.Arrow:Refresh() end)
+  note(p, "EverArrow (it comes with Questicus) shows the way: the arrow, the heads up, the line on the map and the marker in the world.", 2)
+  buttons(p, { { "EverArrow settings", 150, function() frame:Hide(); Q.Arrow.Settings() end, "The arrow, the heads up and the marker in the world (also /everarrow)." } })
   check(p, "Show the minimap button", function() return not db.minimap.hide end,
     function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
   buttons(p, {
@@ -487,101 +486,10 @@ local function build()
     { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." },
   })
 
-  -- Arrow look: its shape, its colour (colour wheel) and its size
-  p = page("Arrow", "The arrow that points the way: its shape, colour and size.")
-  local ar = function() return db.arrow end
-  group(p, "Shape")
-  local shapes = {}
-  for i, name in ipairs(Q.Arrow.SHAPES) do
-    idx(p, name)
-    local b = CreateFrame("Button", nil, p)
-    b:SetSize(50, 50)
-    b:SetPoint("TOPLEFT", 8 + (i - 1) * 60, p.y)
-    T.RFill(b, T.c.bg2, 6)
-    T.Border(b, T.c.line, 6)
-    b.tex = b:CreateTexture(nil, "ARTWORK")
-    b.tex:SetTexture(Q.Arrow.Art(i))
-    b.tex:SetSize(36, 36)
-    b.tex:SetPoint("CENTER")
-    b:SetScript("OnClick", function() ar().style = i; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end)
-    b:SetScript("OnEnter", function(s)
-      GameTooltip:SetOwner(s, "ANCHOR_TOP")
-      GameTooltip:SetText(L[name], 1, 1, 1)
-      GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    shapes[i] = b
-  end
-  refresh[#refresh + 1] = function()
-    for i, b in ipairs(shapes) do
-      local on = (ar().style or 1) == i
-      local c = on and T.c.accent or T.c.line
-      T.SetBorderColor(b, c[1], c[2], c[3], on and 1 or (c[4] or 1))
-      b.tex:SetVertexColor(Q.Arrow.Tint(0))
-    end
-  end
-  p.y = p.y - 60
-  group(p, "Colour")
-  local colors = {}
-  for i, c in ipairs(Q.Arrow.COLORS) do colors[i] = { c[1], c[2] } end
-  choice(p, "Colour", colors, function() return ar().colorMode or "direction" end,
-    function(v) ar().colorMode = v; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end, 100)
-  idx(p, "My colour")
-  local mine = T.Swatch(p, "My colour", function() return ar().color or { 0.3, 1, 0.45 } end, function(r, g, b)
-    ar().color = { r, g, b }
-    ar().colorMode = "mine"
-    Q.Arrow:Refresh()
-    for _, f in ipairs(refresh) do f() end
-  end, function() ar().color = nil; Q.Arrow:Refresh() end, 160, function()
-    local a = ar()
-    local pc, pm = a.color, a.colorMode
-    return function() a.color, a.colorMode = pc, pm; Q.Arrow:Refresh(); for _, f in ipairs(refresh) do f() end end
-  end)
-  mine:SetPoint("TOPLEFT", 138, p.y)
-  refresh[#refresh + 1] = function() mine:Refresh() end
-  p.y = p.y - 30
-  note(p, "By direction: green when you face the way, gold to the side, red behind you.")
-  group(p, "Size")
-  slider(p, "Size", 0.6, 2.5, 0.05, function() return ar().scale or 1 end, function(v) ar().scale = v; Q.Arrow:Refresh() end)
-  if rawget(_G, "EverArrow") then
-    check(p, "Let EverArrow lead", function() return ar().everArrow ~= false end, function(v)
-      ar().everArrow = v and true or false
-      if not v then Q.Arrow.HandOff() end
-      Q.Arrow:Refresh()
-      if Q.Waypoint and Q.Waypoint.Follow then Q.Waypoint:Follow(true) end
-    end, "EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen.")
-  end
-  buttons(p, {
-    { "Reset the arrow", 130, function()
-      local a = ar()
-      a.style, a.colorMode, a.color, a.scale = 1, "direction", nil, 1
-      Q.Arrow:Refresh()
-      for _, f in ipairs(refresh) do f() end
-    end, "Classic shape, coloured by direction, normal size." },
-  })
-
-  -- Heads up: what the arrow says, in a window of its own (Arrow.lua)
-  p = page("Heads up", "What the arrow says, in a window of its own: move it and choose what it shows.")
-  local hud = Q.Arrow.HudCfg()
-  group(p, "Heads up")
-  check(p, "Show the heads up", function() return hud.shown end, function(v) hud.shown = v; Q.Arrow:Refresh() end)
-  group(p, "What it shows")
-  for _, it in ipairs(Q.Arrow.HUD_PARTS) do
-    check(p, it[2], function() return hud[it[1]] end, function(v) hud[it[1]] = v; Q.Arrow:Refresh() end)
-  end
-  group(p, "Size")
-  slider(p, "Size", 0.6, 2, 0.05, function() return hud.scale or 1 end, function(v) hud.scale = v; Q.Arrow:Refresh() end)
-  check(p, "Lock it in place", function() return hud.locked end, function(v) hud.locked = v end)
-  buttons(p, {
-    { "Move it (layout mode)", 170, function() frame:Hide(); Q.Layout:Enter() end, "Drag the heads up where you want it, apart from the arrow." },
-    { "Reset the heads up", 150, function()
-      hud.scale, hud.at = 1, nil
-      if Q.Layout and Q.Layout.Replace then Q.Layout:Replace() end
-      Q.Arrow:Refresh()
-      for _, f in ipairs(refresh) do f() end
-    end },
-  })
-  note(p, "While EverArrow leads, it shows the step and Questicus' heads up steps back, so there's one on screen.", 2)
+  -- Arrow: EverArrow's (it comes with Questicus and does all the way-finding)
+  p = page("Arrow", "The arrow, its heads up, the line on the map and the marker in the world are EverArrow's.")
+  note(p, "EverArrow comes with Questicus and shows the way to every step of your route: round walls and along roads, with flights, boats and your hearthstone. Its shape, colours, heads up, marker in the world and where its windows sit are in its own settings.", 4)
+  buttons(p, { { "EverArrow settings", 150, function() frame:Hide(); Q.Arrow.Settings() end, "Also /everarrow." } })
 
   -- 2. Automation: everything Questicus does on its own (all of it off until you turn it on)
   p = page("Automation", "What Questicus does for you on its own. Hold Shift while talking to someone to do it yourself once.")
@@ -595,10 +503,6 @@ local function build()
   group(p, "Travel")
   check(p, "Take the flight automatically", function() return Q.prefs.autoFly == true end,
     function(v) Q.prefs.autoFly = v end, "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself.")
-  group(p, "Map")
-  check(p, "Pin the next objective on the map automatically", function() return db.pins.autoPin ~= false end,
-    function(v) db.pins.autoPin = v; if v then Q.Waypoint:Follow() else Q.Waypoint:Clear() end end,
-    "Puts the game's waypoint on the step you're on, so the game's own arrow and the minimap point there too.")
 
   -- 3. Questing
   p = page("Questing", "Which quests and travel the route uses.")
@@ -607,10 +511,6 @@ local function build()
     function(v) Q.prefs.flights = v; Q.Planner:Build() end, "Flies when it beats running, with the flight masters you know. Unknown ones nearby become a step.")
   check(p, "Use my hearthstone in the route", function() return Q.prefs.hearth ~= false end,
     function(v) Q.prefs.hearth = v; Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
-  choice(p, "Stick to the roads", { { "always", "Always", "Every walk keeps to the roads where it can." },
-    { "ask", "Ask", "A walk of 700 yards or more asks whether you'd rather stick to the roads, when that way is clearly more road and not much longer." },
-    { "never", "Never", "The shortest way, roads or not." } },
-    function() return Q.db.roads or "ask" end, function(v) Q.db.roads = v; if Q.Nav and Q.Nav.RoadsChanged then Q.Nav.RoadsChanged() end end, 60)
   group(p, "Route")
   check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
     function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
@@ -865,73 +765,19 @@ local function build()
     "Forget your own weights for this role and use the defaults again." } })
   refresh[#refresh + 1] = refreshWeights
 
-  -- Waypoint (the marker in the world, your own pins) - Beacon.lua, Waypoint.lua, Way.lua
+  -- Waypoints of your own (Waypoint.lua, Way.lua): the game's map pin - EverArrow follows it
   local bc = function() return db.beacon end
-  local function beaconRefresh() if Q.Beacon then Q.Beacon.Refresh() end end
-  local function pickColor(key)
-    local c = bc()[key] or Q.Beacon.COLORS.pin
-    local function set(r, g, b) bc()[key] = { r, g, b }; beaconRefresh() end
-    local CP = ColorPickerFrame
-    if not CP then return end
-    if CP.SetupColorPickerAndShow then
-      CP:SetupColorPickerAndShow({ r = c[1], g = c[2], b = c[3], hasOpacity = false,
-        swatchFunc = function() set(CP:GetColorRGB()) end,
-        cancelFunc = function() set(c[1], c[2], c[3]) end })
-    else
-      CP.hasOpacity = false
-      CP.previousValues = { r = c[1], g = c[2], b = c[3] }
-      CP.func = function() set(CP:GetColorRGB()) end
-      CP.cancelFunc = function() set(c[1], c[2], c[3]) end
-      CP:SetColorRGB(c[1], c[2], c[3])
-      CP:Hide(); CP:Show()
-    end
-  end
-  p = page("Waypoint", "A marker in the world over where you're going, and waypoints of your own.")
-  group(p, "In the world")
-  check(p, "Show the waypoint in the world", function() return bc().on end, function(v) bc().on = v end,
-    "A marker with a beam of light over the place, how far it is, when you'll be there and what it is.")
-  check(p, "Pinpoint over the target when you're close", function() return bc().pinpoint ~= false end, function(v) bc().pinpoint = v end)
-  choice(p, "Pinpoint from", { { 30, "30 yd" }, { 60, "60 yd" }, { 100, "100 yd" } },
-    function() return bc().pinpointAt end, function(v) bc().pinpointAt = v end)
-  check(p, "Pointer at the screen's edge when it's off screen", function() return bc().navigator ~= false end, function(v) bc().navigator = v end)
-  check(p, "With an arrow", function() return bc().navArrow ~= false end, function(v) bc().navArrow = v end)
-  check(p, "Right-click it to clear it", function() return bc().rightClear end, function(v) bc().rightClear = v end,
-    "Questicus' own waypoint comes back when the route moves on to the next step.")
-  check(p, "Fade it when the mouse is over it", function() return bc().fadeHover end, function(v) bc().fadeHover = v end)
-  check(p, "Show it with the interface hidden (Alt-Z)", function() return bc().alwaysShow end,
-    function(v) bc().alwaysShow = v; beaconRefresh() end)
-  check(p, "Distances in meters", function() return bc().meters end, function(v) bc().meters = v end)
+  p = page("Waypoint", "Waypoints of your own: /way, the minimap, map pins and map links.")
   group(p, "Your own waypoints")
   check(p, "Ctrl-click the minimap: a waypoint there", function() return bc().minimapPins ~= false end, function(v) bc().minimapPins = v end)
   check(p, "Follow a pin you put on the world map", function() return bc().trackPlaced ~= false end, function(v) bc().trackPlaced = v end,
-    "Your pin is followed (arrow, marker in the world) until you get there, then the route again.")
+    "Your pin is followed until you get there, then the route again.")
   check(p, "Follow a map link you click in chat", function() return bc().trackLinks ~= false end, function(v) bc().trackLinks = v end)
   buttons(p, {
     { "Paste /way lines", 130, function() frame:Hide(); Q.Way.ShowPaste() end, "Put in a list of /way lines: followed one after the other." },
     { "Clear my waypoints", 140, function() Q.Way.Command("clear") end, "Back to the route." },
   })
-
-  p = page("Waypoint look", "How the waypoint in the world looks and sounds.")
-  group(p, "Waypoint")
-  check(p, "Beam of light", function() return bc().beam ~= false end, function(v) bc().beam = v end)
-  choice(p, "Info under it", { { "all", "All" }, { "distance", "Distance" }, { "eta", "Arrival" }, { "name", "Name" }, { "none", "None" } },
-    function() return bc().info end, function(v) bc().info = v; bc().footer = v ~= "none" end, 58)
-  choice(p, "Size", { { 0.8, "Small" }, { 1, "Normal" }, { 1.25, "Large" } }, function() return bc().scale end,
-    function(v) bc().scale = v; bc().ppScale = v; bc().navScale = v end, 72)
-  check(p, "Smaller when it's further away", function() return bc().worldScale ~= false end, function(v) bc().worldScale = v end)
-  choice(p, "Opacity", { { 0.5, "50%" }, { 0.75, "75%" }, { 1, "100%" } }, function() return bc().alpha end, function(v) bc().alpha = v end, 72)
-  group(p, "Pinpoint")
-  check(p, "Say what it is (step, quest, NPC)", function() return bc().ppExtended ~= false end, function(v) bc().ppExtended = v; beaconRefresh() end)
-  group(p, "Colour")
-  check(p, "One colour of my own (else by what the step is)", function() return bc().customColor end,
-    function(v) bc().customColor = v; beaconRefresh() end)
-  buttons(p, {
-    { "Pick colour", 110, function() pickColor("color") end, "The marker's colour" },
-    { "Beam colour", 110, function() pickColor("beamColor") end, "The beam's colour" },
-  })
-  group(p, "Sound")
-  check(p, "Sounds (a new waypoint)", function() return bc().sound end, function(v) bc().sound = v end)
-  check(p, "When you get close and when you walk away", function() return bc().proximity ~= false end, function(v) bc().proximity = v end)
+  note(p, "The marker in the world over where you're going is EverArrow's: Arrow > EverArrow settings.", 2)
 
   -- 7. Highlights
   p = page("Highlights", "Ore, herbs, quest objects, chests and your fishing bobber light up as you come up to them.")

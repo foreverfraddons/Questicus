@@ -6,9 +6,10 @@
 ## IconTexture: Interface\AddOns\Questicus\Media\icon
 ## SavedVariables: QuesticusDB, QuesticusCollect, QuesticusAuthor, QuesticusMapDB
 ## SavedVariablesPerCharacter: QuesticusChar, QuesticusMapCharDB
+## Dependencies: EverArrow
 ## OptionalDeps: ForeverDB, ForeverDB_Collector, CommandCenter, EllesmereUI, Spoken, Spoken_Quests, OpenMap, Questie, Leatrix_Maps, BetterMaps, HighFidelityWorldMap, HiddenMaps, Mapster, Magnify
 ## X-License: Questicus: all rights Fatedfr; WorldMap\ (Questicus Maps) is built from OpenMap (MIT, Ji and the OpenMap contributors, WorldMap\LICENSE.txt); map art is Blizzard's
-## X-Requires: ForeverDB (loaded on demand)
+## X-Requires: ForeverDB (loaded on demand), EverArrow (comes with Questicus)
 
 Core.lua
 Locale.lua
@@ -26,8 +27,6 @@ Survey.lua
 Guide.lua
 Icons.lua
 Spots.lua
-NavMesh.lua
-Nav.lua
 Arrow.lua
 Pins.lua
 Auto.lua
@@ -36,7 +35,6 @@ Record.lua
 Popup.lua
 Details.lua
 Learn.lua
-Paths.lua
 Patrol.lua
 Cleanup.lua
 AuthorNotes.lua
@@ -50,7 +48,6 @@ Runs.lua
 QuestItem.lua
 Marks.lua
 Waypoint.lua
-Beacon.lua
 Way.lua
 LFG.lua
 Options.lua

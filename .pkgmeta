@@ -2,6 +2,9 @@ package-as: Questicus
 
 move-folders:
   Questicus/Questicus: Questicus
+  # EverArrow (does Questicus' way-finding; Questicus requires it): the release workflow copies the newest
+  # EverArrow (github.com/foreverfraddons/EverArrow, main) into EverArrow/ before packaging
+  Questicus/EverArrow: EverArrow
   # the language packs: addons of their own in the same download (load-on-demand; CurseForge allows no
   # extra files per version)
   Questicus/Locales/Questicus_deDE: Questicus_deDE
