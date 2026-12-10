@@ -1439,4 +1439,8 @@ QuesticusLocales.esES = {
   ["Party route"] = "Ruta del grupo",
   ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "%s usa Questicus %s, que no puede compartir su ruta: tiene que actualizar Questicus.",
   ["No route from %s yet - they need the newest Questicus for this."] = "Aún no hay ruta de %s: hace falta la versión más reciente de Questicus.",
+  ["Party route: you're not in a group."] = "Ruta del grupo: no estás en un grupo.",
+  ["Party route: you lead your group. Questicus heard from: %s."] = "Ruta del grupo: lideras tu grupo. Questicus oído de: %s.",
+  ["Party route: %s leads your group and shares routes (Questicus %s)."] = "Ruta del grupo: %s lidera tu grupo y comparte rutas (Questicus %s).",
+  ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "Ruta del grupo: %s lidera tu grupo, pero su Questicus no ha respondido (Questicus %s): hace falta la versión más reciente de Questicus.",
 }

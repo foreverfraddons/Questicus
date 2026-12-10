@@ -1439,4 +1439,8 @@ QuesticusLocales.ruRU = {
   ["Party route"] = "Маршрут группы",
   ["%s runs Questicus %s, which can't share its route - they need to update Questicus."] = "У %s Questicus %s, который не умеет делиться маршрутом, — нужно обновить Questicus.",
   ["No route from %s yet - they need the newest Questicus for this."] = "Маршрута от %s пока нет — для этого нужна последняя версия Questicus.",
+  ["Party route: you're not in a group."] = "Маршрут группы: вы не в группе.",
+  ["Party route: you lead your group. Questicus heard from: %s."] = "Маршрут группы: вы лидер группы. Questicus слышно от: %s.",
+  ["Party route: %s leads your group and shares routes (Questicus %s)."] = "Маршрут группы: %s ведёт вашу группу и делится маршрутом (Questicus %s).",
+  ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "Маршрут группы: %s ведёт вашу группу, но его Questicus не ответил (Questicus %s) — нужна последняя версия Questicus.",
 }
