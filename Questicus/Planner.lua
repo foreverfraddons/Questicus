@@ -485,6 +485,15 @@ local function questMeta(id)
   end
   cur = 0
   local trig = D:TriggerPoints(id)
+  -- a dungeon's quest (its quest sort is the dungeon): an "explore" spot the data puts outside, on the
+  -- zone's map, is the dungeon's own map position read as the zone's (Destruction in Deadmines: Westfall
+  -- 52, 49 - a graveyard). Not a place to go: the dungeon's entrance (below) is.
+  -- (spots on the instance's own map - a battleground's - are kept)
+  if #trig > 0 and type(info.dungeon) == "number" then
+    local inside = {}
+    for _, p in ipairs(trig) do if p.i ~= 0 and p.i ~= 1 then inside[#inside + 1] = p end end
+    trig = inside
+  end
   if #trig > 0 then
     newLine({ kind = "explore", key = "t" .. id, name = "Explore the area" })
     for _, p in ipairs(trig) do p.key = "t" .. id end
