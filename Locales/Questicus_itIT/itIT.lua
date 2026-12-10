@@ -1448,4 +1448,5 @@ QuesticusLocales.itIT = {
   ["Party route messages are no longer shown."] = "I messaggi del percorso del gruppo non sono più mostrati.",
   ["Help %s: %s"] = "Aiuta %s: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "Sul percorso del capogruppo: non puoi fare questa missione tu, quindi lo accompagni e aiuti.",
+  ["Next on %s's route"] = "Il prossimo sul percorso di %s",
 }

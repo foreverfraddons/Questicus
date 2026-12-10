@@ -1448,4 +1448,5 @@ QuesticusLocales.koKR = {
   ["Party route messages are no longer shown."] = "파티 경로 메시지를 더 이상 표시하지 않습니다.",
   ["Help %s: %s"] = "%s 돕기: %s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "파티장의 경로에 있는 퀘스트입니다. 직접 할 수는 없으니 함께 가서 돕습니다.",
+  ["Next on %s's route"] = "%s 님의 경로에서 다음 단계",
 }

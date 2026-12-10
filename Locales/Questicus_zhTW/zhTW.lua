@@ -1448,4 +1448,5 @@ QuesticusLocales.zhTW = {
   ["Party route messages are no longer shown."] = "不再顯示隊伍路線訊息。",
   ["Help %s: %s"] = "協助 %s：%s",
   ["On your party leader's route - you can't do this quest yourself, so you go along and help."] = "在隊長的路線上——你自己無法做這個任務，所以一起去幫忙。",
+  ["Next on %s's route"] = "%s 路線上的下一步",
 }
