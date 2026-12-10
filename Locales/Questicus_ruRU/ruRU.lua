@@ -1452,4 +1452,6 @@ QuesticusLocales.ruRU = {
   ["Yours only - on the way of %s's route, so %s waits for you here"] = "Только ваше - по пути маршрута %s, поэтому %s ждёт вас здесь",
   ["Wait for %s: %s"] = "Подождать %s: %s",
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "Участник группы следует вашему маршруту - его задание прямо здесь, подождите, пока он его выполнит.",
+  ["completed"] = "выполнено",
+  ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "Вы уже выполнили это задание - участнику группы оно ещё нужно, и оно рядом с вашим маршрутом, так что помогите ему.",
 }

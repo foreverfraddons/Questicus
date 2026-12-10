@@ -1452,4 +1452,6 @@ QuesticusLocales.koKR = {
   ["Yours only - on the way of %s's route, so %s waits for you here"] = "나만의 퀘스트 - %s 님의 경로상에 있어 %s 님이 여기서 기다립니다",
   ["Wait for %s: %s"] = "%s 님 기다리기: %s",
   ["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] = "파티원이 당신의 경로를 따라옵니다 - 그의 퀘스트가 바로 여기 있으니 완료할 때까지 기다리세요.",
+  ["completed"] = "완료",
+  ["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."] = "이미 완료한 퀘스트입니다 - 파티원에게는 아직 필요하고 경로 바로 옆에 있으니 도와주세요.",
 }
