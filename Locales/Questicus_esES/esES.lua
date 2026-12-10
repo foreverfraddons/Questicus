@@ -1443,4 +1443,7 @@ QuesticusLocales.esES = {
   ["Party route: you lead your group. Questicus heard from: %s."] = "Ruta del grupo: lideras tu grupo. Questicus oído de: %s.",
   ["Party route: %s leads your group and shares routes (Questicus %s)."] = "Ruta del grupo: %s lidera tu grupo y comparte rutas (Questicus %s).",
   ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "Ruta del grupo: %s lidera tu grupo, pero su Questicus no ha respondido (Questicus %s): hace falta la versión más reciente de Questicus.",
+  ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "Sigues la ruta de %s: %d de las %d misiones del líder están en tu registro o puedes aceptarlas.",
+  ["Party route messages are shown in chat."] = "Los mensajes de la ruta del grupo se muestran en el chat.",
+  ["Party route messages are no longer shown."] = "Los mensajes de la ruta del grupo ya no se muestran.",
 }

@@ -57,9 +57,19 @@ local function canSend()
   end
   return channel() ~= nil
 end
+-- /qc sync debug: every party-route message in chat (developer aid; not translated)
+local function dbg(...)
+  if not S.debug then return end
+  local f = DEFAULT_CHAT_FRAME
+  if f and f.AddMessage then f:AddMessage("|cff66ccff[Questicus party]|r " .. table.concat({ ... }, " ")) end
+end
+S.Dbg = dbg
+local function brief(text) return #text > 60 and (text:sub(1, 60) .. "... (" .. #text .. ")") or text end
+
 local function send(text)
-  if not canSend() then return false end
-  pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel())
+  if not canSend() then dbg("can't send now:", brief(text)); return false end
+  local ok, res = pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, channel())
+  dbg("sent", brief(text), "to", tostring(channel()), ok and ("result " .. tostring(res)) or ("error " .. tostring(res)))
   return true
 end
 S.Send = send
@@ -142,6 +152,14 @@ local function applyRoute(leader, route)
     end
   end
   P.sync = { leader = leader, order = order, quests = quests, at = now() }
+  local can, have, total = 0, 0, 0
+  for id in pairs(quests) do
+    total = total + 1
+    if QS.log[id] then have = have + 1 elseif QS:Available(id) then can = can + 1 end
+  end
+  P.sync.total, P.sync.have, P.sync.can = total, have, can
+  dbg(("route from %s: %d steps, %d quests - %d in your log, %d you can pick up, %d not for you yet"):format(
+    leader, n, total, have, can, total - have - can))
   P:Replan(0.2)
 end
 
@@ -198,7 +216,10 @@ Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
   if v and sender then S.versions[short(sender)] = v end
 end)
 function S.OnMessage(prefix, text, ch, sender)
-  if prefix ~= PREFIX or type(text) ~= "string" or isMe(sender) then return end
+  if prefix ~= PREFIX then return end
+  if S.debug then dbg("got", type(text) == "string" and brief(text) or tostring(text), "from", tostring(sender), "on", tostring(ch),
+    (Q.Secret and (Q.Secret(text) or Q.Secret(sender))) and "(secret)" or "") end
+  if type(text) ~= "string" or isMe(sender) then return end
   if Q.Secret and Q.Secret(text) then return end
   local who = short(sender)
   if text == "H" then
@@ -269,9 +290,13 @@ local function rosterChanged()
   end
   wasIn, lastLeader = true, leader or false
 end
-Q:On("GROUP_ROSTER_UPDATE", function() Q.Throttle("partysync", 1, rosterChanged) end)
-Q:On("PARTY_LEADER_CHANGED", function() Q.Throttle("partysync", 1, rosterChanged) end)
-Q:On("QC_READY", function() Q.After(5, rosterChanged) end)
+local function roster()
+  local ok, err = pcall(rosterChanged)
+  if not ok then dbg("error:", tostring(err)) end
+end
+Q:On("GROUP_ROSTER_UPDATE", function() Q.Throttle("partysync", 1, roster) end)
+Q:On("PARTY_LEADER_CHANGED", function() Q.Throttle("partysync", 1, roster) end)
+Q:On("QC_READY", function() Q.After(5, roster) end)
 
 -- following: ask for the route again now and then (the leader may have reloaded and forgotten you)
 local tick = CreateFrame("Frame")
@@ -284,7 +309,10 @@ tick:SetScript("OnUpdate", function(_, el)
 end)
 
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
-Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender) S.OnMessage(prefix, text, ch, sender) end)
+Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
+  local ok, err = pcall(S.OnMessage, prefix, text, ch, sender)
+  if not ok then dbg("error:", tostring(err)); error(err) end
+end)
 
 -- /qc sync status: who leads, whether their Questicus shares routes, the versions heard
 local function status()
@@ -299,6 +327,10 @@ local function status()
   end
   local leader = leaderName() or "?"
   local ver = S.versions[leader] or "?"
+  if P.sync and P.sync.leader == leader and P.sync.total then
+    Q:Print(L("Following %s's route: %d of the leader's %d quests are in your log or yours to pick up.", leader,
+      (P.sync.have or 0) + (P.sync.can or 0), P.sync.total))
+  end
   if S.heardL[leader] then
     Q:Print(L("Party route: %s leads your group and shares routes (Questicus %s).", leader, ver))
   else
@@ -311,6 +343,12 @@ S.Status = status
 
 Q:Command("sync", "follow the party leader's route / stop following it (status: what it sees)", function(arg)
   if type(arg) == "string" and arg:lower():find("status") then status(); return end
+  if type(arg) == "string" and arg:lower():find("debug") then
+    S.debug = not S.debug
+    Q:Print(S.debug and L["Party route messages are shown in chat."] or L["Party route messages are no longer shown."])
+    if S.debug then status() end
+    return
+  end
   if P.sync then stopSync(); return end
   local leader = leaderName()
   if not leader then Q:Print(L["You need to be in a group someone else leads."]); return end

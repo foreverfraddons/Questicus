@@ -1443,4 +1443,7 @@ QuesticusLocales.ruRU = {
   ["Party route: you lead your group. Questicus heard from: %s."] = "Маршрут группы: вы лидер группы. Questicus слышно от: %s.",
   ["Party route: %s leads your group and shares routes (Questicus %s)."] = "Маршрут группы: %s ведёт вашу группу и делится маршрутом (Questicus %s).",
   ["Party route: %s leads your group, but their Questicus hasn't answered (Questicus %s) - they need the newest Questicus."] = "Маршрут группы: %s ведёт вашу группу, но его Questicus не ответил (Questicus %s) — нужна последняя версия Questicus.",
+  ["Following %s's route: %d of the leader's %d quests are in your log or yours to pick up."] = "Вы следуете маршруту %s: %d из %d заданий лидера есть в вашем журнале или доступны вам.",
+  ["Party route messages are shown in chat."] = "Сообщения маршрута группы показываются в чате.",
+  ["Party route messages are no longer shown."] = "Сообщения маршрута группы больше не показываются.",
 }
