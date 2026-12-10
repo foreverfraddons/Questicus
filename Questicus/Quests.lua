@@ -339,7 +339,7 @@ function QS:Info(id)
     elseif PROF_SORT[sort] then
       if not pr.profQuests then return end
       info.prof = true
-    elseif SEASONAL_SORT[sort] then
+    elseif SEASONAL_SORT[sort] and not (Q.Events and Q.Events.Of(id)) then
       if not pr.seasonal then return end
       info.seasonal = true
     elseif SKIP_SORT[sort] then
@@ -350,6 +350,9 @@ function QS:Info(id)
   elseif sort and (DUNGEON[sort] or D:Dungeon(sort)) then
     info.dungeon = sort                  -- quest of a dungeon (its area id); routing decides below
   end
+  -- holiday / world event quests (Events.lua): kept out of the normal route, event mode routes them
+  local ev = Q.Events and Q.Events.Of(id)
+  if ev then info.event = ev; info.seasonal = true end
   if x[14] and not pr.profQuests then return end                   -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) then return end

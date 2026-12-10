@@ -364,3 +364,4 @@ Objective spots
 The spots of each step's objectives, in the step's colour.
 Questie style
 Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass.
+Other events
