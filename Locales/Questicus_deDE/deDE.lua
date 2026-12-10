@@ -1457,4 +1457,6 @@ QuesticusLocales.deDE = {
   ["Skip - don't show again"] = "Überspringen - nicht mehr zeigen",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "Standardeinstellungen verwenden und diese Einrichtung nie wieder von selbst öffnen. /qc survey oder die Optionen ändern sie jederzeit.",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "Einrichtung übersprungen - sie öffnet sich nicht mehr von selbst. /qc survey öffnet sie jederzeit.",
+  ["Show all"] = "Alles anzeigen",
+  ["Show less"] = "Weniger anzeigen",
 }

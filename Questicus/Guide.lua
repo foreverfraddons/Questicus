@@ -5,6 +5,7 @@ local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
 local L = Q.L
 local GD = {}
 Q.Guide = GD
+GD.FOLD_LINES, GD.FOLD_H = 4, 60     -- a long step shows this many lines of its objectives until opened
 
 local WIDTH = 330
 local ICON = {
@@ -665,6 +666,7 @@ local function build()
   frame.xp:SetPoint("TOPRIGHT", -4, -26)
 
   cur = CreateFrame("Frame", nil, frame)
+  GD.cur = cur
   cur:SetPoint("TOPLEFT", 8, -34)
   cur:SetPoint("RIGHT", -8, 0)
   cur.bg = T.RFill(cur, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.95 }, 8)
@@ -757,6 +759,24 @@ local function build()
       "Can't use it from here in combat - use your Hearthstone from your bags.")
   end
   cur.hs:Hide()
+  -- long step text folds down to a few lines: the little arrow at the bottom centre opens / closes it
+  cur.more = CreateFrame("Button", nil, cur)
+  cur.more:SetSize(22, 14)
+  cur.more:SetPoint("BOTTOM", 0, 6)
+  cur.more.t = cur.more:CreateTexture(nil, "ARTWORK")
+  cur.more.t:SetPoint("CENTER")
+  cur.more.t:SetSize(20, 20)
+  cur.more:SetScript("OnClick", function(self)
+    GD.unfold = (GD.unfold ~= GD.foldKey) and GD.foldKey or nil
+    GD:Refresh()
+  end)
+  cur.more:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(GD.unfold == GD.foldKey and L["Show less"] or L["Show all"], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  cur.more:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  cur.more:Hide()
   -- a dungeon run folds away to one line; this opens / closes the quest list under it
   cur.fold = T.Button(cur, L["Expand"], 64, 18)
   cur.fold.tip = L["Show or hide the dungeon's quests and what's left of each"]
@@ -1002,6 +1022,9 @@ function GD:Refresh()
     end
     cur.up:SetText("")
     cur.skip:Hide(); cur.map:Hide()
+    if cur.more then cur.more:Hide() end; GD.foldKey = nil
+    cur.obj:SetHeight(0)
+    if cur.obj.SetMaxLines then cur.obj:SetMaxLines(0) end
   else
     cur.icon:SetTexture(stepIcon(s))
     cur.num:SetText(GD.focus == 1 and "NOW" or ("#" .. GD.focus))
@@ -1086,12 +1109,34 @@ function GD:Refresh()
       lines = { c(dim, "  " .. L["(not in your quest log)"]) }
     end
     cur.obj:SetText(table.concat(lines, "\n"))
+    -- too much text: show the first few lines, the arrow under them opens the rest (for this step)
+    local fkey = s.key or (tostring(s.type) .. ":" .. tostring(s.quests and s.quests[1] or s.item or ""))
+    if cur.obj.SetMaxLines then cur.obj:SetMaxLines(0) end
+    cur.obj:SetHeight(0)
+    local full = cur.obj:GetStringHeight() or 0
+    local long = full > GD.FOLD_H + 8
+    local unfolded = long and GD.unfold == fkey
+    if long and not unfolded then
+      if cur.obj.SetMaxLines then
+        cur.obj:SetMaxLines(GD.FOLD_LINES)
+      else
+        local short = {}
+        for k = 1, math.min(#lines, GD.FOLD_LINES) do short[k] = lines[k] end
+        cur.obj:SetText(table.concat(short, "\n") .. " ...")
+      end
+      cur.obj:SetHeight(GD.FOLD_H)
+    end
+    GD.foldH = (long and not unfolded) and GD.FOLD_H or nil
+    GD.foldKey = fkey
+    cur.more:SetShown(long)
+    cur.more.t:SetTexture(unfolded and "Interface\\Buttons\\Arrow-Up-Up" or "Interface\\Buttons\\Arrow-Down-Up")
     local up = s.upgrade
     cur.up:SetText(up and (L["Upgrade: "] .. itemText(up.item) .. (" +%d%%"):format(math.floor(up.pct))) or "")
     cur.skip:Show(); cur.map:Show()
   end
   -- layout of the current box
-  local h = 14 + math.max(28, (cur.text:GetStringHeight() or 14) + (cur.obj:GetStringHeight() or 0) + 22 +
+  if not GD.foldKey then GD.foldH = nil end
+  local h = 14 + math.max(28, (cur.text:GetStringHeight() or 14) + (GD.foldH or cur.obj:GetStringHeight() or 0) + 22 +
     ((cur.up:GetText() or "") ~= "" and 16 or 0))
   cur:SetHeight(h + 18)
   cur.map:SetPoint("BOTTOMRIGHT", -6, 5)

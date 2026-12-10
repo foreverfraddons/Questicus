@@ -1457,4 +1457,6 @@ QuesticusLocales.zhTW = {
   ["Skip - don't show again"] = "跳過 - 不再顯示",
   ["Use the default settings and never open this setup by itself again. /qc survey or Options change them any time."] = "使用預設設定，以後不再自動開啟此設定精靈。隨時可用 /qc survey 或選項更改。",
   ["Setup skipped - it won't open by itself again. /qc survey opens it any time."] = "已跳過設定 - 不會再自動開啟。隨時可用 /qc survey 開啟。",
+  ["Show all"] = "顯示全部",
+  ["Show less"] = "收起",
 }
