@@ -339,10 +339,10 @@ Q:On("QC_PLAN_UPDATED", function()
   end)
 end)
 
--- (leader) a follower's quest by your route: wait for them there
+-- (leader) a follower's quest by your route: "Help <follower>: <quest>" as soon as your route gets there
 local waitTasks = {}
-P.AddTasks(function(st, lv, add, travel)
-  if not st.pos then return end
+P.AddPins(function(st)
+  local out = {}
   for who, list in pairs(S.extras) do
     if S.followers[who] then
       for id, p in pairs(list) do
@@ -351,7 +351,7 @@ P.AddTasks(function(st, lv, add, travel)
         if not task then
           local q = D:Quest(id)
           local title = (QS:Info(id) or {}).title or (q and q[1]) or ("#" .. id)
-          task = { key = key, tex = "Interface\\Icons\\Spell_Holy_BorrowedTime", title = title }
+          task = { key = key, tex = "Interface\\Icons\\Ability_Warrior_BattleShout", title = title }
           waitTasks[key] = task
         end
         -- "Help Fug: Mrs. Dalson's Diary (completed)" - you did it already, they still need it
@@ -360,12 +360,11 @@ P.AddTasks(function(st, lv, add, travel)
         task.short = L("Help %s: %s", who, task.title) .. tag
         task.why = { QS:IsDone(id) and L["You've completed this quest - your party member still needs it and it's right by your route, so help them with it."]
           or L["Your party member follows your route - this quest of theirs is right here, so wait for them while they do it."] }
-        local t = travel(st.pos, p, lv)
-        -- as soon as your route stands there (a step right by it) it comes next; from far away it waits
-        add(task, p, t + 20, QS.QuestXP(lv, lv) * (t <= 12 and 60 or 0.3))
+        out[#out + 1] = { task = task, point = p, t = 30 }
       end
     end
   end
+  return out
 end)
 
 -- the leader's objective steps you can't do yourself (a quest you already did, or can't take yet): a
@@ -469,8 +468,14 @@ local function status()
     table.sort(v)
     Q:Print(L("Party route: you lead your group. Questicus heard from: %s.", #v > 0 and table.concat(v, ", ") or "-"))
     send("L")
+    for who in pairs(S.followers) do
+      local ids = {}
+      for id in pairs(S.extras[who] or {}) do ids[#ids + 1] = tostring(id) end
+      dbg(("follower %s; their own quests by your route: %s"):format(who, #ids > 0 and table.concat(ids, " ") or "none"))
+    end
     return
   end
+  if P.sync and P.sync.order then dbg("your own quests by the leader's route: " .. ((lastExtras and lastExtras ~= "") and lastExtras or "none")) end
   local leader = leaderName() or "?"
   local ver = S.versions[leader] or "?"
   if P.sync and P.sync.leader == leader and P.sync.total then

@@ -1233,6 +1233,10 @@ end
 -- icon, quests = {..}, apply = function(st) }. Books.lua, Secrets.lua and Collectibles.lua add them.
 P.TaskProviders = P.TaskProviders or {}
 function P.AddTasks(fn) P.TaskProviders[#P.TaskProviders + 1] = fn end
+-- pinned steps: fn(st) returns { { task = <task>, point = <point>, t = seconds there }, ... }
+P.PinProviders = P.PinProviders or {}
+P.PIN_NEAR = 250
+function P.AddPins(fn) P.PinProviders[#P.PinProviders + 1] = fn end
 P.travel = function(a, b, lv) return travel(a, b, lv) end
 
 P.prefer, P.later = {}, {}
@@ -2101,8 +2105,27 @@ function P:Build()
     and F:Hearth()
   local hsReady = hs and F:HearthCooldown()
   local elapsed = 0
+  -- pinned steps (a party member's quest by your route: "Help Fug: ..."): they come in the moment
+  -- the route gets within PIN_NEAR of them
+  local pins = {}
+  for _, prov in ipairs(P.PinProviders) do
+    local ok, list = pcall(prov, st)
+    if ok and type(list) == "table" then for _, pin in ipairs(list) do pins[#pins + 1] = pin end end
+  end
+  local function dropPins()
+    for _, pin in ipairs(pins) do
+      if not pin.used and pin.point and st.pos and pin.point.i == st.pos.i and #steps < P.MAX_STEPS
+        and D.Dist(st.pos, pin.point) <= P.PIN_NEAR and not st.tasks[pin.task.key] then
+        pin.used = true
+        local a = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }
+        steps[#steps + 1] = makeStep(a, st, nil)
+        apply(st, a)
+      end
+    end
+  end
   for n = 1, P.MAX_STEPS do
     maybeYield()
+    if #pins > 0 then dropPins() end
     P.stick = (n == 1)
     st.hs = (hs and hsReady and elapsed >= hsReady) and hs or nil
     local a, alt = bestAction(st, cands)
