@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line."] = "세계 지도와 미니맵의 경로 선이 다시 걷기 지도를 따라갑니다(EverArrow를 통해). 건물, 절벽, 물을 돌아가고 계단을 오르며 건물 안으로도, 던전·공격대·전장에서도 직선 대신 길을 따라 그려집니다."
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "파티 경로: Questicus를 쓰는 파티장의 파티에 들어가면 파티장의 경로를 따를지 묻습니다. 레벨이나 설정과 관계없이 파티장의 퀘스트를 같은 순서로 진행해 함께 퀘스트할 수 있습니다(설정 > 퀘스트, /qc sync)."
 t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "설정 첫 페이지에 \"건너뛰기 - 다시 표시 안 함\" 버튼이 생겼습니다: 기본 설정을 사용하며 설정 창이 더 이상 자동으로 열리지 않습니다 (/qc survey로 계속 열 수 있습니다)."
 t["A step with a lot of text shows its first few lines; the little arrow at the bottom of the step opens the rest."] = "글이 많은 단계는 처음 몇 줄만 보여 주며, 단계 아래쪽의 작은 화살표를 누르면 나머지가 펼쳐집니다."

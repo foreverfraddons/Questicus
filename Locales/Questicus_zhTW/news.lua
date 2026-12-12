@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line."] = "世界地圖和小地圖上的路線線條又會沿著行走地圖繪製（透過 EverArrow）——繞開建築、懸崖和水域，走上樓梯、進入建築，在地城、團隊副本和戰場中也是如此——而不是一條直線。"
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "隊伍路線：加入隊長使用 Questicus 的隊伍時，會詢問你是否跟隨隊長的路線——按隊長的順序做隊長的任務，無論你的等級或設定如何，一起做任務（選項 > 任務，/qc sync）。"
 t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "設定精靈第一頁新增「跳過 - 不再顯示」按鈕：使用預設設定，精靈不再自動開啟（仍可用 /qc survey 開啟）。"
 t["A step with a lot of text shows its first few lines; the little arrow at the bottom of the step opens the rest."] = "文字較多的步驟只顯示前幾行；點擊步驟底部的小箭頭可展開其餘內容。"
