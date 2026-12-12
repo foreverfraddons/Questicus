@@ -18,6 +18,13 @@ local PRESETS = {
     elite = "some", dungeons = true, gear = "route", xp = 2, gold = 2,
     collectibles = true, profQuests = true, seasonal = true, pvp = true },
 }
+-- every preset sets every key any of them sets: picking another style used to keep the last one's extras
+-- (Speedrun -> Balanced left escorts and cooking off; Completionist -> Balanced left PvP, profession and
+-- holiday quests on). Unset = the default (escort / cooking on, profession / holiday / PvP quests off).
+local DEFAULT_OF = { escort = true, cooking = true, profQuests = false, seasonal = false, pvp = false }
+for _, pre in pairs(PRESETS) do
+  for k, v in pairs(DEFAULT_OF) do if pre[k] == nil then pre[k] = v end end
+end
 SV.PRESETS = PRESETS
 
 local function pr() return Q.prefs end

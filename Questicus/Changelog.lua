@@ -11,6 +11,10 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Money kept back for class training is only learned from your class trainer (a weapon master or riding trainer used to overwrite it), /qc gear reset keeps your own stat weights, and a wing's dungeon run ends when the instance is reset.",
+      "With EllesmereUI's quest tracker, quests that leave your route are unwatched again (they piled up until the game's watch limit), and the map and minimap redraw right away when you change an option such as the icon size.",
+      "Picking another play style in the setup no longer keeps the last one's extras (Speedrun then Balanced left escort and cooking quests off).",
+      "Clean up never ticks a finished quest for abandoning (a finished grey quest could be ticked - its money and reward lost), and keeps the key items quests on your route still need.",
       "Weekly events (the Stranglethorn Fishing Extravaganza on Sunday afternoons) are shown as on at the right time, companions you own are recognised for secrets, and the highlight preview shows its status again.",
       "Dungeon runs count their real time in the route (they counted as just the walk to the entrance), and the run history records the loot you get inside again.",
       "Gear: with a two-hander equipped, one-handers, shields and off-hand items no longer all look like big upgrades, and vendor gear stops skip the other faction's vendors.",

@@ -14,7 +14,8 @@ local function sizeRow(parent, text, get, set)
   local l = T.Text(f, 12)
   l:SetPoint("LEFT")
   l:SetText(L[text])
-  local seg = T.Segments(f, { { 0.8, "Small" }, { 1, "Normal" }, { 1.25, "Large" } }, get, set, 72)
+  local seg = T.Segments(f, { { 0.8, "Small" }, { 1, "Normal" }, { 1.25, "Large" } }, get,
+    function(v) set(v); Q:Send("QC_SETTINGS") end, 72)     -- (the map / minimap redraw at the new size)
   seg:SetPoint("LEFT", 170, 0)
   f.Refresh = seg.Refresh
   return f
@@ -326,7 +327,7 @@ local function build()
   end
   local function check(pg, text, get, set, tip)
     idx(pg, text, tip)
-    local b = T.Check(pg, text, get, function(v) set(v); Q:Send("QC_OPTION") end, tip)
+    local b = T.Check(pg, text, get, function(v) set(v); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end, tip)
     b:SetPoint("TOPLEFT", 8, pg.y)
     b:SetWidth(440)
     refresh[#refresh + 1] = function() b:Refresh() end
@@ -367,7 +368,7 @@ local function build()
     local l = T.Text(f, 12)
     l:SetPoint("LEFT")
     l:SetText(L[text])
-    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_OPTION") end, w or 64)
+    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end, w or 64)
     seg:SetPoint("LEFT", x or 130, 0)
     refresh[#refresh + 1] = seg.Refresh
     pg.y = pg.y - 30

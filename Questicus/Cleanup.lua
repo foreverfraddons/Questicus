@@ -24,6 +24,9 @@ function CL:QuestReason(id, inRoute)
   local e = QS.log[id]
   if not e then return end
   if inRoute[id] then return end
+  -- finished: hand it in, don't throw it away (this used to come after the grey / opted-out / removed checks,
+  -- so a finished grey quest was ticked for abandoning - its money and reward lost)
+  if e.complete then return end
   local info = QS:Info(id)
   if Q.char.skipped[id] then return L["you removed it from the route"], true end
   local ex = P.Excluded and not e.complete and P.Excluded(id)
@@ -37,7 +40,6 @@ function CL:QuestReason(id, inRoute)
   if lvl and (Q.prefs.levelBelow or 0) > 0 and lvl < Q.player.level - Q.prefs.levelBelow and not e.complete then
     return L("more than %d levels below you", Q.prefs.levelBelow), true
   end
-  if e.complete then return end                                   -- finished: hand it in, don't throw it away
   local m = info and P.Meta(id)
   if m and m.dungeon then return L["dungeon quest - not in the route (needs a group)"], false end
   if info and info.level > Q.player.level + (Q.prefs.levelRange or 2) + 2 then return L["too high for now"], false end
@@ -82,6 +84,13 @@ local function neededItems(keepQuests)
   for id in pairs(keepQuests) do quest(id) end
   for _, s in ipairs(P.steps or {}) do
     if s.startItem then need[s.startItem] = s.quests and s.quests[1] or true end
+    -- quests on the route you haven't picked up yet: the items they need, keys included (the Dalson
+    -- Cabinet Key for Locked Away - an object quest that only opens with it in your bags)
+    for _, id in ipairs(s.quests or {}) do
+      if not keepQuests[id] then
+        for _, it in ipairs(QS.KeyItems(id) or {}) do need[it] = id end
+      end
+    end
   end
   return need
 end

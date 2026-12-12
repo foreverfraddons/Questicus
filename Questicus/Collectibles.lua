@@ -241,6 +241,7 @@ local function check()
   local s = P and P.steps and P.steps[1]
   if s and s.type == "task" and s.task and s.task.pet and owned(s.task.pet) then P:Replan(0.3) end
   if not (Q.prefs and Q.prefs.collectTracker) then return end
+  if not next(known) then C.Seed(); return end      -- (turned on since login: what you own now is the start)
   for item in pairs(known) do
     if known[item] == false and owned(item) then
       known[item] = true
@@ -264,13 +265,14 @@ Q:On("NEW_TOY_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("NEW_MOUNT_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("COMPANION_LEARNED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("LEARNED_SPELL_IN_TAB", function() Q.Throttle("collectCheck", 1, check) end)
+function C.Seed()
+  for _, k in ipairs({ "pets", "mounts", "toys" }) do
+    for _, id in ipairs(C.List(k)) do known[id] = owned(id) end
+  end
+end
 Q:On("QC_READY", function()
   if not (Q.prefs and Q.prefs.collectTracker) then return end
-  Q.After(5, function()
-    for _, k in ipairs({ "pets", "mounts", "toys" }) do
-      for _, id in ipairs(C.List(k)) do known[id] = owned(id) end
-    end
-  end)
+  Q.After(5, C.Seed)
 end)
 
 -- ------------------------------------------------------------------ the tracker window

@@ -7,12 +7,14 @@ local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
 local A = {}
 Q.Author = A
 
-local AUTHOR_REALM = "CAMWOWUS2Realm10RPPvP"
-local AUTHOR_NAMES = {
-  ["Name"] = true, ["Name Surname"] = true,
-  ["Name"] = true, ["Name Surname"] = true,
-  ["Name Surname"] = true,
-}
+-- the author's characters, as one-way hashes of "firstname-realm" (lower case) - no character names in a public
+-- repo (rule). Add one with: /run local x=5381 for c in ("name-realm"):gmatch(".") do x=(x*33+c:byte())%4294967296 end print(x)
+local AUTHOR = { [2230233632] = true, [1380005459] = true, [719441572] = true }
+local function hash(s)
+  local x = 5381
+  for i = 1, #s do x = (x * 33 + s:byte(i)) % 4294967296 end
+  return x
+end
 
 local function who()
   local name = (UnitName and UnitName("player")) or ""
@@ -23,7 +25,8 @@ function A:IsAuthor()
   if A.author ~= nil then return A.author end
   local name, realm = who()
   if name == "" or realm == "" then return false end       -- not known yet: ask again later
-  A.author = (AUTHOR_NAMES[name] or AUTHOR_NAMES[name:match("^(%S+)") or ""]) and realm == AUTHOR_REALM or false
+  local first = (name:match("^(%S+)") or name):lower()
+  A.author = AUTHOR[hash(first .. "-" .. realm:lower())] == true
   return A.author
 end
 

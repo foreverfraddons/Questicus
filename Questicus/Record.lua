@@ -360,7 +360,13 @@ local function readTrainer()
       local list = {}
       -- a class trainer of yours: what each level's training costs (Gear.lua keeps money for it)
       local trade = IsTradeskillTrainer and IsTradeskillTrainer()
-      local costs = (not trade) and {} or nil
+      -- (only YOUR class trainer: a weapon master, riding or pet trainer isn't a profession trainer either,
+      -- and used to overwrite the class training costs Gear keeps money back for - known by the npc's title)
+      local npcRec = Q.Data and Q.Data.NPC and Q.Data:NPC(id)
+      local title = npcRec and type(npcRec[2]) == "string" and npcRec[2]:lower() or ""
+      local cls = (Q.player.class or ""):lower()
+      local mine = cls ~= "" and title:find(cls .. " trainer", 1, true) ~= nil
+      local costs = (not trade and mine) and {} or nil
       for i = 1, GetNumTrainerServices() do
         local name, sub, cat = GetTrainerServiceInfo(i)
         name = clean(name)
@@ -380,7 +386,7 @@ local function readTrainer()
             okK and clean(skill) or nil, okK and clean(rank) or nil }
         end
       end
-      if next(list) then db().trn[id] = { t = time(), s = list, cls = (not trade) and Q.player.class or nil } end
+      if next(list) then db().trn[id] = { t = time(), s = list, cls = (not trade and mine) and Q.player.class or nil } end
       if costs and next(costs) and Q.char then Q.char.trainCost = costs; Q.char.trainCostAt = UnitLevel("player") end
       R.lastTrainer = { id = id, n = GetNumTrainerServices(), saved = next(list) ~= nil }
   end)

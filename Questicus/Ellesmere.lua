@@ -279,9 +279,20 @@ function EM.WatchRoute()
     if #order >= MAX_WATCH then break end
     add(steps[i])
   end
+  -- quests Questicus watched that left the route come off again (the ones you watched yourself stay):
+  -- they used to pile up until the game's watch limit stopped the current step's quests being added
+  EM.watched = EM.watched or {}
+  local now = {}
+  for _, id in ipairs(order) do now[id] = true end
+  for id in pairs(EM.watched) do
+    if not now[id] then
+      if QL.RemoveQuestWatch then pcall(QL.RemoveQuestWatch, id) end
+      EM.watched[id] = nil
+    end
+  end
   for _, id in ipairs(order) do
     local watched = QL.GetQuestWatchType and QL.GetQuestWatchType(id)
-    if not watched then pcall(QL.AddQuestWatch, id) end
+    if not watched and pcall(QL.AddQuestWatch, id) then EM.watched[id] = true end
   end
 end
 -- which route step a quest comes up in next (as the guide numbers them), and the step you're on

@@ -223,6 +223,7 @@ local function raceCheck()
   lastRF = now
   if before ~= now and QS.pool then
     wipe(QS.cache)
+    if QS.ResetEver then QS.ResetEver() end      -- ("could ever take" is per faction too - rule)
     QS:BuildPool()
     Q:Send("QC_FACTION_CHANGED", p.race, p.faction)
     local P = Q.Planner
@@ -564,6 +565,7 @@ end
 -- "one of these first" prerequisite made only of quests you can never take isn't yours to do
 -- (The Brassbolts Brothers is an Alliance breadcrumb for Gahz'rilla; Horde just take Gahz'rilla).
 local everCache = {}
+function QS.ResetEver() wipe(everCache) end
 function QS:CanEverTake(id)
   local c = everCache[id]
   if c ~= nil then return c end
@@ -858,6 +860,7 @@ Q:On("QUEST_LOG_UPDATE", function() Q.Throttle("log", 0.3, changed) end)
 -- again is planned from what the log says now
 local function fresh(id)
   if type(id) ~= "number" or id < 1 then return end
+  QS.cache[id] = nil       -- (a quest kept out - replaced / moved chain - that the game gave you after all)
   if Q.Planner and Q.Planner.ForgetMeta then Q.Planner.ForgetMeta(id) end
   if Q.char and Q.char.blocked then Q.char.blocked[id] = nil end
 end

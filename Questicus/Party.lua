@@ -25,8 +25,8 @@ local function cfg() return Q.prefs end
 local function askOn() return cfg() and cfg().partySync ~= false end
 
 -- a player's name as UnitName gives it: addon messages come from "Name-Realm" on most servers, and on
--- WoW Forever from the full name with its surname ("Name Surname", "Name Surname") while the party list
--- has "Fug" - the first word is the name
+-- WoW Forever from the full name with its surname ("Name Surname") while the party list
+-- has "Name" - the first word is the name
 local function short(name)
   if type(name) ~= "string" or (Q.Secret and Q.Secret(name)) then return nil end
   return name:match("^[^%s%-]+") or name
@@ -260,8 +260,13 @@ Q:On("CHAT_MSG_ADDON", function(prefix, text, ch, sender)
   local v = text:match("^V:(%d+%.%d+%.?%d*)$")
   if v and sender then S.versions[short(sender)] = v end
 end)
+local GROUP_CH = { PARTY = true, RAID = true, INSTANCE_CHAT = true }
 function S.OnMessage(prefix, text, ch, sender)
   if prefix ~= PREFIX then return end
+  -- (only your group's channels - a whisper from someone outside the group with the leader's first name was
+  -- taken as the route - and never a secret sender / text: checked before anything uses them, the debug too)
+  if not GROUP_CH[ch] then return end
+  if type(sender) ~= "string" or (Q.Secret and (Q.Secret(sender) or Q.Secret(text))) then return end
   if S.debug then dbg("got", type(text) == "string" and brief(text) or tostring(text), "from", tostring(sender), "on", tostring(ch),
     (Q.Secret and (Q.Secret(text) or Q.Secret(sender))) and "(secret)" or "") end
   if type(text) ~= "string" or isMe(sender) then return end
@@ -354,7 +359,7 @@ P.AddPins(function(st)
           task = { key = key, tex = "Interface\\Icons\\Ability_Warrior_BattleShout", title = title }
           waitTasks[key] = task
         end
-        -- "Help Fug: Mrs. Dalson's Diary (completed)" - you did it already, they still need it
+        -- "Help <name>: Mrs. Dalson's Diary (completed)" - you did it already, they still need it
         local tag = QS:IsDone(id) and (" |cff7fdc5a(" .. L["completed"] .. ")|r") or ""
         task.text = L("Help %s: %s", who, "|cffffd100" .. task.title .. "|r") .. tag
         task.short = L("Help %s: %s", who, task.title) .. tag

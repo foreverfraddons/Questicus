@@ -966,7 +966,10 @@ local function sawWing(unit)
   if itype ~= "party" or not Q.Dungeons.Wings(mapID) then return end
   local kind, id = Q.ParseGUID(Q.UnitGUID(unit))
   if (kind == "Creature" or kind == "Vehicle") and id and Q.Dungeons.SawNPC(mapID, id) then
-    Q.After(0.2, function() if BT.Auto then BT.Auto() end end)
+    Q.After(0.2, function()
+      if BT.Auto then BT.Auto() end
+      if Q.Runs and Q.Runs.Refresh then Q.Runs.Refresh() end      -- (the run is that wing's too)
+    end)
   end
 end
 BT.SawWing = sawWing

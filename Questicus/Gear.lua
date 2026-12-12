@@ -570,7 +570,10 @@ end
 Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function(arg)
   local lg = learned()
   if arg == "reset" then
+    -- (only your gear answers: the stat weights you set yourself - Options > Stat weights - stay)
+    local custom = Q.char.gear and Q.char.gear.custom
     Q.char.gear = nil
+    if custom then learned(); Q.char.gear.custom = custom end
     G:Reset(); Q:Send("QC_REPLAN")
     Q:Print(L["gear answers forgotten"])
     return

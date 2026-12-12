@@ -2167,7 +2167,7 @@ function P:Build()
     and F:Hearth()
   local hsReady = hs and F:HearthCooldown()
   local elapsed = 0
-  -- pinned steps (a party member's quest by your route: "Help Fug: ..."): they come in the moment
+  -- pinned steps (a party member's quest by your route: "Help <name>: ..."): they come in the moment
   -- the route gets within PIN_NEAR of them
   local pins = {}
   for _, prov in ipairs(P.PinProviders) do
