@@ -176,7 +176,7 @@ walker:SetScript("OnUpdate", function(_, el)
   acc = acc + el
   if acc < 2 then return end
   acc = 0
-  if not C.On() or not Q.Nav or (IsFlying and IsFlying()) or (UnitOnTaxi and UnitOnTaxi("player")) then return end
+  if not C.On() or not (Q.Nav and Q.Nav.Walked) or (IsFlying and IsFlying()) or (UnitOnTaxi and UnitOnTaxi("player")) then return end
   local pos = D:PlayerPos()
   if not pos or not pos.i then return end
   local k = Q.Nav:Walked(pos)

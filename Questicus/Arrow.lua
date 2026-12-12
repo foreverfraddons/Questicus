@@ -9,6 +9,32 @@ local D = Q.Data
 local A = {}
 Q.Arrow = A
 
+-- EverArrow's walking map for Questicus' own drawing (the route lines on the world map and the minimap, the guide's
+-- path): its Nav reads ForeverDB_Nav (the continents) and ForeverDB_Nav_Instances (dungeons, raids, battlegrounds),
+-- so Questicus' lines follow the same way as EverArrow's arrow. Read only - nothing of Questicus' goes into it.
+local function eaNav()
+  local ea = _G.EverArrow
+  local n = type(ea) == "table" and ea.Nav
+  return type(n) == "table" and n or nil
+end
+if not Q.Nav and eaNav() then
+  local NV = { ea = true }
+  function NV:Route(a, b)
+    local n = eaNav()
+    if not (n and n.Route and a and b) then return nil end
+    local ok, p = pcall(n.Route, n, a, b)
+    return ok and type(p) == "table" and p or nil
+  end
+  function NV.HitsWall(...)
+    local n = eaNav()
+    if not (n and n.HitsWall) then return false end
+    local ok, r = pcall(n.HitsWall, ...)
+    return ok and r or false
+  end
+  function NV:Forget() end
+  Q.Nav = NV
+end
+
 local function shortText(s)
   if not s then return "" end
   if s.type == "accept" then return L["Accept: "] .. (s.title or "")
