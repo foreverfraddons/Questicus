@@ -386,22 +386,10 @@ function TR:Share(id)
     Q:Print(L["This quest can't be shared."])
     return
   end
-  -- (the game only lets its own Share button share a quest here: QuestLogPushQuest from an addon is blocked)
-  if QuestMapFrame then
-    TR:OpenLog(id)
-    Q:Print(L["To share it: click the quest in the quest log, then Share."])
-    return
-  end
-  local idx = C_QuestLog and C_QuestLog.GetLogIndexForQuestID and C_QuestLog.GetLogIndexForQuestID(id)
-  local prev = GetQuestLogSelection and GetQuestLogSelection()
-  if C_QuestLog and C_QuestLog.SetSelectedQuest then C_QuestLog.SetSelectedQuest(id) end
-  if idx and SelectQuestLogEntry then SelectQuestLogEntry(idx) end
-  if QuestLogPushQuest then
-    QuestLogPushQuest()
-    local e = QS.log[id]
-    Q:Print(L("Shared %s with your group.", (e and e.title) or L("Quest %d", id)))
-  end
-  if prev and prev > 0 and SelectQuestLogEntry then SelectQuestLogEntry(prev) end
+  -- (the game only lets its own Share button share a quest: QuestLogPushQuest called from an addon is blocked
+  -- and taints the quest's page - never call it from Questicus)
+  TR:OpenLog(id)
+  Q:Print(L["To share it: click the quest in the quest log, then Share."])
 end
 function TR:ShowOnMap(id)
   local z = P.QuestZone and P.QuestZone(id)
@@ -619,7 +607,10 @@ function TR:ApplyBlizzard()
       end)
     end
     f:Hide()
-  elseif not f:IsShown() then
+    TR.hidBlizzard = true
+  elseif TR.hidBlizzard and not f:IsShown() then
+    -- (only a tracker Questicus hid comes back: EllesmereUI's tracker or another addon may hide it on purpose)
+    TR.hidBlizzard = nil
     f:Show()
   end
 end

@@ -11,10 +11,16 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Fewer hitches and no blocked-action reports: Questicus no longer measures everything on screen when you first open the quest log search, and object highlights do much less work every frame (none at all while they're off).",
+      "Ctrl-clicking the minimap puts the waypoint where you clicked at every zoom level and indoors, and with TomTom installed /way is left to TomTom.",
+      "With EllesmereUI's quest tracker (or another addon that hides it), the game's own quest tracker no longer pops back up after every fight.",
+      "The Completed Orb of Dar'Orahil and The Completed Orb of Noh'Orahil (warlock) show up again once the quest they need is in your quest log.",
+      "Shift- or Ctrl-clicking an item in the quest reward window links it in chat or shows it on your character again, instead of a Lua error.",
       "Betrayed (Azshara): after its second part the route goes on to WoW Forever's own follow-up at the Sin'dorei Tome of Summoning (Seals of the Sin'dorei), instead of a Kaldorei Tome of Summoning quest the game no longer gives.",
       "Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in.",
     },
     changed = {
+      "The route no longer picks up quests it can't guide you through - their objectives have no known place yet (Season of Discovery's incursion missions and similar). Completionist still takes everything, and quests you add yourself stay on.",
       "The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line.",
     },
   },

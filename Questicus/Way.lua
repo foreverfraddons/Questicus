@@ -169,7 +169,8 @@ function WY.MinimapCursorPos()
   local mx, my = Minimap:GetCenter()
   local ex, ny = cx / s - mx, cy / s - my
   local zoom = Minimap:GetZoom() or 0
-  local sizes = (IsIndoors and IsIndoors() and MINIMAP_SIZE and MINIMAP_SIZE.indoor) or (MINIMAP_SIZE and MINIMAP_SIZE.outdoor) or {}
+  local MS = Q.Pins and Q.Pins.MINIMAP_SIZE      -- (Pins.lua's table: it was read here as a global that doesn't exist)
+  local sizes = (IsIndoors and IsIndoors() and MS and MS.indoor) or (MS and MS.outdoor) or {}
   local radius = (sizes[zoom] or 466) / 2
   local scale = (Minimap:GetWidth() / 2) / radius
   ex, ny = ex / scale, ny / scale

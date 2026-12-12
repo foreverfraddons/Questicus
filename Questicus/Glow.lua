@@ -74,9 +74,13 @@ local function fill(t, d)
   end
   return t
 end
+local filled
 function G.cfg()
+  -- (defaults filled once per settings table - this runs several times a frame)
+  if filled and Q.db.glow == filled then return filled end
   Q.db.glow = fill(type(Q.db.glow) == "table" and Q.db.glow or {}, DEFAULTS)
   local c = Q.db.glow
+  filled = c
   -- (settings from earlier builds: no second name over the game's, the game's icon back on the plate,
   -- the light lower down over the object)
   if (c.v or 1) < 4 then
@@ -607,6 +611,7 @@ E.spirit = {
 E.beam = {
   build = function(f)
     f.halo = tex(f, "qg_glow"); f.col = tex(f, "qg_beam", "ARTWORK", 1)
+    f.col:SetTexCoord(0, 1, 1, 0)        -- (once, here: never on a texture the cut-out may have masked)
     f.p = {}
     for i = 1, 6 do f.p[i] = tex(f, "qg_spark", "ARTWORK", 2) end
   end,
@@ -614,7 +619,6 @@ E.beam = {
     local k = speed(st)
     at(f.halo, f, 0, -s * 0.15, s * 0.7); col(f.halo, r, g, b, a * 0.55)
     at(f.col, f, 0, s * 0.45, s * 0.35, s * 1.3); col(f.col, r, g, b, a * (0.75 + 0.15 * sin(t * 3)))
-    f.col:SetTexCoord(0, 1, 1, 0)
     for i, p in ipairs(f.p) do
       local ph = (t * 0.4 * k + i / #f.p) % 1
       at(p, f, sin(i * 1.9 + t) * s * 0.08, -s * 0.1 + ph * s * 1.1, s * 0.1); col(p, r, g, b, a * (1 - ph))
@@ -624,13 +628,14 @@ E.beam = {
 E.beacon = {
   build = function(f)
     f.halo = tex(f, "qg_glow"); f.line = tex(f, "qg_beam", "ARTWORK", 1); f.gem = tex(f, "qg_gem", "ARTWORK", 2)
+    f.line:SetTexCoord(0, 1, 1, 0)       -- (once, here: never on a texture the cut-out may have masked)
     f.gl = tex(f, "qg_glow", "ARTWORK", 1)
   end,
   run = function(f, t, s, r, g, b, a, st)
     local k = speed(st)
     local bob = sin(t * 2 * k) * s * 0.05
     at(f.halo, f, 0, -s * 0.15, s * 0.55); col(f.halo, r, g, b, a * 0.5)
-    at(f.line, f, 0, s * 0.25, s * 0.06, s * 0.75); col(f.line, r, g, b, a * 0.7); f.line:SetTexCoord(0, 1, 1, 0)
+    at(f.line, f, 0, s * 0.25, s * 0.06, s * 0.75); col(f.line, r, g, b, a * 0.7)
     at(f.gl, f, 0, s * 0.68 + bob, s * 0.5); col(f.gl, r, g, b, a * 0.6)
     at(f.gem, f, 0, s * 0.68 + bob, s * 0.26, s * 0.36); col(f.gem, r * 0.5 + 0.5, g * 0.5 + 0.5, b * 0.5 + 0.5, a)
   end,
@@ -813,6 +818,7 @@ local function spawnsOf(objId, inst)
   return c
 end
 -- -> yards to the lit object, or nil when it can't be told
+local nearestOf, nearestN = {}, 0
 function G.Distance(g)
   g = g or cur.guid
   if not g then return end
@@ -820,15 +826,25 @@ function G.Distance(g)
   if kind ~= "GameObject" or not id then return end
   local here = Q.Data and Q.Data.PlayerPos and Q.Data:PlayerPos()
   if not (here and here.i and here.x) then return end
-  local pts = spawnsOf(id, here.i)
-  local best
-  for j = 1, #pts - 1, 2 do
-    local dx, dy = pts[j] - here.x, pts[j + 1] - here.y
-    local d = dx * dx + dy * dy
-    if not best or d < best then best = d end
+  -- (the lit object doesn't move: its nearest known spawn is found once, then only the distance to it -
+  -- common ore and herbs have thousands of spawns and this runs 8 times a second)
+  local np = nearestOf[g]
+  if not np or np.i ~= here.i then
+    local pts = spawnsOf(id, here.i)
+    local bx, by, best
+    for j = 1, #pts - 1, 2 do
+      local dx, dy = pts[j] - here.x, pts[j + 1] - here.y
+      local d = dx * dx + dy * dy
+      if not best or d < best then best, bx, by = d, pts[j], pts[j + 1] end
+    end
+    if not best then return end
+    np = { i = here.i, x = bx, y = by }
+    nearestOf[g] = np
+    nearestN = nearestN + 1
+    if nearestN > 200 then wipe(nearestOf); nearestN = 0; nearestOf[g] = np end
   end
-  if not best then return end
-  best = math.sqrt(best)
+  local dx, dy = np.x - here.x, np.y - here.y
+  local best = math.sqrt(dx * dx + dy * dy)
   -- (further than the game picks things: not this spawn - the database doesn't have the real one)
   if best > (tonumber(G.cfg().range) or 15) + 20 then return end
   return best
@@ -848,6 +864,8 @@ end
 local POLL = 0.12
 local pollAcc = 0
 local function poll()
+  -- (highlights off, or collection mode: no nameplate / cursor / tooltip scans at all)
+  if not G.cfg().on or (Q.CollectOnly and Q.CollectOnly()) then cur.on = false; return end
   local cat, st, name, cursor, qid = G.Classify()
   local want = cat and G.Wanted(cat, st, name)
   local plate = cat and plateOf()

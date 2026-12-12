@@ -326,8 +326,8 @@ local function lines(s)
   if info and info.x then
     local x = info.x
     local prev = {}
-    for _, q in ipairs(x[3] or {}) do prev[#prev + 1] = q end
-    for _, q in ipairs(x[4] or {}) do prev[#prev + 1] = q end
+    for _, q in ipairs(x[3] or {}) do prev[#prev + 1] = math.abs(q) end
+    for _, q in ipairs(x[4] or {}) do prev[#prev + 1] = math.abs(q) end
     if #prev == 0 and QS.prevOf and QS.prevOf[id] then prev = QS.prevOf[id] end
     if #prev > 0 or x[7] then
       add(" ")

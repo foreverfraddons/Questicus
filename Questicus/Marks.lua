@@ -249,11 +249,8 @@ local function canSkin()
   end
   return false
 end
-local function npcOf(unit)
-  local g = UnitGUID and UnitGUID(unit)
-  local kind, id = g and g:match("^(%a+)%-%d+%-%d+%-%d+%-%d+%-(%d+)")
-  if kind == "Creature" then return tonumber(id) end
-end
+-- (through Q.UnitGUID / Q.ParseGUID: a GUID can be a secret value on this client)
+local function npcOf(unit) return (npcID(unit)) end
 local function money(c)
   if GetCoinTextureString then return GetCoinTextureString(c) end
   return c .. "c"

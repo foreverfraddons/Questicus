@@ -270,20 +270,8 @@ local function hookSearch()
 end
 Q:On("PLAYER_LOGIN", function() Q.After(2, hookSearch) end)
 Q:On("PLAYER_REGEN_ENABLED", function() Q.After(0.2, Q.FitQuestSearch) end)
-local captured = {}
-local function capture(tag)
-  if captured[tag] or not Q.db then return end
-  captured[tag] = true
-  local ok = pcall(function() SlashCmdList.QUESTICUS("questlogdebug quiet " .. tag) end)
-end
-Q:On("PLAYER_LOGIN", function()
-  Q.After(3, function()
-    local box = searchBox()
-    if not box then return end
-    box:HookScript("OnShow", function() Q.After(1, function() capture("open") end) end)
-    box:HookScript("OnTextChanged", function(b) if b:GetText() ~= "" then Q.After(0.5, function() capture("typed") end) end end)
-  end)
-end)
+-- (the layout dump below is manual only: run by itself it walked and measured every frame on screen -
+-- nameplates included, which taints - each session the first time the search box showed)
 
 -- /qc questlogdebug: the search box's row (its anchors, its neighbours' places) saved for a bug report
 Q:Command("questlogdebug", "save the world map quest log's search bar layout (for a bug report)", function(arg)
@@ -360,8 +348,10 @@ local function caller()
   st = st:gsub("Interface[\\/]AddOns[\\/]", ""):gsub("\n", " < ")
   return st:sub(1, 220)
 end
+-- (only while debugging - /qc debug on: hooks on the map, its canvas and the quest log functions, and a
+-- SavedVariables write on every map opening, aren't for everyone)
 Q:On("PLAYER_LOGIN", function()
-  if not WorldMapFrame then return end
+  if not WorldMapFrame or not (Q.db and Q.db.debug) then return end
   WorldMapFrame:HookScript("OnShow", function()
     trace, traceStart = { ("open on map %s"):format(tostring(WorldMapFrame:GetMapID())) }, GetTime and GetTime() or 0
     Q.db.uiDebug = type(Q.db.uiDebug) == "table" and Q.db.uiDebug or {}

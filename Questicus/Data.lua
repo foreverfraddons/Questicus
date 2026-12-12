@@ -226,7 +226,7 @@ function D:LocalName(key)
   local l = D.Loc()
   if kind == "i" then
     local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
-    if not str(n) and GetItemInfo then n = GetItemInfo(id) end
+    if not str(n) and Q.GetItemInfo then n = Q.GetItemInfo(id) end
     return str(n) or D:LocText("item", id)
   elseif kind == "c" then
     if l and l.c[id] then return l.c[id] end

@@ -418,6 +418,7 @@ function QS:Chain(id)
   for _ = 1, 25 do
     local x = D:QuestExtra(cur) or {}
     local pre = (x[3] and x[3][1]) or (x[4] and x[4][1]) or (QS.prevOf and QS.prevOf[cur] and QS.prevOf[cur][1])
+    if pre and pre < 0 then pre = -pre end
     if not pre or seen[pre] or not QS:CanEverTake(pre) then break end   -- (the other faction's part isn't yours)
     seen[pre] = true
     table.insert(back, 1, pre)
@@ -462,7 +463,7 @@ function QS:IdByTitle(title)
 end
 -- an item's name in its quality colour (with its icon), for tooltips
 function QS.ItemText(it)
-  local name, _, q = GetItemInfo and GetItemInfo(it)
+  local name, _, q = Q.GetItemInfo(it)
   local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(it)) or (GetItemIcon and GetItemIcon(it))
   name = name or D:Name("i" .. it) or ("item " .. it)
   local col = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex or "|cffffffff"
@@ -619,11 +620,18 @@ function QS.KeyItemIndex()
   return keyIndex
 end
 
-local function anyOf(list, done)
+-- (a negative prerequisite is the game's "must be in your quest log": The Completed Orb of Dar'Orahil 4964
+-- needs -4962 = 4962 picked up and not handed in yet)
+local function anyOf(list, done, log)
   local takeable = false
   for _, pre in ipairs(list) do
-    if done[pre] then return true end
-    if QS:CanEverTake(pre) then takeable = true end
+    if pre < 0 then
+      if log and log[-pre] then return true end
+      if QS:CanEverTake(-pre) then takeable = true end
+    else
+      if done[pre] then return true end
+      if QS:CanEverTake(pre) then takeable = true end
+    end
   end
   return not takeable          -- none of them is for you: not your requirement
 end
@@ -766,10 +774,13 @@ function QS:Available(id, st)
     if not anyOf(QS.prevOf[id], done) then return false end
   end
   if x[3] then
-    if not anyOf(x[3], done) then return false end
+    if not anyOf(x[3], done, log) then return false end
   end
   if x[4] then
-    for _, pre in ipairs(x[4]) do if not done[pre] then return false end end
+    for _, pre in ipairs(x[4]) do
+      if pre < 0 then if not log[-pre] then return false end
+      elseif not done[pre] then return false end
+    end
   end
   if x[5] then
     for _, ex in ipairs(x[5]) do if done[ex] or log[ex] then return false end end
@@ -927,10 +938,10 @@ do
     b:SetScript("OnLeave", function() itemTip:Hide() end)
     b:SetScript("OnClick", function(self)
       if IsModifiedClick and IsModifiedClick("CHATLINK") then
-        local _, link = GetItemInfo(self.item)
+        local _, link = Q.GetItemInfo(self.item)
         if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
       elseif IsModifiedClick and IsModifiedClick("DRESSUP") then
-        local _, link = GetItemInfo(self.item)
+        local _, link = Q.GetItemInfo(self.item)
         if link and DressUpItemLink then DressUpItemLink(link) end
       end
     end)

@@ -656,8 +656,8 @@ function DG:ChainStart(id)
     if q ~= id and not QS.done[q] and not QS.log[q] then
       local x = D:QuestExtra(q) or {}
       local blocked
-      for _, pre in ipairs(x[4] or {}) do if need[pre] and not QS.done[pre] then blocked = true end end
-      for _, pre in ipairs(x[3] or {}) do if need[pre] and not QS.done[pre] then blocked = true end end
+      for _, pre in ipairs(x[4] or {}) do pre = math.abs(pre); if need[pre] and not QS.done[pre] then blocked = true end end
+      for _, pre in ipairs(x[3] or {}) do pre = math.abs(pre); if need[pre] and not QS.done[pre] then blocked = true end end
       if not blocked then starts[#starts + 1] = q end
     end
   end

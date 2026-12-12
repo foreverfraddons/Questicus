@@ -1243,6 +1243,7 @@ local MINIMAP_SIZE = {
   indoor = { [0] = 300, 240, 180, 120, 80, 50 },
   outdoor = { [0] = 466 + 2 / 3, 400, 333 + 1 / 3, 266 + 2 / 3, 200, 133 + 1 / 3 },
 }
+PN.MINIMAP_SIZE = MINIMAP_SIZE      -- (Way.lua's minimap Ctrl-click uses the same sizes)
 local mpool, mframe
 local mlineFrame, mlines, mlineN = nil, {}, 0
 

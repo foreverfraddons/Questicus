@@ -910,6 +910,14 @@ local function nearRoute(id)
   return true
 end
 
+-- objectives the databases have no place for at all (no spawns, no drop sources with spawns, no map spots, not
+-- inside a dungeon): the route couldn't take you there after you pick it up (Season of Discovery's Nightmare
+-- Incursion missions, crafting writs ...). Not picked up on its own - Completionist picks up everything, and
+-- one you add yourself (tracker) or already have still gets its last-in-line "Do" step.
+function P.Nowhere(m)
+  if not m or m.obj or m.dungeon or #(m.lines or {}) == 0 then return false end
+  return Q.prefs.style ~= "complete"
+end
 local function candidates(st)
   local pr = Q.prefs
   local list = {}
@@ -965,7 +973,7 @@ local function candidates(st)
       if info and info.level >= lo and info.level <= hi and not optedOut(id)
         and not (info.event and not (Q.Events and Q.Events.InRoute(info.event))) then
         local m = questMeta(id)
-        if m and (#m.givers > 0 or P.HasStartItem(m.info)) then out[#out + 1] = id end
+        if m and (#m.givers > 0 or P.HasStartItem(m.info)) and not P.Nowhere(m) then out[#out + 1] = id end
       end
     end
     return out
@@ -1988,7 +1996,7 @@ function P.NeedChain(id, set, depth)
   if not info then return set end
   set[id] = true
   local x = info.x
-  for _, pre in ipairs(x[4] or {}) do P.NeedChain(pre, set, depth + 1) end
+  for _, pre in ipairs(x[4] or {}) do P.NeedChain(math.abs(pre), set, depth + 1) end
   local any = x[3] or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
   if any then
     -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
@@ -2018,7 +2026,7 @@ function P.DungeonTargets(area, wingName)
     if not info then return end
     set[id] = true
     local x = info.x
-    for _, pre in ipairs(x[4] or {}) do need(pre, depth + 1) end
+    for _, pre in ipairs(x[4] or {}) do need(math.abs(pre), depth + 1) end
     local any = x[3] or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
     if any then
       -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
