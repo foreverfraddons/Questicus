@@ -3,6 +3,7 @@
 local Q = Questicus
 local L = Q.L
 local QS = {}
+QS.cache = {}          -- (here at load: ReadLog uses it on non-English clients before the first BuildPool)
 Q.Quests = QS
 local D = Q.Data
 
@@ -540,7 +541,7 @@ function QS:BuildPool()
   -- where the data has no prerequisite (The Goblin Trader -> Smuggler's Paradise)
   QS.prevOf = {}
   for id, x in pairs(D.db.qx or {}) do
-    if x[7] then
+    if x[7] and x[6] ~= x[7] then          -- (a breadcrumb's "next" is the quest it sends you to - never needed)
       local t = QS.prevOf[x[7]]
       if not t then t = {}; QS.prevOf[x[7]] = t end
       t[#t + 1] = id
@@ -620,6 +621,22 @@ function QS.KeyItemIndex()
   return keyIndex
 end
 
+-- "one of these first", without this quest's own breadcrumbs: a breadcrumb only sends you to the quest giver and
+-- is never needed (ForeverDB turns a breadcrumb's "next" link into a prerequisite - Wolves Across the Border 33
+-- "needed" Eagan Peltskinner 5261, and with breadcrumbs skipped 153 quests could never be taken). nil = none left.
+local realAny = {}
+function QS.RealAny(id, x)
+  local c = realAny[id]
+  if c ~= nil then return c or nil end
+  local out = {}
+  for _, pre in ipairs(x[3] or {}) do
+    local px = pre > 0 and D:QuestExtra(pre)
+    if not (px and px[6] == id) then out[#out + 1] = pre end
+  end
+  if #out == 0 then out = false elseif #out == #x[3] then out = x[3] end
+  realAny[id] = out
+  return out or nil
+end
 -- (a negative prerequisite is the game's "must be in your quest log": The Completed Orb of Dar'Orahil 4964
 -- needs -4962 = 4962 picked up and not handed in yet)
 local function anyOf(list, done, log)
@@ -774,7 +791,8 @@ function QS:Available(id, st)
     if not anyOf(QS.prevOf[id], done) then return false end
   end
   if x[3] then
-    if not anyOf(x[3], done, log) then return false end
+    local any = QS.RealAny(id, x)
+    if any and not anyOf(any, done, log) then return false end
   end
   if x[4] then
     for _, pre in ipairs(x[4]) do

@@ -1997,7 +1997,7 @@ function P.NeedChain(id, set, depth)
   set[id] = true
   local x = info.x
   for _, pre in ipairs(x[4] or {}) do P.NeedChain(math.abs(pre), set, depth + 1) end
-  local any = x[3] or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
+  local any = (x[3] and QS.RealAny(id, x)) or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
   if any then
     -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
     -- (it used to count as done here, so dungeon mode dropped the quest you were on - Larion and Muigin
@@ -2027,7 +2027,7 @@ function P.DungeonTargets(area, wingName)
     set[id] = true
     local x = info.x
     for _, pre in ipairs(x[4] or {}) do need(math.abs(pre), depth + 1) end
-    local any = x[3] or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
+    local any = (x[3] and QS.RealAny(id, x)) or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
     if any then
       -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
       -- (it used to count as done here, so dungeon mode dropped the quest you were on - Larion and Muigin

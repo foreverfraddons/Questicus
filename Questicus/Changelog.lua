@@ -11,6 +11,10 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Quest mobs standing where the database has no spawn are recorded as new spots for you again (and shared with ForeverDB if you help fill the database).",
+      "On a game client in another language, a quest in your log no longer stops Questicus from building your route at login.",
+      "Herbs, ore and mobs found in many places (Silverleaf, Peacebloom, Copper Vein ...) now have their spots everywhere they really are - only the first 60 listed were used, so on one continent some had none at all.",
+      "About 150 quests that have a breadcrumb (Wolves Across the Border, Down the Scarlet Path, Jitters' Growling Gut ...) can be picked up without doing the breadcrumb first - with breadcrumbs skipped they were never offered at all.",
       "Fewer hitches and no blocked-action reports: Questicus no longer measures everything on screen when you first open the quest log search, and object highlights do much less work every frame (none at all while they're off).",
       "Ctrl-clicking the minimap puts the waypoint where you clicked at every zoom level and indoors, and with TomTom installed /way is left to TomTom.",
       "With EllesmereUI's quest tracker (or another addon that hides it), the game's own quest tracker no longer pops back up after every fight.",

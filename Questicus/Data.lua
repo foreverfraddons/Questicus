@@ -8,6 +8,7 @@ Q.Data = D
 local DB                      -- the ForeverDB global
 local pointCache = {}         -- key ("c123" / "o45") -> list of points
 local MAX_POINTS = 60
+local PER_MAP = 240         -- spawn points kept per map for one npc / object (thinned evenly beyond that)
 
 local function loadAddon(name)
   if C_AddOns and C_AddOns.LoadAddOn then return C_AddOns.LoadAddOn(name) end
@@ -518,6 +519,52 @@ function D:HideSpot(key, p)
     return true
   end
 end
+-- a quest mob standing where no database spawn is near (> 30 yd from all): a new spawn point of yours,
+-- used at once (Spots.lua); ForeverDB merges them into spw. (Restored: removed by mistake on 2026-12-08.)
+local NEW_SPAWN = 30
+function D:KnownSpawnNear(key, p, r)
+  r = r or NEW_SPAWN
+  local r2 = r * r
+  for _, g in ipairs(DB.spw and DB.spw[key] or {}) do
+    if g[1] == p.i then
+      for j = 2, #g - 1, 2 do
+        if (g[j] - p.x) ^ 2 + (g[j + 1] - p.y) ^ 2 <= r2 then return true end
+      end
+    end
+  end
+  local spm = DB.spm and DB.spm[key]
+  if spm then
+    for map, pts in pairs(spm) do
+      for j = 1, #pts - 1, 2 do
+        local inst, x, y = D:WorldPos(map, pts[j] / 1000, pts[j + 1] / 1000)
+        if inst == p.i and (x - p.x) ^ 2 + (y - p.y) ^ 2 <= r2 then return true end
+      end
+    end
+  end
+  local own = QuesticusCollect and QuesticusCollect.nspawn and QuesticusCollect.nspawn[key]
+  for _, q in ipairs(type(own) == "table" and own or {}) do
+    if q.i == p.i and (q.x - p.x) ^ 2 + (q.y - p.y) ^ 2 <= r2 then return true end
+  end
+  return false
+end
+function D:AddSpawn(key, p)
+  if not (key and p and p.i) or not QuesticusCollect or (Q.db and Q.db.collect == false) then return end
+  if D:KnownSpawnNear(key, p) then return end
+  QuesticusCollect.nspawn = type(QuesticusCollect.nspawn) == "table" and QuesticusCollect.nspawn or {}
+  local list = QuesticusCollect.nspawn[key] or {}
+  QuesticusCollect.nspawn[key] = list
+  if #list >= 40 then return end
+  local m, mx, my = D:MapPos(p)
+  list[#list + 1] = { i = p.i, x = math.floor(p.x + 0.5), y = math.floor(p.y + 0.5), t = time and time() or 0,
+    m = m, mx = mx and math.floor(mx * 1000 + 0.5), my = my and math.floor(my * 1000 + 0.5) }
+  pointCache[key] = nil
+  Q:Print(L("found a new spawn point of %s - added to your map and routes, and to ForeverDB with your recordings", D:Name(key)))
+  Q.Throttle("newspawn", 3, function()
+    if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(1) end
+    if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
+  end)
+  return true
+end
 -- Ctrl-click on a map / minimap spot: the dev tools remove it from the database, everyone else hides it
 function D:CtrlClickSpot(key, p)
   local dev = Q.Dev
@@ -557,16 +604,37 @@ function D:Points(key)
   local spw = DB.spw and DB.spw[key]
   local inDungeon = {}
   if spw then
+    -- every place it's found, thinned evenly on a grid when there are many: up to PER_MAP points on each
+    -- map (continent). (The first 60 in the data's order used to be kept: Silverleaf's 518 Kalimdor spawns
+    -- come first, so Eastern Kingdoms players had no Silverleaf at all - Copper Vein the other way round.)
+    local byInst = {}
     for _, g in ipairs(spw) do
       local inst = g[1]
       local area = D.INSTANCE_AREA[inst]
       if area then
         inDungeon[area] = true             -- spawns inside a dungeon: route to its entrance
       else
-        for j = 2, #g - 1, 2 do
-          if #c >= MAX_POINTS then break end
-          c[#c + 1] = { i = inst, x = g[j], y = g[j + 1] }
-        end
+        local t = byInst[inst]
+        if not t then t = {}; byInst[inst] = t end
+        for j = 2, #g - 1, 2 do t[#t + 1] = g[j]; t[#t + 1] = g[j + 1] end
+      end
+    end
+    for inst, t in pairs(byInst) do
+      local n = #t / 2
+      if n <= PER_MAP then
+        for j = 1, #t - 1, 2 do c[#c + 1] = { i = inst, x = t[j], y = t[j + 1] } end
+      else
+        local cell, kept = 25, nil
+        repeat
+          kept = {}
+          local seen, k = {}, 0
+          for j = 1, #t - 1, 2 do
+            local ck = math.floor(t[j] / cell) * 100000 + math.floor(t[j + 1] / cell)
+            if not seen[ck] then seen[ck] = true; k = k + 1; kept[k] = j end
+          end
+          cell = cell * 2
+        until #kept <= PER_MAP or cell > 4000
+        for _, j in ipairs(kept) do c[#c + 1] = { i = inst, x = t[j], y = t[j + 1] } end
       end
     end
   end
