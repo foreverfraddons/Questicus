@@ -1495,4 +1495,5 @@ QuesticusLocales.ruRU = {
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Перемещайте гид, отслеживание заданий и всплывающие окна и меняйте их размер как хотите. Позже: Настройки > Внешний вид > Расположение и вид, или /qc layout.",
   ["To share it: click the quest in the quest log, then Share."] = "Чтобы поделиться: щёлкните задание в журнале заданий, затем «Поделиться».",
   ["Not on right now - you can pick it while the event is on."] = "Сейчас не идёт - его можно выбрать, пока идёт событие.",
+  ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Маршрут никогда не ведёт за улучшениями снаряжения - задания и торговцы выбираются только по опыту и пути.",
 }

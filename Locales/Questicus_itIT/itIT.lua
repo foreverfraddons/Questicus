@@ -1495,4 +1495,5 @@ QuesticusLocales.itIT = {
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Sposta e ridimensiona la guida, il tracciamento delle missioni e i popup dove vuoi. Più tardi: Opzioni > Aspetto > Modifica disposizione e aspetto, oppure /qc layout.",
   ["To share it: click the quest in the quest log, then Share."] = "Per condividerla: clicca la missione nel registro delle missioni, poi Condividi.",
   ["Not on right now - you can pick it while the event is on."] = "Non attivo ora: potrai sceglierlo mentre l'evento è in corso.",
+  ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Il percorso non va mai a cercare miglioramenti dell'equipaggiamento: missioni e mercanti sono scelti solo per i PE e la strada.",
 }

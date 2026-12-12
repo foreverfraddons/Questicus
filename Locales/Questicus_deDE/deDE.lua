@@ -1495,4 +1495,5 @@ QuesticusLocales.deDE = {
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "Verschiebe den Guide, den Quest-Tracker und die Pop-ups und ändere ihre Größe, wie du willst. Später: Optionen > Aussehen > Layout und Aussehen bearbeiten, oder /qc layout.",
   ["To share it: click the quest in the quest log, then Share."] = "Zum Teilen: Klicke im Questlog auf die Quest, dann auf Teilen.",
   ["Not on right now - you can pick it while the event is on."] = "Gerade nicht aktiv - du kannst es wählen, solange das Event läuft.",
+  ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Die Route geht nie Ausrüstungsverbesserungen nach - Quests und Händler werden nur nach EP und Weg gewählt.",
 }

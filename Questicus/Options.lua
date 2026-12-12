@@ -531,6 +531,13 @@ local function build()
     function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
   check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,
     function(v) Q.prefs.pvp = v; Q:Send("QC_PREFS_CHANGED") end, "Off: Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands and other PvP quests are left out.")
+  -- (the same choice as the setup's gear page, so it can change without answering the setup again)
+  group(p, "Gear")
+  choice(p, "Upgrades", { { "route", "Route me to them", "Quests and vendors with upgrades get a higher priority." },
+    { "onway", "Only on the way", "Show upgrades, but never detour for them." },
+    { "off", "Don't bother", "The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone." } },
+    function() return Q.prefs.gear or "route" end,
+    function(v) Q.prefs.gear = v; Q:Send("QC_PREFS_CHANGED") end, 100)
   group(p, "Group")
   check(p, "Ask to follow the party leader's route", function() return Q.prefs.partySync ~= false end,
     function(v) Q.prefs.partySync = v; if not v and Q.Party and Q.Planner.sync then Q.Party.Stop() end end,

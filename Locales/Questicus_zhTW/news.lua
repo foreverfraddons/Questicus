@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again."] = "選項 > 任務 > 裝備：隨時選擇路線是否去取得裝備提升（帶我去、僅順路、不用管），無需重新回答設定問題。"
 t["Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in."] = "Scarlet Monastery和Dire Maul：每個區域（Graveyard、Library、Armory、Cathedral；East、West、North）都是獨立的地城——有各自的等級、任務、首領、輪次和「接取所有任務」——首領列表和路線步驟會跟隨你所在的區域。"
 t["The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line."] = "世界地圖和小地圖上的路線線條又會沿著行走地圖繪製（透過 EverArrow）——繞開建築、懸崖和水域，走上樓梯、進入建築，在地城、團隊副本和戰場中也是如此——而不是一條直線。"
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "隊伍路線：加入隊長使用 Questicus 的隊伍時，會詢問你是否跟隨隊長的路線——按隊長的順序做隊長的任務，無論你的等級或設定如何，一起做任務（選項 > 任務，/qc sync）。"

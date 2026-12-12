@@ -1495,4 +1495,5 @@ QuesticusLocales.zhCN = {
   ["Move and size the guide, the quest tracker and the pop-ups where you want them. Later: Options > Look > Edit layout and look, or /qc layout."] = "随意移动并调整指南、任务追踪器和弹出窗口的大小。之后：选项 > 外观 > 编辑布局和外观，或 /qc layout。",
   ["To share it: click the quest in the quest log, then Share."] = "要共享它：在任务日志中点击该任务，然后点击共享。",
   ["Not on right now - you can pick it while the event is on."] = "现在未进行——活动进行期间可以选择它。",
+  ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "路线不会为装备提升而绕路——任务和商人只按经验值和路线挑选。",
 }
