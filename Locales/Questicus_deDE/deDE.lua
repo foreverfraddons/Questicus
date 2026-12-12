@@ -1496,4 +1496,6 @@ QuesticusLocales.deDE = {
   ["To share it: click the quest in the quest log, then Share."] = "Zum Teilen: Klicke im Questlog auf die Quest, dann auf Teilen.",
   ["Not on right now - you can pick it while the event is on."] = "Gerade nicht aktiv - du kannst es wählen, solange das Event läuft.",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Die Route geht nie Ausrüstungsverbesserungen nach - Quests und Händler werden nur nach EP und Weg gewählt.",
+  ["Quest you can pick up"] = "Quest, die du annehmen kannst",
+  ["Click to point the arrow here"] = "Klicken, um den Pfeil hierher zeigen zu lassen",
 }

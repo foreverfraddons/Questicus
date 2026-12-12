@@ -325,7 +325,7 @@ function PN:RefreshWorld(force)
           if x then
             local b = wpool:Get()
             style(b, "#available", size * 0.75, 1, 1, 1, 0.9)
-            b.tip = QS:QuestTip(id, D:Name(k), "Quest you can pick up")
+            b.tip = QS:QuestTip(id, D:Name(k), L["Quest you can pick up"])
             b.spot = { k, pt }
             place(b, x, y)
             b.quest = id
@@ -348,7 +348,7 @@ function PN:RefreshWorld(force)
           local n = D:NPC(npc)
           local b = wpool:Get()
           style(b, "#rare", size * 0.8, 1, 0.85, 0.4, 1)
-          local tip = { n[1], ("Rare, level %s"):format(n[3] or "?") }
+          local tip = { n[1], L("Rare, level %s", n[3] or "?") }
           for _, d in ipairs(drops) do
             tip[#tip + 1] = ("%s  %s"):format(D:Name("i" .. d.item), d.chance > 0 and (("%.1f%%"):format(d.chance)) or "")
           end
@@ -361,6 +361,7 @@ function PN:RefreshWorld(force)
   end
   -- the current step and the next two: colour coded icons, objective areas and the route line
   local shown = PN.RouteSteps()
+  PN.leg = nil          -- (set by the first shown step: with no steps, the old one moved other pins' buttons)
   local prev = D:PlayerPos()
   local px, py, prevPt
   if prev then px, py = onMap(prev, mapID) end
@@ -398,7 +399,7 @@ function PN:RefreshWorld(force)
               local b = wpool:Get()
               style(b, k == 1 and "#mob" or "#spot", size * (k == 1 and 0.7 or 0.5), k == 1 and 1 or col[1],
                 k == 1 and 1 or col[2], k == 1 and 1 or col[3], 1)
-              b.tip = { QS:Info(id).title, D:Name(op.key) .. " patrols along this line", PN.LABELS[k] }
+              b.tip = { QS:Info(id).title, D:Name(op.key) .. L[" patrols along this line"], L[PN.LABELS[k]] }
               b.step = e.index
               b.quest = id
               place(b, x, y)
@@ -474,8 +475,8 @@ function PN:RefreshWorld(force)
       if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon = ring, b end
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.lvlOff = 8
-      b.tip = { Q.Guide.StepText(s), PN.LABELS[k] .. " - step " .. e.index .. " of your route",
-        "Click to point the arrow here" }
+      b.tip = { Q.Guide.StepText(s), L[PN.LABELS[k]] .. L[" - step "] .. e.index .. L[" of your route"],
+        L["Click to point the arrow here"] }
       if pt.key and (pt.key:sub(1, 1) == "c" or pt.key:sub(1, 1) == "o") then b.spot = { pt.key, pt } end
       local note = D:Note(pt.key)
       if note then table.insert(b.tip, 2, note) end
@@ -827,7 +828,7 @@ function PN:Objectives(mapID, size, place)
           if x then
             local b = wpool:Get()
             style(b, "#turnin", size * 0.9, 1, 1, 1, 1)
-            b.tip = { title, "Hand in to " .. D:Name(k), "Finished" }
+            b.tip = { title, L["Hand in to "] .. D:Name(k), L["Finished"] }
             b.quest = id
             place(b, x, y)
             n = n + 1
@@ -858,7 +859,7 @@ function PN:Objectives(mapID, size, place)
                 local b = wpool:Get()
                 local kind = (l and l.kind) or "explore"
                 style(b, PN.OBJ_ICON[kind] and ("#" .. kind) or "#explore", size * 0.6, 1, 1, 1, 0.9)
-                b.tip = { title, prog or (l and l.name) or "Objective", pt.key and D:Name(pt.key) or nil }
+                b.tip = { title, prog or (l and l.name) or L["Objective"], pt.key and D:Name(pt.key) or nil }
                 if pt.key and pt.key:sub(1, 1) ~= "t" then b.spot = { pt.key, pt } end
                 b.quest = id
                 place(b, x, y)
@@ -991,7 +992,7 @@ local function areaHit(cx, cy, r, g, label)
   local quests, objs, seenQ, seenO = {}, {}, {}, {}
   for _, e in ipairs(g) do
     local id = e[4]
-    if id and not seenQ[id] then seenQ[id] = true; local inf = QS:Info(id); quests[#quests + 1] = inf and inf.title or ("Quest " .. id) end
+    if id and not seenQ[id] then seenQ[id] = true; local inf = QS:Info(id); quests[#quests + 1] = inf and inf.title or (L["Quest "] .. id) end
     local key = e[1] and e[1].key
     if key and not seenO[key] and key:sub(1, 1) ~= "t" then seenO[key] = true; objs[#objs + 1] = D:Name(key) end
   end
@@ -1107,7 +1108,7 @@ function PN:Areas(list, col, k, cw, ch)
       local ac = Q.Icons and Q.Icons.AreaColor() or col      -- (Options > Icons: the theme's highlight colour)
       t.fill:SetVertexColor(ac[1], ac[2], ac[3], k == 1 and 0.2 or 0.09)
       t.ring:SetVertexColor(ac[1], ac[2], ac[3], k == 1 and 0.55 or 0.25)
-      areaHit(cx, cy, math.max(8, b), g, PN.LABELS[k] .. (g[1][5] and (" - step " .. g[1][5]) or ""))
+      areaHit(cx, cy, math.max(8, b), g, L[PN.LABELS[k]] .. (g[1][5] and (L[" - step "] .. g[1][5]) or ""))
       made = made + 1
     end
   end
@@ -1341,21 +1342,21 @@ end
 
 -- minimap pins' tooltips, built only when you point at one (no tables per refresh)
 local MMTIP = {}
-function MMTIP.giver(b) return QS:QuestTip(b.ta, D:Name(b.tb), "Quest you can pick up") end
-function MMTIP.skull(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), "Kill for: " .. tostring(b.tb), "Current step" }) end
+function MMTIP.giver(b) return QS:QuestTip(b.ta, D:Name(b.tb), L["Quest you can pick up"]) end
+function MMTIP.skull(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), L["Kill for: "] .. tostring(b.tb), L["Current step"] }) end
 function MMTIP.mob(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), "For: " .. tostring(b.tb) }) end
 function MMTIP.obj(b)
   local info = QS:Info(b.tb)
   return QS:TipExtra(b.tb, { D:Name(b.ta or ""), info and info.title or "", PN.LABELS[b.tc] })
 end
 function MMTIP.step(b)
-  local t = { Q.Guide.StepText(b.ta), PN.LABELS[b.tb] .. " - step " .. b.tc .. " of your route" }
+  local t = { Q.Guide.StepText(b.ta), L[PN.LABELS[b.tb]] .. L[" - step "] .. b.tc .. L[" of your route"] }
   local note = b.td and D:Note(b.td)
   if note then t[#t + 1] = note end
   local qs = b.ta and b.ta.type ~= "fly" and b.ta.type ~= "boat" and b.ta.quests or {}
   for k, qid in ipairs(qs) do
     if k > 3 then break end
-    if #qs > 1 then local i = QS:Info(qid); t[#t + 1] = "|cffffd100" .. (i and i.title or ("Quest " .. qid)) .. "|r" end
+    if #qs > 1 then local i = QS:Info(qid); t[#t + 1] = "|cffffd100" .. (i and i.title or (L["Quest "] .. qid)) .. "|r" end
     QS:TipExtra(qid, t)
   end
   return t
@@ -1383,10 +1384,27 @@ local function mmFree(x, y, r)
   mmKept[#mmKept + 1] = { x, y, r }
   return true
 end
+-- a mob's spawn points near you (within 600 yd of where the list was made; rebuilt after 150 yd): the minimap
+-- check runs 4 times a second while you move and a mob can have hundreds of points
+local nearPts, nearAt = {}, nil
+local function pointsNear(npc, here)
+  if not nearAt or nearAt.i ~= here.i or D.Dist(nearAt, here) > 150 then
+    wipe(nearPts); nearAt = { i = here.i, x = here.x, y = here.y }
+  end
+  local c = nearPts[npc]
+  if c then return c end
+  c = {}
+  for _, mp in ipairs(D:Points("c" .. npc)) do
+    if mp.i == here.i and not mp.dungeon and D.Dist(nearAt, mp) < 600 then c[#c + 1] = mp end
+  end
+  nearPts[npc] = c
+  return c
+end
+Q:On("QC_QUESTS_CHANGED", function() wipe(nearPts) end)
 local function mmMobs(here, list, skull)
   for npc, title in pairs(list) do
     if skull or not Q.Marks.main[npc] then
-      for _, mp in ipairs(D:Points("c" .. npc)) do
+      for _, mp in ipairs(pointsNear(npc, here)) do
         if mmMobN >= 50 then break end
         if mp.i == here.i and not mp.dungeon and D.Dist(here, mp) < 260 then
           local x, y = minimapXY(here, mp)

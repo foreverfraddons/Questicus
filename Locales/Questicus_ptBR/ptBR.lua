@@ -1496,4 +1496,6 @@ QuesticusLocales.ptBR = {
   ["To share it: click the quest in the quest log, then Share."] = "Para compartilhá-la: clique na missão no registro de missões e depois em Compartilhar.",
   ["Not on right now - you can pick it while the event is on."] = "Não está ativo agora - você pode escolhê-lo enquanto o evento estiver acontecendo.",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "A rota nunca vai atrás de melhorias de equipamento - missões e vendedores são escolhidos só pela EXP e pelo caminho.",
+  ["Quest you can pick up"] = "Missão que você pode pegar",
+  ["Click to point the arrow here"] = "Clique para a seta apontar para cá",
 }

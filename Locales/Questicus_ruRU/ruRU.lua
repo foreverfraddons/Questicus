@@ -1496,4 +1496,6 @@ QuesticusLocales.ruRU = {
   ["To share it: click the quest in the quest log, then Share."] = "Чтобы поделиться: щёлкните задание в журнале заданий, затем «Поделиться».",
   ["Not on right now - you can pick it while the event is on."] = "Сейчас не идёт - его можно выбрать, пока идёт событие.",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Маршрут никогда не ведёт за улучшениями снаряжения - задания и торговцы выбираются только по опыту и пути.",
+  ["Quest you can pick up"] = "Задание, которое можно взять",
+  ["Click to point the arrow here"] = "Щёлкните, чтобы стрелка указывала сюда",
 }

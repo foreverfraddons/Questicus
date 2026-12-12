@@ -1496,4 +1496,6 @@ QuesticusLocales.zhCN = {
   ["To share it: click the quest in the quest log, then Share."] = "要共享它：在任务日志中点击该任务，然后点击共享。",
   ["Not on right now - you can pick it while the event is on."] = "现在未进行——活动进行期间可以选择它。",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "路线不会为装备提升而绕路——任务和商人只按经验值和路线挑选。",
+  ["Quest you can pick up"] = "可接取的任务",
+  ["Click to point the arrow here"] = "点击让箭头指向这里",
 }

@@ -2151,7 +2151,7 @@ function P:Build()
     end
   end
   local st = newState()
-  if not st.pos then P.steps = {}; return end
+  if not st.pos then P.steps = {}; B = nil; return end      -- (B off again: a build cache left on went stale)
   P.vendorUps = nil
   if Q.prefs.gear == "route" then
     local ok, ups = pcall(G.VendorUpgrades, G, st.level, st.pos, 2500)
@@ -2395,7 +2395,8 @@ Q:On("QC_QUESTS_CHANGED", function()
   P:Replan(0.2)
 end)
 Q:On("QC_REPLAN", function() P:Replan(0.5) end)
-Q:On("PLAYER_LEVEL_UP", function() P:Replan(1) end)
+-- (a level up: quest data worked out for your level - elite camps for "solo only" / "easy elites" - again)
+Q:On("PLAYER_LEVEL_UP", function() wipe(meta); P:Replan(1) end)
 Q:On("ZONE_CHANGED_NEW_AREA", function() P:Replan(1) end)
 -- a looted item can start a quest: compare the quest-starting items in the bags before / after
 local startOf

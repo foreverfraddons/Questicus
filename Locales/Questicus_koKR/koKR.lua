@@ -1496,4 +1496,6 @@ QuesticusLocales.koKR = {
   ["To share it: click the quest in the quest log, then Share."] = "공유하려면: 퀘스트 목록에서 퀘스트를 클릭한 다음 공유를 누르세요.",
   ["Not on right now - you can pick it while the event is on."] = "지금은 진행 중이 아닙니다. 이벤트가 진행되는 동안 선택할 수 있습니다.",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "경로가 상위 장비를 찾아가지 않습니다 - 퀘스트와 상인은 경험치와 이동 경로만으로 고릅니다.",
+  ["Quest you can pick up"] = "받을 수 있는 퀘스트",
+  ["Click to point the arrow here"] = "클릭하면 화살표가 이곳을 가리킵니다",
 }

@@ -11,6 +11,8 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "The map no longer moves other pins or draws a line to an old target when your route is empty, the minimap does less work while you run, and after a level up the elite camps of your quests are judged for your new level.",
+      "Map and minimap tooltips (rares, patrols, \"Now / Next / After that\", hand-ins, kill targets) are in your language.",
       "Money kept back for class training is only learned from your class trainer (a weapon master or riding trainer used to overwrite it), /qc gear reset keeps your own stat weights, and a wing's dungeon run ends when the instance is reset.",
       "With EllesmereUI's quest tracker, quests that leave your route are unwatched again (they piled up until the game's watch limit), and the map and minimap redraw right away when you change an option such as the icon size.",
       "Picking another play style in the setup no longer keeps the last one's extras (Speedrun then Balanced left escort and cooking quests off).",

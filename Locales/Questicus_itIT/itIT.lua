@@ -1496,4 +1496,6 @@ QuesticusLocales.itIT = {
   ["To share it: click the quest in the quest log, then Share."] = "Per condividerla: clicca la missione nel registro delle missioni, poi Condividi.",
   ["Not on right now - you can pick it while the event is on."] = "Non attivo ora: potrai sceglierlo mentre l'evento è in corso.",
   ["The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone."] = "Il percorso non va mai a cercare miglioramenti dell'equipaggiamento: missioni e mercanti sono scelti solo per i PE e la strada.",
+  ["Quest you can pick up"] = "Missione che puoi prendere",
+  ["Click to point the arrow here"] = "Clicca per far puntare la freccia qui",
 }
