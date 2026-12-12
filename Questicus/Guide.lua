@@ -1014,7 +1014,7 @@ function GD:Refresh()
   end
   local dm = Q.char.dmode and D:Dungeon(Q.char.dmode)
   local em = not dm and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
-  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1]) or "")
+  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
     .. (em and Q.Color("7fdc5a", " - " .. em) or ""))
   if frame.ev then
     local on = Q.char.emode ~= nil
@@ -1092,8 +1092,10 @@ function GD:Refresh()
       T.SetBorderColor(cur, 0.75, 0.45, 1, 1)
       local bt, done, total = Q.Bosses, 0, 0
       if bt and Q.Dungeons then
+        local dw = s.quests and s.quests[1] and (P.Meta(s.quests[1]) or {}).wing
         for _, e in ipairs(Q.Dungeons:List()) do
-          if e.area == dArea or e.name == dName then
+          -- (a wing: only that wing's bosses; a step in several wings: each of them)
+          if (e.area == dArea or e.name == dName or Q.Dungeons.Title(e) == dName) and (not dw or not e.wing or e.wing == dw) then
             for _, b in ipairs(bt:List(e)) do total = total + 1; if bt:Killed(e.area, b.name) then done = done + 1 end end
           end
         end

@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in."] = "Scarlet Monastery和Dire Maul：每个区域（Graveyard、Library、Armory、Cathedral；East、West、North）都是单独的地下城——有各自的等级、任务、首领、轮次和“接取所有任务”——首领列表和路线步骤会跟随你所在的区域。"
 t["The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line."] = "世界地图和小地图上的路线线条又会沿着行走地图绘制（通过 EverArrow）——绕开建筑、悬崖和水域，走上楼梯、进入建筑，在地下城、团队副本和战场中也是如此——而不是一条直线。"
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "队伍路线：加入队长使用 Questicus 的队伍时，会询问你是否跟随队长的路线——按队长的顺序做队长的任务，无论你的等级或设置如何，一起做任务（选项 > 任务，/qc sync）。"
 t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "设置向导第一页新增“跳过 - 不再显示”按钮：使用默认设置，向导不再自动打开（仍可用 /qc survey 打开）。"

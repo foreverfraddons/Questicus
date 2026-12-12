@@ -65,11 +65,14 @@ local function openMap()
     pcall(OM.RegisterDungeonSection, owner, function(info)
       local lines = {}
       local lv = Q.player.level or 1
+      local shown = {}
       for _, inst in ipairs((info and info.instances) or {}) do
         for _, e in ipairs(Q.Dungeons:List()) do
-          if e.name == inst.name then
+          -- (a wing's card: "Scarlet Monastery - Library" = that wing's entry)
+          if (e.title and e.title == inst.name) or (not e.title and e.name == inst.name) then
             for _, id in ipairs(e.quests) do
-              local qi = QS:Info(id)
+              local qi = not shown[id] and QS:Info(id)
+              shown[id] = true
               if qi and #lines < 38 then
                 local st = Q.Dungeons:QuestStatus(id, lv)
                 lines[#lines + 1] = ("[%d] %s  |cff9d9d9d%s|r"):format(qi.level, qi.title, st)

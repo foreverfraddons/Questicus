@@ -505,10 +505,10 @@ end
 function BT:Stats()
   if not (bar and bar.stats) then return end
   local cur = Q.Runs and Q.Runs:Current()
-  if cur and bar.e and cur.area == bar.e.area and not cur.ended then
+  if cur and bar.e and cur.area == bar.e.area and cur.wing == bar.e.wing and not cur.ended then
     bar.stats:SetText((cur.done and c(T.HEX.good, L["Cleared "]) or "") .. Q.Runs:Summary(cur))
   else
-    local av = Q.Runs and bar.e and Q.Runs:Averages(bar.e.area)
+    local av = Q.Runs and bar.e and Q.Runs:Averages(bar.e.area, bar.e.wing)
     bar.stats:SetText(av and c(DIM, L("avg %s  %s  %d XP", av.time and Q.Runs.Clock(av.time) or "-", Q.Runs.Money(av.gold), math.floor(av.xp))) or "")
   end
 end
@@ -518,7 +518,7 @@ function BT:Refresh()
   if not (bar and bar:IsShown() and bar.e) then return end
   BT:Stats()
   local e, list = bar.e, bar.list or {}
-  bar.title:SetText(Q.Color(T.HEX.accent, L["Bosses"]) .. Q.Color(DIM, " - " .. e.name))
+  bar.title:SetText(Q.Color(T.HEX.accent, L["Bosses"]) .. Q.Color(DIM, " - " .. (e.title or e.name)))
   if Q.db.bossLow then
     for _, s in ipairs(slots) do s:Hide() end
     local done, nextShown = 0, false
@@ -719,7 +719,7 @@ function BT:ShowBoss(e, b)
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
   end
-  card.title:SetText(Q.Color(DIM, e.name))
+  card.title:SetText(Q.Color(DIM, e.title or e.name))
   -- header
   local n = b.nid and D:NPC(b.nid)
   local lo, hi = n and n[3], n and n[4]
@@ -937,10 +937,31 @@ function BT:Current()
   if itype ~= "party" then return end
   local area = mapID and D.INSTANCE_AREA[mapID]
   if area and Q.Dungeons then
+    -- a dungeon with wings (Scarlet Monastery, Dire Maul): the wing you're in
+    local wg = Q.Dungeons.WingHere and Q.Dungeons.WingHere(mapID)
+    if wg then
+      local e = Q.Dungeons.EntryOf(area, wg.short)
+      if e then return e end
+    end
     for _, e in ipairs(Q.Dungeons:List()) do if e.area == area or e.name == (D:Dungeon(area) or {})[1] then return e end end
   end
   return dungeonByName(name)
 end
+-- the key of an entry (a wing is a dungeon of its own)
+local function entryKey(e) return e and (tostring(e.area) .. ":" .. tostring(e.wing or "")) end
+BT.EntryKey = entryKey
+-- a boss or mob seen inside: it tells which wing you're in (where the map and your position can't)
+local function sawWing(unit)
+  if not (GetInstanceInfo and Q.Dungeons and Q.Dungeons.SawNPC) then return end
+  local _, itype, _, _, _, _, _, mapID = GetInstanceInfo()
+  if itype ~= "party" or not Q.Dungeons.Wings(mapID) then return end
+  local kind, id = Q.ParseGUID(Q.UnitGUID(unit))
+  if (kind == "Creature" or kind == "Vehicle") and id and Q.Dungeons.SawNPC(mapID, id) then
+    Q.After(0.2, function() if BT.Auto then BT.Auto() end end)
+  end
+end
+BT.SawWing = sawWing
+Q:On("PLAYER_TARGET_CHANGED", function() sawWing("target") end)
 
 -- record bosses you fight (new dungeons) and tick them off
 local function record(e, nid, name)
@@ -960,6 +981,7 @@ local function npcOf(guid)
   if kind == "Creature" or kind == "Vehicle" then return id end
 end
 local function bossUnits()
+  for i = 1, 5 do if UnitExists and UnitExists("boss" .. i) then sawWing("boss" .. i) end end
   local e = BT:Current()
   if not e then return end
   for i = 1, 5 do
@@ -998,16 +1020,17 @@ local function auto()
     local m = s and s.type == "complete" and s.quests and P.Meta(s.quests[1])
     if m and m.dungeon and Q.Dungeons then
       local d = D:Dungeon(m.dungeon)
-      e = d and dungeonByName(d[1])
+      e = (m.wing and Q.Dungeons.EntryOf(m.dungeon, m.wing)) or (d and dungeonByName(d[1]))
     end
   end
-  if e and lastAuto ~= e.area then
-    lastAuto = e.area
+  if e and lastAuto ~= entryKey(e) then
+    lastAuto = entryKey(e)
     BT:Show(e)
   elseif not e then
     lastAuto = nil
   end
 end
+BT.Auto = auto
 Q:On("PLAYER_ENTERING_WORLD", function() Q.After(2, auto) end)
 Q:On("ZONE_CHANGED_NEW_AREA", function() Q.After(1, auto) end)
 Q:On("QC_PLAN_UPDATED", auto)
@@ -1015,7 +1038,9 @@ Q:On("QC_PLAN_UPDATED", auto)
 Q:Command("bosses", "the boss tracker for the dungeon you're in (or the route's dungeon)", function()
   local e = BT:Current()
   if not e and Q.char.dmode and Q.Dungeons then
-    for _, x in ipairs(Q.Dungeons:List()) do if x.area == Q.char.dmode then e = x end end
+    for _, x in ipairs(Q.Dungeons:List()) do
+      if x.area == Q.char.dmode and (not x.wing or not Q.char.dwing or x.wing == Q.char.dwing) then e = e or x end
+    end
   end
   if e then BT:Show(e) else Q:Print(L["not in a dungeon - open one from the dungeons panel"]) end
 end)

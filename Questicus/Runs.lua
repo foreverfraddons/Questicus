@@ -56,12 +56,13 @@ local inside                                      -- the dungeon entry you're in
 function R:Begin(e)
   local cur = R:Current()
   local t = now()
-  if cur and cur.area == e.area and not cur.ended and (t - (cur.seen or cur.start)) < RESUME then
+  -- (a wing of Scarlet Monastery / Dire Maul is a dungeon of its own: another wing is another run)
+  if cur and cur.area == e.area and cur.wing == e.wing and not cur.ended and (t - (cur.seen or cur.start)) < RESUME then
     cur.seen = t
     return cur
   end
   if cur and not cur.ended then R:Finish(cur) end
-  cur = { area = e.area, name = e.name, start = t, seen = t, xp = 0, money = 0, kills = {}, loot = {},
+  cur = { area = e.area, wing = e.wing, name = e.title or e.name, start = t, seen = t, xp = 0, money = 0, kills = {}, loot = {},
     level = Q.player.level, bosses = 0 }
   local list = Q.Bosses and Q.Bosses:List(e)
   cur.bosses = list and #list or 0
@@ -338,10 +339,10 @@ end)
 
 -- ------------------------------------------------------------------ averages
 -- per dungeon over the recorded runs: { runs, time (completed runs), gold, xp }
-function R:Averages(area)
+function R:Averages(area, wing)
   local n, tn, tsum, gsum, xsum = 0, 0, 0, 0, 0
   for _, r in ipairs(store()) do
-    if r.area == area then
+    if r.area == area and (wing == nil or (r.wing or false) == wing) then
       n = n + 1
       gsum, xsum = gsum + (r.money or 0), xsum + (r.xp or 0)
       if r.done then tn, tsum = tn + 1, tsum + r.done end
@@ -424,10 +425,16 @@ function R:ShowHistory(area)
   -- averages: this dungeon, or every dungeon you've run
   local lines = {}
   local seen, order = {}, {}
-  for _, r in ipairs(runs) do if not seen[r.area] then seen[r.area] = r.name; order[#order + 1] = r.area end end
+  -- (per wing for Scarlet Monastery / Dire Maul)
+  local wingOf = {}
+  for _, r in ipairs(runs) do
+    local k = tostring(r.area) .. ":" .. tostring(r.wing or "")
+    if not seen[k] then seen[k] = r.name; wingOf[k] = { r.area, r.wing }; order[#order + 1] = k end
+    seen[r.area] = seen[r.area] or r.name
+  end
   for k, a in ipairs(order) do
     if k > 4 then lines[#lines + 1] = Q.Color(T.HEX.dim, L("... and %d more dungeons", #order - 4)); break end
-    local av = R:Averages(a)
+    local av = R:Averages(wingOf[a][1], wingOf[a][2] or false)
     lines[#lines + 1] = Q.Color(T.HEX.gold, seen[a]) .. Q.Color(T.HEX.dim, "  " .. (av.runs == 1 and L["1 run - average "] or L("%d runs - average ", av.runs)))
       .. (av.time and (R.Clock(av.time) .. Q.Color(T.HEX.dim, L[" to clear, "])) or "")
       .. R.Money(av.gold) .. Q.Color(T.HEX.dim, ", ") .. math.floor(av.xp) .. Q.Color(T.HEX.dim, " XP")

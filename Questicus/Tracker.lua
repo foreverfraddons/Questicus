@@ -200,7 +200,7 @@ function TR:Refresh()
   end
   local dname
   if dmode and Q.Dungeons then
-    for _, e in ipairs(Q.Dungeons:List()) do if e.area == Q.char.dmode then dname = e.name end end
+    for _, e in ipairs(Q.Dungeons:List()) do if Q.Dungeons.ModeIs(e) then dname = dname or Q.Dungeons.Title(e) end end
   end
   local runN = 0
   for id in pairs(inRun) do runN = runN + 1 end

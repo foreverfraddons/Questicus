@@ -551,6 +551,18 @@ local function questMeta(id)
     if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id])) then return end
     local d = D:Dungeon(m.dungeon)
     m.dungeonName = d and d[1] or "a dungeon"
+    -- Scarlet Monastery / Dire Maul: the wing it's done in (one wing: its name; dungeon mode for a wing: that one)
+    local DG = Q.Dungeons
+    local inst = DG and DG.InstanceOf and DG.InstanceOf(m.dungeon)
+    local wn = inst and DG.WingNamesOfQuest(inst, id)
+    if wn and #wn >= #(DG.Wings(inst) or {}) and not (Q.char.dmode == m.dungeon and Q.char.dwing) then wn = nil end   -- every wing
+    if wn then
+      local mine = Q.char.dmode == m.dungeon and Q.char.dwing
+      local pick = (#wn == 1 and wn[1]) or nil
+      if mine then for _, w in ipairs(wn) do if w == mine then pick = w end end end
+      if pick then m.wing = pick; m.dungeonName = m.dungeonName .. " - " .. pick
+      else m.dungeonName = m.dungeonName .. " (" .. table.concat(wn, ", ") .. ")" end
+    end
     local only = {}
     for _, p in ipairs(objPts) do if p.dungeon == m.dungeon then p.li = 0; only[#only + 1] = p end end
     objPts = only
@@ -1998,7 +2010,7 @@ function P.NeedChain(id, set, depth)
 end
 
 -- every quest still to do for a dungeon, plus the chain quests that unlock them
-function P.DungeonTargets(area)
+function P.DungeonTargets(area, wingName)
   local set = {}
   local function need(id, depth)
     if depth > 12 or set[id] or QS.done[id] then return end
@@ -2025,18 +2037,29 @@ function P.DungeonTargets(area)
       end
     end
   end
+  -- one wing of Scarlet Monastery / Dire Maul (dungeon mode for it): only that wing's quests (and those
+  -- done in no wing in particular)
+  local DG = Q.Dungeons
+  local wing = (wingName == nil) and Q.char.dmode == area and Q.char.dwing or wingName or nil
+  local inst = wing and DG and DG.InstanceOf(area)
+  local wg
+  for _, x in ipairs(inst and DG.Wings(inst) or {}) do if x.short == wing then wg = x end end
   -- the same dungeon can have two area ids (its zone and its instance): both lists
   local d = D:Dungeon(area)
   for a, ids in pairs(P.DungeonIndex()) do
     local da = D:Dungeon(a)
     if a == area or (d and da and da[1] == d[1]) then
-      for _, id in ipairs(ids) do need(id, 0) end
+      for _, id in ipairs(ids) do
+        local ws = wg and DG.WingsOfQuest(inst, id)
+        if not ws or ws[wg.idx] then need(id, 0) end
+      end
     end
   end
   return set
 end
-function P:DungeonMode(area)
+function P:DungeonMode(area, wing)
   Q.char.dmode = area
+  Q.char.dwing = area and wing or nil
   if area then Q.char.emode = nil end
   wipe(meta)
   P:Reset()
@@ -2093,8 +2116,10 @@ function P:Build()
     P.dset = P.DungeonTargets(Q.char.dmode)
     if not next(P.dset) then
       local d = D:Dungeon(Q.char.dmode)
-      Q:Print(L("dungeon mode: every quest for %s is done - back to the normal route", d and d[1] or L["the dungeon"]))
+      local dn = d and d[1] and (Q.char.dwing and (d[1] .. " - " .. Q.char.dwing) or d[1])
+      Q:Print(L("dungeon mode: every quest for %s is done - back to the normal route", dn or L["the dungeon"]))
       Q.char.dmode = nil
+      Q.char.dwing = nil
       P.dset = nil
       wipe(meta)
     end

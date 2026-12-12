@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in."] = "Scarlet Monastery와 Dire Maul: 각 구역(Graveyard, Library, Armory, Cathedral; East, West, North)이 별도의 던전입니다 - 고유한 레벨, 퀘스트, 우두머리, 회차와 \"모든 퀘스트 받기\"가 있으며, 우두머리 목록과 경로 단계는 지금 있는 구역을 따릅니다."
 t["The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line."] = "세계 지도와 미니맵의 경로 선이 다시 걷기 지도를 따라갑니다(EverArrow를 통해). 건물, 절벽, 물을 돌아가고 계단을 오르며 건물 안으로도, 던전·공격대·전장에서도 직선 대신 길을 따라 그려집니다."
 t["Party route: joining a group whose leader uses Questicus asks whether you want to follow the leader's route - the leader's quests in the leader's order, whatever your level or settings, so you quest together (Options > Questing, /qc sync)."] = "파티 경로: Questicus를 쓰는 파티장의 파티에 들어가면 파티장의 경로를 따를지 묻습니다. 레벨이나 설정과 관계없이 파티장의 퀘스트를 같은 순서로 진행해 함께 퀘스트할 수 있습니다(설정 > 퀘스트, /qc sync)."
 t["The first page of the setup has a \"Skip - don't show again\" button: default settings, and the setup no longer opens by itself (/qc survey still opens it)."] = "설정 첫 페이지에 \"건너뛰기 - 다시 표시 안 함\" 버튼이 생겼습니다: 기본 설정을 사용하며 설정 창이 더 이상 자동으로 열리지 않습니다 (/qc survey로 계속 열 수 있습니다)."

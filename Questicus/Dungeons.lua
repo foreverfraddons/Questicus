@@ -116,6 +116,12 @@ function DG.Places()
       else
         e.lo, e.hi = math.min(e.lo or 99, d[4] or 99), math.max(e.hi or 0, d[5] or 0)   -- wings: the whole range
       end
+      -- a wing (an instance of its own in the group finder, same map): "Scarlet Monastery - Library"
+      local wbase, wname = name:match("^(.-) %- (.+)$")
+      if wbase then
+        e.wings = e.wings or {}
+        e.wings[#e.wings + 1] = { name = name, base = wbase, short = wname, lo = d[4], hi = d[5] }
+      end
       places.byKey[key(name)] = places.byKey[key(name)] or e
       local base = name:match("^(.-) %- ")                    -- "Scarlet Monastery - Library" -> the dungeon
       if base then places.byKey[key(base)] = places.byKey[key(base)] or e end
@@ -137,7 +143,15 @@ end
 -- the real bosses of a dungeon, in the game's order (nil when the map has no list for it)
 function DG.BossNames(e)
   local p = e and DG.PlaceOf(e.area, e.name)
-  if p and p.bosses and #p.bosses > 0 then return p.bosses end
+  if not (p and p.bosses and #p.bosses > 0) then return end
+  -- a wing: its own bosses, in the game's order (any of them the game's list leaves out at the end)
+  local own = e.title and DG.WING_BOSSES[e.title]
+  if not own then return p.bosses end
+  local set, out, seen = {}, {}, {}
+  for _, n in ipairs(own) do set[n:lower()] = true end
+  for _, n in ipairs(p.bosses) do if set[n:lower()] then out[#out + 1] = n; seen[n:lower()] = true end end
+  for _, n in ipairs(own) do if not seen[n:lower()] then out[#out + 1] = n end end
+  return out
 end
 -- dungeons the map knows that ForeverDB doesn't (yet): added as area -mapID, with their entrance, and
 -- their bosses' quests (a quest that has one of its bosses as an objective is that dungeon's)
@@ -172,6 +186,180 @@ function DG.Extras()
         end
       end
     end
+  end
+end
+
+-- ------------------------------------------------------------------ wings
+-- Scarlet Monastery and Dire Maul are one instance map but separate dungeons in the game (each wing its own
+-- group-finder entry, levels, bosses and lockout). Questicus lists, tracks and runs each wing on its own:
+-- a wing is found by its bosses' spawns inside the instance map (every spot belongs to the wing whose
+-- boss stands closest), and where you are by the wing's floor on the game's map, else your position.
+DG.WING_BOSSES = {
+  ["Scarlet Monastery - Graveyard"] = { "Interrogator Vishas", "Bloodmage Thalnos" },
+  ["Scarlet Monastery - Library"] = { "Houndmaster Loksey", "Arcanist Doan" },
+  ["Scarlet Monastery - Armory"] = { "Herod" },
+  ["Scarlet Monastery - Cathedral"] = { "High Inquisitor Fairbanks", "Scarlet Commander Mograine", "High Inquisitor Whitemane" },
+  ["Dire Maul - East"] = { "Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper" },
+  ["Dire Maul - West"] = { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Immol'thar", "Prince Tortheldrin" },
+  ["Dire Maul - North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "King Gordok" },
+}
+-- the game map's floor names of each wing (several floors per Dire Maul wing)
+DG.WING_FLOORS = {
+  ["Scarlet Monastery - Graveyard"] = { "Graveyard" }, ["Scarlet Monastery - Library"] = { "Library" },
+  ["Scarlet Monastery - Armory"] = { "Armory" }, ["Scarlet Monastery - Cathedral"] = { "Cathedral" },
+  ["Dire Maul - East"] = { "Warpwood Quarter", "The Hidden Reach" },
+  ["Dire Maul - West"] = { "Capital Gardens", "Court of the Highborne", "Prison of Immol'thar" },
+  ["Dire Maul - North"] = { "Gordok Commons" },
+}
+local wingCache = {}
+-- the wings of an instance map: { { name, short, base, lo, hi, idx, anchors = { {x, y}, ... } }, ... } or nil
+function DG.Wings(inst)
+  if not inst then return end
+  local w = wingCache[inst]
+  if w ~= nil then return w or nil end
+  local p = DG.Places()[inst]
+  local DB = D.db
+  if not (p and p.wings and #p.wings > 1 and DB and DB.npc) then
+    if DB and DB.npc then wingCache[inst] = false end
+    return
+  end
+  w = {}
+  for i, wg in ipairs(p.wings) do
+    local x = { name = wg.name, short = wg.short, base = wg.base, lo = wg.lo, hi = wg.hi, idx = i, anchors = {} }
+    for _, bn in ipairs(DG.WING_BOSSES[wg.name] or {}) do
+      for _, nid in ipairs(D:NPCByName(bn) or {}) do
+        for _, g in ipairs(DB.spw and DB.spw["c" .. nid] or {}) do
+          if g[1] == inst then
+            for j = 2, #g - 1, 2 do x.anchors[#x.anchors + 1] = { g[j], g[j + 1] } end
+          end
+        end
+      end
+    end
+    w[i] = x
+  end
+  wingCache[inst] = w
+  return w
+end
+-- which wing a spot inside the instance map belongs to (the closest wing boss)
+function DG.WingAt(inst, x, y)
+  local w = DG.Wings(inst)
+  if not (w and x and y) then return end
+  local best, bd
+  for _, wg in ipairs(w) do
+    for _, a in ipairs(wg.anchors) do
+      local dx, dy = a[1] - x, a[2] - y
+      local d = dx * dx + dy * dy
+      if not bd or d < bd then best, bd = wg, d end
+    end
+  end
+  return best
+end
+-- the wings an npc ("c<id>") or object ("o<id>") stands in: { [idx] = true } or nil
+local keyWings = {}
+function DG.WingsOfKey(inst, key)
+  local ck = inst .. ":" .. key
+  local s = keyWings[ck]
+  if s ~= nil then return s or nil end
+  s = nil
+  for _, g in ipairs(D.db and D.db.spw and D.db.spw[key] or {}) do
+    if g[1] == inst then
+      for j = 2, #g - 1, 2 do
+        local wg = DG.WingAt(inst, g[j], g[j + 1])
+        if wg then s = s or {}; s[wg.idx] = true end
+      end
+    end
+  end
+  keyWings[ck] = s or false
+  return s
+end
+-- the wings a quest is done in (its mobs, objects and the mobs / objects that drop its items), or nil
+-- when nothing of it is inside (it then counts for every wing)
+local questWings = {}
+function DG.WingsOfQuest(inst, id)
+  if not DG.Wings(inst) then return end
+  local ck = inst .. ":" .. id
+  local s = questWings[ck]
+  if s ~= nil then return s or nil end
+  s = nil
+  local function add(key)
+    local k = DG.WingsOfKey(inst, key)
+    if k then s = s or {}; for i in pairs(k) do s[i] = true end end
+  end
+  local x = D:QuestExtra(id) or {}
+  for _, cId in ipairs(x[8] or {}) do add("c" .. cId) end
+  for _, o in ipairs(x[9] or {}) do add("o" .. o) end
+  for _, it in ipairs(x[10] or {}) do
+    for _, src in ipairs(D:ItemSources(it, 12)) do if not src.vendor then add(src.key) end end
+  end
+  questWings[ck] = s or false
+  return s
+end
+-- the wings' names of a quest ("Library, Armory"), or nil
+function DG.WingNamesOfQuest(inst, id)
+  local s, w = DG.WingsOfQuest(inst, id), DG.Wings(inst)
+  if not (s and w) then return end
+  local t = {}
+  for i, wg in ipairs(w) do if s[i] then t[#t + 1] = wg.short end end
+  return #t > 0 and t or nil
+end
+-- the instance map of a dungeon area (or nil)
+function DG.InstanceOf(area)
+  for inst, a in pairs(D.INSTANCE_AREA) do if a == area then return inst end end
+end
+-- the wing you're in now (inside an instance with wings), or nil
+DG.lastWing = {}
+function DG.WingHere(inst)
+  local w = DG.Wings(inst)
+  if not w then return end
+  -- the game's map: the floor you're on
+  local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  if map then
+    local fname
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    local group = C_Map.GetMapGroupID and C_Map.GetMapGroupID(map)
+    if group and C_Map.GetMapGroupMembersInfo then
+      local ok, floors = pcall(C_Map.GetMapGroupMembersInfo, group)
+      for _, f in ipairs(ok and type(floors) == "table" and floors or {}) do
+        if f.mapID == map then fname = f.name end
+      end
+    end
+    for _, n in ipairs({ fname or false, info and info.name or false }) do
+      if n and not Q.Secret(n) then
+        for _, wg in ipairs(w) do
+          for _, fl in ipairs(DG.WING_FLOORS[wg.name] or {}) do
+            if n == fl or n == wg.name then DG.lastWing[inst] = wg.idx; return wg end
+          end
+        end
+      end
+    end
+  end
+  -- where you stand
+  local pos = D:PlayerPos()
+  if pos and pos.i == inst then
+    local wg = DG.WingAt(inst, pos.x, pos.y)
+    if wg then DG.lastWing[inst] = wg.idx; return wg end
+  end
+  -- the last wing seen here (a boss you fought or targeted)
+  return w[DG.lastWing[inst] or 0]
+end
+-- a boss or mob of this instance seen (target, encounter, boss frame): that's the wing you're in
+function DG.SawNPC(inst, nid)
+  local s = nid and DG.Wings(inst) and DG.WingsOfKey(inst, "c" .. nid)
+  if not s then return end
+  local only
+  for i in pairs(s) do if only then return end only = i end
+  if only and DG.lastWing[inst] ~= only then DG.lastWing[inst] = only; return true end
+end
+-- a list entry's name with its wing ("Scarlet Monastery - Library")
+function DG.Title(e) return e and (e.title or e.name) end
+-- dungeon mode is on for this list entry (a wing: that wing)
+function DG.ModeIs(e)
+  return e ~= nil and Q.char.dmode == e.area and (e.wing == nil or Q.char.dwing == nil or Q.char.dwing == e.wing)
+end
+-- the entry for a dungeon area (and wing short name), from the list
+function DG.EntryOf(area, wing)
+  for _, e in ipairs(DG:List()) do
+    if e.area == area and (wing == nil or e.wing == wing) then return e end
   end
 end
 
@@ -228,14 +416,37 @@ function DG:List()
   for area in pairs(idx) do add(area) end
   for area, d in pairs(D.db.dng or {}) do if DG.FOREVER[d[1]] then add(area) end end
   for area in pairs(D.EXTRA_DNG) do add(area) end
-  table.sort(out, function(a, b) return (a.lo or 99) < (b.lo or 99) or ((a.lo or 99) == (b.lo or 99) and a.name < b.name) end)
+  -- dungeons with wings: one entry per wing (its levels, its quests; a quest done in no wing counts for all)
+  local split = {}
+  for _, e in ipairs(out) do
+    local inst = e.instance or DG.InstanceOf(e.area)
+    local w = inst and DG.Wings(inst)
+    if w then
+      for _, wg in ipairs(w) do
+        local x = {}
+        for k, v in pairs(e) do x[k] = v end
+        x.wing, x.title, x.wingIdx, x.instance = wg.short, wg.name, wg.idx, inst
+        x.lo, x.hi = wg.lo or e.lo, wg.hi or e.hi
+        x.quests = {}
+        for _, id in ipairs(e.quests) do
+          local s = DG.WingsOfQuest(inst, id)
+          if not s or s[wg.idx] then x.quests[#x.quests + 1] = id end
+        end
+        split[#split + 1] = x
+      end
+    else
+      split[#split + 1] = e
+    end
+  end
+  out = split
+  table.sort(out, function(a, b) return (a.lo or 99) < (b.lo or 99) or ((a.lo or 99) == (b.lo or 99) and DG.Title(a) < DG.Title(b)) end)
   listCache, listKey = out, key
   return out
 end
 
 -- your own clear times (learned) or an estimate from the number of mobs and bosses
 function DG:ClearTime(e)
-  local av = Q.Runs and Q.Runs:Averages(e.area)
+  local av = Q.Runs and Q.Runs:Averages(e.area, e.wing)
   if av and av.time then return av.time, av.timed end
   local runs = QuesticusCollect and QuesticusCollect.dclear and QuesticusCollect.dclear[e.area]
   if runs and #runs > 0 then
@@ -368,7 +579,7 @@ end
 -- vendor price, for items the game has loaded)
 local function coin(lvl) return 0.025 * (lvl ^ 2.5) * 0.55 end   -- copper, the average kill (not all drop coins)
 function DG:GoldPerRun(e)
-  local av = Q.Runs and Q.Runs:Averages(e.area)
+  local av = Q.Runs and Q.Runs:Averages(e.area, e.wing)
   if av and av.gold > 0 then return av.gold, av.runs end
   local runs = QuesticusCollect and QuesticusCollect.dgold and QuesticusCollect.dgold[e.area]
   if runs and #runs > 0 then
@@ -536,7 +747,7 @@ function DG:Show()
     local r = listRow(i)
     r.e = e
     local inRange = e.lo and lv >= e.lo - 2 and lv <= (e.hi or e.lo) + 2
-    local active = Q.char.dmode == e.area
+    local active = DG.ModeIs(e)
     local pic = DG.Art(e.name)
     local tiles = (pic == DG.CASTLE) and DG.DrawnMap(e.name, e.area)
     local zt = (pic == DG.CASTLE and not tiles) and DG.ZoneTile(e.area)
@@ -547,7 +758,8 @@ function DG:Show()
       if QS.done[id] then doneN = doneN + 1 elseif QS.log[id] then logN = logN + 1 end
     end
     local complete = total > 0 and doneN == total
-    r.name:SetText((active and c(GOLD, "> ") or "") .. (complete and c(T.HEX.good, e.name) or (inRange and c(T.HEX.white, e.name) or c(DIM, e.name))) ..
+    local nm = DG.Title(e)
+    r.name:SetText((active and c(GOLD, "> ") or "") .. (complete and c(T.HEX.good, nm) or (inRange and c(T.HEX.white, nm) or c(DIM, nm))) ..
       (e.forever and c(T.HEX.good, L["  new"]) or ""))
     r.done:SetShown(complete)
     r.lv:SetText(e.lo and (e.lo == e.hi and tostring(e.lo) or (e.lo .. "-" .. (e.hi or e.lo))) or "?")
@@ -827,7 +1039,7 @@ function DG:ShowDungeon(e)
     detail:SetPoint("TOPLEFT", list, "TOPRIGHT", 8, 0)
   end
   local lv = Q.player.level or 1
-  detail.title:SetText(Q.Color(T.HEX.accent, e.name))
+  detail.title:SetText(Q.Color(T.HEX.accent, DG.Title(e)))
   local icon, bg = DG.Art(e.name)
   local tiles = DG.DrawnMap(e.name, e.area)
   local zt = (icon == DG.CASTLE and not tiles) and DG.ZoneTile(e.area)
@@ -924,18 +1136,18 @@ function DG:ShowDungeon(e)
   detail.qscroll:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -12, 44)
   detail.qscroll:SetVerticalScroll(0)
   detail:SetHeight(34 + 98 + h + math.min(qh, 300) + 8 + 48)
-  local active = Q.char.dmode == e.area
+  local active = DG.ModeIs(e)
   detail.go:SetText(active and L["Stop dungeon mode"] or L["Get all quests"])
   detail.go:SetShown(active or todo > 0)
   detail.go.tip = active and "Back to your normal route" or
     "Dungeon mode: routes you to every quest of this dungeon (and the chains that unlock them), then into it"
   detail.go:SetScript("OnClick", function()
-    if Q.char.dmode == e.area then
+    if DG.ModeIs(e) then
       P:DungeonMode(nil)
       Q:Print(L["dungeon mode off"])
     else
-      P:DungeonMode(e.area)
-      Q:Print(L("dungeon mode: getting every quest for %s", e.name))
+      P:DungeonMode(e.area, e.wing)
+      Q:Print(L("dungeon mode: getting every quest for %s", DG.Title(e)))
     end
     DG:ShowDungeon(e)
     if list and list:IsShown() then DG:Show() end
