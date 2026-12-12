@@ -155,7 +155,8 @@ end
 local lootPats
 local function pattern(fmt)
   if not fmt then return end
-  local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%%%s", "(.+)"):gsub("%%%%d", "(%%d+)")
+  -- (%s / %d in the game's string: the pattern "%%s" finds them - "%%%%s" looked for "%%s" and never matched)
+  local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
   return "^" .. p .. "$"
 end
 local function patterns()

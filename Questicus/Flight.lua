@@ -88,7 +88,9 @@ end
 
 -- the flight map is open: note every flight master you can fly to (and the one you stand at)
 function F:ReadTaxiMap()
-  load()
+  -- (slots are this flight map's numbers only: a node not on it must have none - a slot left from another
+  -- flight master's map could make auto-fly / the takeoff hook pick a different node here)
+  for _, n in ipairs(load()) do n.slot = nil end
   local seen = 0
   if C_TaxiMap and C_TaxiMap.GetAllTaxiNodes then
     local map = (GetTaxiMapID and GetTaxiMapID()) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
@@ -138,7 +140,15 @@ function F:FlyTime(a, b)
     F.cache[a.id] = c
   end
   local t = c[b.id]
-  if t then return t end
+  if t then
+    -- the whole trip as players timed it (ForeverDB ftime, stops included), else its estimate (ftimeEst):
+    -- the legs' sum leaves out the stops (Theramore -> Astranaar: 388 s by the legs, 606 s timed)
+    local db = D.db
+    local k = a.id .. ">" .. b.id
+    local whole = tonumber(db and db.ftime and db.ftime[k]) or tonumber(db and db.ftimeEst and db.ftimeEst[k])
+    if whole and whole > t then return whole end
+    return t
+  end
   -- no path data between them (WoW Forever's new flight masters): straight line at flight speed
   if a.i == b.i and not paths[a.id] and not paths[b.id] then return D.Dist(a, b) / 28 + 15 end
 end

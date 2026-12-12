@@ -111,9 +111,38 @@ function EV.Reset() wipe(cache); EV.counts = nil end
 
 -- ------------------------------------------------------------------ is it on now?
 -- the game's holiday calendar (ForeverDB hol: dates packed the game's way; year 31 = every year)
+-- (bits: minute 6, hour 5, weekday 3, day 6, month 4, year 5; day 63 / month 15 / year 31 = "any": a weekly
+-- event like the Fishing Extravaganza has any day + any month and a weekday - it used to decode as day 64 /
+-- month 16 and was never on)
 local function unpackDate(d)
-  return { min = d % 64, hour = math.floor(d / 64) % 32, day = math.floor(d / 16384) % 64 + 1,
-    month = math.floor(d / 1048576) % 16 + 1, year = math.floor(d / 16777216) % 32 }
+  local rawDay, rawMonth = math.floor(d / 16384) % 64, math.floor(d / 1048576) % 16
+  return { min = d % 64, hour = math.floor(d / 64) % 32, wday = math.floor(d / 2048) % 8,
+    day = rawDay ~= 63 and rawDay + 1 or nil, month = rawMonth ~= 15 and rawMonth + 1 or nil,
+    year = math.floor(d / 16777216) % 32 }
+end
+-- the starts of an event date that could still be running now (most recent first is enough)
+local function starts(t, now, thisYear)
+  local out = {}
+  if not t.day then
+    -- weekly: the last time it was that weekday at that hour (WoW's weekday 0 = Sunday, os wday 1 = Sunday)
+    local nt = date("*t", now)
+    local back = (nt.wday - 1 - t.wday) % 7
+    local ok, s = pcall(time, { year = nt.year, month = nt.month, day = nt.day - back, hour = t.hour, min = t.min })
+    if ok and s then out[#out + 1] = s; out[#out + 1] = s - 7 * 86400 end
+  elseif not t.month then
+    -- monthly: that day of this month and of the month before
+    local nt = date("*t", now)
+    for _, m in ipairs({ nt.month, nt.month - 1 }) do
+      local ok, s = pcall(time, { year = nt.year, month = m, day = t.day, hour = t.hour, min = t.min })
+      if ok and s then out[#out + 1] = s end
+    end
+  else
+    for _, y in ipairs(t.year == 31 and { thisYear - 1, thisYear } or { 2000 + t.year }) do
+      local ok, s = pcall(time, { year = y, month = t.month, day = t.day, hour = t.hour, min = t.min })
+      if ok and s then out[#out + 1] = s end
+    end
+  end
+  return out
 end
 function EV.Active(key, now)
   local e = EV.BY[key]
@@ -125,10 +154,8 @@ function EV.Active(key, now)
     if type(h) == "table" and h[1] and e.hol[h[1]] then
       local hours = (h[7] and h[7][1]) or e.dur or 168
       for _, d in ipairs(h[8] or {}) do
-        local t = unpackDate(d)
-        for _, y in ipairs(t.year == 31 and { thisYear - 1, thisYear } or { 2000 + t.year }) do
-          local ok, start = pcall(time, { year = y, month = t.month, day = t.day, hour = t.hour, min = t.min })
-          if ok and start and now >= start and now < start + hours * 3600 then return true end
+        for _, start in ipairs(starts(unpackDate(d), now, thisYear)) do
+          if now >= start and now < start + hours * 3600 then return true end
         end
       end
     end

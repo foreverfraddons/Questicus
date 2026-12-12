@@ -170,7 +170,16 @@ Q:On("USER_WAYPOINT_UPDATED", function()
     local m, x, y = current()
     if not m then
       -- cleared (by you, or the game on arrival): back to the route
-      if W.manual then W.manual = nil; W.queue = {}; Q.After(0.3, function() W:Follow(true) end) end
+      if W.manual then
+        -- the game clears a pin you reach: go on with the next pin of your /way list. Cleared from
+        -- anywhere else (by you): the list is dropped too, back to the route
+        local man, here = W.manual, D:PlayerPos()
+        if man.wx and here and here.i == man.i and D.Dist(here, { i = man.i, x = man.wx, y = man.wy }) <= 25 and #W.queue > 0 then
+          Q.After(0.3, function() W:NextUser() end)
+        else
+          W.manual = nil; W.queue = {}; Q.After(0.3, function() W:Follow(true) end)
+        end
+      end
       return
     end
     if setAt and same(m, x, y, setAt.m, setAt.x, setAt.y) then return end   -- Questicus' own
@@ -192,7 +201,7 @@ watch:SetScript("OnUpdate", function(_, el)
   local man = W.manual
   if not (man and man.wx) then return end
   local here = D:PlayerPos()
-  if here and here.i == man.i and D.Dist(here, { x = man.wx, y = man.wy }) <= math.max(5, (cfg().hideAt or 4) + 2) then
+  if here and here.i == man.i and D.Dist(here, { i = man.i, x = man.wx, y = man.wy }) <= math.max(5, (cfg().hideAt or 4) + 2) then
     Q:Print(L("Reached %s.", man.name or L["your waypoint"]))
     W:NextUser()
   end

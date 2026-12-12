@@ -1070,11 +1070,11 @@ function DG:ShowDungeon(e)
     detail.banner:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 0.35)
   end
   -- the facts, as a tidy two-column table: what on the left, the value on the right
-  local labels, values = {}, {}
+  local labels, values, lines = {}, {}, {}
   local function row(label, value)
     labels[#labels + 1] = c(DIM, L[label])
     values[#values + 1] = value
-    L[#L + 1] = label .. "  " .. value
+    lines[#lines + 1] = label .. "  " .. value      -- (returned for tests; used to go into Q.L itself)
   end
   local function note(s) return c(DIM, s) end   -- (s is put together already)
   local ent = D:Entrance(e.area)[1]
@@ -1154,7 +1154,7 @@ function DG:ShowDungeon(e)
   end)
   detail.e = e
   if Q.Bosses then Q.Bosses.Front(detail) else detail:Show() end
-  return L
+  return lines
 end
 
 -- ------------------------------------------------------------------ learn clear times

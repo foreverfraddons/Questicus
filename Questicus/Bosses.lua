@@ -12,6 +12,14 @@ Q.Bosses = BT
 
 local GOLD, DIM = T.HEX.gold, T.HEX.dim
 local function c(hex, s) return Q.Color(hex, s) end
+-- texture coordinates on a portrait: WoW Forever forbids SetTexCoord on a masked texture - the round mask
+-- comes off for it and goes back on
+local function iconCoord(s, ...)
+  local mk = s.mask
+  if mk and s.icon.RemoveMaskTexture then pcall(s.icon.RemoveMaskTexture, s.icon, mk) end
+  s.icon:SetTexCoord(...)
+  if mk and s.icon.AddMaskTexture then pcall(s.icon.AddMaskTexture, s.icon, mk) end
+end
 local QUALITY = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80" }
 
 -- ------------------------------------------------------------------ Adventure Guide
@@ -273,6 +281,7 @@ local function slot(i)
     mk:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mk:SetAllPoints(s.icon)
     if s.icon.AddMaskTexture then s.icon:AddMaskTexture(mk) end
+    s.mask = mk
   end
   s.ring = s:CreateTexture(nil, "OVERLAY")
   s.ring:SetTexture(Q.MEDIA .. "ring_thin")
@@ -347,7 +356,7 @@ local DEAD_SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local function portrait(s, b, shared, dead)
   s.model:Hide()
   s.icon:Show()
-  s.icon:SetTexCoord(0, 1, 0, 1)
+  iconCoord(s, 0, 1, 0, 1)
   if dead then                                  -- killed this run: a skull (the tick goes over it)
     s.icon:SetTexture(DEAD_SKULL)
     return
@@ -370,14 +379,14 @@ local function portrait(s, b, shared, dead)
       if okF and fid and fid ~= 0 then return end
       s.model:Hide(); s.icon:Show()
       if ownIcon then
-        s.icon:SetTexture(b.icon); s.icon:SetTexCoord(0.2, 0.8, 0, 1)
+        s.icon:SetTexture(b.icon); iconCoord(s, 0.2, 0.8, 0, 1)
       elseif b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then
         pcall(SetPortraitTextureFromCreatureDisplayID, s.icon, b.display)
       end
     end)
   elseif ownIcon then
     s.icon:SetTexture(b.icon)
-    s.icon:SetTexCoord(0.2, 0.8, 0, 1)        -- Adventure Guide portraits are wide: the middle
+    iconCoord(s, 0.2, 0.8, 0, 1)        -- Adventure Guide portraits are wide: the middle
   elseif b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then
     pcall(SetPortraitTextureFromCreatureDisplayID, s.icon, b.display)
   else

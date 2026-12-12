@@ -1040,7 +1040,13 @@ local function linesTime(id, m, lines, open, lv)
   local est, total = 0, 0
   for _, li in ipairs(lines) do
     local l = m.lines[li]
-    est = est + (l and P.LineTime(m, l, lv, open[li]) or (m.extraT or 30) * (open[li] or 1))
+    local t
+    if l then t = P.LineTime(m, l, lv, open[li])
+    -- line 0: a dungeon quest's whole run (its full time - at least 1500 s - not the 0 s m.extraT often is),
+    -- else the objectives without a line of their own
+    elseif li == 0 and m.dungeon then t = P.QuestTime(id, m, lv)
+    else t = ((m.extraT and m.extraT > 0) and m.extraT or 30) * (open[li] or 1) end
+    est = est + t
   end
   local learned = Q.Learn and Q.Learn:WorkTime(id)
   if learned then
@@ -1522,7 +1528,7 @@ local function bestAction(st, cands)
     end
   end
   -- flight paths of your faction you don't have yet, close by: worth the few seconds
-  if Q.Flight and Q.prefs.flights ~= false then
+  do
     -- dungeon mode: things to fetch before the run (the mallet for Gahz'rilla ...)
     for _, stage in ipairs(P.PrepStages(st)) do
       local pts = stage.points()
@@ -1560,7 +1566,9 @@ local function bestAction(st, cands)
         if not ok and P.trace then P.trace[#P.trace + 1] = { err = err } end
       end
     end
-    for _, n in ipairs(P.Unguided() and {} or Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
+    -- (only this depends on "Use flight paths in the route": prep, exploring and route tasks used to go too)
+    local noFly = not Q.Flight or Q.prefs.flights == false
+    for _, n in ipairs((P.Unguided() or noFly) and {} or Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
       if not st.fp[n.id] then
         local t = travel(st.pos, n, lv) + 8
         offer({ type = "fp", node = n, point = Q.Flight.MasterPoint and Q.Flight.MasterPoint(n) or n, t = t }, (P.dset and DVALUE * 0.5 or QS.QuestXP(lv, lv) * 0.4) / t)

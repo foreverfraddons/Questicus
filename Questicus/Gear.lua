@@ -338,10 +338,18 @@ function G:Upgrade(item, level)
     base, bestSlot = mh + oh, 16
     replaced = GetInventoryItemLink("player", 16)
   else
-    for _, s in ipairs(slots) do
-      local sc, l = equippedScore(s)
-      -- a two-hander in the main hand counts against a one-hander
-      if not base or sc < base then base, replaced, bestSlot = sc, l, s end
+    -- a two-hander in the main hand: a one-hander, shield or off-hand item means taking it off, so it has
+    -- to beat the whole two-hander (the empty off-hand slot made every one of them a "+100%" upgrade)
+    local mhLink = GetInventoryItemLink("player", 16)
+    local mhLoc = mhLink and select(9, Q.GetItemInfo(mhLink))
+    if mhLoc == "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17 or slots[2] == 17) then
+      local mh = equippedScore(16)
+      base, replaced, bestSlot = mh, mhLink, 16
+    else
+      for _, s in ipairs(slots) do
+        local sc, l = equippedScore(s)
+        if not base or sc < base then base, replaced, bestSlot = sc, l, s end
+      end
     end
   end
   base = base or 0
@@ -452,8 +460,10 @@ function G:VendorUpgrades(level, near, radius)
     local rec = D:Item(item)
     local req = rec and rec[3] or 0
     if req <= level and req >= level - 6 and (rec and (rec[2] or 1) >= 1) then
+      local enemy = Q.player.faction == "A" and "H" or "A"
       for _, npc in ipairs(npcs) do
-        local pts = D:Points("c" .. npc)
+        -- (not the other faction's vendors)
+        local pts = D:Faction(npc) ~= enemy and D:Points("c" .. npc) or {}
         local p, d = D.Nearest(near, pts)
         if p and d <= radius then
           local gain, pct, _, _, it = G:Upgrade(item, level)

@@ -11,6 +11,12 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Weekly events (the Stranglethorn Fishing Extravaganza on Sunday afternoons) are shown as on at the right time, companions you own are recognised for secrets, and the highlight preview shows its status again.",
+      "Dungeon runs count their real time in the route (they counted as just the walk to the entrance), and the run history records the loot you get inside again.",
+      "Gear: with a two-hander equipped, one-handers, shields and off-hand items no longer all look like big upgrades, and vendor gear stops skip the other faction's vendors.",
+      "Turning off \"Use flight paths in the route\" no longer also takes exploring, library books, secrets, companions and dungeon preparation out of your route.",
+      "Your own /way pins are noticed when you reach them, and a /way list goes on to its next pin instead of being dropped when the game clears the one you reached.",
+      "Flights: automatic flying can no longer take you to the wrong flight master (a slot number from another flight map was kept), and flights with stops are timed as players measured them instead of a few minutes too short.",
       "Quest mobs standing where the database has no spawn are recorded as new spots for you again (and shared with ForeverDB if you help fill the database).",
       "On a game client in another language, a quest in your log no longer stops Questicus from building your route at login.",
       "Herbs, ore and mobs found in many places (Silverleaf, Peacebloom, Copper Vein ...) now have their spots everywhere they really are - only the first 60 listed were used, so on one continent some had none at all.",

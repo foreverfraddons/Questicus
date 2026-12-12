@@ -58,7 +58,9 @@ function S.Owned(it)
   end
   local PJ = C_PetJournal
   if PJ and PJ.GetPetInfoByItemID and PJ.GetNumCollectedInfo then
-    local ok, _, _, _, _, _, _, _, _, _, _, _, species = pcall(PJ.GetPetInfoByItemID, it)
+    -- (speciesID is the 13th value: name, icon, petType, creatureID, source, description, isWild, canBattle,
+    -- tradable, unique, obtainable, displayID, speciesID - one _ short read the display id)
+    local ok, _, _, _, _, _, _, _, _, _, _, _, _, species = pcall(PJ.GetPetInfoByItemID, it)
     if ok and species then
       local ok2, n = pcall(PJ.GetNumCollectedInfo, species)
       if ok2 and n and n > 0 then return true end
