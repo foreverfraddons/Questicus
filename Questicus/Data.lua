@@ -470,12 +470,9 @@ function D:WorldPos(map, mx, my)
 end
 
 -- every known spot of an npc / object, world coords first, else Forever map spots
--- spots taken off the map with Ctrl-click, two kinds:
---  * hidden (everyone): Q.db.hiddenSpots[key] = { {i, x, y, m, mx, my}, ... } - account-wide, only for you,
---    never sent anywhere (D:HideSpot);
---  * removed (the author's local dev tools only, QuesticusDev's Dev.RemoveSpot): QuesticusCollect.removed,
---    which the author's sync sends to ForeverDB so the spot goes for everyone.
--- A spot either list names is left out of the map, the minimap and the routes.
+-- spots taken off the map with Ctrl-click: Q.db.hiddenSpots[key] = { {i, x, y, m, mx, my}, ... } -
+-- account-wide, only for you, never sent anywhere (D:HideSpot). A hidden spot is left out of the map, the
+-- minimap and the routes. (Spots removed for everyone are deleted from spw / spm by ForeverDB's build.)
 local REMOVE_NEAR = 12
 local function near(list, p)
   if not list then return false end
@@ -485,12 +482,10 @@ local function near(list, p)
   return false
 end
 local function removedList(key)
-  return (QuesticusCollect and QuesticusCollect.removed and QuesticusCollect.removed[key])
-    or (Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key])
+  return Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key]
 end
 function D:IsRemoved(key, p)
-  return near(QuesticusCollect and QuesticusCollect.removed and QuesticusCollect.removed[key], p)
-    or near(Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key], p)
+  return near(Q.db and Q.db.hiddenSpots and Q.db.hiddenSpots[key], p)
 end
 local undo = {}                    -- { store, key } of this session's marks, newest last
 local function refreshSpots(key)
@@ -499,7 +494,7 @@ local function refreshSpots(key)
   if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
   if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
 end
--- put spot p of key on a list (store = a table of key -> list); used by D:HideSpot and the dev tools
+-- put spot p of key on a list (store = a table of key -> list); used by D:HideSpot
 function D:MarkSpot(store, key, p)
   if not (store and key and p and p.i) then return end
   local list = store[key] or {}
@@ -565,16 +560,9 @@ function D:AddSpawn(key, p)
   end)
   return true
 end
--- Ctrl-click on a map / minimap spot: the dev tools remove it from the database, everyone else hides it
-function D:CtrlClickSpot(key, p)
-  local dev = Q.Dev
-  if dev and dev.RemoveSpot then return dev.RemoveSpot(key, p) end
-  return D:HideSpot(key, p)
-end
-function D:SpotClickTip()
-  local dev = Q.Dev
-  return dev and dev.SpotTip or L["Ctrl-click: hide this spot (only for you)"]
-end
+-- Ctrl-click on a map / minimap spot: hide it (only for you)
+function D:CtrlClickSpot(key, p) return D:HideSpot(key, p) end
+function D:SpotClickTip() return L["Ctrl-click: hide this spot (only for you)"] end
 
 Q:Command("spots", "spots you hid with Ctrl-click (/qc spots undo shows the last one again, /qc spots reset shows them all)", function(arg)
   local h = Q.db and Q.db.hiddenSpots or {}

@@ -58,7 +58,6 @@ Minimap.lua
 Integrate.lua
 Changelog.lua
 News.lua
-Relay.lua
 Party.lua
 Glow.lua
 GlowMenu.lua
