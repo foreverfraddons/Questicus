@@ -1,6 +1,6 @@
 {
   "repo": "openmap-world/openmap",
-  "tag": "v0.8.17",
-  "commit": "17eda84a171a0a95f8f45e20aaaa919d231396e3",
+  "tag": "v0.8.18",
+  "commit": "c57b2f83c0ed986cc2c2aefb5cff3a64d1e4faee",
   "note": "Questicus Maps is built from this OpenMap release (tools/sync_maps.py). Updated by .github/workflows/maps.yml."
 }

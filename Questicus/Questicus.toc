@@ -96,6 +96,7 @@ WorldMap\Data\Forever\Minimap.lua
 WorldMap\Data\Forever\MinimapLOD.lua
 WorldMap\Data\Forever\Caves.lua
 WorldMap\Data\Forever\CaveMinimap.lua
+WorldMap\Data\Forever\CaveTerrain.lua
 WorldMap\Data\Forever\Gaps.lua
 WorldMap\Data\Forever\Tiles.lua
 WorldMap\Data\Forever\GapFills.lua

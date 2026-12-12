@@ -15,7 +15,7 @@ local d = mod.defaults
 d.minimapButton = false         -- a button on the minimap's edge
 d.minimapAngle = 200            -- where round the minimap it sits (degrees, counter-clockwise from east)
 
-local ICON = "Interface\\AddOns\\Questicus\\Media\\icon"   -- (Questicus Maps' own, by zloyeb, cut to its gold ring: tools/icon/build.py)
+local ICON = ns.Media.path .. "Textures\\QuesticusMapIconRound"   -- (Questicus Maps' own, by zloyeb, cut to its gold ring: tools/icon/build.py)
 local button
 
 local function OpenMenu()
