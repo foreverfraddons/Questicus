@@ -11,6 +11,7 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Holidays and events are on by the realm's clock (the Fishing Extravaganza is Sunday 2-4 PM server time), not your computer's - in another time zone they were off by hours.",
       "The map no longer moves other pins or draws a line to an old target when your route is empty, the minimap does less work while you run, and after a level up the elite camps of your quests are judged for your new level.",
       "Map and minimap tooltips (rares, patrols, \"Now / Next / After that\", hand-ins, kill targets) are in your language.",
       "Money kept back for class training is only learned from your class trainer (a weapon master or riding trainer used to overwrite it), /qc gear reset keeps your own stat weights, and a wing's dungeon run ends when the instance is reset.",

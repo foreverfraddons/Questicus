@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
 t["Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again."] = "選項 > 任務 > 裝備：隨時選擇路線是否去取得裝備提升（帶我去、僅順路、不用管），無需重新回答設定問題。"
+t["Holidays and events are on by the realm's clock (the Fishing Extravaganza is Sunday 2-4 PM server time), not your computer's - in another time zone they were off by hours."] = "節日和活動按伺服器時間進行（Fishing Extravaganza 是伺服器時間週日下午 2 點到 4 點），而不是你電腦的時間——在其他時區以前會相差幾個小時。"
 t["The map no longer moves other pins or draws a line to an old target when your route is empty, the minimap does less work while you run, and after a level up the elite camps of your quests are judged for your new level."] = "路線為空時，地圖不會再移動其他標記或畫出通往舊目標的線；奔跑時小地圖的工作量減少；升級後，任務中的精英營地會按你的新等級判斷。"
 t["Map and minimap tooltips (rares, patrols, \"Now / Next / After that\", hand-ins, kill targets) are in your language."] = "地圖和小地圖的提示（稀有怪、巡邏、「現在 / 下一步 / 之後」、交任務、擊殺目標）會以你的語言顯示。"
 t["Money kept back for class training is only learned from your class trainer (a weapon master or riding trainer used to overwrite it), /qc gear reset keeps your own stat weights, and a wing's dungeon run ends when the instance is reset."] = "為職業訓練保留的金錢現在只從你的職業訓練師處得知（以前武器大師或騎術訓練師會覆蓋它），/qc gear reset 會保留你自訂的屬性權重，副本重置時某個區域的地城輪次也會結束。"

@@ -144,11 +144,23 @@ local function starts(t, now, thisYear)
   end
   return out
 end
+-- now on the realm's clock: holidays run by server time (the Fishing Extravaganza is Sunday 2-4 PM server
+-- time - US Central on US realms), not your computer's. The game's calendar time is the realm's, turned into
+-- the same kind of number time{} gives for the event dates.
+function EV.Now()
+  local CD = C_DateAndTime
+  local ok, c = pcall(function() return CD and CD.GetCurrentCalendarTime and CD.GetCurrentCalendarTime() end)
+  if ok and type(c) == "table" and c.year and c.month and (c.monthDay or c.day) and time then
+    local ok2, t = pcall(time, { year = c.year, month = c.month, day = c.monthDay or c.day, hour = c.hour or 0, min = c.minute or 0 })
+    if ok2 and t then return t end
+  end
+  return time and time()
+end
 function EV.Active(key, now)
   local e = EV.BY[key]
   local hol = D.db and D.db.hol
   if not (e and e.hol and hol and time) then return false end
-  now = now or time()
+  now = now or EV.Now()
   local thisYear = tonumber(date("%Y", now))
   for _, h in pairs(hol) do
     if type(h) == "table" and h[1] and e.hol[h[1]] then
