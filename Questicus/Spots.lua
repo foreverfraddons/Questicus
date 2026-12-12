@@ -213,6 +213,12 @@ end
 -- how close a unit is: true / false within about yd yards, nil when the game won't say
 local function within(tok, yd)
   if not CheckInteractDistance then return nil end
+  -- never measure a unit you can attack (rule: no measuring hostile nameplates; the call is also restricted
+  -- in combat for units outside your group). nil = "can't tell", which every caller handles.
+  if UnitCanAttack then
+    local okA, hostile = pcall(UnitCanAttack, "player", tok)
+    if not okA or S(hostile) or hostile then return nil end
+  end
   local ok, r = pcall(CheckInteractDistance, tok, yd <= 11 and 2 or 4)
   if not ok or r == nil or S(r) then return nil end
   return r and true or false
@@ -426,8 +432,11 @@ end
 -- at a pickup: did it just appear because of what you did?
 local function noteSummoned(src)
   if not (src and src:sub(1, 1) == "o") then return false end
+  -- a placed object (one with a world spawn) is never "summoned": eating, a potion or a dead target next to a
+  -- chest used to flag it for good, so its respawn was never learned and the flag went to ForeverDB
+  if D.db and D.db.spw and D.db.spw[src] then return SP.IsSummoned(src) end
   local dead = UnitExists and UnitExists("target") and UnitIsDead and UnitIsDead("target")
-  if (dead and not Q.Secret(dead)) or GetTime() - lastItemUse < 60 then
+  if (dead and not Q.Secret(dead)) or GetTime() - lastItemUse < 10 then
     Q.db.osummon = type(Q.db.osummon) == "table" and Q.db.osummon or {}
     Q.db.osummon[src] = true
     if QuesticusCollect and Q.db.collect ~= false then
@@ -578,7 +587,9 @@ SP.Tick = tick
 local function onProgress()
   local e = current
   if not e then return end
-  local before = counts[e.id] or {}
+  -- no snapshot yet (a quest already in the log at login, or progress since the last one): take one, count nothing
+  if counts[e.id] == nil then counts[e.id] = snapshot(e.id) return end
+  local before = counts[e.id]
   local after = snapshot(e.id)
   counts[e.id] = after
   local gained = (after[e.li] or 0) > (before[e.li] or 0)
@@ -609,6 +620,9 @@ local function onProgress()
   end
 end
 Q:On("QC_QUESTS_CHANGED", function() pcall(onProgress) end)
+Q:On("QC_READY", function()
+  for id in pairs(QS.log or {}) do if type(id) == "number" and counts[id] == nil then counts[id] = snapshot(id) end end
+end)
 Q:On("QUEST_ACCEPTED", function(a, b)
   local id = b or a
   if type(id) == "number" then counts[id] = snapshot(id) end

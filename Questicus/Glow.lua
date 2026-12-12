@@ -928,7 +928,9 @@ host:SetScript("OnUpdate", function(_, el)
   local t = GetTime() - (cur.since or GetTime())
   local inten = (G.Look(cat, "intensity") or 100) / 100
   local a = fade * inten * (shownState == "far" and 0.6 or shownState == "locked" and 0.5 or 1)
-  if G.Look(cat, "follow") and lastPlate and lastPlate.GetEffectiveAlpha then
+  -- (only the plate this poll confirmed as the object: while fading, the game may already have recycled
+  -- lastPlate for another unit - an enemy - and its alpha is not read then)
+  if G.Look(cat, "follow") and cur.on and plate == lastPlate and lastPlate.GetEffectiveAlpha then
     local okA, pa = pcall(lastPlate.GetEffectiveAlpha, lastPlate)
     if okA and type(pa) == "number" and not S(pa) then a = a * pa end
   end

@@ -360,14 +360,28 @@ function G:Upgrade(item, level)
 end
 
 -- ------------------------------------------------------------------ quest rewards
-local qcache = {}
+local qcache, qver = {}, nil
 function G:Reset() wipe(qcache) end
+-- the quest's reward items: what the game showed (QS.Rewards: quest windows / recordings) wins over the
+-- database's item -> quest list, which only fills quests nobody has opened yet
+local function rewardItems(qid)
+  local r = Q.Quests and Q.Quests.Rewards and Q.Quests.Rewards(qid)
+  if r and (r[3] or r[4]) then
+    local out = {}
+    for _, i in ipairs(r[3] or {}) do out[#out + 1] = i end
+    for _, i in ipairs(r[4] or {}) do out[#out + 1] = i end
+    return out
+  end
+  return D.rewards and D.rewards[qid]
+end
 
 -- best upgrade among a quest's rewards: { item, pct } or false; nil while item data loads
 function G:QuestUpgrade(qid)
+  local ver = Q.Record and Q.Record.ver
+  if ver ~= qver then wipe(qcache); qver = ver end
   local c = qcache[qid]
   if c ~= nil then return c end
-  local items = D.rewards and D.rewards[qid]
+  local items = rewardItems(qid)
   if not items then qcache[qid] = false; return false end
   local best, pending = false, false
   local lv = math.max(Q.player.level, (D:Quest(qid) or {})[3] or 1)

@@ -41,7 +41,9 @@ local function readXP()
   local ok1, xp = pcall(UnitXP, "player")
   local ok2, mx = pcall(UnitXPMax, "player")
   if not (ok1 and ok2) or Q.Secret(xp) or Q.Secret(mx) then return end
-  return tonumber(xp), tonumber(mx), Q.player.level
+  local okL, lv = pcall(UnitLevel, "player")
+  if not okL or Q.Secret(lv) then lv = Q.player.level end
+  return tonumber(xp), tonumber(mx), tonumber(lv)
 end
 local function readMoney()
   if not GetMoney then return end
@@ -103,7 +105,9 @@ function R:BossFor(e, name, nid, encounter)
     if (nid and b.nid == nid) or (n and norm(b.name) == n) then return b end
   end
   -- an encounter named for a group (or a boss whose name the encounter shortens)
-  if n and #n >= 4 then
+  -- (encounter names only: a death or corpse goes by exact name / npc id, so the Eye of Immol'thar no longer
+  -- ticks Immol'thar)
+  if encounter and n and #n >= 4 then
     for _, b in ipairs(list) do
       local bn = norm(b.name)
       if bn:find(n, 1, true) or n:find(bn, 1, true) then return b end
@@ -206,8 +210,10 @@ local function onXP()
   local cur = R:Current()
   if cur and inside and lastXP then
     local gain
-    if lv == lastLevel then gain = xp - lastXP
-    elseif lv and lastLevel and lv > lastLevel then gain = (lastMax - lastXP) + xp end
+    -- (the game's own level, and XP going down is a level-up whatever the order of PLAYER_XP_UPDATE and
+    -- PLAYER_LEVEL_UP: the gain is counted once)
+    if (lv and lastLevel and lv > lastLevel) or xp < lastXP then gain = (lastMax - lastXP) + xp
+    else gain = xp - lastXP end
     if gain and gain > 0 then cur.xp = cur.xp + gain; cur.seen = now(); changed() end
   end
   lastXP, lastMax, lastLevel = xp, mx, lv

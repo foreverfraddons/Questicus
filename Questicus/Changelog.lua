@@ -11,6 +11,10 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Dungeon runs: a trash mob whose name contains a boss's name (the Eye of Immol'thar) no longer ticks that boss, and the XP of a level-up during a run is counted once.",
+      "Item cards for quest loot now show on Korean, Chinese and other clients whose loot message starts with the item, and the route's \"Upgrade:\" uses the rewards the quest window really showed.",
+      "Quest spots never check how far away a unit you can attack is, and the quest light no longer follows a nameplate the game has already reused for another unit while the light fades.",
+      "Quest objects placed in the world are no longer marked as \"summoned\" when you just ate, drank or used a potion nearby, so their respawn times are learned again; progress already in your log after a reload no longer counts as a pickup.",
       "Holidays and events are on by the realm's clock (the Fishing Extravaganza is Sunday 2-4 PM server time), not your computer's - in another time zone they were off by hours.",
       "The map no longer moves other pins or draws a line to an old target when your route is empty, the minimap does less work while you run, and after a level up the elite camps of your quests are judged for your new level.",
       "Map and minimap tooltips (rares, patrols, \"Now / Next / After that\", hand-ins, kill targets) are in your language.",

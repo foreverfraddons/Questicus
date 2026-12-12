@@ -213,14 +213,25 @@ local function questFor(itemID)
   if D.db and D.db.start and D.db.start[itemID] then return D.db.start[itemID], false, true end
 end
 
+local lootPats = {}
+local function lootPattern(fmt)
+  if lootPats[fmt] ~= nil then return lootPats[fmt] or nil end
+  local t = fmt:gsub("%%%d%$s", "\1"):gsub("%%%d%$d", "\2"):gsub("%%s", "\1"):gsub("%%d", "\2")
+  t = t:gsub("%p", "%%%0"):gsub("\1", ".+"):gsub("\2", "%%d+")
+  local pat = t:find("%.%+") and ("^" .. t .. "$") or false
+  lootPats[fmt] = pat
+  return pat or nil
+end
 Q:On("CHAT_MSG_LOOT", function(msg)
   if not (cfg().on and type(msg) == "string") or Q.Secret(msg) then return end
   -- only your own loot / items handed to you ("You receive loot: ...", "You receive item: ...")
+  -- the whole message against each of the game's own loot formats, so a format that starts with the item
+  -- ("%s ..." in koKR / zhCN and others) or uses "%1$s" still counts as yours
   local mine = false
   for _, fmt in ipairs({ LOOT_ITEM_SELF, LOOT_ITEM_SELF_MULTIPLE, LOOT_ITEM_PUSHED_SELF, LOOT_ITEM_PUSHED_SELF_MULTIPLE }) do
     if type(fmt) == "string" then
-      local prefix = fmt:gsub("%%s.*", ""):gsub("%p", "%%%0")
-      if prefix ~= "" and msg:find("^" .. prefix) then mine = true; break end
+      local pat = lootPattern(fmt)
+      if pat and msg:find(pat) then mine = true; break end
     end
   end
   if not mine and (LOOT_ITEM_SELF or LOOT_ITEM_PUSHED_SELF) then return end
