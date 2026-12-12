@@ -105,7 +105,54 @@ function D:HasSpawn(key)
   if DB.ind and DB.ind[key] then return true end
   return false
 end
-function D:Enders(id) return DB.qe and DB.qe[id] end
+-- A classic chain WoW Forever moved on: the quest before it now leads to one of Forever's own quests (its
+-- "next"), which starts from that quest's other ender, while the old follow-up's giver is the classic ender
+-- the game doesn't use any more. Betrayed 3505 is handed in to the Sin'dorei Tome of Summoning, which gives
+-- Seals of the Sin'dorei 91497 - the Kaldorei Tome's Betrayed 3506 is never offered (bug job T-0007).
+-- D.moved[old follow-up] = Forever's quest; the old giver is no longer an ender of the quest before.
+local movedIdx, droppedEnder, endersCache
+local function has(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end end
+local function buildMoved()
+  movedIdx, droppedEnder, endersCache = {}, {}, {}
+  local qx, qg, qe = DB.qx or {}, DB.qg or {}, DB.qe or {}
+  for id, x in pairs(qx) do
+    local pre = x[3] or x[4]
+    local p = pre and #pre == 1 and pre[1]
+    local px = p and qx[p]
+    local nx = px and px[7]
+    if nx and nx ~= id and nx >= 90000 and id < 90000 and qx[nx] and (has(qx[nx][3], p) or has(qx[nx][4], p)) then
+      local g, ng, pe = qg[id] or {}, qg[nx] or {}, qe[p] or {}
+      local shared, newEnds, oldEnds = false, false, {}
+      for _, k in ipairs(g) do if has(ng, k) then shared = true end if has(pe, k) then oldEnds[#oldEnds + 1] = k end end
+      for _, k in ipairs(ng) do if has(pe, k) then newEnds = true end end
+      if not shared and newEnds and #oldEnds > 0 then
+        movedIdx[id] = nx
+        droppedEnder[p] = droppedEnder[p] or {}
+        for _, k in ipairs(oldEnds) do droppedEnder[p][k] = true end
+      end
+    end
+  end
+end
+local function movedReady()
+  if not (DB and DB.qx and next(DB.qx)) then return false end
+  if not movedIdx or D.movedOf ~= DB.qx then buildMoved(); D.movedOf = DB.qx end
+  return true
+end
+function D.Moved(id) return movedReady() and movedIdx[id] or nil end
+function D:Enders(id)
+  local e = DB.qe and DB.qe[id]
+  if not e then return e end
+  local drop = movedReady() and droppedEnder[id]
+  if not drop then return e end
+  local c = endersCache[id]
+  if not c then
+    c = {}
+    for _, k in ipairs(e) do if not drop[k] then c[#c + 1] = k end end
+    if #c == 0 then c = e end
+    endersCache[id] = c
+  end
+  return c
+end
 function D:NPC(id) return DB.npc[id] end                      -- {name, sub, minLv, maxLv, rank}
 function D:Object(id) return DB.obj[id] end
 function D:Item(id) return DB.item[id] end                    -- {name, quality, reqLevel}

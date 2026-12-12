@@ -11,6 +11,7 @@ Q.Changelog = {
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {
+      "Betrayed (Azshara): after its second part the route goes on to WoW Forever's own follow-up at the Sin'dorei Tome of Summoning (Seals of the Sin'dorei), instead of a Kaldorei Tome of Summoning quest the game no longer gives.",
       "Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in.",
     },
     changed = {

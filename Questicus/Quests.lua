@@ -332,7 +332,7 @@ function QS:Info(id)
   local q = D:Quest(id)
   if not q then return end
   -- (unless it's the one in your quest log / done: then the game has it after all)
-  if QS.Replaced(id) and not (QS.log and QS.log[id]) and not (QS.done and QS.done[id]) then return end
+  if (QS.Replaced(id) or D.Moved(id)) and not (QS.log and QS.log[id]) and not (QS.done and QS.done[id]) then return end
   local x = D:QuestExtra(id) or {}
   local p, pr = Q.player, Q.prefs
   -- title: in the client's language when known (the quest log, the game's quest cache); etitle: English
