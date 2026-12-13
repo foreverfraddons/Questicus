@@ -1861,4 +1861,11 @@ QuesticusLocales.zhCN = {
   ["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."] = "隐藏任务链、免费背包、秘密宠物与玩具 - 选一个（或全部），路线就只做这些。",
   ["secrets mode: every secret you can do right now is done - back to the normal route"] = "秘密模式：你现在能做的秘密都已完成 - 回到正常路线",
   ["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"] = "秘密模式：路线现在无法再带你去任何地方 - 其余步骤在秘密窗口中（将鼠标移到秘密上）- 回到正常路线",
+  ["take the quest here - not confirmed yet"] = "在这里接任务 - 尚未确认",
+  ["hand the quest in here - not confirmed yet"] = "在这里交任务 - 尚未确认",
+  ["not confirmed yet"] = "尚未确认",
+  ["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"] = "ForeverDB 还不知道这个地点 - 完成这一步就能让它学到（ForeverDB 收集器已开启）",
+  ["Not solved yet - the known steps only"] = "尚未破解 - 仅已知步骤",
+  ["Unsolved - only the known steps can be routed"] = "尚未破解 - 只有已知步骤会加入路线",
+  ["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"] = "ForeverDB 还不知道谁发布 / 接收这个任务 - 完成它就能让它学到（ForeverDB 收集器已开启）",
 }

@@ -252,11 +252,38 @@ local function markKey(e, i)
   local s = e.steps[i]
   return e.key .. ":" .. s.t .. ":" .. tostring(s.q or s.item or s.npc or s.obj or i)
 end
--- a step for this character: its faction, and a quest your race / class / faction can take
+-- ForeverDB doesn't know who gives / takes the quest yet (the collector learns it when you do it): the route
+-- goes to the step's own NPC / spot instead of dropping it (ForeverDB R-1)
+local function noGiver(q)
+  local D = Q.Data
+  return D and D.Givers and #(D:Givers(q) or {}) == 0 and not (D.startItem and D.startItem[q]) or false
+end
+local function noEnder(q)
+  local D = Q.Data
+  return D and D.Enders and #(D:Enders(q) or {}) == 0 or false
+end
+S.NoGiver, S.NoEnder = noGiver, noEnder
+-- an item an NPC / object hands over in a conversation (ForeverDB.gift, recorded by the collector)
+local function giftOf(s)
+  local g = ForeverDB and ForeverDB.gift
+  local k = s.npc and ("c" .. s.npc) or (s.obj and ("o" .. s.obj))
+  local list = g and k and g[k]
+  return type(list) == "table" and list or nil
+end
+-- a step for this character: its faction, and a quest your race / class / faction can take (a quest ForeverDB has
+-- no giver for yet still counts: QS:Info can't know it's yours)
 local function forMe(s)
   local fac = me()
   if s.f and fac and s.f ~= fac then return false end
-  if s.q and not qDone(s.q) and not qLog(s.q) and QS() and not QS():Info(s.q) then return false end
+  if s.q and not qDone(s.q) and not qLog(s.q) and QS() and not QS():Info(s.q) then
+    if not noGiver(s.q) then return false end
+    -- (no giver known: still the quest's own race / class limits)
+    local D, qs, p = Q.Data, QS(), Q.player
+    local x = D and D.QuestExtra and D:QuestExtra(s.q) or {}
+    local races = (qs.RACE_FIX and qs.RACE_FIX[s.q]) or x[1]
+    if p and races and races ~= 0 and qs.RaceOK and not qs.RaceOK(races, p.race, p.faction) then return false end
+    if p and x[2] and x[2] ~= 0 and not Q.HasBit(x[2], p.classID) then return false end
+  end
   return true
 end
 -- every quest of the secret for this character (also the ones no step names: they come in their own order)
@@ -294,6 +321,12 @@ local function evidence(e, i, s)
     if s.t ~= "quest" then return false end
   end
   if s.item and s.t ~= "use" and have(s.item) then m[k] = true; return true end
+  -- (a talk step that hands an item over: ForeverDB's gift table says which)
+  if s.t == "talk" and not s.item then
+    for _, g in ipairs(giftOf(s) or {}) do
+      if have(g) then m[k] = true; return true end
+    end
+  end
   return false
 end
 function S.StepDone(e, i)
@@ -313,12 +346,10 @@ function S.StepPoint(e, i)
   if p ~= nil then return p or nil end
   local s = e.steps[i]
   local D = Q.Data
-  if D and s.m and s.x and s.y and D.WorldPos then
-    local wi, wx, wy = D:WorldPos(s.m, s.x / 100, s.y / 100)
-    if wi then p = { i = wi, x = wx, y = wy, m = s.m, mx = s.x / 100, my = s.y / 100 } end
-  end
+  -- (ForeverDB's spot first - the NPC / object where the database has it; the guide's own waypoint is the
+  -- fallback, "not confirmed yet" - ForeverDB R-1)
   local nearest = false
-  if not p and D and D.Points then
+  if D and D.Points then
     local P = Q.Planner
     local here = D.PlayerPos and D:PlayerPos()
     local best, bd
@@ -332,16 +363,22 @@ function S.StepPoint(e, i)
       end
     end
     if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
-    -- (none on the step's map - the database has it elsewhere: the nearest one anywhere)
-    if not best and s.m then
-      for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
-        for _, pt in ipairs((k and D:Points(k)) or {}) do
-          local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
-          if not bd or d < bd then best, bd = pt, d end
-        end
+  end
+  if not p and D and s.m and s.x and s.y and D.WorldPos then
+    local wi, wx, wy = D:WorldPos(s.m, s.x / 100, s.y / 100)
+    if wi then p = { i = wi, x = wx, y = wy, m = s.m, mx = s.x / 100, my = s.y / 100, unconfirmed = true } end
+  end
+  -- (none on the step's map and no waypoint of the guide's own: where the database has it anywhere)
+  if not p and D and D.Points and s.m then
+    local here = D.PlayerPos and D:PlayerPos()
+    local best, bd
+    for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
+      for _, pt in ipairs((k and D:Points(k)) or {}) do
+        local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
+        if not bd or d < bd then best, bd = pt, d end
       end
-      if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
     end
+    if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
   end
   -- (a spot that depends on where you are isn't kept)
   if not nearest then spots[key] = p or false end
@@ -351,7 +388,7 @@ end
 -- A step waits for the quests before it to be at least picked up (the key only drops with the quest); steps
 -- past `upto` are guide lines only.
 function S.Next(e)
-  local quests, task, ti = {}, nil, nil
+  local quests, task, ti, kind = {}, nil, nil, nil
   if S.EntryDone(e) then return quests end
   local seen = {}
   local function addQ(q) if q and not seen[q] and not qDone(q) then seen[q] = true; quests[#quests + 1] = q end end
@@ -367,7 +404,29 @@ function S.Next(e)
     if e.upto and i > e.upto then break end
     if forMe(s) then
       local pt = s.t ~= "quest" and s.t ~= "note" and S.StepPoint(e, i)
-      if s.t == "quest" and s.q then
+      -- (ForeverDB knows no giver for the quest yet, or no one to hand it in to: go to the step's own NPC / spot -
+      -- the collector learns the real one when you do it)
+      local lq = s.t == "quest" and s.q and not qDone(s.q)
+      local need = lq and ((not qLog(s.q) and noGiver(s.q) and not chainOpen(s.q) and not S.StepDone(e, i)
+          and not (s.item and have(s.item)) and "giver")
+        or (qLog(s.q) and noEnder(s.q) and QS().log[s.q].complete and "ender")) or nil
+      -- (hand-in: the LAST quest step naming the quest - the first is usually the one who gives it; done only
+      -- by its own "Done" mark - a later step of the quest is done as soon as the quest is in your log)
+      local at = i
+      if need == "ender" then
+        for j = #e.steps, i, -1 do
+          local sj = e.steps[j]
+          if sj.q == s.q and sj.t == "quest" and forMe(sj) and not (e.upto and j > e.upto) and S.StepPoint(e, j) then
+            at = j; break
+          end
+        end
+        if marks()[markKey(e, at)] then need = nil end
+      end
+      local qpt = need and S.StepPoint(e, at)
+      if need and qpt and not waiting then
+        task, ti, kind = e.steps[at], at, need
+        break
+      elseif s.t == "quest" and s.q then
         addQ(s.q)
         if not qDone(s.q) and not qLog(s.q) then waiting = true end
       elseif s.during and s.q then
@@ -397,17 +456,18 @@ function S.Next(e)
     for _, s in ipairs(e.steps or {}) do if s.q then named[s.q] = true end end
     for _, q in ipairs(e.quests or {}) do if not named[q] and S.Gate(q) then addQ(q) end end
   end
-  return quests, task, ti
+  return quests, task, ti, kind
 end
 -- which secrets the mode routes: "all" = every one marked routable for you, else the one you picked
 local function picked(key, e)
-  if key == "all" then return e.route == "yes" end
+  if key == "all" then return e.route == "yes" and e.solved ~= false end
   return e.key == key and e.route ~= "notes"
 end
 -- can you do it, and if not why (a short line for the window)
 function S.Can(e)
   local fac, cls = me()
-  if e.solved == false then return false, L["Not solved yet"] end
+  -- (unsolved: shown; one with known steps can be picked alone - the known steps only)
+  if e.solved == false and e.route == "notes" then return false, L["Not solved yet"] end
   if e.faction and fac and e.faction ~= fac then return false, L(e.faction == "Alliance" and "Alliance only" or "Horde only") end
   if e.class and cls then
     local ok = false
@@ -424,6 +484,7 @@ function S.Can(e)
   for _, s in ipairs(e.steps or {}) do if forMe(s) then mine = true end end
   if not mine then return false, L["Not for your character"] end
   if (e.minLevel or 1) > lvl() then return false, L("From level %d", e.minLevel) end
+  if e.solved == false then return true, L["Not solved yet - the known steps only"] end
   return true
 end
 -- the quests secrets mode routes: every secret you can do (or the one you picked) and the chains to them
@@ -520,16 +581,35 @@ end
 -- ------------------------------------------------------------------ route tasks (the steps that aren't quests)
 local ICON = { loot = "loot", use = "use", emote = "use", talk = "talk", buy = "buy", kill = "kill", tame = "kill" }
 local tasks = {}
-local function taskOf(e, i, s)
+-- the ForeverDB collector is on (it learns what this step shows it)
+local function collecting()
+  local C = DBCollector
+  if not (C and C.Enabled) then return false end
+  local ok, on = pcall(C.Enabled, C)
+  return ok and on == true
+end
+local function taskOf(e, i, s, kind, pt)
   local key = "secret:" .. e.key .. ":" .. i
   local t = tasks[key]
   if not t then
     t = { key = key, secret = true, entry = e.key, idx = i, item = s.item, icon = ICON[s.t] or "use", quests = {} }
     tasks[key] = t
   end
-  t.text = "|cffffd100" .. L[e.name] .. ":|r " .. L[s.text]
+  local extra = ""
+  if kind == "giver" then extra = " |cffc0c0c0(" .. L["take the quest here - not confirmed yet"] .. ")|r"
+  elseif kind == "ender" then extra = " |cffc0c0c0(" .. L["hand the quest in here - not confirmed yet"] .. ")|r"
+  elseif pt and pt.unconfirmed then extra = " |cffc0c0c0(" .. L["not confirmed yet"] .. ")|r" end
+  t.icon = (kind == "giver" and "talk") or (kind == "ender" and "talk") or ICON[s.t] or "use"
+  t.text = "|cffffd100" .. L[e.name] .. ":|r " .. L[s.text] .. extra
   t.short = L[e.name]
   t.why = { L["Secret"] .. ": " .. L[e.name] .. " - " .. L[e.reward] }
+  if collecting() then
+    if kind then
+      t.why[2] = L["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"]
+    elseif pt and pt.unconfirmed and (s.npc or s.obj) then
+      t.why[2] = L["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"]
+    end
+  end
   return t
 end
 -- Completionist (no secrets mode): its two old secret tasks, unchanged - the Ancient Heirloom (once you have
@@ -584,10 +664,10 @@ Q:On("QC_READY", function()
     end
     for _, e in ipairs(S.LIST) do
       if picked(xm, e) and select(1, S.Can(e)) then
-        local _, s, i = S.Next(e)
+        local _, s, i, kind = S.Next(e)
         local pt = s and S.StepPoint(e, i)
         if pt and st.pos then
-          add(taskOf(e, i, s), pt, travel(st.pos, pt, lv) + 40, QS.QuestXP(lv, lv) * 3)
+          add(taskOf(e, i, s, kind, pt), pt, travel(st.pos, pt, lv) + 40, QS.QuestXP(lv, lv) * 3)
         end
       end
     end
@@ -617,7 +697,7 @@ Q:On("BAG_UPDATE_DELAYED", function() if Q.char.xmode and Q.Planner then Q.Throt
 -- ------------------------------------------------------------------ the window
 S.GROUPS = {
   { "bags", "Free bags" }, { "collect", "Toys, pets and mounts" }, { "gear", "Gear and perks" },
-  { "hidden", "Hidden bosses and places" }, { "class", "Class secrets" }, { "unsolved", "Unsolved - not routed" },
+  { "hidden", "Hidden bosses and places" }, { "class", "Class secrets" }, { "unsolved", "Unsolved - only the known steps can be routed" },
 }
 local win, rows = nil, {}
 local function rowFrame(i)

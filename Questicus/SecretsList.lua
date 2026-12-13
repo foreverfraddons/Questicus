@@ -110,7 +110,7 @@ Questicus.SecretsList = {
     steps = {
       { t = "quest", q = 991, npc = 3691, text = "A normal Ashenvale chain from Raene Wolfrunner (Astranaar); the toy is the last reward of Raene's Cleansing." },
     } },
-  { key = "whimsyfin", name = "Savory Whimsyfin Delight", reward = "Savory Whimsyfin Delight (Orc Ninja / Pirate form, 60 min)", group = "collect", route = "notes", minLevel = 1, level = 20, got = 251525,
+  { key = "whimsyfin", name = "Savory Whimsyfin Delight", reward = "Savory Whimsyfin Delight (Orc Ninja / Pirate form, 60 min)", group = "collect", route = "partly", minLevel = 1, level = 20, got = 251525,
     steps = {
       { t = "kill", item = 251526, m = 1433, text = "Recipe: Savory Whimsyfin Delight - rare drop from Redridge mobs (Great Goretusk, Tarantulas, Thrashers, Blackrock Grunts, murlocs, whelps); tradable" },
       { t = "loot", item = 251524, m = 1433, x = 60.8, y = 69.9, text = "Fish Whimsyfin east of Lake Everstill (60.8, 69.9 / 61.9, 70.6) or near the Tower of Ilgalar (74.4, 62.4)" },
@@ -171,12 +171,12 @@ Questicus.SecretsList = {
     steps = {
       { t = "tame", npc = 259388, m = 2521, x = 60.0, y = 33.5, text = "Shadowgale Forest, Zephras Isle: roams ~60.0,33.5 -> 59.3,37.3 (shares a 2-3 h timer with other bears - kill bears to cycle it); expect 2-3 tries (knockdown)" },
     } },
-  { key = "viper", name = "Embrace of the Viper", reward = "Cat Form becomes a race-tinted serpent while all 5 pieces are worn", group = "class", route = "notes", class = { "DRUID" }, minLevel = 20, level = 22,
+  { key = "viper", name = "Embrace of the Viper", reward = "Cat Form becomes a race-tinted serpent while all 5 pieces are worn", group = "class", route = "partly", class = { "DRUID" }, minLevel = 20, level = 22,
     steps = {
       { t = "kill", m = 1413, x = 46.0, y = 36.5, text = "Wailing Caverns: Belt of the Fang (Lady Anacondra), Footpads of the Fang (Lord Serpentis), Leggings of the Fang (Lord Cobrahn), Armor of the Fang (Lord Pythas), Gloves of the Fang (trash ~2.4%, BoE / AH)" },
       { t = "note", text = "Equip all five and shift into Cat Form" },
     } },
-  { key = "kroldok", name = "Krol'dok Battlegear", reward = "5-piece plate set; 20 stacks of Ogre Dominance (taking hits) turns you into an ogre", group = "collect", route = "notes", minLevel = 41, level = 42,
+  { key = "kroldok", name = "Krol'dok Battlegear", reward = "5-piece plate set; 20 stacks of Ogre Dominance (taking hits) turns you into an ogre", group = "collect", route = "partly", minLevel = 41, level = 42,
     steps = {
       { t = "kill", npc = 258964, m = 2548, x = 37.4, y = 37.3, text = "Krol'dok Stronghold (Riverglades, cave entrance west of the closed gates 37.5,37.8): helm + chest from Nar'gurk, pauldrons / legplates / gauntlets from trash (BoE)" },
     } },
@@ -230,7 +230,7 @@ Questicus.SecretsList = {
       { t = "quest", q = 91736, obj = 562131, m = 1429, x = 24.6, y = 58.0, text = "Unmarked Applejack Still on the hill by Thunder Falls above Mirror Lake - click with the apples" },
       { t = "quest", q = 91738, npc = 955, m = 1429, x = 24.1, y = 73.2, text = "Bring the bottle to Sergeant De Vries, Westbrook Garrison - An Apple Treat (unlocks at 7)" },
     } },
-  { key = "coldflame", name = "Coldflame Saber", reward = "Coldflame Saber (+32 SP, fire damage to frozen targets)", group = "class", route = "notes", class = { "MAGE" }, minLevel = 21, level = 21, got = 276631,
+  { key = "coldflame", name = "Coldflame Saber", reward = "Coldflame Saber (+32 SP, fire damage to frozen targets)", group = "class", route = "partly", class = { "MAGE" }, minLevel = 21, level = 21, got = 276631,
     steps = {
       { t = "kill", npc = 3887, item = 273637, m = 1421, x = 44.8, y = 67.8, text = "Blade of Silverlaine from Baron Silverlaine, Shadowfang Keep" },
       { t = "note", text = "Scroll of the Saber: rare result of Comprehend Scroll on Comprehension-15 scrolls (Study bundle after the first library book); 30 to 1000+ tries" },
@@ -264,13 +264,13 @@ Questicus.SecretsList = {
       { t = "note", m = 1416, x = 8.0, y = 61.2, text = "City of Dalaran dungeon (entrance Alterac 8.0, 61.2; needs the Dalaran Sewer Key): kill Atrexis, go straight past the right turn to the side room with planks; clear and use the Tome on the purple rune" },
       { t = "kill", npc = 247032, text = "Lyn the Ignored (31 rare elite: Curse of Thorns, Shadow Bolt Volley, Raise Dead). Tome is not consumed (3-min cd)" },
     } },
-  { key = "lordaeron", name = "Ruins of Lordaeron's hidden bosses", reward = "Scepter of the Abandoned, Rotmender's Leggings, Grip of Fear; Viktor: Vilewalkers, Bloodied Chestwraps, Vileblood Scimitar", group = "hidden", route = "notes", minLevel = 15, level = 18, got = 271216,
+  { key = "lordaeron", name = "Ruins of Lordaeron's hidden bosses", reward = "Scepter of the Abandoned, Rotmender's Leggings, Grip of Fear; Viktor: Vilewalkers, Bloodied Chestwraps, Vileblood Scimitar", group = "hidden", route = "partly", minLevel = 15, level = 18, got = 271216,
     steps = {
       { t = "note", m = 1458, x = 72.4, y = 11.4, text = "Ruins of Lordaeron dungeon (entrance Undercity 72.4, 11.4)" },
       { t = "kill", npc = 250631, text = "The Abandoned: walk up to the knight statue in the small hall on the left of the U-path, survive 3 waves" },
       { t = "kill", npc = 256035, text = "Viktor the Vile: ruined house with a standing chimney SW of Lordamere Overlook; click the fire, 5 waves, he comes with the 6th" },
     } },
-  { key = "primeval", name = "The Primeval Elemental", reward = "Heart of the Primeval, Robe of the Drowned, Waterlogged Burial Shroud", group = "hidden", route = "notes", minLevel = 33, level = 38, got = 274615,
+  { key = "primeval", name = "The Primeval Elemental", reward = "Heart of the Primeval, Robe of the Drowned, Waterlogged Burial Shroud", group = "hidden", route = "partly", minLevel = 33, level = 38, got = 274615,
     steps = {
       { t = "note", m = 1434, x = 21.2, y = 27.8, text = "The Drowned City (entrance STV 21.2, 27.8): swim down the pool below the Deep Archives to the round room" },
       { t = "kill", npc = 263899, text = "Kill every Undying Offering troll to summon the Primeval Elemental" },
@@ -333,7 +333,7 @@ Questicus.SecretsList = {
     steps = {
       { t = "note", text = "Library books lie around the world: pick them up and hand them to Garion Wendell (Stormwind) or Owen Thadd (Undercity). Rewards at 10, 20, 25 and 35 books." },
     } },
-  { key = "stonekey", name = "The Stone Key", reward = "unknown (lock not found)", group = "unsolved", route = "partly", minLevel = 30, level = 50, solved = false,
+  { key = "stonekey", name = "The Stone Key", reward = "unknown (lock not found)", group = "unsolved", route = "partly", minLevel = 30, level = 50, upto = 4, solved = false,
     steps = {
       { t = "loot", obj = 674068, m = 1417, x = 22.4, y = 24.2, text = "Burnt Page in the metal bucket / barrel beside the Messenger Bag, Thoradin's Wall (after the sleeping bag)" },
       { t = "loot", obj = 701788, item = 281350, m = 1458, x = 22.9, y = 36.2, text = "Undercity back tunnel: torn page, barrel and Knife - click the Knife for a Keystone Fragment (Alliance: guards)" },
@@ -342,7 +342,7 @@ Questicus.SecretsList = {
       { t = "use", m = 1449, x = 52.2, y = 49.6, text = "Un'Goro, Ringo's cave (52.5, 51.1): light the Night Watchman's Torch and inspect the hidden stash (52.2, 49.6) - link to the chain unconfirmed" },
       { t = "loot", obj = 674126, item = 221324, m = 1442, x = 40.7, y = 52.7, text = "Side lead: Hidden Stash, Stonetalon (40.7, 52.7) -> Brittle Key (1 h) -> Traveler's Cache, STV (14.4, 27.2) -> Torn Page 'The calm comes before the storm'" },
     } },
-  { key = "bloodymap", name = "Bloody Map", reward = "Bloody Map + Knife-Polishing Rag / Dirt-Heavy Bracers; map target unknown", group = "unsolved", route = "yes", faction = "Horde", minLevel = 24, level = 31, got = 271745, solved = false, quests = { 95663, 95682 },
+  { key = "bloodymap", name = "Bloody Map", reward = "Bloody Map + Knife-Polishing Rag / Dirt-Heavy Bracers; map target unknown", group = "unsolved", route = "partly", faction = "Horde", minLevel = 24, level = 31, got = 271745, solved = false, quests = { 95663, 95682 },
     steps = {
       { t = "quest", q = 95663, npc = 2787, m = 1417, x = 74.5, y = 35.6, text = "Dragonmaw Rumors from Zaruk, Hammerfall" },
       { t = "quest", q = 95663, npc = 13155, m = 1437, x = 51.5, y = 59.3, text = "Deathstalker Agent in the hills above the Dragonmaw camp, Wetlands" },

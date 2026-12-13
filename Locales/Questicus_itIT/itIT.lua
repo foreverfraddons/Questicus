@@ -1861,4 +1861,11 @@ QuesticusLocales.itIT = {
   ["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."] = "Catene di missioni nascoste, borse gratis, mascotte e giocattoli segreti - scegline uno (o tutti) e il percorso fa solo quello.",
   ["secrets mode: every secret you can do right now is done - back to the normal route"] = "modalità segreti: ogni segreto che puoi fare ora è fatto - di nuovo il percorso normale",
   ["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"] = "modalità segreti: il percorso non può portarti altrove per ora - gli altri passi sono nella finestra Segreti (passa il mouse sul segreto) - di nuovo il percorso normale",
+  ["take the quest here - not confirmed yet"] = "prendi la missione qui - non ancora confermato",
+  ["hand the quest in here - not confirmed yet"] = "consegna la missione qui - non ancora confermato",
+  ["not confirmed yet"] = "non ancora confermato",
+  ["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"] = "ForeverDB non conosce ancora questo posto - fare questo passo glielo insegna (raccoglitore ForeverDB attivo)",
+  ["Not solved yet - the known steps only"] = "Non ancora risolto - solo i passi noti",
+  ["Unsolved - only the known steps can be routed"] = "Non risolto - solo i passi noti vanno nel percorso",
+  ["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"] = "ForeverDB non sa ancora chi dà / riceve questa missione - farla glielo insegna (raccoglitore ForeverDB attivo)",
 }

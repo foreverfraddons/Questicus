@@ -690,3 +690,12 @@ This step of the secret is done: go on with the next one
 Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that.
 secrets mode: every secret you can do right now is done - back to the normal route
 secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route
+# Secrets mode (Secrets.lua / SecretsList.lua)
+take the quest here - not confirmed yet
+hand the quest in here - not confirmed yet
+not confirmed yet
+ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)
+Not solved yet - the known steps only
+Unsolved - only the known steps can be routed
+# Secrets mode (Secrets.lua / SecretsList.lua)
+ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)

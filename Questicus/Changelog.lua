@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    changed = {
+      "Secrets mode routes more: guide-only and unsolved secrets with known steps can be picked on their own, and a step whose spot the database doesn't know yet goes to the guide's own spot, marked \"not confirmed yet\" - with the ForeverDB collector on, doing it teaches the database.",
+    },
+  },
   { v = "0.9.048",
     added = {
       "Secrets mode: the new Secrets button on the guide (or /qc secrets) lists WoW Forever's secrets - hidden quest chains, free bags (Cozy Sleeping Bag, Red Bag, Hyjal Postal Satchel ...), secret pets, toys, class secrets and hidden bosses - with every step. Pick one, or all of them, and the route does only that, step by step, with EverArrow leading you.",

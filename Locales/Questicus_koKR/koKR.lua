@@ -1861,4 +1861,11 @@ QuesticusLocales.koKR = {
   ["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."] = "숨겨진 퀘스트 연계, 무료 가방, 비밀 애완동물과 장난감 - 하나 (또는 전부) 고르면 경로가 그것만 진행합니다.",
   ["secrets mode: every secret you can do right now is done - back to the normal route"] = "비밀 모드: 지금 할 수 있는 비밀을 모두 마쳤습니다 - 원래 경로로",
   ["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"] = "비밀 모드: 지금은 경로가 더 안내할 곳이 없습니다 - 나머지 단계는 비밀 창에 있습니다 (비밀에 마우스를 올리세요) - 원래 경로로",
+  ["take the quest here - not confirmed yet"] = "여기서 퀘스트 받기 - 아직 확인되지 않음",
+  ["hand the quest in here - not confirmed yet"] = "여기서 퀘스트 완료 - 아직 확인되지 않음",
+  ["not confirmed yet"] = "아직 확인되지 않음",
+  ["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"] = "ForeverDB가 아직 이 위치를 모릅니다 - 이 단계를 하면 배웁니다 (ForeverDB 수집기 켜짐)",
+  ["Not solved yet - the known steps only"] = "아직 풀리지 않음 - 알려진 단계만",
+  ["Unsolved - only the known steps can be routed"] = "풀리지 않음 - 알려진 단계만 경로에 들어갑니다",
+  ["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"] = "ForeverDB가 아직 이 퀘스트를 누가 주고 받는지 모릅니다 - 퀘스트를 하면 배웁니다 (ForeverDB 수집기 켜짐)",
 }

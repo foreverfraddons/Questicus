@@ -1861,4 +1861,11 @@ QuesticusLocales.ruRU = {
   ["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."] = "Скрытые цепочки заданий, бесплатные сумки, секретные питомцы и игрушки - выберите один (или все), и маршрут будет только об этом.",
   ["secrets mode: every secret you can do right now is done - back to the normal route"] = "режим секретов: все секреты, доступные вам сейчас, выполнены - назад к обычному маршруту",
   ["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"] = "режим секретов: маршрут пока больше никуда не может вас провести - остальные шаги в окне «Секреты» (наведите на секрет) - назад к обычному маршруту",
+  ["take the quest here - not confirmed yet"] = "возьмите задание здесь - ещё не подтверждено",
+  ["hand the quest in here - not confirmed yet"] = "сдайте задание здесь - ещё не подтверждено",
+  ["not confirmed yet"] = "ещё не подтверждено",
+  ["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"] = "ForeverDB пока не знает это место - выполнив шаг, вы научите его (сборщик ForeverDB включён)",
+  ["Not solved yet - the known steps only"] = "Ещё не разгадан - только известные шаги",
+  ["Unsolved - only the known steps can be routed"] = "Не разгадано - в маршрут идут только известные шаги",
+  ["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"] = "ForeverDB пока не знает, кто выдаёт / принимает это задание - выполнив его, вы научите базу (сборщик ForeverDB включён)",
 }

@@ -1861,4 +1861,11 @@ QuesticusLocales.frFR = {
   ["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."] = "Chaînes de quêtes cachées, sacs gratuits, mascottes et jouets secrets - choisis-en un (ou tous) et l'itinéraire ne fait que ça.",
   ["secrets mode: every secret you can do right now is done - back to the normal route"] = "mode secrets : chaque secret que tu peux faire maintenant est fait - retour à l'itinéraire normal",
   ["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"] = "mode secrets : l'itinéraire ne peut plus te mener nulle part pour l'instant - les autres étapes sont dans la fenêtre Secrets (survole le secret) - retour à l'itinéraire normal",
+  ["take the quest here - not confirmed yet"] = "prends la quête ici - pas encore confirmé",
+  ["hand the quest in here - not confirmed yet"] = "rends la quête ici - pas encore confirmé",
+  ["not confirmed yet"] = "pas encore confirmé",
+  ["ForeverDB doesn't know this spot yet - doing this step teaches it (ForeverDB collector on)"] = "ForeverDB ne connaît pas encore cet endroit - faire cette étape le lui apprend (collecteur ForeverDB actif)",
+  ["Not solved yet - the known steps only"] = "Pas encore résolu - seulement les étapes connues",
+  ["Unsolved - only the known steps can be routed"] = "Non résolu - seules les étapes connues vont dans l'itinéraire",
+  ["ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)"] = "ForeverDB ne sait pas encore qui donne / reprend cette quête - la faire le lui apprend (collecteur ForeverDB actif)",
 }
