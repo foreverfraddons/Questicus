@@ -192,7 +192,7 @@ function TR:Refresh()
     y = y + h
   end
   local lastZone
-  local focus = Q.char.focus
+  local focus = (Q.Party and Q.Party.SyncFocus and Q.Party.SyncFocus()) or Q.char.focus
   -- quests you added that you don't have yet
   local added = {}
   for id, root in pairs(Q.char.forced or {}) do
@@ -350,6 +350,14 @@ function TR:OpenLog(id)
   if ToggleQuestLog then pcall(ToggleQuestLog) end
 end
 function TR:Focus(id)
+  local S = Q.Party
+  -- following a party leader: the leader's order goes first, so a focus asks the leader (Party.lua)
+  if S and Q.char.focus ~= id and S.Asks and S.Asks() then
+    if S.SyncFocus() == id then S.EndFocus() else S.RequestFocus(id) end
+    return
+  end
+  -- leading and helping a member with their focus: your own pick ends that
+  if S and S.helpFocus then S.EndHelp(true) end
   if Q.char.focus == id then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"])
   -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
   else
@@ -440,7 +448,13 @@ function TR:Menu(id, anchor)
   local inLog = QS.log[id] ~= nil
   local items = {}
   local function add(text, fn) items[#items + 1] = { L[text], fn } end
-  add(Q.char.focus == id and "Stop focusing" or "Focus (go here first)", function() TR:Focus(id) end)
+  local S = Q.Party
+  local asks = S and S.Asks and S.Asks() and Q.char.focus ~= id
+  if asks then
+    add(S.SyncFocus() == id and "Stop focusing" or "Ask the leader to focus this", function() TR:Focus(id) end)
+  else
+    add(Q.char.focus == id and "Stop focusing" or "Focus (go here first)", function() TR:Focus(id) end)
+  end
   local forced = Q.char.forced and Q.char.forced[id]
   if forced then add(L["Take off my route"], function() TR:Force(id, false) end)
   else add(L["Add to my route"], function() TR:Force(id, true) end) end

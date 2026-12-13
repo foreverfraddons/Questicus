@@ -1323,10 +1323,12 @@ local function bestAction(st, cands)
     -- (and "Do this next" from the guide's menu - "Put this quest first in the route" - the same way)
     local fs = P.focusSet
     local hit = preferred
+    local fsHit = false
     if fs then
-      if a.id and fs[a.id] then hit = true end
-      for _, b in ipairs(a.bundle or {}) do if fs[b] then hit = true end end
+      if a.id and fs[a.id] then fsHit = true end
+      for _, b in ipairs(a.bundle or {}) do if fs[b] then fsHit = true end end
     end
+    if fsHit then hit = true end
     -- (a tier of its own: 1e12-2e12, the usual score's order kept inside it)
     if hit then score = 1e12 * (1 + score / (score + 1)) end
     -- stick to the step you're already on unless something is clearly better: re-planning as you
@@ -1340,6 +1342,8 @@ local function bestAction(st, cands)
         k = P.SyncSlot(a.point)
         if k then a.slotted = true end
       end
+      -- (a focus of yours the leader accepted and helps with: before the leader's order)
+      if fsHit and P.sync.focus then k = 0; a.slotted = nil end
       if k then score = (100000 - k) + 0.5 * (score / (score + 1)) else score = score * 1e-250 end
     end
     a.score = score
@@ -1826,7 +1830,11 @@ local function reasons(a, alt, st)
   if a.t and a.t > 0 then why[#why + 1] = L["About "] .. mins(a.t + (a.back or 0)) end
   if P.Syncing() then
     -- following the party leader: the order is the leader's (the scores aren't XP per minute any more)
-    if syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?")
+    local fs = P.sync.focus and P.focusSet
+    local mine = fs and a.id and fs[a.id]
+    for _, b in ipairs((fs and a.bundle) or {}) do if fs[b] then mine = true end end
+    if mine then why[#why + 1] = L("Your focus - %s accepted it and comes along to help", P.sync.leader or "?")
+    elseif syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?")
     elseif a.slotted then why[#why + 1] = L("Yours only - on the way of %s's route, so %s waits for you here", P.sync.leader or "?", P.sync.leader or "?") end
   elseif alt and alt.score and a.score and a.score > 0 then
     local x = a.score / math.max(1e-6, alt.score)
@@ -2128,9 +2136,28 @@ function Q.WantExtra(key)
   return pr.style == "complete"
 end
 
-function P.Unguided() return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not P.Syncing() or false end
+-- (the route paused - the guide's pause button, /qc pause: unguided until you go on, whatever the mode)
+function P.Paused() return Q.char and Q.char.paused == true and not P.Syncing() or false end
+function P.Unguided()
+  if P.Paused() then return true end
+  return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not P.Syncing() or false
+end
+function P.SetPaused(on)
+  -- (following a party leader's route: the leader's order goes on - stop following first)
+  if on and P.Syncing() then
+    Q:Print(L("You follow %s's route - stop following first (/qc sync) to pause it.", P.sync.leader or "?"))
+    return
+  end
+  Q.char.paused = on and true or nil
+  Q:Print(on and L["Route paused: no new quests to pick up - the route only follows the quests you have, and EverArrow still leads you. Press pause again (or /qc pause) to go on."]
+    or L["Route going on: it picks up new quests again."])
+  Q:Send("QC_PREFS_CHANGED")
+end
+Q:Command("pause", "pause the route / go on: while paused it only follows the quests you have", function()
+  P.SetPaused(not Q.char.paused)
+end)
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
-  Q.prefs.unguided = not P.Unguided()
+  Q.prefs.unguided = not (Q.prefs.unguided == true)
   Q:Print(Q.prefs.unguided and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
   Q:Send("QC_PREFS_CHANGED")
 end)
@@ -2186,7 +2213,8 @@ function P:Build()
   local steps = {}
   -- unguided: only the quests already in your log - nothing new to pick up
   -- the focused quest's chain (P.focusSet): worked out once per build from your log / done quests
-  local fq = Q.char.focus
+  -- (following a leader: the focus the leader accepted for you to do while they help - Party.lua)
+  local fq = (P.sync and P.sync.focus) or Q.char.focus
   -- (in your log already: just that quest - its earlier chain is behind you)
   P.focusSet = fq and ((QS.log[fq] and { [fq] = true }) or P.NeedChain(fq)) or nil
   if P.focusSet and not next(P.focusSet) then P.focusSet = nil end
@@ -2207,7 +2235,7 @@ function P:Build()
   end
   local function dropPins()
     for _, pin in ipairs(pins) do
-      if not pin.used and pin.point and st.pos and pin.point.i == st.pos.i and #steps < P.MAX_STEPS
+      if not pin.used and not pin.first and pin.point and st.pos and pin.point.i == st.pos.i and #steps < P.MAX_STEPS
         and D.Dist(st.pos, pin.point) <= P.PIN_NEAR and not st.tasks[pin.task.key] then
         pin.used = true
         local a = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }
@@ -2218,12 +2246,26 @@ function P:Build()
   end
   for n = 1, P.MAX_STEPS do
     maybeYield()
-    if #pins > 0 then dropPins() end
+    -- (not while a first pin - a party member's focus you help with - is still to come: it goes first)
+    local firstDue = false
+    for _, pin in ipairs(pins) do
+      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then firstDue = true end
+    end
+    if #pins > 0 and not firstDue then dropPins() end
     P.stick = (n == 1)
     st.hs = (hs and hsReady and elapsed >= hsReady) and hs or nil
     local a, alt = bestAction(st, cands)
     st.hs = nil
     P.stick = false
+    -- (a pin with first = true - a party member's focus you help with: step 1 wherever it is, with the
+    -- boat / flight steps there like any other step)
+    for _, pin in ipairs(pins) do
+      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then
+        pin.used = true
+        a, alt = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }, nil
+        break
+      end
+    end
     if not a then break end
     if hs and hsReady and elapsed >= hsReady and a.point and st.pos and #steps < P.MAX_STEPS - 1
       and D.Dist(st.pos, hs) > 150 then

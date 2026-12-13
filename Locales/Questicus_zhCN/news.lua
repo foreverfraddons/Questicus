@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Pause button on the guide (or /qc pause): the route stops suggesting new quests until you press it again - it only follows the quests you have, and EverArrow still leads you to them. Do your own quests or anything else in the meantime."] = "指南上新增暂停按钮（或 /qc pause）：在你再次点击之前，路线不再推荐新任务 - 只跟随你已有的任务，EverArrow 仍会带你过去。这段时间可以做你自己的任务或其他事情。"
+t["Following a party leader's route, a focus now asks the leader: Ctrl-click or right-click a quest in the tracker (or \"Ask the leader to focus this\" on a guide step) and the leader gets a card. Focus puts it first in the leader's route and yours, and EverArrow leads you both there. A quest the leader can't do comes first in your route, with a \"Help\" step for the leader."] = "跟随队长路线时，设为焦点现在会向队长请求：在任务追踪中按住 Ctrl 点击或右键点击任务（或在指南步骤上选“请队长把这个设为焦点”），队长会收到一张卡片。设为焦点会把它放在队长和你的路线最前面，EverArrow 会为你们两人引路。队长做不了的任务会排在你路线的最前面，队长则多一步“协助”。"
 t["Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again."] = "选项 > 任务 > 装备：随时选择路线是否去获取装备提升（带我去、仅顺路、不用管），无需重新回答设置问题。"
 t["Dungeon runs: a trash mob whose name contains a boss's name (the Eye of Immol'thar) no longer ticks that boss, and the XP of a level-up during a run is counted once."] = "地下城进度：名字里包含首领名字的小怪（Eye of Immol'thar）不再勾掉该首领；进度中升级时的经验只计算一次。"
 t["Item cards for quest loot now show on Korean, Chinese and other clients whose loot message starts with the item, and the route's \"Upgrade:\" uses the rewards the quest window really showed."] = "在拾取信息以物品开头的韩文、中文等客户端上，任务战利品的物品卡片现在也会显示；路线中的“升级：”使用任务窗口实际显示的奖励。"

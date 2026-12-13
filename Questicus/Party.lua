@@ -145,6 +145,7 @@ local incoming = {}            -- version -> { parts }
 local function stopSync(quiet)
   local was = P.sync
   P.sync = nil
+  if S.ForgetAsks then S.ForgetAsks() end
   if was then
     if not quiet then Q:Print(L("You no longer follow %s's route.", was.leader or "?")) end
     send("U")
@@ -196,7 +197,17 @@ local function applyRoute(leader, route)
     end
   end
   for id, ex in pairs(alias) do quests[ex] = true end
-  P.sync = { leader = leader, order = order, quests = quests, list = list, alias = alias, at = now() }
+  -- (a focus the same leader accepted for you to do while they help: kept with the new route)
+  local old = P.sync
+  local keep = old and old.leader == leader
+  -- (a paused route: once the leader's route is here you follow it - no pause left over for later)
+  if Q.char.paused then
+    Q.char.paused = nil
+    Q:Print(L["Your route isn't paused any more - you follow the leader's route now."])
+    Q:Send("QC_PREFS_CHANGED")
+  end
+  P.sync = { leader = leader, order = order, quests = quests, list = list, alias = alias, at = now(),
+    focus = keep and old.focus or nil, focusHad = keep and old.focusHad or nil, focusAt = keep and old.focusAt or nil }
   local can, have, total = 0, 0, 0
   for id in pairs(quests) do
     total = total + 1
@@ -286,6 +297,9 @@ function S.OnMessage(prefix, text, ch, sender)
   elseif text == "U" then
     S.followers[who] = nil
     if S.extras[who] then S.extras[who] = nil; P:Replan(0.5) end
+    if S.helpFocus and S.helpFocus.who == who then S.EndHelp(false) end
+  elseif text:sub(1, 1) == "F" and text:match("^F%u?:%d") then
+    S.OnFocusMessage(who, text)
   elseif text:sub(1, 2) == "X:" then
     -- a follower's own quests right by your route: a "Wait for <follower>" step there
     if not S.followers[who] then return end
@@ -408,6 +422,276 @@ P.AddTasks(function(st, lv, add, travel)
   end
 end)
 
+-- ------------------------------------------------------------------ asking the leader for a focus
+-- Following a route, your own focus can't go before the leader's order. So a focus (tracker Ctrl-click or
+-- menu, the guide's "Ask the leader to focus this") asks the leader instead - a quest on the leader's route
+-- or one of your own. The leader gets a card: Focus puts it first in the leader's route (and so in yours,
+-- and EverArrow follows it on both sides). A quest the leader can't do (done already, can't take it)
+-- gives the leader a "Help <you>" step first and puts your own steps for it before the leader's order
+-- (P.sync.focus).
+-- Messages (the group hears them all, so answers name the member they are for):
+--   F:<id>[@i:x:y]          member -> leader: please focus this (where it is on your route)
+--   FA:<id>:<h or ->:<who>  leader: accepted (h = the leader helps, you do it first)
+--   FN:<id>:<who>           leader: not now
+--   FC:<id>:<who>           leader: your help focus is over (the leader's own pick, or the leader lost it)
+--   FE:<id>                 member: my help focus is over (handed in, abandoned, stopped)
+--   FP:<id>@i:x:y           member: where my help focus is now (also every minute)
+local REQ_AGE = 300              -- a request older than this (seconds) is dropped unanswered
+local function title(id)
+  local i = QS:Info(id)
+  local q = D:Quest(id)
+  return (i and i.title) or (QS.log[id] and QS.log[id].title) or (q and q[1]) or ("#" .. id)
+end
+local function pointKey(p)
+  if not (p and p.i and p.x and p.y) then return "" end
+  return ("@%d:%d:%d"):format(p.i, math.floor(p.x + 0.5), math.floor(p.y + 0.5))
+end
+local function readPoint(s)
+  local pi, px, py = (s or ""):match("^@(%-?%d+):(%-?%d+):(%-?%d+)$")
+  if pi then return { i = tonumber(pi), x = tonumber(px), y = tonumber(py) } end
+end
+-- the first step of yours for a quest (where it is) - for your help focus, the first step of it or the
+-- earlier chain quests it needs (P.focusSet), which is where you go first
+local function firstPoint(id)
+  local set = (P.sync and P.sync.focus == id and P.focusSet) or { [id] = true }
+  for _, s in ipairs(P.steps or {}) do
+    for _, q in ipairs(s.quests or {}) do
+      if set[q] and s.point and s.point.i then return s.point end
+    end
+  end
+end
+
+-- (member) following a leader whose route has arrived: a focus becomes a request
+function S.Asks() return P.sync ~= nil and P.sync.order ~= nil and P.sync.leader ~= nil end
+local pending = {}               -- quest id -> the ask (waiting for the leader's answer)
+local lastFP
+function S.RequestFocus(id)
+  id = tonumber(id)
+  if not (id and S.Asks()) then return false end
+  local leader = P.sync.leader
+  if not send("F:" .. id .. pointKey(firstPoint(id))) then
+    Q:Print(L["Can't reach your group right now - try again in a moment."])
+    return true
+  end
+  local ask = { at = now(), leader = leader }
+  pending[id] = ask
+  Q:Print(L("Asked %s to focus %s.", leader, title(id)))
+  Q.After(30, function()
+    if pending[id] == ask then
+      pending[id] = nil
+      if P.sync and P.sync.leader == leader then
+        Q:Print(L("No answer from %s yet about %s - they may be busy, or need the newest Questicus.", leader, title(id)))
+      end
+    end
+  end)
+  return true
+end
+-- your help focus (the leader can't do it): what the tracker shows as focused while following
+function S.SyncFocus() return P.sync and P.sync.focus or nil end
+local function clearFocus()
+  if P.sync then P.sync.focus, P.sync.focusHad = nil, nil end
+  lastFP = nil
+end
+function S.EndFocus(quiet)
+  local id = P.sync and P.sync.focus
+  if not id then return end
+  clearFocus()
+  send("FE:" .. id)
+  if not quiet then Q:Print(L["focus off - back to the normal route"]) end
+  P:Replan(0.2)
+end
+-- (member) the help focus is over when it's handed in, leaves your log after being in it, or can't be
+-- done at all (not in your log, nothing on your route for it)
+local function checkFocusDone()
+  local id = P.sync and P.sync.focus
+  if not id then return end
+  if QS.log[id] then P.sync.focusHad = true
+  elseif QS:IsDone(id) or P.sync.focusHad then S.EndFocus(true) end
+end
+Q:On("QUEST_TURNED_IN", function(id) if P.sync and P.sync.focus == id then S.EndFocus(true) end end)
+Q:On("QC_QUESTS_CHANGED", function() pcall(checkFocusDone) end)
+-- (member) tell the leader where your help focus is now (its first step changed)
+local function focusPoint()
+  local id = P.sync and P.sync.focus
+  if not id then return end
+  local k = pointKey(firstPoint(id))
+  if k == "" then
+    -- (not right after the answer: the route with it may still be being worked out)
+    if not QS.log[id] and now() - (P.sync.focusAt or 0) > 10 then
+      Q:Print(L("You can't do %s right now - back to %s's route.", title(id), P.sync.leader or "?"))
+      S.EndFocus(true)
+    end
+    return
+  end
+  if k ~= lastFP then lastFP = k; send("FP:" .. id .. k) end
+end
+S.FocusPoint = focusPoint
+Q:On("QC_PLAN_UPDATED", function()
+  if not (P.sync and P.sync.focus) then return end
+  Q.Throttle("partyfocuspt", 2, focusPoint)
+end)
+-- (member, every minute with the route request) the leader may have reloaded: say it again; a leader
+-- that no longer has it answers FC
+function S.FocusTick()
+  local id = P.sync and P.sync.focus
+  if not id then return end
+  local k = lastFP or pointKey(firstPoint(id))
+  if k ~= "" then lastFP = k; send("FP:" .. id .. k) end
+end
+
+-- (leader) the requests waiting for an answer, one card at a time
+S.requests = {}                  -- { { who, id, point, at } ... }
+S.helpFocus = nil                -- { who, id, point }: a member's quest you can't do, helped first
+local fcard
+local function canDo(id)
+  if QS.log[id] or QS:Available(id) then return true end
+  if QS:IsDone(id) or not P.NeedChain then return false end
+  for q in pairs(P.NeedChain(id)) do
+    if QS.log[q] or QS:Available(q) then return true end
+  end
+  return false
+end
+S.CanDo = canDo
+local function endHelp(tell)
+  local h = S.helpFocus
+  if not h then return end
+  S.helpFocus = nil
+  if tell then send("FC:" .. h.id .. ":" .. h.who) end
+  P:Replan(0.2)
+end
+S.EndHelp = endHelp
+local function fresh(r) return r and (now() - (r.at or 0)) <= REQ_AGE end
+local showNext
+function S.Answer(yes)
+  local r = table.remove(S.requests, 1)
+  if fcard then fcard:Hide() end
+  if r and not fresh(r) then
+    Q:Print(L("%s's request for %s is too old - they can ask again.", r.who, title(r.id)))
+  elseif r and S.followers[r.who] then
+    if not yes then
+      send("FN:" .. r.id .. ":" .. r.who)
+    elseif canDo(r.id) then
+      endHelp(true)
+      Q.char.focus = nil
+      if Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(r.id) else Q.char.focus = r.id; P:BuildAsync() end
+      send("FA:" .. r.id .. ":-:" .. r.who)
+      Q:Print(L("Focus for %s: %s - the route goes there first.", r.who, title(r.id)))
+    else
+      endHelp(true)
+      S.helpFocus = { who = r.who, id = r.id, point = r.point }
+      send("FA:" .. r.id .. ":h:" .. r.who)
+      Q:Print(L("You can't do %s yourself - your route helps %s with it first.", title(r.id), r.who))
+      P:Replan(0.2)
+    end
+  end
+  if #S.requests > 0 then Q.After(0.3, showNext) end
+end
+showNext = function()
+  -- (members who stopped following, requests too old to answer)
+  while S.requests[1] and not (S.followers[S.requests[1].who] and fresh(S.requests[1])) do table.remove(S.requests, 1) end
+  local r = S.requests[1]
+  if not r then if fcard then fcard:Hide() end return end
+  local T = Q.T
+  if not fcard then
+    fcard = T.Window("QuesticusPartyFocus", 320, 140, "Party focus", nil)
+    fcard:SetFrameStrata("DIALOG")
+    fcard.text = T.Text(fcard, 12, T.c.text)
+    fcard.text:SetPoint("TOPLEFT", 14, -32)
+    fcard.text:SetPoint("RIGHT", -14, 0)
+    fcard.text:SetJustifyH("LEFT")
+    fcard.go = T.Button(fcard, L["Focus"], 96, 22)
+    fcard.go:SetPoint("BOTTOMLEFT", 14, 12)
+    fcard.go:SetScript("OnClick", function() S.Answer(true) end)
+    fcard.no = T.Button(fcard, L["Not now"], 90, 22)
+    fcard.no:SetPoint("LEFT", fcard.go, "RIGHT", 8, 0)
+    fcard.no:SetScript("OnClick", function() S.Answer(false) end)
+  end
+  local note = canDo(r.id) and L["Focus puts it first in your route - and in theirs."]
+    or L("You can't do this quest yourself - Focus puts a \"Help %s\" step first in your route.", r.who)
+  fcard.text:SetText(Q.Color("ffd24d", L("%s asks you to focus:", r.who)) .. "\n" .. Q.Color("ffffff", title(r.id)) ..
+    "\n" .. Q.Color("c0c0c0", note))
+  fcard:ClearAllPoints()
+  -- (on your guide window when it's open, else in the middle)
+  local g = _G.QuesticusGuide
+  if g and g.IsShown and g:IsShown() then fcard:SetPoint("TOP", g, "BOTTOM", 0, -6)
+  else fcard:SetPoint("CENTER", 0, 160) end
+  fcard:Show()
+end
+S.ShowRequest = showNext
+local function onFocusMessage(who, text)
+  local kind, idS, rest = text:match("^(F%u?):(%d+)(.*)$")
+  local id = tonumber(idS)
+  if not (kind and id) then return false end
+  if kind == "F" then
+    -- (leader) a member following you asks
+    if not (amLeader() and S.followers[who]) or not (QS:Info(id) or D:Quest(id)) then return true end
+    for _, r in ipairs(S.requests) do if r.who == who and r.id == id then r.at = now(); return true end end
+    if #S.requests >= 8 then return true end
+    S.requests[#S.requests + 1] = { who = who, id = id, point = readPoint(rest), at = now() }
+    if #S.requests == 1 then showNext() end
+  elseif kind == "FE" or kind == "FP" then
+    if not amLeader() then return true end
+    local h = S.helpFocus
+    if not (h and h.who == who and h.id == id) then
+      -- (a member still helped by a leader that no longer has it - after a /reload: end it on their side)
+      if kind == "FP" and S.followers[who] then send("FC:" .. id .. ":" .. who) end
+      return true
+    end
+    if kind == "FE" then endHelp(false); Q:Print(L("%s is done with %s - back to your route.", who, title(id)))
+    else
+      local p = readPoint(rest)
+      if p and pointKey(p) ~= pointKey(h.point) then h.point = p; P:Replan(0.5) end
+    end
+  else
+    -- (member) the answer from the leader you follow, for you
+    if not (P.sync and P.sync.leader == who) then return true end
+    local flag, to
+    if kind == "FA" then flag, to = rest:match("^:([h%-]):(.+)$") else to = rest:match("^:(.+)$") end
+    if short(to) ~= me() then return true end
+    if kind == "FA" then
+      pending[id] = nil
+      if flag == "h" then
+        P.sync.focus, P.sync.focusHad, P.sync.focusAt, lastFP = id, QS.log[id] ~= nil, now(), nil
+        Q:Print(L("%s can't do %s - they come along and help: it goes first in your route.", who, title(id)))
+        -- (nothing of it on your route by then: it can't be done now - focusPoint ends it)
+        Q.After(11, function() if P.sync and P.sync.focus == id then pcall(focusPoint) end end)
+      else
+        if P.sync.focus then clearFocus() end
+        Q:Print(L("%s accepted: %s goes first.", who, title(id)))
+      end
+      P:Replan(0.2)
+    elseif kind == "FN" then
+      pending[id] = nil
+      Q:Print(L("%s didn't make %s the focus.", who, title(id)))
+    elseif kind == "FC" then
+      if P.sync.focus == id then
+        clearFocus()
+        Q:Print(L("%s ended the focus on %s.", who, title(id)))
+        P:Replan(0.2)
+      end
+    end
+  end
+  return true
+end
+S.OnFocusMessage = onFocusMessage
+-- (member) stopping following: nothing waits for the old leader's answer
+S.ForgetAsks = function() wipe(pending); lastFP = nil end
+-- (leader) the help focus: a "Help <member>" step first in your route, wherever it is
+local helpTask
+P.AddPins(function(st)
+  local h = S.helpFocus
+  if not (h and h.point and S.followers[h.who]) then return {} end
+  if not helpTask or helpTask.id ~= h.id or helpTask.who ~= h.who then
+    helpTask = { key = "helpfocus:" .. h.who .. ":" .. h.id, id = h.id, who = h.who,
+      tex = "Interface\\Icons\\Ability_Warrior_BattleShout", title = title(h.id) }
+  end
+  local tag = QS:IsDone(h.id) and (" |cff7fdc5a(" .. L["completed"] .. ")|r") or ""
+  helpTask.text = L("Help %s: %s", h.who, "|cffffd100" .. helpTask.title .. "|r") .. tag
+  helpTask.short = L("Help %s: %s", h.who, helpTask.title) .. tag
+  helpTask.why = { L["Your party member asked for this as the focus - you can't do it yourself, so you go along and help."] }
+  return { { task = helpTask, point = h.point, t = 60, first = true } }
+end)
+
 -- joining a group / the lead changing hands: look for a leader with Questicus
 local wasIn, lastLeader = false, nil
 local function rosterChanged()
@@ -416,6 +700,9 @@ local function rosterChanged()
     if P.sync then stopSync() end
     S.followers, asked, S.lastCount = {}, {}, nil
     wasIn, lastLeader = false, nil
+    if S.helpFocus then S.helpFocus = nil; P:Replan(0.2) end
+    wipe(S.requests)
+    if fcard then fcard:Hide() end
     return
   end
   local leader = leaderName()
@@ -433,6 +720,12 @@ local function rosterChanged()
     for name in pairs(S.followers) do
       if not S.InGroup(name) then S.followers[name] = nil end
     end
+    if S.helpFocus and not S.followers[S.helpFocus.who] then S.EndHelp(false) end
+  elseif S.helpFocus or #S.requests > 0 then
+    -- (the lead went to someone else)
+    if S.helpFocus then S.helpFocus = nil; P:Replan(0.2) end
+    wipe(S.requests)
+    if fcard then fcard:Hide() end
   end
   if leader and (not wasIn or leader ~= lastLeader) and askOn() then
     Q.After(2, function() if leaderName() == leader then send("H") end end)
@@ -466,6 +759,7 @@ tick:SetScript("OnUpdate", function(_, el)
   acc = 0
   if P.sync and P.sync.leader == leaderName() then
     send("S")
+    if S.FocusTick then Q.After(2, S.FocusTick) end
     -- and your own quests by the route again (the leader may have reloaded and lost them)
     if lastExtras and lastExtras ~= "" then Q.After(1, function() send("X:" .. lastExtras) end) end
   end

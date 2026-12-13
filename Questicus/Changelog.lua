@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Pause button on the guide (or /qc pause): the route stops suggesting new quests until you press it again - it only follows the quests you have, and EverArrow still leads you to them. Do your own quests or anything else in the meantime.",
+      "Following a party leader's route, a focus now asks the leader: Ctrl-click or right-click a quest in the tracker (or \"Ask the leader to focus this\" on a guide step) and the leader gets a card. Focus puts it first in the leader's route and yours, and EverArrow leads you both there. A quest the leader can't do comes first in your route, with a \"Help\" step for the leader.",
       "Options > Questing > Gear: choose whether the route goes after gear upgrades (Route me to them, Only on the way, Don't bother) at any time, without answering the setup questions again.",
     },
     fixed = {

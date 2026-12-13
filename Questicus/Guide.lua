@@ -392,7 +392,10 @@ end
 -- ------------------------------------------------------------------ frame
 -- ------------------------------------------------------------------ right-click menu
 local menu, menuAnchor
-local function menuItems(index)
+local menuItems
+-- (the items of a step's right-click menu: { text, tip, fn } - also for tests)
+function GD.MenuItems(index) return menuItems(index) end
+function menuItems(index)
   local s = (index == 0) and P.prevStep or (P.steps and P.steps[index])
   if not s then return {} end
   local items = {}
@@ -410,16 +413,32 @@ local function menuItems(index)
     local function unfocus()
       if Q.char.focus then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"]) end
     end
-    add(L["Do this next"], L["Put this quest first in the route"], function()
-      unfocus()
-      wipe(P.prefer); wipe(P.later)
-      -- (with the earlier chain quests it still needs: "first" means it and what unlocks it)
+    local S = Q.Party
+    -- following a party leader: the leader's order goes first, so "Do this next" asks the leader
+    -- (a step of several quests: one entry each)
+    if S and S.Asks and S.Asks() then
       for _, id in ipairs(ids) do
-        P.prefer[id] = true
-        if not QS.log[id] and P.NeedChain then for q in pairs(P.NeedChain(id)) do P.prefer[q] = true end end
+        local i = QS:Info(id)
+        local name = (i and i.title) or (QS.log[id] and QS.log[id].title) or ("#" .. id)
+        add(#ids > 1 and L("Ask the leader to focus: %s", name) or L["Ask the leader to focus this"],
+          L["Your party leader gets a card - Focus puts it first in their route and yours"], function()
+          S.RequestFocus(id)
+        end)
       end
-      GD.focus = 1; P:Build()
-    end)
+    else
+      add(L["Do this next"], L["Put this quest first in the route"], function()
+        unfocus()
+        -- (leading and helping a member with their focus: your own pick ends that)
+        if S and S.helpFocus then S.EndHelp(true) end
+        wipe(P.prefer); wipe(P.later)
+        -- (with the earlier chain quests it still needs: "first" means it and what unlocks it)
+        for _, id in ipairs(ids) do
+          P.prefer[id] = true
+          if not QS.log[id] and P.NeedChain then for q in pairs(P.NeedChain(id)) do P.prefer[q] = true end end
+        end
+        GD.focus = 1; P:Build()
+      end)
+    end
     add(L["Skip for now"], L["Move it to the back of the route for this session"], function()
       unfocus()
       for _, id in ipairs(ids) do P.later[id] = true; P.prefer[id] = nil end
@@ -463,6 +482,12 @@ local function menuItems(index)
       Q.char.noFP = Q.char.noFP or {}
       Q.char.noFP[s.node.id] = true
       GD.focus = 1; P:Build()
+    end)
+  elseif s.type == "task" and s.task and tostring(s.task.key):find("^helpfocus:") then
+    -- (helping a party member with their focus: ends it, and tells them)
+    add(L["Stop helping"], L["Back to your own route - your party member is told"], function()
+      if Q.Party and Q.Party.EndHelp then Q.Party.EndHelp(true) end
+      GD.focus = 1
     end)
   elseif s.type == "task" and s.task then
     add(L["Skip for now"], L["Leave this for later"], function()
@@ -684,8 +709,35 @@ local function build()
     GameTooltip:Show()
   end)
   frame.ev:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.emode and 1 or 0.75); GameTooltip:Hide() end)
+  -- pause: unguided until you press it again (do your own thing - the route only follows your quests,
+  -- and EverArrow still leads you to them)
+  frame.pause = CreateFrame("Button", nil, frame.bar)
+  frame.pause:SetSize(20, 20)
+  frame.pause:SetPoint("RIGHT", frame.ev, "LEFT", -1, 0)
+  frame.pause:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.pause.icon = frame.pause:CreateTexture(nil, "OVERLAY")
+  frame.pause.icon:SetSize(15, 15)
+  frame.pause.icon:SetPoint("CENTER")
+  frame.pause.icon:SetTexture("Interface\\Icons\\Spell_Nature_TimeStop")
+  frame.pause.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  frame.pause.icon:SetAlpha(0.75)
+  if frame.pause.icon.SetDesaturated then frame.pause.icon:SetDesaturated(true) end
+  GD.pauseButton = frame.pause
+  frame.pause:SetScript("OnClick", function(self)
+    P.SetPaused(not Q.char.paused)
+    GameTooltip:Hide()
+  end)
+  frame.pause:SetScript("OnEnter", function(self)
+    self.icon:SetAlpha(1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(P.Paused() and L["Go on with the route"] or L["Pause the route"], 1, 1, 1)
+    GameTooltip:AddLine(P.Paused() and L["Paused: the route only follows the quests you have. Click to pick up new quests again."]
+      or L["Do your own quests or something else: no new quests to pick up until you press it again - EverArrow still leads you."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  frame.pause:SetScript("OnLeave", function(self) self.icon:SetAlpha(P.Paused() and 1 or 0.75); GameTooltip:Hide() end)
   frame.lvl = T.Text(frame.bar, 11, T.c.dim)
-  frame.lvl:SetPoint("RIGHT", frame.ev, "LEFT", -6, 0)
+  frame.lvl:SetPoint("RIGHT", frame.pause, "LEFT", -6, 0)
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
   frame.lvl:SetJustifyH("RIGHT")
@@ -1018,6 +1070,11 @@ function GD:Refresh()
   local em = not dm and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
     .. (em and Q.Color("7fdc5a", " - " .. em) or ""))
+  if frame.pause then
+    -- (lit while paused, grey while the route runs)
+    if frame.pause.icon.SetDesaturated then frame.pause.icon:SetDesaturated(not P.Paused()) end
+    if not frame.pause:IsMouseOver() then frame.pause.icon:SetAlpha(P.Paused() and 1 or 0.75) end
+  end
   if frame.ev then
     local on = Q.char.emode ~= nil
     if frame.ev.icon.SetDesaturated then frame.ev.icon:SetDesaturated(not on) end
@@ -1033,6 +1090,8 @@ function GD:Refresh()
   -- narrow window: just the level and %, then only the %
   frame.lvl:SetText(w >= 330 and full or (w >= 280 and L("Lv %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100))
     or ("%d%%"):format(math.floor(xp / math.max(1, max) * 100))))
+  -- (paused: says so first - it's what changes what the guide shows)
+  if P.Paused() then frame.lvl:SetText(Q.Color(T.HEX.gold, L["Paused"])) end
   frame.xp:SetValue(xp / math.max(1, max))
   if GD.focus > #steps then GD.focus = 1 end
   local s = steps[GD.focus]
@@ -1048,6 +1107,9 @@ function GD:Refresh()
     elseif not Q.char.surveyDone then
       cur.text:SetText(L["Answer a few questions to start."])
       cur.obj:SetText(L["/qc survey"])
+    elseif Q.Planner.Paused and Q.Planner.Paused() then
+      cur.text:SetText(L["Route paused: no quests in your log to follow."])
+      cur.obj:SetText(L["Press the pause button again (or /qc pause) to go on."])
     elseif Q.Planner.Unguided and Q.Planner.Unguided() then
       cur.text:SetText(L["Unguided: no quests in your log to follow."])
       cur.obj:SetText(L["Pick up quests yourself, or turn unguided off (/qc unguided)."])
