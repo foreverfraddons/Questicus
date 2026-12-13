@@ -759,17 +759,17 @@ Q:On("NAME_PLATE_UNIT_ADDED", function(unit)
   end)
 end)
 
--- the soft-targeted object (Highlights finds it): its spot, name and the skill it needs
+-- the soft-targeted object (Soft.lua finds it): its spot, name and the skill it needs
 local objAcc = 0
 local objFrame = CreateFrame("Frame")
 objFrame:SetScript("OnUpdate", function(_, el)
   objAcc = objAcc + el
   if objAcc < 1 then return end
   objAcc = 0
-  if not on() or not (Q.Glow and Q.Glow.Find) then return end
+  if not on() or not Q.Soft then return end
   pcall(function()
-    if not Q.Glow.Find() then return end
-    local unit = Q.Glow.Unit and Q.Glow.Unit() or "softinteract"
+    if not Q.Soft.Find() then return end
+    local unit = Q.Soft.Unit() or "softinteract"
     local kind, oid = kindId(UnitGUID and UnitGUID(unit))
     if kind ~= "o" then return end
     local inR = UnitIsInInteractRange and clean(UnitIsInInteractRange(unit))

@@ -240,7 +240,7 @@ local function present(src, near)
   if not src then return nil end
   local kind = src:sub(1, 1)
   near = near or UNDER
-  if kind == "o" and Q.Glow and Q.Glow.Find then pcall(Q.Glow.Find) end
+  if kind == "o" and Q.Soft then pcall(Q.Soft.Find) end
   for _, tok in ipairs(units()) do
     local okE, ex = pcall(UnitExists, tok)
     if okE and ex and not S(ex) and Q.UnitKey(tok) == src then
@@ -252,8 +252,8 @@ local function present(src, near)
       end
     end
   end
-  if kind == "o" and Q.Glow and Q.Glow.Unit then
-    local u = Q.Glow.Unit()
+  if kind == "o" and Q.Soft then
+    local u = Q.Soft.Unit()
     if u and Q.UnitKey(u) == src then return true end
   end
   return false
@@ -606,11 +606,12 @@ local function tick()
   -- (objects sit still: you must really be on the marker; mobs wander, so near it is enough)
   local s0 = e and e.p and source(e.p)
   local isObj = s0 ~= nil and s0:sub(1, 1) == "o"
-  -- (with the object light on, the game picks the nearest object all around you out to its range: so
-  -- near enough to it, an object that isn't picked isn't there - no need to stand right on the marker)
-  local gc = isObj and Q.Glow and Q.Glow.cfg and Q.Glow.cfg()
-  local looks = gc and gc.on and (gc.arc or 0) >= 2 and not (Q.CollectOnly and Q.CollectOnly())
-  local objNear = looks and math.max(EXACT_O, math.min(12, (gc.range or 15) - 3)) or EXACT_O
+  -- (with soft targeting on all around - EverArrow's highlights turn it on - the game picks the nearest object
+  -- around you out to its range: so near enough to it, an object that isn't picked isn't there - no need to
+  -- stand right on the marker)
+  local range = (isObj and Q.Soft and Q.Soft.AllAround()) or nil
+  local looks = range ~= nil and not (Q.CollectOnly and Q.CollectOnly())
+  local objNear = looks and math.max(EXACT_O, math.min(12, range - 3)) or EXACT_O
   local onIt = d and (d <= (isObj and objNear or EXACT) or (d <= (isObj and STUCK_O or STUCK) and stillFor >= (isObj and 3 or 2)))
   if not onIt then atSince, atKey = nil, nil return end
   local k = SP.Key(e.p)

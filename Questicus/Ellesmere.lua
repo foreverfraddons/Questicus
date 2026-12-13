@@ -131,18 +131,7 @@ pages.General = function(parent, y)
   end)
   return math.abs(y)
 end
-pages.Highlights = function(parent, y)
-  local w, G = W(), Q.Glow
-  y = y - row(w.SectionHeader, w, parent, L["Highlights"], y)
-  y = y - row(w.Toggle, w, parent, L["Highlights on"], y, function() return G.cfg().on end, function(v) G.SetOn(v) end)
-  y = y - row(w.Slider, w, parent, L["Fade out when this close"], y, 0, 10, 0.5,
-    function() return G.cfg().fadeNear or 2 end, function(v) G.cfg().fadeNear = v end)
-  y = y - row(w.Slider, w, parent, L["Fade in from"], y, 0, 40, 1,
-    function() return G.cfg().fadeFar or 0 end, function(v) G.cfg().fadeFar = v end)
-  y = y - row(w.WideButton, w, parent, L["All highlight settings"], y, function() G.ShowSettings(true) end)
-  return math.abs(y)
-end
-local PAGE_ORDER = { "General", "Highlights" }
+local PAGE_ORDER = { "General" }
 local function registerPlugin()
   local e = EUI()
   if EM.plugin ~= nil or not (e and e.RegisterPlugin) then return end
@@ -150,7 +139,7 @@ local function registerPlugin()
     label = "Questicus",
     modules = { {
       key = "Questicus", title = "Questicus",
-      description = L["Your questing guide: route, tracker and highlights."],
+      description = L["Your questing guide: route and tracker."],
       pages = PAGE_ORDER,
       buildPage = function(name, parent, yOffset)
         local fn = pages[name]

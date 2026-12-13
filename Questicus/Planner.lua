@@ -317,6 +317,88 @@ local function points(keys)
   return out
 end
 
+-- an item's drop sources without the mobs an easier mob stands in for (T-0003). A mob's spawns on a map are left
+-- out when another source mob there stands in for it:
+--   * 3+ levels lower, but not more than 5 below the quest (no grey mobs worth nothing)
+--   * drops the item at least 90 % as often, and at least half as often as the best source (the route keeps it)
+--   * no tougher by rank (normal < rare < elite < rare elite < boss)
+--   * as many spawns there, near enough: at least 3 and at least a third of the other's, in the same part of the
+--     map (centres under 0.3 apart) - one named NPC or a caged one never replaces a camp
+-- (ForeverDB often has one placeholder rate for every source of an item, so the rate alone says little.)
+-- Dungeon spawns (the entrance's spot) never count. Vendors / objects / containers always stay.
+-- Returns the sources still wanted (D:ItemSources order) and `cut` = { [key] = { [uiMap] = true } }, the maps whose spawns of that mob to skip.
+local RANK_TOUGH = { [0] = 0, [4] = 1, [1] = 2, [2] = 3, [3] = 4 }
+local function srcMaps(key)
+  local maps, dungeon = {}, false
+  for _, p in ipairs(D:Points(key) or {}) do
+    if p.dungeon then dungeon = true
+    else
+      local mp, mx, my = D:MapPos(p)
+      if mp and mx and my then
+        local g = maps[mp]
+        if not g then g = { n = 0, x = 0, y = 0 }; maps[mp] = g end
+        g.n, g.x, g.y = g.n + 1, g.x + mx, g.y + my
+      end
+    end
+  end
+  return maps, dungeon
+end
+function P.EasierSources(srcs, qlevel)
+  local mobs, top = {}, 0
+  for _, s in ipairs(srcs or {}) do if (s.chance or 0) > top then top = s.chance end end
+  for _, s in ipairs(srcs or {}) do
+    if not s.vendor and not s.via and type(s.key) == "string" and s.key:sub(1, 1) == "c" and (s.chance or 0) > 0 then
+      local n = D:NPC(tonumber(s.key:sub(2)))
+      local lv = n and (n[4] or n[3])
+      if type(lv) == "number" then mobs[#mobs + 1] = { s = s, lv = lv, rank = RANK_TOUGH[n[5] or 0] or 0 } end
+    end
+  end
+  if #mobs < 2 then return srcs, nil end
+  local floor = type(qlevel) == "number" and qlevel - 5 or -math.huge
+  local cut, gone = nil, {}
+  for _, a in ipairs(mobs) do
+    for _, b in ipairs(mobs) do
+      if b ~= a and b.lv <= a.lv - 3 and b.lv >= floor and b.s.chance >= a.s.chance * 0.9
+        and b.s.chance >= top * 0.5 and b.rank <= a.rank then
+        if not a.maps then a.maps, a.dungeon = srcMaps(a.s.key) end
+        if not b.maps then b.maps = srcMaps(b.s.key) end
+        for mp, ga in pairs(a.maps) do
+          local gb = b.maps[mp]
+          if gb and gb.n >= math.max(3, ga.n / 3) then
+            local dx, dy = ga.x / ga.n - gb.x / gb.n, ga.y / ga.n - gb.y / gb.n
+            if dx * dx + dy * dy < 0.09 then
+              cut = cut or {}
+              cut[a.s.key] = cut[a.s.key] or {}
+              cut[a.s.key][mp] = true
+            end
+          end
+        end
+      end
+    end
+    if cut and cut[a.s.key] then
+      local left = a.dungeon
+      for mp in pairs(a.maps) do if not cut[a.s.key][mp] then left = true break end end
+      if not left then gone[a.s.key] = true end
+    end
+  end
+  if not cut then return srcs, nil end
+  local kept = {}
+  for _, s in ipairs(srcs) do if not gone[s.key] then kept[#kept + 1] = s end end
+  return kept, cut
+end
+-- a source's spawns, without the maps an easier mob covers
+local function keptPoints(key, cut)
+  local pts = D:Points(key) or {}
+  local skip = cut and cut[key]
+  if not skip then return pts end
+  local out = {}
+  for _, p in ipairs(pts) do
+    local mp = P.MapOf(p)
+    if p.dungeon or not (mp and skip[mp]) then out[#out + 1] = p end
+  end
+  return out
+end
+
 local function questMeta(id)
   local m = meta[id]
   if m ~= nil then return m or nil end
@@ -364,9 +446,38 @@ local function questMeta(id)
     addPts(D:Points(key), key)
   end
   -- items: drops, objects, vendors, containers; plus the items you need to make them (qx 21)
+  local easier = {}                      -- [mob key] = maps where an easier mob drops the item as well (T-0003)
   local function itemObjective(it, need)
     local srcs = D:ItemSources(it)          -- every mob / object / vendor that has it
+    -- (ticket T-0003, a player: "it's got me at elder mobs. Should route us to lower level mobs if both drop the
+    -- same quest items" - Young / Diemetradon / Elder Diemetradon all drop Webbed Diemetradon Scale 80 %: where an
+    -- easier mob drops it about as often, the harder one's spawns there are left out and the route goes to the easy one)
+    local cut
+    local top0 = srcs[1] and srcs[1].chance or 0     -- (the 50 % filter below: the rate of the best source before the cut)
+    srcs, cut = P.EasierSources(srcs, info.level)
+    for k, maps in pairs(cut or {}) do
+      easier[k] = easier[k] or {}
+      for mp in pairs(maps) do easier[k][mp] = true end
+    end
     local best = srcs[1]
+    -- (the source named on the step - "drops from X" - and whose level sets the time: one the route goes to on
+    -- the quest giver's map, not one cut there)
+    local gm = cut and best and cut[best.key] and m.givers[1] and D:MapPos(m.givers[1])
+    if cut and best and cut[best.key] and (gm == nil or cut[best.key][gm]) then
+      -- (the rates are often one placeholder for every source: of those as likely, the one with the most spawns -
+      -- not a single named or caged NPC)
+      local pick, score
+      for _, s in ipairs(srcs) do
+        if not (cut[s.key] and (gm == nil or cut[s.key][gm])) then
+          local n = 0
+          for _, p in ipairs(keptPoints(s.key, cut)) do if gm == nil or P.MapOf(p) == gm then n = n + 1 end end
+          local sc = math.floor((s.chance or 0) * 20 + 0.5) * 100000 + n
+          if s.vendor then sc = sc + 1e9 end
+          if not score or sc > score then pick, score = s, sc end
+        end
+      end
+      best = pick or best
+    end
     local l
     if not need then
       l = newLine({ kind = (best and best.vendor) and "buy" or "loot", key = "i" .. it, name = D:Name("i" .. it),
@@ -376,8 +487,8 @@ local function questMeta(id)
     end
     if best then
       for _, s in ipairs(srcs) do
-        if s.chance >= (best.chance * 0.5) or s.vendor then
-          addPts(D:Points(s.key), s.key)
+        if s.chance >= (top0 * 0.5) or s.vendor then
+          addPts(keptPoints(s.key, cut), s.key)
           if l and s.key:sub(1, 1) == "c" and not s.vendor then l.srcs[#l.srcs + 1] = s.key end
         end
       end
@@ -440,11 +551,14 @@ local function questMeta(id)
     cur = lootLines[1]
     local l = lines[cur]
     for _, k in ipairs(rec) do
-      addPts(D:Points(k), k)
+      local pts = keptPoints(k, easier)
+      if #pts > 0 or not easier[k] then
+      addPts(pts, k)
       if k:sub(1, 1) == "c" then
         l.srcs = l.srcs or {}
         l.srcs[#l.srcs + 1] = k
         if not l.mob then l.mob, l.chance = true, 0.5 end
+      end
       end
     end
   end

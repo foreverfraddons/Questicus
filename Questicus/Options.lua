@@ -786,12 +786,6 @@ local function build()
   })
   note(p, "The arrow, the line, the marker in the world and following pins you put on the map or click in chat are EverArrow's: Arrow > EverArrow settings.", 2)
 
-  -- 7. Highlights
-  p = page("Highlights", "Ore, herbs, quest objects, chests and your fishing bobber light up as you come up to them.")
-  check(p, "Highlights on", function() return Q.Glow.cfg().on end, function(v) Q.Glow.SetOn(v) end,
-    "Off: Questicus gives the game back your own targeting settings.")
-  buttons(p, { { "Highlight settings", 150, function() frame:Hide(); Q.Glow.ShowSettings(true) end, "Effects, colours, what lights up and when (also /qc glow)." } })
-
   -- Language: every language the game comes in; a language needs its pack (a separate download)
   p = page("Language", "The language Questicus uses. English is built in; every other language is a small language pack that comes with Questicus and only loads when you pick it.")
   do

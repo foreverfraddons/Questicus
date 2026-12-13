@@ -1,43 +1,4 @@
 # phrases that live in data tables and are shown through a translating label (tools/locales.py)
-Quest objects
-Fishing bobber
-Other objects
-Mineral veins and deposits.
-Plants you can gather.
-Objects one of your quests needs.
-Chests, crates and other things you can loot.
-The bobber of your fishing line.
-Everyday objects: doors, mailboxes, levers...
-Aura
-Subtle
-Sigil
-Brackets
-Vortex
-Flame
-Rift
-Storm
-Geyser
-Spirit
-Beam
-Beacon
-Orbit
-Ripple
-Sparkles
-A halo with a turning ring, two comets and drifting fireflies.
-Just a soft glow.
-A circle of runes turns around the object.
-Four corners close in and lock on once it's within reach.
-Arms of light coil around the object.
-Tongues of fire in the object's colour.
-A dark hole ringed with light pulls sparks in.
-A cloud over the object, lightning falling from it.
-Sparks burst up from the object and fall back around it.
-Two wisps dance around it, each with a trail.
-A column of light rises from the object.
-A crystal hovers over it on a thread of light.
-Three wisps circle it on their own orbits.
-Rings spread out on the ground around it.
-Glints twinkle around it.
 Speedrun
 Fastest way to max level. Only the quests worth the walk.
 Balanced
@@ -148,6 +109,7 @@ Strength
 Agility
 Stamina
 Intellect
+Spirit
 Armor
 Attack power
 Ranged attack power
@@ -212,8 +174,6 @@ Pick colour
 The marker's colour
 Beam colour
 The beam's colour
-Highlight settings
-Effects, colours, what lights up and when (also /qc glow).
 Record a patrol
 Record the path of a mob that walks around (target it, then follow it). Shown as a line on the map.
 Rare, level %s
@@ -236,9 +196,6 @@ On the way to the
 rebuild the route now
  steps planned
 Linked pin
-out of reach
-within reach
-unusable for now
 
 # Secrets.lua notes and tasks
 Mason Connery is chained up near the end of Alcaz Prison. Leave The Questioner (at the entrance) alive until you have his quest.

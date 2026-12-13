@@ -104,8 +104,8 @@ end
 
 -- Collection mode turns every Questicus feature off (it only records), and back on with it off:
 -- map and minimap icons, nameplate marks and tooltip lines, the quest tracker (the game's own comes
--- back), pop-ups, the quest item button, the boss tracker, highlights (the game's targeting settings
--- given back), the guide and arrow, automatic accepting / handing in / flying, the map pin.
+-- back), pop-ups, the quest item button, the boss tracker, the guide and arrow, automatic accepting / handing
+-- in / flying, the map pin.
 function CM.ApplyAll()
   local function try(f, ...) if f then pcall(f, ...) end end
   local on = Q.CollectOnly()
@@ -113,7 +113,6 @@ function CM.ApplyAll()
   if Q.Marks then try(Q.Marks.RefreshPlates, Q.Marks) end
   if Q.Tracker then try(Q.Tracker.ApplyBlizzard, Q.Tracker); try(Q.Tracker.Refresh, Q.Tracker) end
   if Q.QuestItem then try(Q.QuestItem.Refresh, Q.QuestItem) end
-  if Q.Glow then try(Q.Glow.ApplyCVars) end
   if on then
     for _, n in ipairs({ "QuesticusBosses", "QuesticusBoss" }) do
       local f = _G[n]

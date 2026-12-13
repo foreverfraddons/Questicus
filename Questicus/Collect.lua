@@ -86,9 +86,9 @@ function C:CheckProgress()
         if now - r.t <= LOOT_WINDOW and r.key:sub(1, 1) == "o" then fromObject = true end
       end
       -- (objects picked up without a loot window: the one in front of you right now)
-      if not fromObject and Q.Glow and Q.Glow.Find and Q.Glow.Unit then
-        local ok = pcall(Q.Glow.Find)
-        local u = ok and Q.Glow.Unit()
+      if not fromObject and Q.Soft then
+        local ok = pcall(Q.Soft.Find)
+        local u = ok and Q.Soft.Unit()
         local ok7 = u and C.KeyOfGUID(Q.UnitGUID(u))
         if ok7 and ok7:sub(1, 1) == "o" then
           fromObject = true
