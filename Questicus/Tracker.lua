@@ -351,7 +351,17 @@ function TR:OpenLog(id)
 end
 function TR:Focus(id)
   if Q.char.focus == id then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"])
-  else Q.char.focus = id; local i = QS:Info(id); Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route goes there first"]) end
+  -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
+  else
+    Q.char.focus = id; wipe(P.prefer)
+    local i = QS:Info(id)
+    Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route goes there first"])
+    -- (too low to pick it up: nothing can put it first yet - say so)
+    local lv = Q.player.level or 1
+    if i and not QS.log[id] and (i.min or 0) > lv then
+      Q:Print(L("You can pick it up from level %d - until then the route levels you up.", i.min))
+    end
+  end
   P:BuildAsync()
   TR:Refresh()
 end

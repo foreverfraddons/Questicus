@@ -411,12 +411,53 @@ SP.SpawnScan = spawnScan
 -- Some quest objects only appear when you do something (use an item on a mob and kill it: Broodling
 -- Essence): no respawn time to measure, no calibrating. They're told apart by:
 --  * no fixed spawn in the database (spw: the world's placed objects), or
---  * picked up right after a kill (your target lies dead) or after using an item / the quest item.
+--  * picked up right after a kill (your target lies dead) or after using a quest item (the quest item
+--    button, or a quest item from your bags - not food, drink or a potion: those made chests "summoned").
+-- (A fixed spawn alone doesn't make an object placed: ForeverDB records where summoned objects were seen too.)
 -- Remembered per object (Q.db.osummon) and recorded (QuesticusCollect.osummon) for the database.
 local lastItemUse = 0
-if UseContainerItem then hooksecurefunc("UseContainerItem", function() lastItemUse = GetTime() end) end
-if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", function() lastItemUse = GetTime() end) end
-if UseItemByName then hooksecurefunc("UseItemByName", function() lastItemUse = GetTime() end) end
+-- when your target was last seen alive: a dead target only counts as "just killed" within 10 s of that (a mob
+-- that died long ago, still in your target frame, said nothing about the crate you opened beside it)
+local targetAliveAt, targetGUID, targetAlive = 0, nil, false
+local function seeTarget()
+  local okG, g = pcall(UnitGUID, "target")
+  if not okG or Q.Secret(g) then g = nil end
+  local okD, dead = pcall(UnitIsDead, "target")
+  if g ~= targetGUID then targetGUID = g; targetAliveAt = 0; targetAlive = false end
+  if not (g and okD and not Q.Secret(dead)) then return end
+  -- alive now, or it just died in front of you (alive at the last look): either is "a moment ago"
+  if not dead or targetAlive then targetAliveAt = GetTime() end
+  targetAlive = not dead
+end
+-- (the target's health only: UNIT_HEALTH for every unit fires all the time in a group)
+local tf = CreateFrame("Frame")
+tf:RegisterEvent("PLAYER_TARGET_CHANGED")
+if not (tf.RegisterUnitEvent and pcall(tf.RegisterUnitEvent, tf, "UNIT_HEALTH", "target")) then tf:RegisterEvent("UNIT_HEALTH") end
+tf:SetScript("OnEvent", function(_, event, unit)
+  if event == "PLAYER_TARGET_CHANGED" or unit == "target" then seeTarget() end
+end)
+local function questItem(id)
+  id = tonumber(id)
+  if not (id and C_Item and C_Item.GetItemInfoInstant) then return false end
+  local ok, _, _, _, _, _, cls = pcall(C_Item.GetItemInfoInstant, id)
+  return ok and cls == 12                                         -- (item class 12: Quest)
+end
+local function usedFromBag(bag, slot)
+  local C = C_Container
+  local f = (C and C.GetContainerItemID) or _G.GetContainerItemID
+  local ok, id = false, nil
+  if f then ok, id = pcall(f, bag, slot) end
+  if ok and questItem(id) then lastItemUse = GetTime() end
+end
+if UseContainerItem then hooksecurefunc("UseContainerItem", usedFromBag) end
+if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", usedFromBag) end
+if UseItemByName then
+  hooksecurefunc("UseItemByName", function(item)
+    local ok, id = false, nil
+    if C_Item and C_Item.GetItemInfoInstant then ok, id = pcall(C_Item.GetItemInfoInstant, item) end
+    if ok and questItem(id) then lastItemUse = GetTime() end
+  end)
+end
 Q:On("QC_READY", function()
   local b = _G.QuesticusQuestItem
   if b and b.HookScript then b:HookScript("PostClick", function() lastItemUse = GetTime() end) end
@@ -432,11 +473,22 @@ end
 -- at a pickup: did it just appear because of what you did?
 local function noteSummoned(src)
   if not (src and src:sub(1, 1) == "o") then return false end
-  -- a placed object (one with a world spawn) is never "summoned": eating, a potion or a dead target next to a
-  -- chest used to flag it for good, so its respawn was never learned and the flag went to ForeverDB
-  if D.db and D.db.spw and D.db.spw[src] then return SP.IsSummoned(src) end
   local dead = UnitExists and UnitExists("target") and UnitIsDead and UnitIsDead("target")
-  if (dead and not Q.Secret(dead)) or GetTime() - lastItemUse < 10 then
+  dead = dead and not Q.Secret(dead) and GetTime() - targetAliveAt <= 10
+  local item = GetTime() - lastItemUse < 60
+  -- a placed object (a world spawn) picked up with a dead mob still targeted: a kill nearby may just be
+  -- chance (a chest by a camp), so it takes two separate pickups like that (30 s+ apart) - a quest item
+  -- used just before counts at once
+  if dead and not item and D.db and D.db.spw and D.db.spw[src] then
+    Q.db.osummonKill = type(Q.db.osummonKill) == "table" and Q.db.osummonKill or {}
+    local k = Q.db.osummonKill[src]
+    local t = time and time() or 0
+    if type(k) ~= "table" then k = { n = 0, t = 0 } end
+    if t - (k.t or 0) >= 30 then k.n, k.t = (k.n or 0) + 1, t end
+    Q.db.osummonKill[src] = k
+    if k.n < 2 then return SP.IsSummoned(src) end
+  end
+  if dead or item then
     Q.db.osummon = type(Q.db.osummon) == "table" and Q.db.osummon or {}
     Q.db.osummon[src] = true
     if QuesticusCollect and Q.db.collect ~= false then

@@ -41,6 +41,9 @@ Q.Changelog = {
       "Scarlet Monastery and Dire Maul: each wing (Graveyard, Library, Armory, Cathedral; East, West, North) is a dungeon of its own - its own levels, quests, bosses, runs and \"Get all quests\" - and the boss list and route steps follow the wing you're in.",
     },
     changed = {
+      "\"Do this next\" in the guide's step menu now really puts that quest next (after the earlier quests it needs), and ends a focus you set in the tracker.",
+      "Finding the way is all EverArrow's now: Questicus no longer draws its own line from you or a corpse marker, /way and Ctrl-click on the minimap hand your waypoints to EverArrow, and the guide's map button just opens the map at the objective.",
+      "A quest you focus in the tracker now truly comes first: only the earlier quests of its own chain go before it, wherever they are, also in unguided and speed routes.",
       "The route no longer picks up quests it can't guide you through - their objectives have no known place yet (Season of Discovery's incursion missions and similar). Completionist still takes everything, and quests you add yourself stay on.",
       "The route's lines on the world map and the minimap follow the walking map again (through EverArrow) - round buildings, cliffs and water, up stairs and inside buildings, and in dungeons, raids and battlegrounds too - instead of a straight line.",
     },

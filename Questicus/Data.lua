@@ -919,16 +919,9 @@ local function polyList(kind, inst)
   if l then return l end
   l = {}
   polys[key] = l
+  -- (outlines redrawn by hand reach everyone through ForeverDB's build: zbord, zbordEd)
   local src = kind == "z" and DB and DB.zbord or (_G.ForeverDBFull and _G.ForeverDBFull.abord)
-  -- zone outlines redrawn by hand (the author's dev tools: QuesticusCollect.zbord, sent to ForeverDB) win
-  local over = kind == "z" and QuesticusCollect and type(QuesticusCollect.zbord) == "table" and QuesticusCollect.zbord
-  local merged = src or {}
-  if over and next(over) then
-    merged = {}
-    for id, e in pairs(src or {}) do merged[id] = e end
-    for id, e in pairs(over) do if type(e) == "table" and e.w then merged[tonumber(id) or id] = e end end
-  end
-  for id, e in pairs(merged) do
+  for id, e in pairs(src or {}) do
     if e.c == inst and e.w then
       local minx, maxx = math.huge, -math.huge
       for _, loop in ipairs(e.w) do
@@ -989,11 +982,7 @@ local function gridRow(s, o, c)
 end
 -- outlines redrawn by hand on this continent: the chunk grid (agrid) doesn't know them, use the outlines
 local function edited(inst)
-  if DB and DB.zbordEd and DB.zbordEd[inst] then return true end
-  for _, e in pairs(QuesticusCollect and type(QuesticusCollect.zbord) == "table" and QuesticusCollect.zbord or {}) do
-    if type(e) == "table" and e.c == inst then return true end
-  end
-  return false
+  return DB and DB.zbordEd and DB.zbordEd[inst] and true or false
 end
 local function rowOf(kind, inst, x)
   local g = kind == "z" and _G.ForeverDBFull and _G.ForeverDBFull.agrid and _G.ForeverDBFull.agrid[inst]
@@ -1042,26 +1031,21 @@ function D:SubZoneAt(i, x, y)
 end
 function D:ForgetBorders() wipe(rows); rowsN = 0; wipe(polys); wipe(hasZones); if D.ForgetWalk then D.ForgetWalk() end end
 
--- zone border crossings: where people really walked from one zone into the next (Nav.lua records yours,
--- QuesticusCollect.zcross; ForeverDB zcross has everyone's; the author's dev tools add and remove them:
--- QuesticusCollect.zcrossDel). [continent][lowZone .. "-" .. highZone] = { x, y, ... }
+-- zone border crossings: where people really walked from one zone into the next (ForeverDB zcross, minus
+-- ForeverDB zcrossDel - drawn and removed with EverArrow's tools, merged by ForeverDB's build).
+-- [continent][lowZone .. "-" .. highZone] = { x, y, ... }
 local function pairKey(a, b) if a > b then a, b = b, a end return a .. "-" .. b end
 D.ZonePair = pairKey
 local DEL_NEAR = 40
 local function deleted(i, k, x, y)
-  local del = QuesticusCollect and type(QuesticusCollect.zcrossDel) == "table" and QuesticusCollect.zcrossDel[i]
-  local l = del and del[k]
-  for j = 1, #(l or {}) - 1, 2 do
-    if (l[j] - x) ^ 2 + (l[j + 1] - y) ^ 2 <= DEL_NEAR * DEL_NEAR then return true end
-  end
   local dbd = DB and DB.zcrossDel and DB.zcrossDel[i] and DB.zcrossDel[i][k]
   for j = 1, #(dbd or {}) - 1, 2 do
     if (dbd[j] - x) ^ 2 + (dbd[j + 1] - y) ^ 2 <= DEL_NEAR * DEL_NEAR then return true end
   end
   return false
 end
--- every crossing of a continent: { x, y, a, b, own } (yours first, then ForeverDB's not near one of
--- yours, minus deleted ones). Rebuilt when D.crossVer changes.
+-- every crossing of a continent: { x, y, a, b } (ForeverDB's, minus deleted ones, near-duplicates once).
+-- Rebuilt when D.crossVer changes.
 local crossCache = {}
 D.crossVer = 0
 function D:CrossList(i)
@@ -1069,7 +1053,7 @@ function D:CrossList(i)
   if c and c.v == D.crossVer then return c end
   c = { v = D.crossVer }
   crossCache[i] = c
-  local function add(t, own)
+  local function add(t)
     for k, l in pairs(t or {}) do
       local za, zb = tostring(k):match("^(%d+)%-(%d+)$")
       za, zb = tonumber(za), tonumber(zb)
@@ -1081,71 +1065,16 @@ function D:CrossList(i)
             for _, q in ipairs(c) do
               if q.a == za and q.b == zb and (q.x - x) ^ 2 + (q.y - y) ^ 2 < 900 then dup = true; break end
             end
-            if not dup then c[#c + 1] = { x = x, y = y, a = za, b = zb, own = own } end
+            if not dup then c[#c + 1] = { x = x, y = y, a = za, b = zb } end
           end
         end
       end
     end
   end
-  add(QuesticusCollect and QuesticusCollect.zcross and QuesticusCollect.zcross[i], true)
-  add(DB and DB.zcross and DB.zcross[i], false)
+  add(DB and DB.zcross and DB.zcross[i])
   c.dist = {}                        -- [from node] = { [node] = walking yards through crossings }
   c.prev = {}                        -- [from node] = { [node] = the node before it on that walk }
   return c
-end
--- the author's dev tools: add / remove a crossing, save / drop a zone's outline (all sent to ForeverDB)
-function D:AddCrossing(i, za, zb, x, y)
-  QuesticusCollect.zcross = QuesticusCollect.zcross or {}
-  local ci = QuesticusCollect.zcross[i] or {}
-  QuesticusCollect.zcross[i] = ci
-  local k = pairKey(za, zb)
-  local l = ci[k] or {}
-  ci[k] = l
-  l[#l + 1] = math.floor(x + 0.5); l[#l + 1] = math.floor(y + 0.5)
-  -- (a crossing put back where one was removed: not removed any more)
-  local del = type(QuesticusCollect.zcrossDel) == "table" and QuesticusCollect.zcrossDel[i] and QuesticusCollect.zcrossDel[i][k]
-  if del then
-    for j = #del - 1, 1, -2 do
-      if (del[j] - x) ^ 2 + (del[j + 1] - y) ^ 2 <= DEL_NEAR * DEL_NEAR then table.remove(del, j + 1); table.remove(del, j) end
-    end
-  end
-  D:CrossingsChanged()
-end
-function D:RemoveCrossing(i, za, zb, x, y)
-  local k = pairKey(za, zb)
-  local own = QuesticusCollect.zcross and QuesticusCollect.zcross[i] and QuesticusCollect.zcross[i][k]
-  if own then
-    for j = #own - 1, 1, -2 do
-      if (own[j] - x) ^ 2 + (own[j + 1] - y) ^ 2 <= 25 then table.remove(own, j + 1); table.remove(own, j) end
-    end
-  end
-  QuesticusCollect.zcrossDel = type(QuesticusCollect.zcrossDel) == "table" and QuesticusCollect.zcrossDel or {}
-  local di = QuesticusCollect.zcrossDel[i] or {}
-  QuesticusCollect.zcrossDel[i] = di
-  local l = di[k] or {}
-  di[k] = l
-  l[#l + 1] = math.floor(x + 0.5); l[#l + 1] = math.floor(y + 0.5)
-  D:CrossingsChanged()
-end
-function D:SetZoneOutline(zone, inst, loops)
-  QuesticusCollect.zbord = type(QuesticusCollect.zbord) == "table" and QuesticusCollect.zbord or {}
-  if loops then QuesticusCollect.zbord[zone] = { c = inst, w = loops, t = time and time() or 0 }
-  else QuesticusCollect.zbord[zone] = nil end
-  D:ForgetBorders()
-  D:CrossingsChanged()
-  if Q.Nav then Q.Nav:Forget() end
-end
--- a zone's outline as the database has it (or yours)
-function D:ZoneOutline(zone)
-  local o = QuesticusCollect and type(QuesticusCollect.zbord) == "table" and QuesticusCollect.zbord[zone]
-  if type(o) == "table" and o.w then return o end
-  return DB and DB.zbord and DB.zbord[zone]
-end
-function D:CrossingsChanged()
-  D.crossVer = D.crossVer + 1
-  wipe(crossCache)
-  D.ForgetWalk()
-  if D.ForgetBorderMemo then D.ForgetBorderMemo() end
 end
 -- the crossings between two zones as a flat { x, y, ... } list (and nil: kept for older callers)
 function D:Crossings(i, za, zb)
@@ -1261,7 +1190,6 @@ end
 local BORDER_EXTRA = 140        -- yards: going round to a border's pass nobody recorded yet
 local VOID_EXTRA = 0.7          -- a stretch over open sea / off the map costs this much more again
 local memo, memoN = {}, 0
-D.ForgetBorderMemo = function() wipe(memo); memoN = 0 end
 function D.BorderExtra(a, b)
   if not (a and b) or a.i ~= b.i or not D:HasBorders(a.i) then return 0, 0, 0 end
   local s = D.Dist(a, b)
@@ -1302,10 +1230,3 @@ function D.BorderExtra(a, b)
   return extra, borders, void
 end
 
--- a far target in another zone: the crossing to walk through first (nil: none known / not worth it)
-function D:BorderVia(from, to)
-  if not (from and to) or from.i ~= to.i or not D:HasBorders(from.i) then return nil end
-  local zw, first = D.ZoneWalk(from, to)
-  if not zw or zw > D.Dist(from, to) * 3 then return nil end
-  return first
-end

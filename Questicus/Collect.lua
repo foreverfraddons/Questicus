@@ -167,26 +167,6 @@ Q:On("QUEST_COMPLETE", function() noteNPC("e") end)
 
 Q:On("QC_QUESTS_CHANGED", function() C:CheckProgress() end)
 
--- where you walk becomes known ground for the pathing (Nav.lua); kept per continent, capped
-local TRAIL_MAX = 30000
-local trailN = 0
-local walker = CreateFrame("Frame")
-local acc = 0
-walker:SetScript("OnUpdate", function(_, el)
-  acc = acc + el
-  if acc < 2 then return end
-  acc = 0
-  if not C.On() or not (Q.Nav and Q.Nav.Walked) or (IsFlying and IsFlying()) or (UnitOnTaxi and UnitOnTaxi("player")) then return end
-  local pos = D:PlayerPos()
-  if not pos or not pos.i then return end
-  local k = Q.Nav:Walked(pos)
-  if not k then return end
-  local c = db()
-  c.trail = c.trail or {}
-  local t = c.trail[pos.i]
-  if not t then t = {}; c.trail[pos.i] = t end
-  if not t[k] and trailN < TRAIL_MAX then t[k] = 1; trailN = trailN + 1 end
-end)
 Q:On("QC_READY", function()
   db()
   for id, e in pairs(QS.log) do snapshot[id] = progressOf(e) end

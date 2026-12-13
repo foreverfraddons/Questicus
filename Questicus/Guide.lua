@@ -261,12 +261,6 @@ Q:On("QC_QUESTS_CHANGED", function() GD.tver = GD.tver + 1 end)
 Q:On("QC_PLAN_UPDATED", function() GD.tver = GD.tver + 1 end)
 function GD:Target(index)
   local idx = index or GD.focus
-  if idx == GD.focus and Q.Nav and Q.Nav.StepKey then
-    local st = P.steps and P.steps[idx]
-    Q.Nav.focusKey = Q.Nav.StepKey(st)
-    -- walking to a person, a flight master, a place or an object: exact; mobs: as before (they wander)
-    Q.Nav.precise = st and st.type ~= "complete" or false
-  end
   local s = P.steps and P.steps[idx]
   if not s then return end
   if s.type ~= "complete" then return s.point, s end
@@ -322,8 +316,6 @@ function GD:TargetNow(index, s)
       end
       pick = pick or Q.Spots.Choose(entries, here, index or GD.focus)
       best = pick and pick.p
-      local src = best and Q.Spots.Source(best)
-      if Q.Nav and (index or GD.focus) == GD.focus then Q.Nav.precise = src ~= nil and src:sub(1, 1) == "o" end
       c = GD.spotPick or {}
       GD.spotPick = c
       c.s, c.t, c.p = s, now, best
@@ -346,7 +338,8 @@ function GD:OnTheWay(s)
   local here = D:PlayerPos()
   local tgt = GD:Target()
   if not here or not tgt or here.i ~= tgt.i then return out end
-  local path = (Q.Nav and Q.Nav:Route(here, tgt)) or { tgt }
+  -- (the way EverArrow walks you there; a straight line when it has none)
+  local path = (Q.Arrow and Q.Arrow.Route and Q.Arrow.Route(here, tgt)) or { tgt }
   local legs, a = {}, here
   for _, p in ipairs(path) do legs[#legs + 1] = { a, p }; a = p end
   local function nearPath(p)
@@ -413,12 +406,22 @@ local function menuItems(index)
   add(L["Details"], L["Everything about this step"], function() if Q.Details then Q.Details:Show(index) end end)
   add(L["Point the arrow here"], L["Make this the step the arrow and map follow"], function() GD.focus = index; GD:Refresh() end)
   if #ids > 0 then
+    -- (your latest pick wins: a focus from the tracker ends here)
+    local function unfocus()
+      if Q.char.focus then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"]) end
+    end
     add(L["Do this next"], L["Put this quest first in the route"], function()
+      unfocus()
       wipe(P.prefer); wipe(P.later)
-      for _, id in ipairs(ids) do P.prefer[id] = true end
+      -- (with the earlier chain quests it still needs: "first" means it and what unlocks it)
+      for _, id in ipairs(ids) do
+        P.prefer[id] = true
+        if not QS.log[id] and P.NeedChain then for q in pairs(P.NeedChain(id)) do P.prefer[q] = true end end
+      end
       GD.focus = 1; P:Build()
     end)
     add(L["Skip for now"], L["Move it to the back of the route for this session"], function()
+      unfocus()
       for _, id in ipairs(ids) do P.later[id] = true; P.prefer[id] = nil end
       GD.focus = 1; P:Build()
     end)
@@ -811,12 +814,12 @@ local function build()
     GD:Refresh()
   end)
   cur.fold:Hide()
-  cur.map.tip = L["Pin this objective on the map and open the map there"]
+  -- (the map at the objective; EverArrow has already put its pin there)
+  cur.map.tip = L["Open the map where this objective is"]
   cur.map:SetScript("OnClick", function()
     local p = GD:Target()
     if not p then return end
-    local _, m = Q.Waypoint:Pin(p)
-    m = m or D:MapPos(p)
+    local m = D:MapPos(p)
     if m and WorldMapFrame then
       if not WorldMapFrame:IsShown() then ToggleWorldMap() end
       WorldMapFrame:SetMapID(m)
@@ -988,7 +991,6 @@ local function zoneName(p)
 end
 
 function GD:RefreshDistance()
-  if Q.Waypoint then Q.Waypoint:Follow() end
   if not frame or not frame:IsShown() then return end
   local p = GD:Target()
   if not p then cur.info:SetText(""); return end

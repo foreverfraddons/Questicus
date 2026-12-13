@@ -72,11 +72,9 @@ local function travel(a, b, level)
     end
     return v
   end
-  -- real walks are longer than the straight line: learned per zone from your own walks (Paths.lua)
-  local k = Q.Paths and Q.Paths.Factor(P.MapOf(a)) or 1
   -- zone borders (mountains, walls, sea) between the two: the way round them (ForeverDB zbord)
   local d = D.Dist(a, b)
-  local walk = math.max(d * k, D.WalkDist(a, b), d + (D.BorderExtra and D.BorderExtra(a, b) or 0)) / sp
+  local walk = math.max(d, D.WalkDist(a, b), d + (D.BorderExtra and D.BorderExtra(a, b) or 0)) / sp
   -- a flight is faster for the long legs (Flight.lua: known flight masters only)
   if walk > 60 and Q.Flight then
     local leg = Q.Flight:Leg(a, b, sp, P.dset ~= nil)
@@ -631,10 +629,16 @@ P.Meta = questMeta
 -- by auto accept): dungeon quests with dungeons off, elite quests with "solo only". Reason or nil.
 -- a quest on the party leader's route you follow (Party.lua): your settings don't leave it out
 local function leaderQ(id) return P.sync and P.sync.quests and P.sync.quests[id] or false end
+-- the quest you focused and the chain quests it needs (P.focusSet, set at the start of each build): like a
+-- quest you added yourself, no setting (escorts, dungeon quests, elites, zones off, dungeon / event mode) keeps
+-- it off the route
+local function focusQ(id) return P.focusSet and P.focusSet[id] or false end
+P.FocusQuest = focusQ
 P.LeaderQuest = leaderQ
 
 function P.Excluded(id)
   if P.dset and P.dset[id] then return end          -- dungeon mode: its quests and their chains
+  if focusQ(id) then return end                      -- the quest you focused (and its chain)
   if leaderQ(id) then return end                    -- the party leader's route
   if Q.char.forced and Q.char.forced[id] then return end   -- you added it yourself
   local pr = Q.prefs
@@ -859,7 +863,7 @@ end
 -- an escort in your log with escorts turned off: no objective work (abandon it, or add it in the
 -- tracker to do it anyway)
 function P.EscortOff(id)
-  if Q.prefs.escort ~= false or (Q.char.forced and Q.char.forced[id]) or (P.dset and P.dset[id]) or leaderQ(id) then return false end
+  if Q.prefs.escort ~= false or (Q.char.forced and Q.char.forced[id]) or (P.dset and P.dset[id]) or leaderQ(id) or focusQ(id) then return false end
   return P.Kind(id) == "escort"
 end
 
@@ -985,6 +989,22 @@ local function candidates(st)
   -- quests you added to the route yourself (tracker), whatever their level / zone / settings
   for id in pairs(Q.char.forced or {}) do
     if not seen[id] and not st.log[id] and QS:Available(id, st) and questMeta(id) then list[#list + 1] = id end
+  end
+  return list
+end
+
+-- the focused quest and the chain quests it still needs: offered whatever the level window, settings,
+-- unguided mode or speed cut (a focus is your own pick)
+local function withFocus(list, st)
+  local fs = P.focusSet
+  if not fs then return list end
+  local have = {}
+  for _, id in ipairs(list) do have[id] = true end
+  for id in pairs(fs) do
+    if not have[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
+      local m = questMeta(id)
+      if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
+    end
   end
   return list
 end
@@ -1281,13 +1301,6 @@ local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
   local function offer(a, score)
-    -- the quest you focused in the tracker comes first; quests you added yourself weigh more
-    local fq = Q.char.focus
-    if fq then
-      local hit = a.id == fq
-      for _, b in ipairs(a.bundle or {}) do if b == fq then hit = true end end
-      if hit then score = score * 40 end
-    end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
     -- finish the zone you're in first (survey "Finish a zone's quests before moving on" / completionist)
     if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
@@ -1298,11 +1311,24 @@ local function bestAction(st, cands)
     if st.lastKey and P.Hint and P.Hint(st.lastKey) == P.ActionKey(a) then score = score * 6 end
     -- right-click menu on a step: "do this next" / "skip for now"
     local key = a.node and ("fp" .. a.node.id) or nil
+    local preferred = false
     for _, id in ipairs(a.bundle or { a.id or key }) do
-      if P.prefer[id] then score = score * 8 end
+      if P.prefer[id] then preferred = true end
       if P.later[id] then score = score * 0.03 end
     end
     if key and P.later[key] then score = score * 0.03 end
+    -- the quest you focused in the tracker (and the earlier chain quests it needs) comes first, whatever
+    -- else is near or worth more (user 2026-12-12: "Manually focusing a quest should truly put it first").
+    -- Among its own steps the usual score decides; only a party leader's order (below) goes before it.
+    -- (and "Do this next" from the guide's menu - "Put this quest first in the route" - the same way)
+    local fs = P.focusSet
+    local hit = preferred
+    if fs then
+      if a.id and fs[a.id] then hit = true end
+      for _, b in ipairs(a.bundle or {}) do if fs[b] then hit = true end end
+    end
+    -- (a tier of its own: 1e12-2e12, the usual score's order kept inside it)
+    if hit then score = 1e12 * (1 + score / (score + 1)) end
     -- stick to the step you're already on unless something is clearly better: re-planning as you
     -- walk must not flip you between two targets that are about as good
     if P.stick and P.stickKey and P.ActionKey(a) == P.stickKey then score = score * 1.6 end
@@ -1340,7 +1366,7 @@ local function bestAction(st, cands)
     yi = yi + 1
     if yi % 8 == 0 then maybeYield() end
     local m = stage == "obj" and not Q.char.skipped[id] and not P.Excluded(id)
-      and not (P.dset and not P.dset[id]) and not P.ZoneOff(id) and not P.EscortOff(id) and questMeta(id)
+      and not (P.dset and not P.dset[id] and not focusQ(id)) and not P.ZoneOff(id) and not P.EscortOff(id) and questMeta(id)
     if m and m.lc and st.open[id] then
       groups[id] = groupsOf(id, m, st.open[id])
       for _, g in ipairs(groups[id]) do pending[#pending + 1] = g end
@@ -1350,7 +1376,7 @@ local function bestAction(st, cands)
   for id, stage in pairs(st.log) do
     -- left out by your settings: no objectives (a finished one can still be handed in)
     local m = not Q.char.skipped[id] and not (stage ~= "ready" and P.Excluded(id))
-      and not (P.dset and not P.dset[id] and stage ~= "ready")   -- dungeon mode: other quests only get handed in
+      and not (P.dset and not P.dset[id] and not focusQ(id) and stage ~= "ready")   -- dungeon mode: other quests only get handed in
       and not (stage ~= "ready" and P.ZoneOff(id))                 -- zones you turned off: hand-ins only
       and not (stage ~= "ready" and P.EscortOff(id))               -- escorts turned off: hand-ins only
       and not (stage == "ready" and QS.RepBlock(id, (QS:Info(id) or {}).enders))  -- hand-in NPC hostile to you
@@ -1360,7 +1386,7 @@ local function bestAction(st, cands)
       local v = (P.dset and P.dset[id]) and DVALUE or questValue(id, lv)
       -- dungeon mode: other quests are only handed in when the hand-in is right on the way
       local offTrack = false
-      if stage == "ready" and P.dset and not P.dset[id] then
+      if stage == "ready" and P.dset and not P.dset[id] and not focusQ(id) then
         local pe = D.Nearest(st.pos, m.enders)
         offTrack = not (pe and st.pos and pe.i == st.pos.i and D.Dist(st.pos, pe) <= 250)
       end
@@ -1439,8 +1465,8 @@ local function bestAction(st, cands)
         offer({ type = "complete", id = id, point = wp, bundle = { id }, parts = { { id = id, lines = {} } }, t = t,
           unknown = true }, v * 0.05 / (t + 300))
       elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
-          or P.Unguided() or leaderQ(id))
-        and not (P.dset and not P.dset[id]) then               -- dungeon mode: only its quests
+          or P.Unguided() or leaderQ(id) or focusQ(id))
+        and not (P.dset and not P.dset[id] and not focusQ(id)) then               -- dungeon mode: only its quests (and your focus)
         local open = st.open[id]
         local totalT = linesTime(id, m, (function() local l = {} for li in pairs(open) do l[#l + 1] = li end return l end)(), open, lv)
         for _, g in ipairs(groups[id]) do
@@ -1900,7 +1926,7 @@ function P.QuestZone(id)
 end
 function P.ZoneOff(id)
   local off = Q.char.zoneOff
-  if not (off and next(off)) or (P.dset and P.dset[id]) or leaderQ(id) then return false end
+  if not (off and next(off)) or (P.dset and P.dset[id]) or leaderQ(id) or focusQ(id) then return false end
   local z = P.QuestZone(id)
   return z and off[z] or false
 end
@@ -2159,7 +2185,12 @@ function P:Build()
   end
   local steps = {}
   -- unguided: only the quests already in your log - nothing new to pick up
-  local cands = P.Unguided() and {} or effCut(candidates(st), st)
+  -- the focused quest's chain (P.focusSet): worked out once per build from your log / done quests
+  local fq = Q.char.focus
+  -- (in your log already: just that quest - its earlier chain is behind you)
+  P.focusSet = fq and ((QS.log[fq] and { [fq] = true }) or P.NeedChain(fq)) or nil
+  if P.focusSet and not next(P.focusSet) then P.focusSet = nil end
+  local cands = withFocus(P.Unguided() and {} or effCut(candidates(st), st), st)
   local lastLevel = st.level
   -- the hearthstone: once per route, when it's ready by then and gets you to the step faster
   local F = Q.Flight
@@ -2253,7 +2284,7 @@ function P:Build()
     for k = #steps, 1, -1 do if steps[k].counted then break end; elapsed = elapsed + (steps[k].t or 0); steps[k].counted = true end
     apply(st, a)
     if a.type == "turnin" or st.level ~= lastLevel then
-      cands = P.Unguided() and {} or effCut(candidates(st), st)       -- new quests unlocked / new level window
+      cands = withFocus(P.Unguided() and {} or effCut(candidates(st), st), st)   -- new quests unlocked / new level window
       lastLevel = st.level
     else
       for i = #cands, 1, -1 do
@@ -2371,6 +2402,11 @@ Q:On("TAXIMAP_CLOSED", function() Q.After(1.5, function() if Q.OnTaxi() then P.w
 -- skip a quest for good (from the guide)
 function P:SkipQuest(id)
   Q.char.skipped[id] = true
+  -- (taking the focused quest - or a quest of its chain - off the route ends the focus)
+  if Q.char.focus and (Q.char.focus == id or (P.focusSet and P.focusSet[id])) then
+    Q.char.focus = nil
+    Q:Print(L["focus off - back to the normal route"])
+  end
   QS:BuildPool()
   P:BuildAsync()
 end

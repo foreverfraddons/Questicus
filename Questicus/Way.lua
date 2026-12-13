@@ -1,6 +1,7 @@
 -- Your own waypoints: /way, a list of /way lines pasted in one go, and Ctrl-click on the minimap.
--- Each one is followed (in the world, on the map) until you get there; then the next one, then the
--- route again (Waypoint.lua).
+-- Questicus only reads them: each one is handed to EverArrow (EverArrow:SetTarget, source "Questicus /way",
+-- priority 90 - above the route's 60, under your own map pin's 100), which leads you there with its arrow,
+-- line, marker and map pin. When EverArrow says you arrived, the next one of a list; then the route again.
 local Q = Questicus
 local L = Q.L
 local T, D = Q.T, Q.Data
@@ -71,21 +72,60 @@ function WY.Parse(msg)
   return { m = m, x = x, y = y, name = name ~= "" and name or nil }
 end
 
-local function wayTo(w, quiet)
-  local W = Q.Waypoint
+local SOURCE = "Questicus /way"
+WY.SOURCE = SOURCE
+WY.queue = {}                   -- the rest of a pasted list
+WY.cur = nil                    -- { m, x, y, title } the one EverArrow leads to now
+local function ea() return Q.Arrow and Q.Arrow.EverArrow and Q.Arrow.EverArrow() end
+local function labelOf(w)
+  if w.name then return w.name end
   local info = C_Map.GetMapInfo and C_Map.GetMapInfo(w.m)
-  local label = w.name or ("%s %.1f, %.1f"):format(info and info.name or "", w.x * 100, w.y * 100)
-  if W:PinUser(w.m, w.x, w.y, label, quiet) and not quiet then
-    Q:Print(L("Waypoint: %s", label))
+  return ("%s %.1f, %.1f"):format(info and info.name or "", w.x * 100, w.y * 100)
+end
+local function lead(w, quiet)
+  local e = ea()
+  if not e then
+    Q:Print(L["EverArrow isn't loaded - Questicus needs it for the arrow (it comes with Questicus)."])
+    return false
   end
+  local label = labelOf(w)
+  -- (one EverArrow has finished goes first: it keeps a target it reached as "done", and a next one at the same
+  -- place with the same name would count as that one again - a list of two identical lines stalled. One still
+  -- being led stays: replacing it doesn't make EverArrow lead the route in between)
+  local okT, tg = false, nil
+  if type(rawget(e, "Targets")) == "function" then okT, tg = pcall(e.Targets, e) end
+  local old = okT and type(tg) == "table" and tg[SOURCE]
+  if type(old) == "table" and old.done then pcall(e.ClearTarget, e, SOURCE) end
+  local ok, done, why = pcall(e.SetTarget, e, { source = SOURCE, map = w.m, x = w.x, y = w.y, title = label, priority = 90 })
+  if not (ok and done) then
+    WY.cur = nil
+    Q:Print(L["Can't put a waypoint there."] .. ((ok and type(why) == "string") and (" (" .. why .. ")") or ""))
+    return false
+  end
+  WY.cur = { m = w.m, x = w.x, y = w.y, title = label }
+  if not quiet then Q:Print(L("Waypoint: %s", label)) end
+  return true
+end
+WY.Lead = lead
+-- the next one of a list, else back to the route (EverArrow leads Questicus' step again)
+function WY.Next()
+  local n = table.remove(WY.queue, 1)
+  if n and lead(n, true) then return true end
+  if n then return WY.Next() end
+  WY.cur = nil
+  local e = ea()
+  if e then pcall(e.ClearTarget, e, SOURCE) end
+  return false
+end
+function WY.Clear()
+  WY.queue = {}
+  WY.Next()
 end
 
 function WY.Command(msg)
   local m = (msg or ""):lower():match("^%s*(%S*)")
-  local W = Q.Waypoint
   if m == "clear" or m == "reset" then
-    W.queue = {}
-    if W.manual then W:NextUser() end
+    WY.Clear()
     Q:Print(L["Your waypoints cleared - back to the route."])
     return
   end
@@ -99,8 +139,8 @@ function WY.Command(msg)
   end
   local w, err = WY.Parse(msg)
   if not w then Q:Print(err or L["Use: /way [zone] x y [name]"]); return end
-  W.queue = {}
-  wayTo(w)
+  WY.queue = {}
+  lead(w)
 end
 
 -- several lines: the first now, the rest one after the other
@@ -111,18 +151,29 @@ function WY.Many(text)
     if w then list[#list + 1] = w end
   end
   if #list == 0 then Q:Print(L["No /way lines in that."]); return 0 end
-  local W = Q.Waypoint
-  W.queue = {}
-  for k = 2, #list do
-    local w = list[k]
-    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(w.m)
-    W.queue[#W.queue + 1] = { m = w.m, x = w.x, y = w.y,
-      name = w.name or ("%s %.1f, %.1f"):format(info and info.name or "", w.x * 100, w.y * 100) }
-  end
-  wayTo(list[1], true)
+  WY.queue = {}
+  for k = 2, #list do WY.queue[#WY.queue + 1] = list[k] end
+  if not lead(list[1], true) then WY.queue = {}; return 0 end
   Q:Print(#list == 1 and L["1 waypoint - followed one after the other."] or L("%d waypoints - followed one after the other.", #list))
   return #list
 end
+
+-- EverArrow tells when you got there: the next one of the list. (Stopped by hand, it stays EverArrow's
+-- "stopped" target - /everarrow resume leads there again, the list goes on from it; /way clear drops it.)
+local hooked
+local function hook()
+  local e = ea()
+  if hooked or not (e and type(rawget(e, "RegisterCallback")) == "function") then return end
+  hooked = true
+  pcall(e.RegisterCallback, e, "ARRIVED", function(t)
+    local cur = WY.cur
+    if not (cur and type(t) == "table" and t.source == SOURCE) then return end
+    Q:Print(L("Reached %s.", t.title or L["your waypoint"]))
+    -- (after EverArrow is done with its own stop; only if no new /way came in meanwhile)
+    Q.After(0, function() if WY.cur == cur then WY.Next() end end)
+  end)
+end
+Q:On("QC_READY", hook)
 
 -- the paste window
 local paste
@@ -189,22 +240,9 @@ local function onMinimapClick(_, button)
   if not pt then return end
   local m, x, y = D:MapPos(pt)
   if not m then Q:Print(L["Can't put a waypoint there."]); return end
-  Q.Waypoint.queue = {}
-  wayTo({ m = m, x = x, y = y })
+  WY.queue = {}
+  lead({ m = m, x = x, y = y })
 end
 Q:On("QC_READY", function()
   if Minimap and Minimap.HookScript then Minimap:HookScript("OnMouseUp", onMinimapClick) end
-end)
-
--- your own sounds: /qc waysound show|near|leave <sound file ID>  (0 = silent, nothing = the default)
-Q:Command("waysound", "the waypoint's sounds: /qc waysound show|near|leave <file ID | 0 for none | blank for default>", function(rest)
-  local which, id = (rest or ""):lower():match("^(%a+)%s*(%d*)")
-  if not (which == "show" or which == "near" or which == "leave") then
-    Q:Print(L["/qc waysound show|near|leave <file ID>  - 0 mutes it, nothing puts the default back"])
-    return
-  end
-  cfg().sounds = cfg().sounds or {}
-  cfg().sounds[which] = (id ~= "" and tonumber(id)) or nil
-  Q:Print(("Waypoint sound \"%s\": %s"):format(which, id == "" and "default" or (id == "0" and "none" or id)))
-  if Q.Beacon then Q.Beacon.Play(which) end
 end)

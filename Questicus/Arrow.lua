@@ -2,38 +2,14 @@
 -- the arrow, the heads up, the line on the world map and the minimap, the marker in the world. Questicus
 -- hands it the route's target (the step you're on, or your corpse while you're a ghost) through
 -- EverArrow's public API (EverArrow:SetTarget, source "Questicus") with the step's own information.
--- Questicus has no arrow, pathing or waypoint marker of its own any more (user 2026-12-10).
+-- Questicus has no arrow, pathing, map pin, line from you or marker of its own (users 2026-12-10, 2026-12-12:
+-- "Questicus uses strictly EverArrow for navigation"). It only hands EverArrow targets - the step, your corpse,
+-- your /way pins (Way.lua) - and asks EverArrow:Route for the way when it needs one (Guide's "on the way").
 local Q = Questicus
 local L = Q.L
 local D = Q.Data
 local A = {}
 Q.Arrow = A
-
--- EverArrow's walking map for Questicus' own drawing (the route lines on the world map and the minimap, the guide's
--- path): its Nav reads ForeverDB_Nav (the continents) and ForeverDB_Nav_Instances (dungeons, raids, battlegrounds),
--- so Questicus' lines follow the same way as EverArrow's arrow. Read only - nothing of Questicus' goes into it.
-local function eaNav()
-  local ea = _G.EverArrow
-  local n = type(ea) == "table" and ea.Nav
-  return type(n) == "table" and n or nil
-end
-if not Q.Nav and eaNav() then
-  local NV = { ea = true }
-  function NV:Route(a, b)
-    local n = eaNav()
-    if not (n and n.Route and a and b) then return nil end
-    local ok, p = pcall(n.Route, n, a, b)
-    return ok and type(p) == "table" and p or nil
-  end
-  function NV.HitsWall(...)
-    local n = eaNav()
-    if not (n and n.HitsWall) then return false end
-    local ok, r = pcall(n.HitsWall, ...)
-    return ok and r or false
-  end
-  function NV:Forget() end
-  Q.Nav = NV
-end
 
 local function shortText(s)
   if not s then return "" end
@@ -91,6 +67,17 @@ function A.EverArrow()
 end
 A.ceded = true                  -- (EverArrow reads this: Questicus never shows an arrow / heads up of its own)
 
+-- the way from a to b as EverArrow walks it (its public API): { a's next corner, ..., b } on one continent,
+-- else nil. Only for reading (Guide's "on the way"); nothing is drawn by Questicus.
+function A.Route(a, b)
+  local ea = A.EverArrow()
+  local fn = ea and rawget(ea, "Route")
+  if type(fn) ~= "function" or not (a and b) or a.i ~= b.i then return nil end
+  local ok, path = pcall(fn, ea, { i = a.i, wx = a.x, wy = a.y }, { i = b.i, wx = b.x, wy = b.y })
+  if ok and type(path) == "table" and #path > 0 then return path end
+  return nil
+end
+
 local handed                    -- what Questicus last gave EverArrow
 local function plain(t) return type(t) == "string" and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or t end
 -- the step, for EverArrow to show: what to do, its quests, their objectives, why it's on the route
@@ -140,7 +127,7 @@ local function handTo(ea, p, s, title)
   if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
   local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, title = title,
     key = key, npcName = npcName, icon = s and Q.Guide.StepIcon and Q.Guide.StepIcon(s) or nil,
-    data = stepData(s, title), priority = 60, stay = true, quiet = true })
+    data = stepData(s, title), priority = s and 60 or 95, stay = true, quiet = true })
   if not (ok and done) then handed = nil end
 end
 function A.HandOff()

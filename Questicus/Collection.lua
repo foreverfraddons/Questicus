@@ -83,7 +83,6 @@ local function hideGuiding()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if g then g:Hide() end
   if Q.Arrow and Q.Arrow.Update then pcall(Q.Arrow.Update, Q.Arrow) end
-  if Q.Waypoint then Q.Waypoint:Clear() end
   if Q.Pins then
     if Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
     if Q.Pins.RefreshMinimap then Q.Pins:RefreshMinimap() end

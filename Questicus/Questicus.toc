@@ -47,7 +47,6 @@ Bosses.lua
 Runs.lua
 QuestItem.lua
 Marks.lua
-Waypoint.lua
 Way.lua
 LFG.lua
 Options.lua

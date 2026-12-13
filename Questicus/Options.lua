@@ -775,19 +775,16 @@ local function build()
     "Forget your own weights for this role and use the defaults again." } })
   refresh[#refresh + 1] = refreshWeights
 
-  -- Waypoints of your own (Waypoint.lua, Way.lua): the game's map pin - EverArrow follows it
+  -- Waypoints of your own (Way.lua): read by Questicus, led to by EverArrow
   local bc = function() return db.beacon end
-  p = page("Waypoint", "Waypoints of your own: /way, the minimap, map pins and map links.")
+  p = page("Waypoint", "Waypoints of your own: /way and the minimap. EverArrow leads you to them.")
   group(p, "Your own waypoints")
   check(p, "Ctrl-click the minimap: a waypoint there", function() return bc().minimapPins ~= false end, function(v) bc().minimapPins = v end)
-  check(p, "Follow a pin you put on the world map", function() return bc().trackPlaced ~= false end, function(v) bc().trackPlaced = v end,
-    "Your pin is followed until you get there, then the route again.")
-  check(p, "Follow a map link you click in chat", function() return bc().trackLinks ~= false end, function(v) bc().trackLinks = v end)
   buttons(p, {
     { "Paste /way lines", 130, function() frame:Hide(); Q.Way.ShowPaste() end, "Put in a list of /way lines: followed one after the other." },
     { "Clear my waypoints", 140, function() Q.Way.Command("clear") end, "Back to the route." },
   })
-  note(p, "The marker in the world over where you're going is EverArrow's: Arrow > EverArrow settings.", 2)
+  note(p, "The arrow, the line, the marker in the world and following pins you put on the map or click in chat are EverArrow's: Arrow > EverArrow settings.", 2)
 
   -- 7. Highlights
   p = page("Highlights", "Ore, herbs, quest objects, chests and your fishing bobber light up as you come up to them.")

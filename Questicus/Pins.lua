@@ -172,7 +172,7 @@ end
 -- What the drawing depends on. The same as last time: nothing is redrawn (the icons, quest areas
 -- and lines stay as drawn). It changes with the map shown, the canvas size, your settings, the quest
 -- log (accepting / handing in), and the route steps on the map (the step you're on and the next two,
--- with their open objectives). Moving only redraws the line from you (PN:DrawLeg).
+-- with their open objectives). Moving only moves the icon of the step you're on (PN:DrawLeg).
 local function signature(mapID, cw, ch)
   local pins = Q.db.pins
   local parts = { mapID or 0, math.floor((cw or 0) + 0.5), math.floor((ch or 0) + 0.5),
@@ -184,7 +184,7 @@ local function signature(mapID, cw, ch)
     for k, e in ipairs(PN.RouteSteps()) do
       local st = e.step
       -- (the step you're on points at its nearest open spot, which changes as you walk: that only
-      -- moves its icon and the line from you - PN:DrawLeg - so its fixed point counts here)
+      -- moves its icon - PN:DrawLeg - so its fixed point counts here)
       local pt = (k == 1 and st.type == "complete") and st.point or e.point
       parts[#parts + 1] = ("%s:%s:%s:%s:%s"):format(e.index, st.type or "", table.concat(st.quests or {}, ","),
         pt and math.floor((pt.x or 0) + 0.5) or "-", pt and math.floor((pt.y or 0) + 0.5) or "-")
@@ -362,9 +362,7 @@ function PN:RefreshWorld(force)
   -- the current step and the next two: colour coded icons, objective areas and the route line
   local shown = PN.RouteSteps()
   PN.leg = nil          -- (set by the first shown step: with no steps, the old one moved other pins' buttons)
-  local prev = D:PlayerPos()
-  local px, py, prevPt
-  if prev then px, py = onMap(prev, mapID) end
+  local px, py, prevPt                   -- (the step before: lines start at the second step)
   local li = 0
   for k, e in ipairs(shown) do
     local col, s, pt = PN.COLORS[k], e.step, e.point
@@ -431,7 +429,7 @@ function PN:RefreshWorld(force)
     if pt then x, y = onMap(pt, mapID) end
     if k == 1 then PN.leg = x and { pt = pt, col = col, mapID = mapID, cw = cw, ch = ch, live = s.type == "complete" } or nil end
     if x then
-      -- line from the step before (the line from you to the step you're on: PN:DrawLeg)
+      -- line from the step before (no line from you to the step you're on: that is EverArrow's)
       if k > 1 and px and not (Q.OnTaxi() or (IsFlying and IsFlying())) then   -- no route lines while flying
         local legs = { { x, y } }
         -- (a leg into another zone goes through the crossings between zones, not over the zone line)
@@ -443,21 +441,11 @@ function PN:RefreshWorld(force)
             if wx then legs[#legs + 1] = { wx, wy } end
           end
           legs[#legs + 1] = { x, y }
-        elseif k == 1 and prev and Q.Nav then
-          -- the first leg follows the less obstructed path (Nav.lua)
-          local path = Q.Nav:Route(prev, pt)
-          if path and #path > 1 then
-            legs = {}
-            for _, wpt in ipairs(path) do
-              local wx, wy = onMap(wpt, mapID, true)
-              if wx then legs[#legs + 1] = { wx, wy } end
-            end
-          end
         end
         local ax, ay = px, py
         for _, leg in ipairs(legs) do
           li = li + 1
-          PN:Line(li, ax, ay, leg[1], leg[2], col, k == 1 and 5 or 3.5, cw, ch, cs)
+          PN:Line(li, ax, ay, leg[1], leg[2], col, 3.5, cw, ch, cs)
           ax, ay = leg[1], leg[2]
         end
       end
@@ -540,97 +528,12 @@ function PN:Thin(cs)
   PN.thinShown = n
 end
 
--- the line from you to the step you're on (along the less obstructed path, Nav.lua): the only part
--- of the map drawing that follows you as you move
-PN.legLines = {}
--- the walking path as it's drawn: the grid's stair steps taken out (points that sit within a few yards
--- of a straight line between their neighbours go, unless that line would cross a wall) and the corners
--- rounded off - a smooth, solid line that still follows the lay of the land. Only for drawing: the
--- arrow keeps the exact path.
-local SMOOTH_EPS = 15              -- yards
-local function simplify(pts, a, b, out)
-  local A, B = pts[a], pts[b]
-  local best, bi = 0, nil
-  local dx, dy = B.x - A.x, B.y - A.y
-  local l2 = dx * dx + dy * dy
-  for k = a + 1, b - 1 do
-    local P = pts[k]
-    local t = l2 > 0 and math.max(0, math.min(1, ((P.x - A.x) * dx + (P.y - A.y) * dy) / l2)) or 0
-    local d = math.sqrt((P.x - A.x - dx * t) ^ 2 + (P.y - A.y - dy * t) ^ 2)
-    if d > best then best, bi = d, k end
-  end
-  local walled = bi and Q.Nav and Q.Nav.HitsWall and Q.Nav.HitsWall(A.i or 0, A.x, A.y, B.x, B.y)
-  if bi and (best > SMOOTH_EPS or walled) then
-    simplify(pts, a, bi, out)
-    simplify(pts, bi, b, out)
-  else
-    out[#out + 1] = B
-  end
-end
-local smoothCache = {}
-function PN.SmoothPath(start, path)
-  if not (start and path and #path > 1) then return path end
-  local c = smoothCache
-  if c.path == path and c.n == #path and c.last == path[#path] and math.abs(c.x - start.x) < 2 and math.abs(c.y - start.y) < 2 then
-    return c.out
-  end
-  local pts = { { i = start.i, x = start.x, y = start.y } }
-  for _, q in ipairs(path) do pts[#pts + 1] = { i = q.i or start.i, x = q.x, y = q.y } end
-  local simple = { pts[1] }
-  if path.fine then
-    for k = 2, #pts do simple[#simple + 1] = pts[k] end
-  else
-    simplify(pts, 1, #pts, simple)
-  end
-  -- rounded corners (Chaikin: each corner cut at a quarter of its two sides), twice
-  local cur = simple
-  for _ = 1, 2 do
-    if #cur < 3 then break end
-    local nxt = { cur[1] }
-    for k = 1, #cur - 1 do
-      local P, R = cur[k], cur[k + 1]
-      local q = { i = P.i, x = P.x * 0.75 + R.x * 0.25, y = P.y * 0.75 + R.y * 0.25 }
-      local rr = { i = P.i, x = P.x * 0.25 + R.x * 0.75, y = P.y * 0.25 + R.y * 0.75 }
-      if k > 1 then nxt[#nxt + 1] = q end
-      if k < #cur - 1 then nxt[#nxt + 1] = rr end
-    end
-    nxt[#nxt + 1] = cur[#cur]
-    cur = nxt
-  end
-  -- the rounding must not cut over a wall (a narrow opening, a wall's end): then without it - and if even
-  -- the straightened line would, the path as it was found
-  local HW = Q.Nav and Q.Nav.HitsWall
-  local function clear(list)
-    if not HW then return true end
-    for k = 1, #list - 1 do
-      if HW(start.i or 0, list[k].x, list[k].y, list[k + 1].x, list[k + 1].y) then return false end
-    end
-    return true
-  end
-  if not clear(cur) then cur = clear(simple) and simple or pts end
-  local out = {}
-  for k = 2, #cur do out[#out + 1] = cur[k] end
-  c.path, c.n, c.last, c.x, c.y, c.out = path, #path, path[#path], start.x, start.y, out
-  return out
-end
--- EverArrow leads Questicus' route (Arrow.lua hands it over): EverArrow draws the line from you to
--- the step you're on, so Questicus leaves that first leg out on the world map and the minimap (the
--- two searched the way apart and drew two lines). The lines between later steps stay - Questicus' own.
-local function eaLeads()
-  local A = Q.Arrow
-  return A and A.EverArrow and A.EverArrow() and true or false
-end
-PN.EverArrowLeads = eaLeads
-
+-- The step you're on (EverArrow draws the line from you to it, and to your corpse: Questicus draws no line
+-- from you - users 2026-12-10, 2026-12-12): its icon follows its nearest open spot as you walk.
 function PN:DrawLeg()
-  local used = 0
   local L = PN.leg
-  local here = D:PlayerPos()
-  -- a ghost: the line leads to your corpse instead (back to the step once you're alive)
+  -- a ghost: the step's icon stays where it is (EverArrow leads you to your corpse)
   local body = Q.Arrow and Q.Arrow.Corpse and Q.Arrow.Corpse()
-  if body and canvas and lastMap then
-    L = { pt = body, mapID = lastMap, cw = canvas:GetWidth(), ch = canvas:GetHeight(), col = PN.COLORS[1] }
-  end
   -- the step you're on: its nearest open spot now (its icon moves there, nothing else is redrawn)
   if L and L.live and not body and canvas and L.mapID == lastMap then
     local now = Q.Guide:Target()
@@ -649,47 +552,6 @@ function PN:DrawLeg()
       end
     end
   end
-  if L and canvas and here and L.mapID == lastMap and Q.db.pins.world and not (Q.OnTaxi() or (IsFlying and IsFlying()))
-      and not eaLeads() then   -- (EverArrow leading draws its own line - to the step, or to your corpse)
-    local px, py = onMap(here, L.mapID)
-    local x, y = onMap(L.pt, L.mapID)
-    if px and x then
-      local legs = { { x, y } }
-      if Q.Nav then
-        local path = Q.Nav:Route(here, L.pt)
-        if path and #path > 1 then
-          path = PN.SmoothPath(here, path)
-          legs = {}
-          for _, wpt in ipairs(path) do
-            -- (a corner just past the map's edge - round a wall's far end - still drawn, or the line
-            -- would skip it and cut straight over the walls)
-            local wx, wy = onMap(wpt, L.mapID, true)
-            if wx then legs[#legs + 1] = { wx, wy } end
-          end
-        end
-      end
-      local cs = lastScale or 1
-      local ax, ay = px, py
-      for _, leg in ipairs(legs) do
-        used = used + 1
-        local l = PN.legLines[used]
-        if not l then
-          l = { bg = PN.overlay:CreateLine(nil, "OVERLAY", nil, 6), fg = PN.overlay:CreateLine(nil, "OVERLAY", nil, 7) }
-          l.bg:SetColorTexture(0, 0, 0, 0.75)
-          PN.legLines[used] = l
-        end
-        local a1, b1, a2, b2 = ax * L.cw, -ay * L.ch, leg[1] * L.cw, -leg[2] * L.ch
-        l.bg:SetStartPoint("TOPLEFT", canvas, a1, b1); l.bg:SetEndPoint("TOPLEFT", canvas, a2, b2); l.bg:Show()
-        l.fg:SetStartPoint("TOPLEFT", canvas, a1, b1); l.fg:SetEndPoint("TOPLEFT", canvas, a2, b2); l.fg:Show()
-        l.fg:SetColorTexture(L.col[1], L.col[2], L.col[3], 0.95)
-        l.px = 5
-        l.fg:SetThickness(5 / cs)
-        l.bg:SetThickness(8 / cs)
-        ax, ay = leg[1], leg[2]
-      end
-    end
-  end
-  for i = used + 1, #PN.legLines do PN.legLines[i].bg:Hide(); PN.legLines[i].fg:Hide() end
   -- (the icon may have moved: a waypoint marker over it is looked for again)
   local ic = PN.leg and PN.leg.icon
   local cx, cy
@@ -701,7 +563,7 @@ function PN:DrawLeg()
 end
 
 -- A waypoint marker (the game's, or Questicus Maps' own on its stitched map) put exactly where
--- the step you're on is - Questicus pins the route's target - hides the step's icon and number.
+-- the step you're on is - EverArrow pins the target it leads to - hides the step's icon and number.
 -- The marker drawn over it is made see-through (and click-through) while it sits on the icon, and
 -- comes back as soon as it doesn't. Found by place on screen: Questicus Maps' marker isn't reachable
 -- any other way.
@@ -1173,12 +1035,6 @@ function PN:Rescale(cs)
   if wpool then for i = 1, wpool.used do fix(wpool.list[i]) end end
   PN:Thin(cs)
   for i = 1, hitsUsed do fix(hits[i]) end
-  for _, l in ipairs(PN.legLines) do
-    if l.px and l.fg:IsShown() then
-      l.fg:SetThickness(l.px / cs)
-      l.bg:SetThickness((l.px + 3) / cs)
-    end
-  end
   for _, l in ipairs(PN.lines) do
     if l.px and l.fg:IsShown() then
       l.fg:SetThickness(l.px / cs)
@@ -1429,16 +1285,6 @@ local function mmMobs(here, list, skull)
   end
 end
 
--- the first leg's path, worked out again only when you've moved a few yards or the step changed
-local navCache = {}
-local function navRoute(here, pt)
-  local c = navCache
-  if c.pt == pt and c.i == here.i and math.abs(c.x - here.x) < 4 and math.abs(c.y - here.y) < 4 then return c.path end
-  c.pt, c.i, c.x, c.y = pt, here.i, here.x, here.y
-  c.path = Q.Nav:Route(here, pt)
-  return c.path
-end
-
 -- what the minimap pins depend on: nothing changed since the last draw = nothing to draw
 local mmLast = {}
 local function mmUnchanged(here, firstPt)
@@ -1455,9 +1301,7 @@ local function mmUnchanged(here, firstPt)
     and L.fly == (Q.OnTaxi() or (IsFlying and IsFlying()) or false) and L.ver == (PN.mmVer or 0)
     and L.indoor == (IsIndoors and IsIndoors() or false)
     and L.lines == (Q.db.pins.mmRoute ~= false) and L.others == (Q.db.pins.others and true or false)
-    and L.ea == eaLeads()
   if same then return true end
-  L.ea = eaLeads()
   L.lines, L.others = Q.db.pins.mmRoute ~= false, Q.db.pins.others and true or false
   L.i, L.x, L.y, L.f, L.z, L.w, L.mv = here.i, here.x, here.y, facing, zoom, w, mver
   L.steps, L.focus, L.pt = P.steps, Q.Guide.focus or 1, firstPt
@@ -1563,29 +1407,17 @@ function PN:RefreshMinimap(force)
       end
     end
     if not pt or pt.i ~= here.i then break end
-    if k == 1 and not body and eaLeads() then
-      -- (EverArrow leads: its own line goes from you to this step)
-    elseif lines and body then
-      -- (a ghost: the route's lines give way to the one to your corpse, below)
+    if k == 1 or body then
+      -- (no line from you to the step you're on - EverArrow draws that one, and the one to your corpse
+      -- while you're a ghost, when the route's lines give way)
     elseif lines then
-      -- route line from the previous point (you, then the step before); the first leg follows
-      -- the less obstructed path. Lines are clipped at the minimap's edge, so they still show
+      -- route line from the step before. Lines are clipped at the minimap's edge, so they still show
       -- the way to steps that are further away.
       local ax, ay = minimapRaw(here, prev)
-      local path = k == 1 and Q.Nav and not Q.OnTaxi() and navRoute(here, pt)
-      if path and #path > 1 then path = PN.SmoothPath(here, path) end
-      if path and #path > 1 then
-        for _, wpt in ipairs(path) do
-          local bx, by = minimapRaw(here, wpt)
-          mmLine(ax, ay, bx, by, col, 3, 0.95)
-          ax, ay = bx, by
-        end
-      else
-        local bx, by = minimapRaw(here, pt)
-        mmLine(ax, ay, bx, by, col, k == 1 and 3 or 2, k == 1 and 0.95 or 0.75)
-      end
+      local bx, by = minimapRaw(here, pt)
+      mmLine(ax, ay, bx, by, col, 2, 0.75)
     elseif not flying then
-      -- lines off: the old dotted trail to the first step
+      -- lines off: the old dotted trail from the step before
       local x0, y0 = minimapXY(here, pt, true)
       local dx, dy = x0 - prevX, y0 - prevY
       local n = math.floor(math.sqrt(dx * dx + dy * dy) / 9)
@@ -1612,18 +1444,6 @@ function PN:RefreshMinimap(force)
     end
     if not lines and not inside then break end   -- dotted trail: nothing beyond the edge
     prev, prevX, prevY = pt, x or prevX, y or prevY
-  end
-  -- a ghost: the route line leads to your corpse (along the walkable path)
-  if body and lines and body.i == here.i and not eaLeads() then   -- (EverArrow leading draws that one)
-    local col = PN.COLORS[1]
-    local ax, ay = minimapRaw(here, here)
-    local path = Q.Nav and navRoute(here, body)
-    if not (path and #path > 1) then path = { body } else path = PN.SmoothPath(here, path) end
-    for _, wpt in ipairs(path) do
-      local bx, by = minimapRaw(here, wpt)
-      mmLine(ax, ay, bx, by, col, 3, 0.95)
-      ax, ay = bx, by
-    end
   end
   mmHideLines()
 end
@@ -1653,78 +1473,9 @@ Q:On("PLAYER_CONTROL_LOST", flightChanged)
 Q:On("PLAYER_CONTROL_GAINED", flightChanged)
 Q:On("QC_PLAN_UPDATED", function() available = nil; PN:RefreshWorld() end)
 Q:On("QC_TARGET_CHANGED", function() PN:RefreshWorld() end)
--- dying / released / alive again: the route line switches between your corpse and the step
+-- dying / released / alive again: the route's lines on the minimap give way while you're a ghost (EverArrow
+-- leads you to your corpse) and come back when you're alive
 local function lifeChanged()
   Q.After(0.2, function() PN.MinimapDirty(); PN:RefreshMinimap(true); PN:RefreshWorld(true) end)
 end
 for _, ev in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" }) do Q:On(ev, lifeChanged) end
-
--- ------------------------------------------------------------------ your corpse (while a ghost)
--- a pin on the world map and the minimap where your body is (the arrow leads there too: Arrow.lua)
-local CORPSE_TEX = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-local corpseW, corpseM
-local function corpsePin(parent, size)
-  local b = CreateFrame("Frame", nil, parent)
-  b:SetSize(size, size)
-  b.ring = b:CreateTexture(nil, "BACKGROUND")
-  b.ring:SetTexture(Q.MEDIA .. "glow")
-  b.ring:SetPoint("CENTER")
-  b.ring:SetSize(size * 1.9, size * 1.9)
-  b.ring:SetVertexColor(1, 0.25, 0.2, 0.7)
-  b.tex = b:CreateTexture(nil, "ARTWORK")
-  b.tex:SetTexture(CORPSE_TEX)
-  b.tex:SetAllPoints()
-  b:EnableMouse(true)
-  b:SetScript("OnEnter", function(s)
-    GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["Your corpse"], 1, 0.82, 0.3)
-    GameTooltip:AddLine(L["Run back here to resurrect"], 0.9, 0.9, 0.9)
-    GameTooltip:Show()
-  end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  b:Hide()
-  return b
-end
-function PN:RefreshCorpse()
-  local body = Q.Arrow and Q.Arrow.Corpse and Q.Arrow.Corpse()
-  -- world map
-  if body and WorldMapFrame and WorldMapFrame:IsShown() and PN.overlay and canvas and Q.db.pins.world then
-    if not corpseW then corpseW = corpsePin(PN.overlay, 24) end
-    local x, y = onMap(body, WorldMapFrame:GetMapID())
-    if x then
-      local cs = canvasScale(WorldMapFrame.ScrollContainer)
-      corpseW:SetFrameLevel(PN.overlay:GetFrameLevel() + 30)
-      corpseW:SetScale(1 / cs)
-      corpseW:ClearAllPoints()
-      corpseW:SetPoint("CENTER", canvas, "TOPLEFT", x * canvas:GetWidth() * cs, -y * canvas:GetHeight() * cs)
-      corpseW:Show()
-    else corpseW:Hide() end
-  elseif corpseW then corpseW:Hide() end
-  -- minimap (at the edge when it's further than the minimap shows)
-  local here = body and Minimap and D:PlayerPos()
-  if here and here.i == body.i and Q.db.pins.minimap then
-    if not corpseM then corpseM = corpsePin(Minimap, 16) end
-    local x, y = minimapXY(here, body, true)
-    if x then
-      corpseM:SetFrameLevel(Minimap:GetFrameLevel() + 20)
-      corpseM:ClearAllPoints()
-      corpseM:SetPoint("CENTER", Minimap, "CENTER", x, y)
-      corpseM:Show()
-    else corpseM:Hide() end
-  elseif corpseM then corpseM:Hide() end
-end
-do
-  local acc = 0
-  local f = CreateFrame("Frame")
-  f:SetScript("OnUpdate", function(_, el)
-    acc = acc + el
-    if acc < 0.1 then return end
-    acc = 0
-    if not (UnitIsGhost and UnitIsGhost("player")) then
-      if corpseW and corpseW:IsShown() then corpseW:Hide() end
-      if corpseM and corpseM:IsShown() then corpseM:Hide() end
-      return
-    end
-    pcall(PN.RefreshCorpse, PN)
-  end)
-end
