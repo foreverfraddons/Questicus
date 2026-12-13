@@ -7,6 +7,9 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps).",
+    },
     fixed = {
       "Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs).",
     },

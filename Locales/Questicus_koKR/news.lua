@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps)."] = "퀘스트 툴팁이 더 많이 알려줍니다: 건너뛰어도 되는 안내 퀘스트, 받으면 나머지가 닫히는 그룹 퀘스트, 이벤트 전용, 아직 주는 대상이 알려지지 않음, 반복 가능 - 그리고 ForeverDB 수집기가 켜져 있으면 데이터베이스가 아직 배우는 퀘스트임을 알려줍니다(경로 단계에서도)."
 t["Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs)."] = "비밀이 레벨을 기다립니다: 던전이나 레벨보다 높은 지역의 단계는 그 레벨이 될 때까지 경로에 들어가지 않습니다(비밀 창에 필요한 레벨과 함께 \"레벨부터\"가 표시됩니다)."
 t["Secrets mode only does the secret's own steps - no other hand-ins, flight paths or vendor stops - and Library books goes to every book your level can reach, however far."] = "비밀 모드는 이제 그 비밀의 단계만 합니다 - 다른 퀘스트 완료, 비행 경로, 상인 방문은 없습니다 - 그리고 도서관 책은 거리와 상관없이 레벨에 맞는 모든 책으로 안내합니다."
 t["Pause really pauses now: Questicus leads you nowhere and leaves your quest tracker and the map alone, and EverArrow follows the quest you track. The Pause button moved to the bottom of the guide, next to Hide list and Options (it says Go on while paused)."] = "일시정지가 이제 정말로 멈춥니다: Questicus가 아무 곳으로도 안내하지 않고 퀘스트 추적기와 지도를 건드리지 않으며, EverArrow가 추적 중인 퀘스트를 따라갑니다. 일시정지 버튼은 이제 가이드 아래쪽, 목록 숨기기와 설정 옆에 있습니다(일시정지 중에는 계속이라고 표시됩니다)."

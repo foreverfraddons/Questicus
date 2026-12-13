@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps)."] = "任務提示顯示更多資訊：可以跳過的引導任務、接受後會關閉其他任務的一組任務、僅限活動、還不知道誰給、可重複——開啟 ForeverDB 收集器時，資料庫仍在學習的任務也會注明（路線步驟上也會顯示）。"
 t["Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs)."] = "秘密會等待你的等級：位於地城或高於你等級的區域中的步驟，在你達到之前不會進入路線（秘密視窗會顯示“從等級”和所需等級）。"
 t["Secrets mode only does the secret's own steps - no other hand-ins, flight paths or vendor stops - and Library books goes to every book your level can reach, however far."] = "秘密模式現在只做該秘密自己的步驟——不再有其他交任務、飛行點或商人停靠——“圖書馆書籍”會帶你去你的等級能到達的每一本書，無论多遠。"
 t["Pause really pauses now: Questicus leads you nowhere and leaves your quest tracker and the map alone, and EverArrow follows the quest you track. The Pause button moved to the bottom of the guide, next to Hide list and Options (it says Go on while paused)."] = "暫停現在真的會暫停：Questicus 不會把你帶到任何地方，也不會動你的任務追蹤和地圖，EverArrow 會跟隨你追蹤的任務。暫停按鈕移到了指南底部，在“隱藏列表”和“選項”旁邊（暫停時顯示“繼續”）。"

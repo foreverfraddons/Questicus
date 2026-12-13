@@ -140,6 +140,16 @@ end
 function DT:TooltipLines(tt, s)
   if s.t and s.t > 0 then tt:AddLine(L["Estimated time: "] .. DT.Time(s.t), 0.9, 0.85, 0.7) end
   if s.why and s.why[1] then tt:AddLine(L["Why: "] .. s.why[1], 0.75, 0.7, 0.6, true) end
+  -- (ForeverDB B-5: a quest of the step the database still lacks something about - with its collector on,
+  -- doing it teaches it; a secret's task says so in its own why line)
+  if (s.type == "accept" or s.type == "complete" or s.type == "turnin") and Q.Quests and Q.Quests.Learning then
+    for _, q in ipairs(s.quests or (s.id and { s.id }) or {}) do
+      if Q.Quests.Learning(q) then
+        tt:AddLine(L["ForeverDB is still learning this quest - doing it fills in what's missing"], 0.5, 0.75, 1, true)
+        break
+      end
+    end
+  end
   if s.xp then
     tt:AddLine(L("Reward: %s XP%s%s", s.xp, s.realXP and "" or " (estimate)",
       (s.money and s.money > 0) and ("  -  " .. DT.Money(s.money)) or ""), 0.9, 0.85, 0.7)

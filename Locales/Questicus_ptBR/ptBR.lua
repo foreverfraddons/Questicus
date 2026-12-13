@@ -1872,4 +1872,11 @@ QuesticusLocales.ptBR = {
   ["secrets mode: the next step of %s needs level %d - back to the normal route"] = "modo segredos: o próximo passo de %s exige nível %d - de volta à rota normal",
   [" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"] = " - a rota está pausada: o EverArrow te leva até lá agora, e a rota vai lá primeiro quando você continuar",
   [" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"] = " - a rota está pausada: rastreie-a no seu registro de missões e o EverArrow te leva até lá; a rota vai lá primeiro quando você continuar",
+  ["ForeverDB is still learning this quest - doing it fills in what's missing"] = "O ForeverDB ainda está aprendendo esta missão - fazê-la completa o que falta",
+  ["Breadcrumb: it only sends you on to another quest - fine to skip"] = "Missão de introdução: só te manda para outra missão - pode pular",
+  ["One of a group: taking it closes the others"] = "Uma de um grupo: aceitá-la fecha as outras",
+  ["Only during a game event"] = "Só durante um evento",
+  ["Nobody is known to start it yet"] = "Ainda não se sabe quem a oferece",
+  ["Repeatable"] = "Repetível",
+  ["One of a group: taking it closes %s"] = "Uma de um grupo: aceitá-la fecha %s",
 }

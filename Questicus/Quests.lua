@@ -476,6 +476,50 @@ function QS.ItemText(it)
   local col = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex or "|cffffffff"
   return (icon and ("|T" .. icon .. ":12|t ") or "") .. col .. name .. "|r"
 end
+-- ForeverDB's collector is on (doing a quest teaches the database what it still lacks)
+function QS.Collecting()
+  local C = rawget(_G, "DBCollector")
+  if not (type(C) == "table" and C.Enabled) then return false end
+  local ok, on = pcall(C.Enabled, C)
+  return ok and on == true
+end
+-- ForeverDB B-5: what the database still lacks about a quest (gaps "q<id>": g giver, e ender, s / t their spots,
+-- x details, n title) - with the collector on, doing it fills those in
+function QS.Learning(id)
+  local g = D.db and D.db.gaps and D.db.gaps["q" .. tostring(id)]
+  return type(g) == "string" and g ~= "" and QS.Collecting()
+end
+-- ForeverDB B-5: the lines qflag explains a quest with (why it may not be offered, or how it behaves). Not "u"
+-- (never in the game): ForeverDB gives it to real WoW Forever quests too (Blackmaw Pouches, CLUCK! ...)
+function QS.FlagLines(id)
+  local out = {}
+  local fl = D.db and D.db.qflag and D.db.qflag[id]
+  -- (repeatable: ForeverDB's "p", or what Questicus knows itself - reputation hand-ins ForeverDB doesn't flag)
+  local rep = (type(fl) == "string" and fl:find("p", 1, true)) or (QS:Info(id) or {}).repeatable
+  if type(fl) ~= "string" then
+    if rep then out[1] = L["Repeatable"] end
+    return out
+  end
+  if fl:find("b", 1, true) then out[#out + 1] = L["Breadcrumb: it only sends you on to another quest - fine to skip"] end
+  if fl:find("x", 1, true) then
+    local x = D.db.qx and D.db.qx[id]
+    local names, seen = {}, {}
+    for _, o in ipairs(type(x) == "table" and type(x[5]) == "table" and x[5] or {}) do
+      local oq = tonumber(o) and math.abs(tonumber(o))
+      if oq and oq ~= id and #names < 3 then
+        local q = D:Quest(oq)
+        local nm = (QS:Info(oq) or {}).title or (q and q[1]) or tostring(oq)
+        if not seen[nm] then seen[nm] = true; names[#names + 1] = nm end   -- (each faction's copy: one name)
+      end
+    end
+    out[#out + 1] = #names > 0 and L("One of a group: taking it closes %s", table.concat(names, ", "))
+      or L["One of a group: taking it closes the others"]
+  end
+  if fl:find("e", 1, true) then out[#out + 1] = L["Only during a game event"] end
+  if fl:find("n", 1, true) then out[#out + 1] = L["Nobody is known to start it yet"] end
+  if rep then out[#out + 1] = L["Repeatable"] end
+  return out
+end
 -- tooltip lines for a quest you could pick up: level, XP, money, the chain it's in
 function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards as icons (the tracker)
   local info = QS:Info(id)
@@ -530,6 +574,8 @@ function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards a
     lines[#lines + 1] = iconsOnly and ("|cffffd100Chain ends with:|r " .. names(fin)) or
       ("|cffffd100Chain ends with|r " .. ((lq and lq[1]) or ("quest " .. last)) .. ": " .. names(fin))
   end
+  for _, fl in ipairs(QS.FlagLines(id)) do lines[#lines + 1] = "|cffc0c0c0" .. fl .. "|r" end
+  if QS.Learning(id) then lines[#lines + 1] = "|cff7fbfff" .. L["ForeverDB is still learning this quest - doing it fills in what's missing"] .. "|r" end
   if footer then lines[#lines + 1] = footer end
   if #own > 0 or #fin > 0 then lines[#lines + 1] = "|cff808080Hold Alt to look at the reward items|r" end
   QS:TipExtra(id, lines, false, true)      -- the quest ID last

@@ -1872,4 +1872,11 @@ QuesticusLocales.koKR = {
   ["secrets mode: the next step of %s needs level %d - back to the normal route"] = "비밀 모드: %s의 다음 단계는 %d레벨이 필요합니다 - 일반 경로로 돌아갑니다",
   [" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"] = " - 경로가 일시정지됨: 지금 EverArrow가 그곳으로 안내하고, 계속하면 경로가 그곳으로 먼저 갑니다",
   [" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"] = " - 경로가 일시정지됨: 퀘스트 목록에서 추적하면 EverArrow가 그곳으로 안내합니다. 계속하면 경로가 그곳으로 먼저 갑니다",
+  ["ForeverDB is still learning this quest - doing it fills in what's missing"] = "ForeverDB가 아직 이 퀘스트를 배우는 중입니다 - 하면 빠진 정보가 채워집니다",
+  ["Breadcrumb: it only sends you on to another quest - fine to skip"] = "안내 퀘스트: 다른 퀘스트로 보내기만 합니다 - 건너뛰어도 됩니다",
+  ["One of a group: taking it closes the others"] = "그룹 중 하나: 받으면 나머지는 닫힙니다",
+  ["Only during a game event"] = "게임 이벤트 중에만",
+  ["Nobody is known to start it yet"] = "아직 이 퀘스트를 주는 대상이 알려지지 않았습니다",
+  ["Repeatable"] = "반복 가능",
+  ["One of a group: taking it closes %s"] = "그룹 중 하나: 받으면 %s 퀘스트가 닫힙니다",
 }

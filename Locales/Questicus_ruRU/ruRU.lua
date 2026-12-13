@@ -1872,4 +1872,11 @@ QuesticusLocales.ruRU = {
   ["secrets mode: the next step of %s needs level %d - back to the normal route"] = "режим секретов: следующий шаг «%s» требует %d уровня - возврат к обычному маршруту",
   [" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"] = " - маршрут на паузе: EverArrow ведёт вас туда уже сейчас, а маршрут пойдёт туда первым, когда вы продолжите",
   [" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"] = " - маршрут на паузе: отслеживайте задание в журнале, и EverArrow поведёт вас туда; маршрут пойдёт туда первым, когда вы продолжите",
+  ["ForeverDB is still learning this quest - doing it fills in what's missing"] = "ForeverDB ещё изучает это задание - выполнив его, вы дополните недостающее",
+  ["Breadcrumb: it only sends you on to another quest - fine to skip"] = "Задание-переход: оно только отправляет к другому заданию - его можно пропустить",
+  ["One of a group: taking it closes the others"] = "Одно из группы: взяв его, вы закроете остальные",
+  ["Only during a game event"] = "Только во время игрового события",
+  ["Nobody is known to start it yet"] = "Пока неизвестно, кто выдаёт это задание",
+  ["Repeatable"] = "Повторяемое",
+  ["One of a group: taking it closes %s"] = "Одно из группы: взяв его, вы закроете %s",
 }

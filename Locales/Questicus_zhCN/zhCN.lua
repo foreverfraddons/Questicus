@@ -1872,4 +1872,11 @@ QuesticusLocales.zhCN = {
   ["secrets mode: the next step of %s needs level %d - back to the normal route"] = "秘密模式：%s 的下一步需要 %d 级 - 返回普通路线",
   [" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"] = " - 路线已暂停：EverArrow 现在就带你过去；你继续时路线会先去那里",
   [" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"] = " - 路线已暂停：在任务日志里追踪它，EverArrow 就会带你过去；你继续时路线会先去那里",
+  ["ForeverDB is still learning this quest - doing it fills in what's missing"] = "ForeverDB 仍在学习这个任务 - 完成它会补全缺少的信息",
+  ["Breadcrumb: it only sends you on to another quest - fine to skip"] = "引导任务：它只会把你引向另一个任务 - 可以跳过",
+  ["One of a group: taking it closes the others"] = "一组中的一个：接受它会关闭其他任务",
+  ["Only during a game event"] = "仅在游戏活动期间",
+  ["Nobody is known to start it yet"] = "还不知道谁给这个任务",
+  ["Repeatable"] = "可重复",
+  ["One of a group: taking it closes %s"] = "一组中的一个：接受它会关闭 %s",
 }
