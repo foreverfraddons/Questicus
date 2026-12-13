@@ -362,7 +362,7 @@ function S.StepPoint(e, i)
         end
       end
     end
-    if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
+    if best then p = { i = best.i, x = best.x, y = best.y, dungeon = best.dungeon }; nearest = true end
   end
   if not p and D and s.m and s.x and s.y and D.WorldPos then
     local wi, wx, wy = D:WorldPos(s.m, s.x / 100, s.y / 100)
@@ -378,12 +378,74 @@ function S.StepPoint(e, i)
         if not bd or d < bd then best, bd = pt, d end
       end
     end
-    if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
+    if best then p = { i = best.i, x = best.x, y = best.y, dungeon = best.dungeon }; nearest = true end
   end
   -- (a spot that depends on where you are isn't kept)
   if not nearest then spots[key] = p or false end
   return p
 end
+-- ------------------------------------------------------------------ levels
+-- the level a place asks for (user 2026-12-13: "the scarlet banner requires entry to scarlet monestary which
+-- clearly my level 10 paladin can't"): inside a dungeon its Group Finder level (the lowest wing's; a raid 60),
+-- else the lowest level of the zone it's in (towns and cities ask for none)
+local dunLow, dunByName, ranges
+local function dungeonLevel(area)
+  if not dunLow then
+    local DG = Q.Dungeons
+    local ok, list = pcall(function() return DG and DG.List and DG:List() end)
+    local t, n = {}, {}
+    for _, d in ipairs(ok and type(list) == "table" and list or {}) do
+      if d.area and d.lo and (not t[d.area] or d.lo < t[d.area]) then t[d.area] = d.lo end
+      if d.name and d.lo and (not n[d.name] or d.lo < n[d.name]) then n[d.name] = d.lo end
+    end
+    if next(t) then dunLow, dunByName = t, n end   -- (read again until the dungeon list is there)
+  end
+  local lo = dunLow and dunLow[area]
+  if lo then return lo end
+  local D = Q.Data
+  -- (the list keeps one area id per dungeon name: the same dungeon under another id goes by its name)
+  local dd = dunByName and D and D.Dungeon and D:Dungeon(area)
+  lo = dd and dd[1] and dunByName[dd[1]]
+  if lo then return lo end
+  if D and D.RAID_AREA and D.RAID_AREA[area] then return 60 end
+  return nil
+end
+local function placeLevel(pt)
+  if not pt then return 0 end
+  if pt.dungeon then return dungeonLevel(pt.dungeon) or 0 end
+  local P, Z = Q.Planner, Q.Zones
+  if not ranges and Z and Z.Ranges then
+    local r = Z.Ranges()
+    if next(r) then ranges = r end
+  end
+  local map = pt.m or (P and P.MapOf and P.MapOf(pt))
+  local r = map and ranges and ranges[map]
+  return r and r[1] or 0
+end
+-- a quest you don't have yet: its own level requirement, and the level of where you pick it up
+local function questLevel(q)
+  local inf = QS():Info(q)
+  local need = (inf and inf.min) or 0
+  if qLog(q) then return need end
+  local D = Q.Data
+  local best
+  for _, k in ipairs((D and D.Givers and D:Givers(q)) or {}) do
+    for _, pt in ipairs((D.Points and D:Points(k)) or {}) do
+      local l = placeLevel(pt)
+      if not best or l < best then best = l end
+    end
+  end
+  return math.max(need, best or 0)
+end
+S.QuestLevel = questLevel
+-- the level a step asks for: where it is (a quest step: the quest's own)
+function S.StepLevel(e, i)
+  local s = e.steps[i]
+  if not s then return 0 end
+  if s.t == "quest" and s.q then return questLevel(s.q) end
+  return placeLevel(S.StepPoint(e, i))
+end
+
 -- a secret's state for the route: the quests to do now, and the first step that isn't a quest (the route task).
 -- A step waits for the quests before it to be at least picked up (the key only drops with the quest); steps
 -- past `upto` are guide lines only.
@@ -391,7 +453,18 @@ function S.Next(e)
   local quests, task, ti, kind = {}, nil, nil, nil
   if S.EntryDone(e) then return quests end
   local seen = {}
-  local function addQ(q) if q and not seen[q] and not qDone(q) then seen[q] = true; quests[#quests + 1] = q end end
+  -- (a step your level isn't ready for - a dungeon, a zone above you, a quest you can't take yet - and the
+  -- steps after it wait: `wait` = the level it asks for)
+  local wait
+  local mylv = lvl()
+  local function low(n) if n and n > mylv then wait = n; return true end return false end
+  local function addQ(q)
+    if q and not seen[q] and not qDone(q) then
+      if low(questLevel(q)) then return false end
+      seen[q] = true; quests[#quests + 1] = q
+    end
+    return true
+  end
   local waiting = false                -- an earlier quest step isn't picked up yet
   -- the quest's own earlier quests aren't done (it can't be had yet): the route does those first
   local function chainOpen(q)
@@ -424,23 +497,28 @@ function S.Next(e)
       end
       local qpt = need and S.StepPoint(e, at)
       if need and qpt and not waiting then
+        if low(math.max(placeLevel(qpt), need == "giver" and questLevel(s.q) or 0)) then break end
         task, ti, kind = e.steps[at], at, need
         break
       elseif s.t == "quest" and s.q then
-        addQ(s.q)
+        if not addQ(s.q) then break end
         if not qDone(s.q) and not qLog(s.q) then waiting = true end
       elseif s.during and s.q then
         -- (done while its quest is on: the quest first, then this step - shown until the quest is ready)
-        addQ(s.q)
+        if not addQ(s.q) then break end
         if not qLog(s.q) then waiting = true
-        elseif not S.StepDone(e, i) and pt and not waiting then task, ti = s, i; break end
+        elseif not S.StepDone(e, i) and pt and not waiting then
+          if low(placeLevel(pt)) then break end
+          task, ti = s, i; break
+        end
       elseif s.q and not qDone(s.q) and (qLog(s.q) or not pt or chainOpen(s.q)
           or (s.item and (s.t == "kill" or s.t == "loot") and have(s.item))) then
         -- (a step that leads to a quest: the quest is in your log, the step has no place on the map, the
         -- quest's earlier quests come first, or you have the item it starts from: the route takes the quest)
-        addQ(s.q)
+        if not addQ(s.q) then break end
         if chainOpen(s.q) then waiting = true end
       elseif not S.StepDone(e, i) and pt and not waiting then
+        if low(placeLevel(pt)) then break end
         task, ti = s, i
         break
       elseif not S.StepDone(e, i) and pt then
@@ -454,9 +532,11 @@ function S.Next(e)
   if not e.upto then
     local named = {}
     for _, s in ipairs(e.steps or {}) do if s.q then named[s.q] = true end end
-    for _, q in ipairs(e.quests or {}) do if not named[q] and S.Gate(q) then addQ(q) end end
+    if not wait then
+      for _, q in ipairs(e.quests or {}) do if not named[q] and S.Gate(q) then if not addQ(q) then break end end end
+    end
   end
-  return quests, task, ti, kind
+  return quests, task, ti, kind, wait
 end
 -- which secrets the mode routes: "all" = every one marked routable for you, else the one you picked
 local function picked(key, e)
@@ -484,6 +564,11 @@ function S.Can(e)
   for _, s in ipairs(e.steps or {}) do if forMe(s) then mine = true end end
   if not mine then return false, L["Not for your character"] end
   if (e.minLevel or 1) > lvl() then return false, L("From level %d", e.minLevel) end
+  -- (where the next step is - a dungeon, a zone above you - or the next quest asks for more than your level)
+  if e.key ~= "books" then
+    local qs, task, _, _, wait = S.Next(e)
+    if wait and #qs == 0 and not task then return false, L("From level %d", wait) end
+  end
   if e.solved == false then return true, L["Not solved yet - the known steps only"] end
   return true
 end
@@ -526,6 +611,14 @@ function S.AllDone(key)
   return true
 end
 function S.Entry(key) for _, e in ipairs(S.LIST) do if e.key == key then return e end end end
+-- the one secret you picked waits for your level (its next step is somewhere above it): that level, else nil
+function S.WaitLevel(key)
+  local e = key ~= "all" and S.Entry(key)
+  if not e or e.key == "books" or S.EntryDone(e) then return nil end
+  local _, task, _, _, wait = S.Next(e)
+  if wait and not task then return wait end
+  return nil
+end
 -- a skipped route task (P.later key) that belongs to the secrets mode that's on now
 function S.ModeOwns(k)
   local xm = Q.char.xmode

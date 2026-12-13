@@ -264,6 +264,8 @@ local function focusIndex() return (Q.Guide and tonumber(Q.Guide.focus)) or 1 en
 -- the current step's first)
 function EM.WatchRoute()
   if not EM.UseTheirTracker() or (InCombatLockdown and InCombatLockdown()) then return end
+  -- (the route paused: your watched quests stay as they are - nothing added, nothing taken off; ticket T-0011)
+  if Q.Planner and Q.Planner.Paused and Q.Planner.Paused() then return end
   local QL = C_QuestLog
   if not (QL and QL.AddQuestWatch and QL.GetLogIndexForQuestID) then return end
   local seen, order = {}, {}

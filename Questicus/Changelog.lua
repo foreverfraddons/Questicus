@@ -7,7 +7,12 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    fixed = {
+      "Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs).",
+    },
     changed = {
+      "Secrets mode only does the secret's own steps - no other hand-ins, flight paths or vendor stops - and Library books goes to every book your level can reach, however far.",
+      "Pause really pauses now: Questicus leads you nowhere and leaves your quest tracker and the map alone, and EverArrow follows the quest you track. The Pause button moved to the bottom of the guide, next to Hide list and Options (it says Go on while paused).",
       "Secrets mode routes more: guide-only and unsolved secrets with known steps can be picked on their own, and a step whose spot the database doesn't know yet goes to the guide's own spot, marked \"not confirmed yet\" - with the ForeverDB collector on, doing it teaches the database.",
     },
   },

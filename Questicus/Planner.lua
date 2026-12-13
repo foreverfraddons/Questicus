@@ -633,6 +633,8 @@ local function leaderQ(id) return P.sync and P.sync.quests and P.sync.quests[id]
 -- quest you added yourself, no setting (escorts, dungeon quests, elites, zones off, dungeon / event mode) keeps
 -- it off the route
 local function focusQ(id) return P.focusSet and P.focusSet[id] or false end
+-- secrets mode is on for this build (following a leader: the leader's route, no secrets mode)
+local function xmodeOn() return Q.char ~= nil and Q.char.xmode ~= nil and P.dset ~= nil and not P.Syncing() end
 P.FocusQuest = focusQ
 P.LeaderQuest = leaderQ
 
@@ -1398,7 +1400,8 @@ local function bestAction(st, cands)
       local offTrack = false
       if stage == "ready" and P.dset and not P.dset[id] and not focusQ(id) then
         local pe = D.Nearest(st.pos, m.enders)
-        offTrack = not (pe and st.pos and pe.i == st.pos.i and D.Dist(st.pos, pe) <= 250)
+        -- (secrets mode: only the secret's own steps - no other hand-ins, even on the way; user 2026-12-13)
+        offTrack = xmodeOn() or not (pe and st.pos and pe.i == st.pos.i and D.Dist(st.pos, pe) <= 250)
       end
       if stage == "ready" and offTrack then
         -- (finished, its hand-in off the dungeon's way: nothing to do for it now. It used to fall through
@@ -1609,7 +1612,8 @@ local function bestAction(st, cands)
     end
     -- (only this depends on "Use flight paths in the route": prep, exploring and route tasks used to go too)
     local noFly = not Q.Flight or Q.prefs.flights == false
-    for _, n in ipairs((P.Unguided() or noFly) and {} or Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
+    -- (secrets mode: no flight paths to learn either - only the secret's own steps)
+    for _, n in ipairs((P.Unguided() or noFly or xmodeOn()) and {} or Q.Flight:Unknown(st.pos, P.dset and 600 or 350)) do
       if not st.fp[n.id] then
         local t = travel(st.pos, n, lv) + 8
         offer({ type = "fp", node = n, point = Q.Flight.MasterPoint and Q.Flight.MasterPoint(n) or n, t = t }, (P.dset and DVALUE * 0.5 or QS.QuestXP(lv, lv) * 0.4) / t)
@@ -1617,7 +1621,7 @@ local function bestAction(st, cands)
     end
   end
   -- gear from vendors on the way
-  if P.vendorUps and Q.prefs.gear == "route" and not P.Unguided() then
+  if P.vendorUps and Q.prefs.gear == "route" and not P.Unguided() and not xmodeOn() then   -- (secrets mode: its steps only)
     for _, u in ipairs(P.vendorUps) do
       if not st.bought[u.item] and D.Dist(st.pos, u.point) <= 260 then
         local t = travel(st.pos, u.point, lv) + 10
@@ -2147,8 +2151,11 @@ function Q.WantExtra(key)
   return pr.style == "complete"
 end
 
--- (the route paused - the guide's pause button, /qc pause: unguided until you go on, whatever the mode)
+-- (the route paused - the guide's pause button, /qc pause: no route at all until you go on, whatever the mode -
+-- P:Build makes an empty one; EverArrow then follows the quest you track. Ticket T-0011: unguided still routed,
+-- watched quests and redrew the map, which is not a pause)
 function P.Paused() return Q.char and Q.char.paused == true and not P.Syncing() or false end
+P.PAUSED = {}                           -- (the route while paused: always this one empty table)
 function P.Unguided()
   if P.Paused() then return true end
   return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Syncing() or false
@@ -2160,12 +2167,12 @@ function P.SetPaused(on)
     return
   end
   Q.char.paused = on and true or nil
-  Q:Print(on and L["Route paused: no new quests to pick up - the route only follows the quests you have, and EverArrow still leads you. Press pause again (or /qc pause) to go on."]
-    or L["Route going on: it picks up new quests again."])
+  Q:Print(on and L["Route paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Press pause again (or /qc pause) to go on."]
+    or L["Route going on."])
   Q:Send("QC_PREFS_CHANGED")
 end
-Q:Command("pause", "pause the route / go on: while paused it only follows the quests you have", function()
-  P.SetPaused(not Q.char.paused)
+Q:Command("pause", "pause the route / go on: while paused Questicus leads nowhere - EverArrow follows the quest you track", function()
+  P.SetPaused(not P.Paused())
 end)
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
   Q.prefs.unguided = not (Q.prefs.unguided == true)
@@ -2175,6 +2182,23 @@ end)
 
 function P:Build()
   if not (D:Ready() and QS.pool) then return end
+  -- paused (the guide's pause button, /qc pause): Questicus leads nowhere - no route, nothing handed to EverArrow
+  -- (it follows the quest you track), your quest tracker's quests and the map left as they are (ticket T-0011)
+  if P.Paused() then
+    if P.co and coroutine.running() ~= P.co then P.co = nil end
+    B = nil
+    P.dset = nil
+    P.prevStep = nil                    -- (no "Last step" line while paused)
+    -- (one shared empty route: builds while paused - a faction / skill change, a window - change nothing,
+    -- so nothing redraws for them)
+    if #P.PAUSED > 0 then wipe(P.PAUSED) end
+    if P.steps ~= P.PAUSED then
+      P.steps = P.PAUSED
+      P:LogFirst(P.steps)
+      Q:Send("QC_PLAN_UPDATED", P.steps)
+    end
+    return P.steps
+  end
   if P.co and coroutine.running() ~= P.co then P.co = nil end   -- a direct build replaces a sliced one
   local t0 = debugprofilestop and debugprofilestop() or 0
   K = Q.Learn and Q.Learn:TimeScale() or 1
@@ -2219,8 +2243,11 @@ function P:Build()
   if not P.dset and Q.char.xmode and not P.Syncing() and Q.Secrets and Q.Secrets.Targets then
     P.dset = Q.Secrets.Targets(Q.char.xmode)
     if not next(P.dset) and not Q.Secrets.TasksLeft(Q.char.xmode) then
-      -- (every picked secret done - or only steps left the route can't take you to: a dungeon, a group)
-      Q:Print(Q.Secrets.AllDone(Q.char.xmode) and L["secrets mode: every secret you can do right now is done - back to the normal route"]
+      -- (every picked secret done - or only steps left the route can't take you to: a dungeon, a group - or the
+      -- picked secret's next step is above your level)
+      local wait = Q.Secrets.WaitLevel and Q.Secrets.WaitLevel(Q.char.xmode)
+      Q:Print((wait and L("secrets mode: the next step of %s needs level %d - back to the normal route", Q.Secrets.ModeName(Q.char.xmode), wait))
+        or (Q.Secrets.AllDone(Q.char.xmode) and L["secrets mode: every secret you can do right now is done - back to the normal route"])
         or L["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"])
       Q.char.xmode = nil
       P.dset = nil
@@ -2462,6 +2489,12 @@ end
 local REPLAN_GAP = 5
 function P:Replan(delay)
   if Q.CollectOnly and Q.CollectOnly() then return end
+  -- (paused: no route to replan - going on builds it again. A route left from before - you stopped following
+  -- a leader with a pause saved - goes now)
+  if P.Paused() then
+    if P.steps ~= P.PAUSED then P:Build() end
+    return
+  end
   delay = delay or 0.4
   local since = P.lastAsyncAt and ((now() - P.lastAsyncAt) / 1000) or 999   -- (now() is in ms)
   if since + delay < REPLAN_GAP then delay = REPLAN_GAP - since end

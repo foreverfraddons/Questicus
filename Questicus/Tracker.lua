@@ -363,7 +363,23 @@ function TR:Focus(id)
   else
     Q.char.focus = id; wipe(P.prefer)
     local i = QS:Info(id)
-    Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route goes there first"])
+    if P.Paused and P.Paused() then
+      -- (the route paused: a quest you watch becomes the focused (super-tracked) one, so EverArrow leads you
+      -- there now; the route puts it first when you go on. Like Questicus Maps' quest icons: never in a fight
+      -- (Blizzard's code answering it would run as Questicus'), and a quest you don't watch is left so - the
+      -- game watches before it super-tracks, and watching it from here taints the objective tracker)
+      local QL = C_QuestLog
+      local watched = QS.log[id] and QL and QL.GetQuestWatchType and QL.GetQuestWatchType(id) ~= nil
+      if watched and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+        if InCombatLockdown and InCombatLockdown() then TR.superTrackAfter = id   -- (after the fight: below)
+        else TR.superTrackAfter = nil; pcall(C_SuperTrack.SetSuperTrackedQuestID, id) end
+        Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"])
+      else
+        Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"])
+      end
+    else
+      Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route goes there first"])
+    end
     -- (too low to pick it up: nothing can put it first yet - say so)
     local lv = Q.player.level or 1
     if i and not QS.log[id] and (i.min or 0) > lv then
@@ -373,6 +389,15 @@ function TR:Focus(id)
   P:BuildAsync()
   TR:Refresh()
 end
+-- (a focus picked in a fight while paused: super-tracked once the fight is over, if it's still the focus and
+-- the route still paused)
+Q:On("PLAYER_REGEN_ENABLED", function()
+  local id = TR.superTrackAfter
+  TR.superTrackAfter = nil
+  if id and Q.char.focus == id and P.Paused and P.Paused() and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
+    pcall(C_SuperTrack.SetSuperTrackedQuestID, id)
+  end
+end)
 -- add / remove a quest; adding also adds the earlier chain quests it needs (Q.char.forced[q] = the quest
 -- you picked, so taking it off takes its chain off too)
 function TR:Force(id, on)

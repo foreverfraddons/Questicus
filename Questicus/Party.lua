@@ -117,7 +117,14 @@ end
 -- "R:<version>:<part>/<parts>:<keys>" - one route in as many messages as it takes
 function S.SendRoute(force)
   if not amLeader() or not next(S.followers) then return end
-  local route = S.RouteKeys(P.steps)
+  -- (your route paused: the party keeps the route it had - a pause isn't an empty route for everyone)
+  local route
+  if P.Paused() then
+    if not (force and lastRoute) then return end
+    route = lastRoute
+  else
+    route = S.RouteKeys(P.steps)
+  end
   if route == lastRoute and not force then return end
   lastRoute = route
   routeVer = (routeVer % 999) + 1
@@ -571,12 +578,15 @@ function S.Answer(yes)
     if not yes then
       send("FN:" .. r.id .. ":" .. r.who)
     elseif canDo(r.id) then
+      -- (accepting while your route is paused: you lead again - the focus can't go first in a paused route)
+      if P.Paused() then P.SetPaused(false) end
       endHelp(true)
       Q.char.focus = nil
       if Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(r.id) else Q.char.focus = r.id; P:BuildAsync() end
       send("FA:" .. r.id .. ":-:" .. r.who)
       Q:Print(L("Focus for %s: %s - the route goes there first.", r.who, title(r.id)))
     else
+      if P.Paused() then P.SetPaused(false) end
       endHelp(true)
       S.helpFocus = { who = r.who, id = r.id, point = r.point }
       send("FA:" .. r.id .. ":h:" .. r.who)
@@ -700,6 +710,7 @@ local function rosterChanged()
     if P.sync then stopSync() end
     S.followers, asked, S.lastCount = {}, {}, nil
     wasIn, lastLeader = false, nil
+    lastRoute = nil                   -- (a paused leader of the next group has no old route to send again)
     if S.helpFocus then S.helpFocus = nil; P:Replan(0.2) end
     wipe(S.requests)
     if fcard then fcard:Hide() end

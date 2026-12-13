@@ -699,3 +699,7 @@ Not solved yet - the known steps only
 Unsolved - only the known steps can be routed
 # Secrets mode (Secrets.lua / SecretsList.lua)
 ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)
+# the guide's Pause / Go on button (Guide.lua: its label changes with the state)
+Go on
+Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on.
+Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track.

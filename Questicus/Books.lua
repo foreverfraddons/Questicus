@@ -250,11 +250,20 @@ local function task(key, make)
 end
 
 local NEAR = 900                     -- yards: books farther away wait until the route gets close
+-- secrets mode for the books (or all secrets): every book in the game you can get is on the route, wherever it
+-- is (user 2026-12-13: "routing me to every book in the game") - once your level is up to its zone's;
+-- Completionist routes keep picking them up on the way
+function B.Everywhere()
+  local xm = Q.char and Q.char.xmode
+  local P = Q.Planner
+  return (xm == "books" or xm == "all") and not (P and P.Syncing and P.Syncing()) or false
+end
 local function provider(st, lv, add, travel)
   if not B.Wanted() or #build() == 0 then return end
   local s = state(st)
   local fac = Q.player and Q.player.faction
   local first = build()[1]
+  local every = B.Everywhere()
   -- pick books up
   for _, b in ipairs(list) do
     if not B.Done(b, st) and not s.carry[b.quest] and not s.bank[b.quest] and (not FACTION[b.quest] or FACTION[b.quest] == fac)
@@ -262,7 +271,8 @@ local function provider(st, lv, add, travel)
       local p, d = nearest(st.pos, points(b.obj))
       local low, map = p and zoneLow(p)
       local here = map and Q.Planner.zoneFocus == map
-      if p and d < (here and 1e5 or NEAR) and lv >= (low or 1) then
+      -- (the zone's level always counts - a level 10 isn't sent into a level 30 zone for a book; user 2026-12-13)
+      if p and (every or d < (here and 1e5 or NEAR)) and lv >= (low or 1) then
         local name = D:Name("i" .. b.item) or (QS:Info(b.quest) or {}).title or L["a library book"]
         local t = task("book:" .. b.quest, function()
           return { book = true, icon = "loot", quests = {},

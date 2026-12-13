@@ -743,35 +743,8 @@ local function build()
     GameTooltip:Show()
   end)
   frame.sx:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.xmode and 1 or 0.75); GameTooltip:Hide() end)
-  -- pause: unguided until you press it again (do your own thing - the route only follows your quests,
-  -- and EverArrow still leads you to them)
-  frame.pause = CreateFrame("Button", nil, frame.bar)
-  frame.pause:SetSize(20, 20)
-  frame.pause:SetPoint("RIGHT", frame.sx, "LEFT", -1, 0)
-  frame.pause:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
-  frame.pause.icon = frame.pause:CreateTexture(nil, "OVERLAY")
-  frame.pause.icon:SetSize(15, 15)
-  frame.pause.icon:SetPoint("CENTER")
-  frame.pause.icon:SetTexture("Interface\\Icons\\Spell_Nature_TimeStop")
-  frame.pause.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  frame.pause.icon:SetAlpha(0.75)
-  if frame.pause.icon.SetDesaturated then frame.pause.icon:SetDesaturated(true) end
-  GD.pauseButton = frame.pause
-  frame.pause:SetScript("OnClick", function(self)
-    P.SetPaused(not Q.char.paused)
-    GameTooltip:Hide()
-  end)
-  frame.pause:SetScript("OnEnter", function(self)
-    self.icon:SetAlpha(1)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(P.Paused() and L["Go on with the route"] or L["Pause the route"], 1, 1, 1)
-    GameTooltip:AddLine(P.Paused() and L["Paused: the route only follows the quests you have. Click to pick up new quests again."]
-      or L["Do your own quests or something else: no new quests to pick up until you press it again - EverArrow still leads you."], 0.8, 0.8, 0.8, true)
-    GameTooltip:Show()
-  end)
-  frame.pause:SetScript("OnLeave", function(self) self.icon:SetAlpha(P.Paused() and 1 or 0.75); GameTooltip:Hide() end)
   frame.lvl = T.Text(frame.bar, 11, T.c.dim)
-  frame.lvl:SetPoint("RIGHT", frame.pause, "LEFT", -6, 0)
+  frame.lvl:SetPoint("RIGHT", frame.sx, "LEFT", -6, 0)
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
   frame.lvl:SetJustifyH("RIGHT")
@@ -1039,14 +1012,24 @@ local function build()
     g.hideList = not g.hideList
     GD:Refresh()
   end)
+  -- pause (user 2026-12-13: a text button down here with Hide list and Options, not an icon up top): no
+  -- route until you press it again - do your own thing; Questicus leads nowhere and leaves your quest tracker
+  -- and map alone, EverArrow follows the quest you track
+  frame.pause = T.Button(frame, L["Pause"], 56, 18)
+  frame.pause:SetPoint("RIGHT", frame.list, "LEFT", -4, 0)
+  frame.pause:SetScript("OnClick", function()
+    GameTooltip:Hide()
+    P.SetPaused(not P.Paused())
+  end)
+  GD.pauseButton = frame.pause
   frame.more = T.Button(frame, L["More"], 50, 18)
-  frame.more:SetPoint("RIGHT", frame.list, "LEFT", -4, 0)
+  frame.more:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
   frame.more.tip = L["Show more of the route (or drag the corner to make the window bigger and scroll)"]
   frame.more:SetScript("OnClick", function()
     g.next = (g.next or 3) >= 12 and 3 or 12
     GD:Refresh()
   end)
-  frame.foot:SetPoint("RIGHT", frame.more, "LEFT", -6, 0)
+  frame.foot:SetPoint("RIGHT", frame.more, "LEFT", -6, 0)   -- (GD:Refresh: next to Pause when More is hidden)
 
   -- remember "closed" only when the player closed it: not while the whole UI is hidden
   -- (Alt+Z, cinematics, screenshots) and not while logging out or reloading
@@ -1113,9 +1096,13 @@ function GD:Refresh()
     if not frame.sx:IsMouseOver() then frame.sx.icon:SetAlpha(on and 1 or 0.75) end
   end
   if frame.pause then
-    -- (lit while paused, grey while the route runs)
-    if frame.pause.icon.SetDesaturated then frame.pause.icon:SetDesaturated(not P.Paused()) end
-    if not frame.pause:IsMouseOver() then frame.pause.icon:SetAlpha(P.Paused() and 1 or 0.75) end
+    -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
+    local on = P.Paused()
+    frame.pause:SetText(on and "Go on" or "Pause")
+    local tw = frame.pause.label.GetStringWidth and frame.pause.label:GetStringWidth() or 0
+    frame.pause:SetWidth(math.max(56, (tw or 0) + 16))
+    frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
+      or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
   end
   if frame.ev then
     local on = Q.char.emode ~= nil
@@ -1150,8 +1137,8 @@ function GD:Refresh()
       cur.text:SetText(L["Answer a few questions to start."])
       cur.obj:SetText(L["/qc survey"])
     elseif Q.Planner.Paused and Q.Planner.Paused() then
-      cur.text:SetText(L["Route paused: no quests in your log to follow."])
-      cur.obj:SetText(L["Press the pause button again (or /qc pause) to go on."])
+      cur.text:SetText(L["Route paused."])
+      cur.obj:SetText(L["EverArrow follows the quest you track. Press the pause button again (or /qc pause) to go on."])
     elseif Q.Planner.Unguided and Q.Planner.Unguided() then
       cur.text:SetText(L["Unguided: no quests in your log to follow."])
       cur.obj:SetText(L["Pick up quests yourself, or turn unguided off (/qc unguided)."])
@@ -1335,13 +1322,35 @@ function GD:Refresh()
   local first = rows[1] and rows[1].wanted and rows[1].index or nil
   local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
   if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll.byHand = nil end
+  frame.list:SetText(hide and L["Show list"] or L["Hide list"])
+  -- the bottom row (Options, Hide list, Pause, More): More only with a route to show more of and room for it -
+  -- a narrow window would push it past the left edge
+  local fw = frame:GetWidth() or WIDTH
+  local moreOn = not hide and not g.h and not P.Paused() and fw >= 300
+  frame.more:SetShown(moreOn)
+  local leftmost = moreOn and frame.more or frame.pause
+  frame.foot:ClearAllPoints()
+  frame.foot:SetPoint("BOTTOMLEFT", 10, 9)
+  frame.foot:SetPoint("RIGHT", leftmost, "LEFT", -6, 0)
+  -- the footer: the long line when it fits, else just the steps, else nothing (never cut off)
+  local room = fw - 10 - 6 - 20 - (frame.opt:GetWidth() or 64) - 4 - (frame.list:GetWidth() or 70) - 4
+    - (frame.pause:GetWidth() or 56) - (moreOn and (4 + (frame.more:GetWidth() or 50)) or 0)
   local foot = ""
   if #steps > 0 then
     foot = L("%d steps - about level %d by the end", #steps, P.endLevel or lv)
+    -- (the text's own width: GetStringWidth stops at the width the anchors give the line)
+    local fs = frame.foot
+    local measure = fs.GetUnboundedStringWidth or fs.GetStringWidth
+    fs:SetText(foot)
+    local tw = measure and measure(fs) or 0
+    if tw > room then
+      foot = L("%d steps", #steps)
+      fs:SetText(foot)
+      tw = measure and measure(fs) or 0
+      if tw > room then foot = "" end
+    end
   end
   frame.foot:SetText(foot)
-  frame.list:SetText(hide and L["Show list"] or L["Hide list"])
-  frame.more:SetShown(not hide and not g.h)
   GD:Layout()
   GD:RefreshDistance()
   Q:Send("QC_TARGET_CHANGED")
