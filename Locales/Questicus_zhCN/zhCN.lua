@@ -1879,4 +1879,6 @@ QuesticusLocales.zhCN = {
   ["Nobody is known to start it yet"] = "还不知道谁给这个任务",
   ["Repeatable"] = "可重复",
   ["One of a group: taking it closes %s"] = "一组中的一个：接受它会关闭 %s",
+  ["The map trace is already on - zoom the map until it goes wrong, then /reload."] = "地图记录已经开启 - 缩放地图直到出现问题，然后 /reload。",
+  ["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."] = "地图记录已开启（会替换上一次的记录）：打开地图并放大缩小，直到出现问题，然后 /reload - 这样会保存下来用于错误报告。",
 }

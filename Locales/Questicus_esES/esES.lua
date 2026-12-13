@@ -1879,4 +1879,6 @@ QuesticusLocales.esES = {
   ["Nobody is known to start it yet"] = "Aún no se conoce a nadie que la dé",
   ["Repeatable"] = "Repetible",
   ["One of a group: taking it closes %s"] = "Una de un grupo: aceptarla cierra %s",
+  ["The map trace is already on - zoom the map until it goes wrong, then /reload."] = "El registro del mapa ya está activo - haz zoom en el mapa hasta que falle, luego /reload.",
+  ["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."] = "Registro del mapa activado (reemplaza el anterior): abre el mapa y acerca y aleja el zoom hasta que falle, luego /reload - así se guarda para el informe de errores.",
 }

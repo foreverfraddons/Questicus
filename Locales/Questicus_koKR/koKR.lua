@@ -1879,4 +1879,6 @@ QuesticusLocales.koKR = {
   ["Nobody is known to start it yet"] = "아직 이 퀘스트를 주는 대상이 알려지지 않았습니다",
   ["Repeatable"] = "반복 가능",
   ["One of a group: taking it closes %s"] = "그룹 중 하나: 받으면 %s 퀘스트가 닫힙니다",
+  ["The map trace is already on - zoom the map until it goes wrong, then /reload."] = "지도 기록이 이미 켜져 있습니다 - 문제가 생길 때까지 지도를 확대/축소한 뒤 /reload 하세요.",
+  ["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."] = "지도 기록 켜짐(이전 기록을 대체합니다): 지도를 열고 문제가 생길 때까지 확대/축소한 뒤 /reload 하세요 - 그러면 버그 신고용으로 저장됩니다.",
 }

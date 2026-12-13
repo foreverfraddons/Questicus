@@ -1879,4 +1879,6 @@ QuesticusLocales.ruRU = {
   ["Nobody is known to start it yet"] = "Пока неизвестно, кто выдаёт это задание",
   ["Repeatable"] = "Повторяемое",
   ["One of a group: taking it closes %s"] = "Одно из группы: взяв его, вы закроете %s",
+  ["The map trace is already on - zoom the map until it goes wrong, then /reload."] = "Запись карты уже включена - масштабируйте карту, пока не появится ошибка, затем /reload.",
+  ["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."] = "Запись карты включена (заменяет предыдущую): откройте карту и приближайте и отдаляйте её, пока не появится ошибка, затем /reload - так запись сохранится для отчёта об ошибке.",
 }

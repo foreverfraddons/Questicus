@@ -382,3 +382,133 @@ end)
 for _, ev in ipairs({ "SUPER_TRACKING_CHANGED", "USER_WAYPOINT_UPDATED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED" }) do
   Q:On(ev, function() Q.Trace(ev) end)
 end
+
+-- ------------------------------------------------------------------ map zoom trace (/qc maptrace)
+-- For "the world map jumps to another zoom / the icons don't scale" (user 2026-12-13, with EllesmereUI,
+-- MoveAny and other addons that touch the map): from the command on until the next /reload, every zoom,
+-- pan, map change, data provider, map window move / scale and every change of the map's scale is written
+-- down with the addon code that asked for it, in QuesticusDB.uiDebug.zoom (the last 300 lines; a call
+-- repeated from the same place is one counted line, so a smooth zoom doesn't push the rest out). A jump of
+-- the scale with no wheel turn just before it is kept on its own with the 20 lines before it
+-- (uiDebug.zoomJumps, up to 10), and the window's own moves go to uiDebug.zoomWindow. Only hooks
+-- (hooksecurefunc / HookScript): nothing of the map is changed by it.
+local zt
+local function zcaller()
+  local st = debugstack and debugstack(4, 3, 0) or ""
+  st = st:gsub("Interface[\\/]AddOns[\\/]", ""):gsub("%[string \"@?", ""):gsub("\"%]", ""):gsub("\n", " < ")
+  return st:sub(1, 260)
+end
+local function zv(v)
+  if Q.Secret(v) then return "?" end
+  if type(v) == "number" then return ("%.3f"):format(v) end
+  return tostring(v)
+end
+local function zstate()
+  local m = WorldMapFrame
+  local sc = m and m.ScrollContainer
+  local function n(o, f)
+    if not (o and o[f]) then return -1 end
+    local ok, v = pcall(o[f], o)
+    if ok and type(v) == "number" and not Q.Secret(v) then return v end
+    return -1
+  end
+  return ("map %s canvas %.3f child %.3f win %.3f"):format(zv(m and m.GetMapID and m:GetMapID()),
+    n(sc, "GetCanvasScale"), n(sc and sc.Child, "GetScale"), n(m, "GetScale"))
+end
+-- one line, or the line before counted again when it's the same call from the same place (with when the
+-- last of them was and the map's state after it: a smooth zoom shows where it ended)
+local function zadd(list, key, line, cap, t)
+  local last = list[#list]
+  if zt.lastKey[list] == key and type(last) == "string" then
+    local n = (tonumber(last:match(" %(x(%d+), last ")) or 1) + 1
+    list[#list] = last:gsub(" %(x%d+, last .-%)$", "") .. (" (x%d, last %.2f %s)"):format(n, t, zstate())
+    return
+  end
+  zt.lastKey[list] = key
+  list[#list + 1] = line
+  if #list > cap then table.remove(list, 1) end
+end
+-- (withCaller: a call some code made - what "asked" for a change; the rest are only notes)
+local function zlog(what, withCaller, list)
+  if not zt then return end
+  local t = GetTime and GetTime() or 0
+  local from = withCaller and zcaller() or ""
+  local key = what:gsub("%(.*", "") .. "|" .. from
+  if withCaller then zt.asked, zt.askedBy = t, ("%.2f %s"):format(t, key) end
+  zadd(list or zt.log, key, ("%.2f %s | %s%s"):format(t, what, zstate(),
+    from ~= "" and (" | from " .. from) or ""), 300, t)
+end
+Q:Command("maptrace", "write down what zooms / moves the world map until the next /reload (for a bug report)", function()
+  if zt then Q:Print(L["The map trace is already on - zoom the map until it goes wrong, then /reload."]) return end
+  local m = WorldMapFrame
+  local sc = m and m.ScrollContainer
+  if not (m and sc) then return end
+  Q.db.uiDebug = type(Q.db.uiDebug) == "table" and Q.db.uiDebug or {}
+  zt = { log = { "trace started " .. date("%Y-%m-%d %H:%M:%S") }, jumps = {}, win = {}, lastKey = {}, asked = 0, wheel = 0 }
+  Q.db.uiDebug.zoom, Q.db.uiDebug.zoomJumps, Q.db.uiDebug.zoomWindow = zt.log, zt.jumps, zt.win
+  -- (the map's zoom and pan: Blizzard's scroll container; each one that exists on this client)
+  for _, fn in ipairs({ "SetZoomTarget", "ZoomIn", "ZoomOut", "ResetZoom", "InstantPanAndZoom", "SetPanTarget",
+      "SetNormalizedHorizontalScroll", "SetNormalizedVerticalScroll", "CreateZoomLevels", "SetCanvasSize" }) do
+    if type(sc[fn]) == "function" then
+      hooksecurefunc(sc, fn, function(_, a, b) zlog(("sc:%s(%s, %s)"):format(fn, zv(a), zv(b)), true) end)
+    end
+  end
+  if sc.Child then
+    for _, fn in ipairs({ "SetScale", "SetSize" }) do
+      hooksecurefunc(sc.Child, fn, function(_, a, b) zlog(("canvas:%s(%s, %s)"):format(fn, zv(a), zv(b)), true) end)
+    end
+  end
+  -- (the map: another map, its pins being sized / redrawn - "icons not scaling" - and who adds pin layers)
+  for _, fn in ipairs({ "SetMapID", "NavigateToMap", "OnCanvasScaleChanged", "RefreshAllDataProviders", "AddDataProvider",
+      "Maximize", "Minimize" }) do
+    if type(m[fn]) == "function" then
+      hooksecurefunc(m, fn, function(_, a) zlog(("map:%s(%s)"):format(fn, zv(type(a) == "table" and "provider" or a)), true) end)
+    end
+  end
+  -- (the map window's place / scale: another addon scaling or moving the window - logged only when it changed)
+  local function geo()
+    local function n(f) local ok, v = pcall(f, m) if ok and type(v) == "number" and not Q.Secret(v) then return v end return 0 end
+    return ("%.1f %.1f %.3f"):format(n(m.GetLeft), n(m.GetTop), n(m.GetScale))
+  end
+  local was = geo()
+  for _, fn in ipairs({ "SetScale", "SetPoint", "ClearAllPoints" }) do
+    if type(m[fn]) == "function" then
+      hooksecurefunc(m, fn, function()
+        local now = geo()
+        if now == was then return end
+        was = now
+        zlog(("window %s now %s"):format(fn, now), true, zt.win)
+      end)
+    end
+  end
+  sc:HookScript("OnMouseWheel", function(_, delta)
+    zt.wheel = GetTime and GetTime() or 0
+    zlog(("wheel %s"):format(zv(delta)), false)
+  end)
+  -- (the scale read every frame while the map is open: a change nothing above asked for is written down; a big
+  -- one with no wheel turn just before it is a jump - kept with the lines before it)
+  local last
+  local w = CreateFrame("Frame", nil, m)
+  w:SetScript("OnUpdate", function()
+    local k = sc.GetCanvasScale and sc:GetCanvasScale()
+    if type(k) ~= "number" or Q.Secret(k) then return end
+    if last and math.abs(k - last) > last * 0.005 then
+      local t = GetTime and GetTime() or 0
+      local unasked = t - (zt.asked or 0) > 0.3
+      if unasked then zlog(("scale %.3f -> %.3f, nothing asked for it"):format(last, k), false) end
+      -- (every jump is kept with what last asked for a change - the culprit may be a call another addon made -
+      -- the last 10 of them: a real one late in the session isn't crowded out by the map's own early ones)
+      if math.abs(k - last) > last * 0.15 and t - (zt.wheel or 0) > 0.6 then
+        local before = {}
+        for i = math.max(1, #zt.log - 19), #zt.log do before[#before + 1] = zt.log[i] end
+        zt.jumps[#zt.jumps + 1] = { at = ("%.2f scale %.3f -> %.3f, no wheel turn"):format(t, last, k),
+          askedBy = unasked and "nothing in the last 0.3 s" or (zt.askedBy or "?"), before = before }
+        if #zt.jumps > 10 then table.remove(zt.jumps, 1) end
+      end
+    end
+    last = k
+  end)
+  m:HookScript("OnShow", function() last = nil; zlog("map opened", false) end)
+  m:HookScript("OnHide", function() zlog("map closed", false) end)
+  Q:Print(L["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."])
+end)
