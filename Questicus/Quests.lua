@@ -349,15 +349,20 @@ function QS:Info(id)
   -- secrets / hidden collectibles: their own rules (Secrets.lua) - no category or repeatable filter,
   -- and the level they're worth doing at instead of the database's (a "level 60" torch in Duskwood)
   local secret = Q.Secrets and Q.Secrets.Is(id)
-  if secret then
+  -- (secrets mode: every quest of a listed secret gets the same filter rules)
+  local listed = secret or (Q.char and Q.char.xmode and Q.Secrets and Q.Secrets.Listed and Q.Secrets.Listed(id))
+  if listed then
     info.secret = secret
     local lv = Q.Secrets.LEVEL and Q.Secrets.LEVEL[id]
     if lv then info.level = lv end
-    sort = (sort and sort < 0 and not CLASS_SORT[sort]) and nil or sort
+    -- (a category like "Special" doesn't keep a secret out; a class quest's category still counts. The old
+    -- `x and nil or sort` always gave sort back, so WRIGGLE. and other "Special" secrets never routed)
+    -- (only in secrets mode: normal / Completionist routes keep their behaviour)
+    if sort and sort < 0 and not CLASS_SORT[sort] and Q.char and Q.char.xmode then sort = nil end
   end
   if sort and sort < 0 then
     if CLASS_SORT[sort] then
-      if CLASS_SORT[sort] ~= p.class or not pr.classQuests then return end
+      if CLASS_SORT[sort] ~= p.class or (not pr.classQuests and not listed) then return end
       info.class = true
     elseif PROF_SORT[sort] then
       if not pr.profQuests then return end
@@ -379,13 +384,13 @@ function QS:Info(id)
   if x[14] and not pr.profQuests then return end                   -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) then return end
-  if x[13] and x[13] % 2 == 1 and not secret then                    -- repeatable
+  if x[13] and x[13] % 2 == 1 and not listed then                    -- repeatable
     if not pr.repeatable then return end
     info.repeatable = true
   end
   -- reputation turn-ins (cloth donations, battleground marks): one-time in the database, so no repeatable
   -- flag, but nothing to quest for - with the repeatable ones (one already in your log stays)
-  if not secret and not info.repeatable and QS.RepTurnIn(id, x) and not (QS.log and QS.log[id]) then
+  if not listed and not info.repeatable and QS.RepTurnIn(id, x) and not (QS.log and QS.log[id]) then
     if not pr.repeatable then return end
     info.repeatable = true
   end

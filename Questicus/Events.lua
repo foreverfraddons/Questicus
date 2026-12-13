@@ -213,6 +213,7 @@ Q:On("QC_QUESTS_CHANGED", function() EV.counts = nil end)
 function EV.Mode(key)
   Q.char.emode = key
   if key and Q.char.dmode then Q.char.dmode = nil; Q.char.dwing = nil end
+  if key then Q.char.xmode = nil end
   local P = Q.Planner
   if P and P.ModeChanged then P:ModeChanged() end
   Q:Send("QC_EMODE_CHANGED", key)

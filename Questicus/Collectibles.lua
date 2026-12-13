@@ -284,24 +284,15 @@ local rows = {}
 local function entries(kind)
   local out = {}
   if kind == "secrets" then
+    -- every secret you can do or have done (Secrets.lua); a click: secrets mode for it
     local S = Q.Secrets
-    for key, ch in pairs(S and S.CHAINS or {}) do
-      local n, all, any = 0, 0, false
-      for _, q in ipairs(ch.quests) do
-        local info = QS:Info(q)
-        if info then
-          all = all + 1
-          any = true
-          if QS.done[q] then n = n + 1 end
-        end
+    for _, e in ipairs(S and S.LIST or {}) do
+      local ok, why = S.Can(e)
+      local isDone = S.EntryDone(e)
+      if (ok or isDone) and e.route ~= "notes" then
+        out[#out + 1] = { item = e.got, icon = (not e.got) and 134939 or nil, name = L[e.name],
+          sub = isDone and L["Done"] or (why or L[e.reward]), done = isDone, chain = e.key }
       end
-      if any then
-        out[#out + 1] = { icon = 134939, name = L[ch.name], sub = L("%d of %d quests done", n, all), done = n >= all,
-          chain = key }
-      end
-    end
-    for _, t in ipairs(S and S.TASKS or {}) do
-      out[#out + 1] = { item = t.item, name = D:Name("i" .. t.item) or "?", sub = L[t.text]:gsub("^[^:]*: ", ""), done = owned(t.item) }
     end
   elseif kind == "books" then
     local B = Q.Books
@@ -349,11 +340,8 @@ local function row(i)
     local e = self.e
     if not e or e.done then return end
     if e.chain then
-      -- a secret: its first quest you can take goes on the route
-      for _, q in ipairs(Q.Secrets.CHAINS[e.chain].quests) do
-        if QS:Info(q) and not QS.done[q] and Q.Tracker and Q.Tracker.Force then Q.Tracker:Force(q, true); break end
-      end
-      if Q.Planner then Q.Planner:BuildAsync() end
+      -- a secret: secrets mode for it (the route does only that secret)
+      Q.Secrets.Mode(e.chain)
     elseif e.item and not e.book then
       C.Want(e.item, not C.Wanted(e.item))
     end
@@ -400,7 +388,7 @@ function C:Refresh()
       r.name:SetText(e.done and Q.Color(T.HEX.good, e.name) or e.name)
       r.sub:SetText(e.sub or (e.item and C.SourceText(e.item)) or "")
       if e.done then r.state:SetText(Q.Color(T.HEX.good, L["collected"]))
-      elseif (e.item and C.Wanted(e.item)) or (e.chain and Q.char.forced and Q.char.forced[Q.Secrets.CHAINS[e.chain].quests[1]]) then
+      elseif (e.chain and (Q.char.xmode == e.chain or Q.char.xmode == "all")) or (not e.chain and e.item and C.Wanted(e.item)) then
         r.state:SetText(Q.Color(T.HEX.gold, L["on your route"]))
       else r.state:SetText("") end
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("RIGHT", 0, 0); r:Show()

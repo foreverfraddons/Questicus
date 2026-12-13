@@ -15,6 +15,7 @@ Core.lua
 Locale.lua
 Theme.lua
 Data.lua
+SecretsList.lua
 Secrets.lua
 Flight.lua
 Quests.lua

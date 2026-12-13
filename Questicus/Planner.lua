@@ -1281,7 +1281,13 @@ end
 -- add(task, point, seconds, value) for what it has to offer; task = { key, text, short, why = {..},
 -- icon, quests = {..}, apply = function(st) }. Books.lua, Secrets.lua and Collectibles.lua add them.
 P.TaskProviders = P.TaskProviders or {}
-function P.AddTasks(fn) P.TaskProviders[#P.TaskProviders + 1] = fn end
+-- kind (optional): a provider that is part of the secrets (Secrets.lua: "secret" - it picks its own; Books.lua:
+-- "books") - in secrets mode only those run, the one of the secret you picked (or every one for "all")
+P.TaskKinds = P.TaskKinds or {}
+function P.AddTasks(fn, kind)
+  P.TaskProviders[#P.TaskProviders + 1] = fn
+  P.TaskKinds[#P.TaskProviders] = kind
+end
 -- pinned steps: fn(st) returns { { task = <task>, point = <point>, t = seconds there }, ... }
 P.PinProviders = P.PinProviders or {}
 P.PIN_NEAR = 250
@@ -1584,16 +1590,21 @@ local function bestAction(st, cands)
         end
       end
     end
-    -- route tasks (books, secrets, companions): not in dungeon mode
-    if not P.dset and #P.TaskProviders > 0 and not P.Unguided() then
+    -- route tasks (books, secrets, companions): not in dungeon / event mode; in secrets mode only the secrets'
+    local xm = Q.char.xmode
+    if xm and P.Syncing() then xm = nil end          -- (following a leader: the leader's route, no secrets mode)
+    if (not P.dset or xm) and #P.TaskProviders > 0 and not P.Unguided() then
       local function add(task, point, t, value)
         if not (task and task.key and point and t and value and value > 0) then return end
         if st.tasks[task.key] or P.later["task" .. task.key] or (Q.char.noTask and Q.char.noTask[task.key]) then return end
         offer({ type = "task", task = task, point = point, t = t }, value / (t + 5))
       end
-      for _, prov in ipairs(P.TaskProviders) do
-        local ok, err = pcall(prov, st, lv, add, travel)
-        if not ok and P.trace then P.trace[#P.trace + 1] = { err = err } end
+      for i, prov in ipairs(P.TaskProviders) do
+        local kind = P.TaskKinds[i]
+        if not xm or kind == "secret" or (kind and (xm == "all" or xm == kind)) then
+          local ok, err = pcall(prov, st, lv, add, travel)
+          if not ok and P.trace then P.trace[#P.trace + 1] = { err = err } end
+        end
       end
     end
     -- (only this depends on "Use flight paths in the route": prep, exploring and route tasks used to go too)
@@ -2110,7 +2121,7 @@ end
 function P:DungeonMode(area, wing)
   Q.char.dmode = area
   Q.char.dwing = area and wing or nil
-  if area then Q.char.emode = nil end
+  if area then Q.char.emode = nil; Q.char.xmode = nil end
   wipe(meta)
   P:Reset()
   if QS.pool then QS:BuildPool() end
@@ -2140,7 +2151,7 @@ end
 function P.Paused() return Q.char and Q.char.paused == true and not P.Syncing() or false end
 function P.Unguided()
   if P.Paused() then return true end
-  return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not P.Syncing() or false
+  return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Syncing() or false
 end
 function P.SetPaused(on)
   -- (following a party leader's route: the leader's order goes on - stop following first)
@@ -2174,7 +2185,7 @@ function P:Build()
   -- Options > Questing "Quest the zone I'm in first", on unless turned off)
   P.zoneFocus, P.zoneHold = nil, nil
   local firm = Q.prefs.allInZone or Q.prefs.style == "complete"
-  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not Q.char.emode and not P.Unguided() and not P.Syncing() then
+  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
@@ -2201,6 +2212,22 @@ function P:Build()
       Q.char.emode = nil
       P.dset = nil
       wipe(meta)
+    end
+  end
+  -- secrets mode (Secrets.lua): the secret quests you can still do (and the chains to them), at any level you
+  -- can take them, plus the secrets' steps that aren't quests (route tasks)
+  if not P.dset and Q.char.xmode and not P.Syncing() and Q.Secrets and Q.Secrets.Targets then
+    P.dset = Q.Secrets.Targets(Q.char.xmode)
+    if not next(P.dset) and not Q.Secrets.TasksLeft(Q.char.xmode) then
+      -- (every picked secret done - or only steps left the route can't take you to: a dungeon, a group)
+      Q:Print(Q.Secrets.AllDone(Q.char.xmode) and L["secrets mode: every secret you can do right now is done - back to the normal route"]
+        or L["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"])
+      Q.char.xmode = nil
+      P.dset = nil
+      wipe(meta)
+      Q:Send("QC_XMODE_CHANGED", nil)
+      -- (the quest pool was built with secrets mode's filters: build it again)
+      Q.After(0, function() if P.ModeChanged then P:ModeChanged() end end)
     end
   end
   local st = newState()
@@ -2344,6 +2371,24 @@ function P:Build()
     if not still then P.prevStep = old end
   end
   P.steps = steps
+  -- secrets mode with nothing on the route but travel (its quests aren't offered to you yet - a reputation, a
+  -- dungeon): say so and go back to the normal route
+  if Q.char.xmode and not P.Syncing() and not P.Paused() and Q.Secrets then
+    -- (a step of the mode you skipped for now still counts: the mode stays on - not an unrelated skip)
+    local real = false
+    for k in pairs(P.later) do
+      if (type(k) == "string" and Q.Secrets.ModeOwns(k)) or (P.dset and P.dset[k]) then real = true end
+    end
+    for _, s in ipairs(steps) do
+      if s.type == "accept" or s.type == "complete" or s.type == "turnin" or s.type == "task" or s.type == "buy" then real = true; break end
+    end
+    if not real then
+      Q:Print(L["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"])
+      Q.char.xmode = nil
+      Q:Send("QC_XMODE_CHANGED", nil)
+      Q.After(0, function() if P.ModeChanged then P:ModeChanged() end end)
+    end
+  end
   P:LogFirst(steps)
   P.endLevel, P.endXP, P.simTime = st.level, st.xp, st.time
   -- XP per second along the planned route (for "time to level")

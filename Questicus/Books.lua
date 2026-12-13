@@ -62,7 +62,12 @@ function B.AutoWanted(id)
   return false
 end
 
-function B.Wanted() return Q.WantExtra and Q.WantExtra("books") end
+-- (Completionist, or secrets mode - the library books are one of the secrets)
+function B.Wanted()
+  local xm = Q.char and Q.char.xmode
+  if xm == "all" or xm == "books" then return true end
+  return Q.WantExtra and Q.WantExtra("books") or false
+end
 
 -- ------------------------------------------------------------------ live state
 local function count(it)
@@ -79,6 +84,30 @@ function B.Done(b, st) return (st and st.done and st.done[b.quest]) or QS.done[b
 function B.Count(st)
   local n = 0
   for _, b in ipairs(build()) do if B.Done(b, st) then n = n + 1 end end
+  return n
+end
+
+-- books and rewards still to do for you (secrets mode: the library books are a secret of their own)
+function B.Left()
+  local fac = UnitFactionGroup and UnitFactionGroup("player")
+  local mine = fac == "Alliance" and "A" or (fac == "Horde" and "H") or nil
+  local n = 0
+  for _, b in ipairs(build()) do
+    local f = FACTION[b.quest]
+    if not B.Done(b) and not (f and mine and f ~= mine) then n = n + 1 end
+  end
+  -- (a reward only counts when someone of your faction gives it: the 35-book one has no Horde giver)
+  local fc = mine == "A" and "A" or (mine == "H" and "H") or nil
+  for _, m in ipairs(B.MILESTONES) do
+    if not QS.done[m[1]] then
+      local ok = false
+      for _, k in ipairs(D:Givers(m[1]) or {}) do
+        local f = k:sub(1, 1) == "c" and D:Faction(tonumber(k:sub(2))) or nil
+        if not f or f == "AH" or not fc or f == fc then ok = true end
+      end
+      if ok then n = n + 1 end
+    end
+  end
   return n
 end
 
@@ -317,5 +346,5 @@ local function provider(st, lv, add, travel)
   end
 end
 
-if Q.Planner and Q.Planner.AddTasks then Q.Planner.AddTasks(provider) end
+if Q.Planner and Q.Planner.AddTasks then Q.Planner.AddTasks(provider, "books") end
 B.provider = provider

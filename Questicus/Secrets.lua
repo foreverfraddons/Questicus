@@ -11,20 +11,30 @@ local L = Q.L
 local S = {}
 Q.Secrets = S
 
+-- the hidden chains the planner treats as secrets (no category / repeatable filter, their own level, only on a
+-- Completionist route or in secrets mode) - a quest here is left out of the normal route
 S.CHAINS = {
-  -- Alcaz Prison (Dustwallow Marsh) -> Moonbrook -> State Secrets: the Alcaz Operative Insignia toy
   alcaz = { name = "Alcaz Operative Insignia", quests = { 96335, 96337, 96376, 96377, 96379 } },
-  -- Westfall / The Barrens -> Stonetalon -> Loch Modan -> Thoradin's Wall: the Cozy Sleeping Bag (12 slots)
   sleepingbag = { name = "Cozy Sleeping Bag", quests = { 79007, 79008, 79192, 79980, 79974, 79975, 79976 } },
-  -- the dead Night Watch Guard in Duskwood: the Night Watchman's Torch toy (it's a "level 60" quest)
   torch = { name = "Night Watchman's Torch", quests = { 98372, 99267 }, level = 20 },
-  -- Dawn Waker: the torch reveals the Ancient Hilt on Zephras Isle -> the sword Eluvi'ana
   dawnwaker = { name = "Dawn Waker", quests = { 93161, 97029 }, level = 20, needs = "torch" },
-  -- /dance with an Excitable Slime in the Undercity canals: the slime companion (Horde)
   slime = { name = "Excitable Slime", quests = { 97583 }, level = 1 },
-  -- /chicken at a chicken in Westfall: the Prairie Chicken companion (Alliance)
   chicken = { name = "Prairie Chicken", quests = { 3861 }, level = 1 },
 }
+-- every secret for secrets mode (SecretsList.lua, from the research): key, name, reward, group, route (yes /
+-- partly / notes), faction, class, minLevel, got (the item you end up with), quests, steps, solved = false
+S.LIST = Q.SecretsList or {}
+-- every quest a listed secret has: in secrets mode they skip the category / repeatable filters too
+S.LISTED = {}
+for _, e in ipairs(S.LIST) do
+  for _, q in ipairs(e.quests or {}) do S.LISTED[q] = true end
+  for _, s in ipairs(e.steps or {}) do if s.q then S.LISTED[s.q] = true end end
+end
+function S.Listed(id)
+  if S.LISTED[id] then return true end
+  -- (the library books' quests too: a book counts as a secret here)
+  return Q.Books and Q.Books.Handles and Q.Books.Handles(id) or false
+end
 -- quest id -> the secret it belongs to; quest id -> the level it's routed at
 S.QUESTS, S.LEVEL = {}, {}
 for key, ch in pairs(S.CHAINS) do
@@ -40,10 +50,14 @@ for key, ch in pairs(S.CHAINS) do S.NAMES[key] = ch.name end
 
 function S.Is(id) return S.QUESTS[id] end
 -- secrets go on the route only on a Completionist route
-function S.Wanted() return Q.WantExtra and Q.WantExtra("secrets") end
+-- secrets go on the route only on a Completionist route - or in secrets mode
+function S.Wanted()
+  if Q.char and Q.char.xmode then return true end
+  return Q.WantExtra and Q.WantExtra("secrets") or false
+end
 
 -- ------------------------------------------------------------------ what you own
-local TORCH, HEIRLOOM, GUSTJUMPER = 280612, 264908, 268109
+local TORCH = 280612
 local function itemCount(it)
   local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(it, true)) or (GetItemCount and GetItemCount(it, true)) or 0
   return n or 0
@@ -202,37 +216,392 @@ Q:On("QC_READY", function()
   end
 end)
 
--- ------------------------------------------------------------------ route tasks (not quests)
--- { key, chain, item = what you get, map, x, y (0-1), work (seconds there), text, why, gate(st) }
-S.TASKS = {
-  { key = "heirloom", chain = "dawnwaker", item = HEIRLOOM, map = 2521, x = 0.417, y = 0.234, work = 25, icon = "loot",
+-- ------------------------------------------------------------------ secrets mode
+-- The guide's Secrets button (or /qc secrets): a window listing every secret - pick one, or "All secrets", and
+-- the route becomes only that: its quests at any level you can take them (with the chains that unlock them)
+-- and its steps that aren't quests (route tasks), one secret's steps in their order. Q.char.xmode = "all" | a
+-- secret's key. Dungeon / event mode and secrets mode end each other.
+local function me()
+  local f = UnitFactionGroup and UnitFactionGroup("player")
+  local c = UnitClass and select(2, UnitClass("player"))
+  return f, c
+end
+local CLASS_NAME = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest",
+  SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock", DRUID = "Druid" }
+local function className(c)
+  local g = LOCALIZED_CLASS_NAMES_MALE
+  return (type(g) == "table" and g[c]) or L[CLASS_NAME[c] or c]
+end
+local function lvl() return (Q.player and Q.player.level) or (UnitLevel and UnitLevel("player")) or 1 end
+local function QS() return Q.Quests end
+local function qDone(q) local qs = QS(); return qs and qs.done and qs.done[q] or false end
+local function qLog(q) local qs = QS(); return qs and qs.log and qs.log[q] ~= nil or false end
+-- (owned, cached for a second: a build asks it for every step of every secret)
+local ownedAt, ownedC = 0, {}
+local function have(it)
+  if not it then return false end
+  local t = GetTime and GetTime() or 0
+  if t - ownedAt > 1 then ownedAt = t; wipe(ownedC) end
+  local v = ownedC[it]
+  if v == nil then v = itemCount(it) > 0 or S.Owned(it); ownedC[it] = v end
+  return v
+end
+local function marks() Q.char.secretStep = Q.char.secretStep or {}; return Q.char.secretStep end
+-- a step's mark key: what the step is about, not where it sits in the list (the list may grow)
+local function markKey(e, i)
+  local s = e.steps[i]
+  return e.key .. ":" .. s.t .. ":" .. tostring(s.q or s.item or s.npc or s.obj or i)
+end
+-- a step for this character: its faction, and a quest your race / class / faction can take
+local function forMe(s)
+  local fac = me()
+  if s.f and fac and s.f ~= fac then return false end
+  if s.q and not qDone(s.q) and not qLog(s.q) and QS() and not QS():Info(s.q) then return false end
+  return true
+end
+-- every quest of the secret for this character (also the ones no step names: they come in their own order)
+local function questsOf(e)
+  local out = {}
+  for _, q in ipairs(e.quests or {}) do if qDone(q) or qLog(q) or (QS() and QS():Info(q)) then out[#out + 1] = q end end
+  return out
+end
+-- the secret is finished: you have what it gives, you said so, or every quest of it for you is done
+function S.EntryDone(e)
+  if Q.char.secretDone and Q.char.secretDone[e.key] then return true end
+  if e.got and have(e.got) then return true end
+  if e.key == "books" then local B = Q.Books; return B and B.Left and B.Left() == 0 or false end
+  local qs = questsOf(e)
+  if #qs == 0 then return false end
+  -- (versions of one quest: one done counts for all - S.SAME)
+  for _, q in ipairs(qs) do if not qDone(q) then return false end end
+  return true
+end
+-- what shows a step is done: its quest done (a step that leads to a quest: that quest in your log - its item
+-- alone isn't enough, you still have to start the quest), its item seen in your bags / bank / collection (kept:
+-- a figurine used up at the lantern still counts), your own "done" mark - or any later step done
+local function evidence(e, i, s)
+  local m = marks()
+  local k = markKey(e, i)
+  if m[k] then return true end
+  if s.q then
+    if qDone(s.q) then return true end
+    -- (a step done while its quest is on - the bellows, the wardrobe: done once the quest is ready to hand in)
+    if s.during then
+      local lq = QS() and QS().log and QS().log[s.q]
+      return lq ~= nil and lq.complete == true
+    end
+    if s.t ~= "quest" and qLog(s.q) then return true end
+    if s.t ~= "quest" then return false end
+  end
+  if s.item and s.t ~= "use" and have(s.item) then m[k] = true; return true end
+  return false
+end
+function S.StepDone(e, i)
+  if S.EntryDone(e) then return true end
+  local steps = e.steps or {}
+  for j = i, #steps do
+    if forMe(steps[j]) and evidence(e, j, steps[j]) then return true end
+  end
+  return false
+end
+-- where a step is (a point the route can go to): its map spot, else the NPC / object's spawn on the step's map
+-- nearest to you (a chicken in Westfall, not the first chicken in the database) - nil inside a dungeon
+local spots = {}
+function S.StepPoint(e, i)
+  local key = e.key .. ":" .. i
+  local p = spots[key]
+  if p ~= nil then return p or nil end
+  local s = e.steps[i]
+  local D = Q.Data
+  if D and s.m and s.x and s.y and D.WorldPos then
+    local wi, wx, wy = D:WorldPos(s.m, s.x / 100, s.y / 100)
+    if wi then p = { i = wi, x = wx, y = wy, m = s.m, mx = s.x / 100, my = s.y / 100 } end
+  end
+  local nearest = false
+  if not p and D and D.Points then
+    local P = Q.Planner
+    local here = D.PlayerPos and D:PlayerPos()
+    local best, bd
+    for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
+      for _, pt in ipairs((k and D:Points(k)) or {}) do
+        local onMap = not s.m or not (P and P.MapOf) or P.MapOf(pt) == s.m
+        if onMap then
+          local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
+          if not bd or d < bd then best, bd = pt, d end
+        end
+      end
+    end
+    if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
+    -- (none on the step's map - the database has it elsewhere: the nearest one anywhere)
+    if not best and s.m then
+      for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
+        for _, pt in ipairs((k and D:Points(k)) or {}) do
+          local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
+          if not bd or d < bd then best, bd = pt, d end
+        end
+      end
+      if best then p = { i = best.i, x = best.x, y = best.y }; nearest = true end
+    end
+  end
+  -- (a spot that depends on where you are isn't kept)
+  if not nearest then spots[key] = p or false end
+  return p
+end
+-- a secret's state for the route: the quests to do now, and the first step that isn't a quest (the route task).
+-- A step waits for the quests before it to be at least picked up (the key only drops with the quest); steps
+-- past `upto` are guide lines only.
+function S.Next(e)
+  local quests, task, ti = {}, nil, nil
+  if S.EntryDone(e) then return quests end
+  local seen = {}
+  local function addQ(q) if q and not seen[q] and not qDone(q) then seen[q] = true; quests[#quests + 1] = q end end
+  local waiting = false                -- an earlier quest step isn't picked up yet
+  -- the quest's own earlier quests aren't done (it can't be had yet): the route does those first
+  local function chainOpen(q)
+    local P = Q.Planner
+    if not (P and P.NeedChain) or qLog(q) then return false end
+    for c in pairs(P.NeedChain(q)) do if c ~= q and not qDone(c) then return true end end
+    return false
+  end
+  for i, s in ipairs(e.steps or {}) do
+    if e.upto and i > e.upto then break end
+    if forMe(s) then
+      local pt = s.t ~= "quest" and s.t ~= "note" and S.StepPoint(e, i)
+      if s.t == "quest" and s.q then
+        addQ(s.q)
+        if not qDone(s.q) and not qLog(s.q) then waiting = true end
+      elseif s.during and s.q then
+        -- (done while its quest is on: the quest first, then this step - shown until the quest is ready)
+        addQ(s.q)
+        if not qLog(s.q) then waiting = true
+        elseif not S.StepDone(e, i) and pt and not waiting then task, ti = s, i; break end
+      elseif s.q and not qDone(s.q) and (qLog(s.q) or not pt or chainOpen(s.q)
+          or (s.item and (s.t == "kill" or s.t == "loot") and have(s.item))) then
+        -- (a step that leads to a quest: the quest is in your log, the step has no place on the map, the
+        -- quest's earlier quests come first, or you have the item it starts from: the route takes the quest)
+        addQ(s.q)
+        if chainOpen(s.q) then waiting = true end
+      elseif not S.StepDone(e, i) and pt and not waiting then
+        task, ti = s, i
+        break
+      elseif not S.StepDone(e, i) and pt then
+        break                          -- (do the quests above first; this step comes next)
+      end
+      -- (a note, or a step with no place on the world map: a guide line - it doesn't hold the rest up)
+    end
+  end
+  -- quests of the secret no step names (On the Lam, the other faction's State Secrets): the planner takes them
+  -- in their own order (each needs the one before it)
+  if not e.upto then
+    local named = {}
+    for _, s in ipairs(e.steps or {}) do if s.q then named[s.q] = true end end
+    for _, q in ipairs(e.quests or {}) do if not named[q] and S.Gate(q) then addQ(q) end end
+  end
+  return quests, task, ti
+end
+-- which secrets the mode routes: "all" = every one marked routable for you, else the one you picked
+local function picked(key, e)
+  if key == "all" then return e.route == "yes" end
+  return e.key == key and e.route ~= "notes"
+end
+-- can you do it, and if not why (a short line for the window)
+function S.Can(e)
+  local fac, cls = me()
+  if e.solved == false then return false, L["Not solved yet"] end
+  if e.faction and fac and e.faction ~= fac then return false, L(e.faction == "Alliance" and "Alliance only" or "Horde only") end
+  if e.class and cls then
+    local ok = false
+    for _, c in ipairs(e.class) do if c == cls then ok = true end end
+    if not ok then
+      local names = {}
+      for _, c in ipairs(e.class) do names[#names + 1] = className(c) end
+      return false, L("%s only", table.concat(names, " / "))
+    end
+  end
+  if S.EntryDone(e) then return false, L["Done"] end
+  if e.route == "notes" then return false, L["Guide only - see the steps"] end
+  local mine = false
+  for _, s in ipairs(e.steps or {}) do if forMe(s) then mine = true end end
+  if not mine then return false, L["Not for your character"] end
+  if (e.minLevel or 1) > lvl() then return false, L("From level %d", e.minLevel) end
+  return true
+end
+-- the quests secrets mode routes: every secret you can do (or the one you picked) and the chains to them
+-- (the library books: Books.lua's own steps - pick up, bank, hand in, rewards)
+function S.Targets(key)
+  local set = {}
+  local P = Q.Planner
+  for _, e in ipairs(S.LIST) do
+    if picked(key, e) and select(1, S.Can(e)) and e.key ~= "books" then
+      local qs = S.Next(e)
+      for _, q in ipairs(qs) do
+        if QS():Info(q) and S.Gate(q) then
+          set[q] = true
+          if P and P.NeedChain and not qLog(q) then
+            for c in pairs(P.NeedChain(q)) do if not qDone(c) and QS():Info(c) then set[c] = true end end
+          end
+        end
+      end
+    end
+  end
+  return set
+end
+-- a step that isn't a quest still to do (so a secret of only such steps keeps the mode on)
+function S.TasksLeft(key)
+  for _, e in ipairs(S.LIST) do
+    if picked(key, e) and select(1, S.Can(e)) then
+      local _, task = S.Next(e)
+      if task then return true end
+      if e.key == "books" and Q.Books and Q.Books.Left and (Q.Books.Left() or 0) > 0 then return true end
+    end
+  end
+  return false
+end
+-- the mode ran out: every picked secret done, or only steps left the route can't lead to (in a dungeon, a group)
+function S.AllDone(key)
+  for _, e in ipairs(S.LIST) do
+    if picked(key, e) and not S.EntryDone(e) and select(1, S.Can(e)) then return false end
+  end
+  return true
+end
+function S.Entry(key) for _, e in ipairs(S.LIST) do if e.key == key then return e end end end
+-- a skipped route task (P.later key) that belongs to the secrets mode that's on now
+function S.ModeOwns(k)
+  local xm = Q.char.xmode
+  if not xm or type(k) ~= "string" then return false end
+  if k:find("^taskbook") then return xm == "all" or xm == "books" end
+  local key = k:match("^tasksecret:([^:]+):%d+$")
+  local e = key and S.Entry(key)
+  return e ~= nil and picked(xm, e) and select(1, S.Can(e)) == true
+end
+function S.ModeName(key)
+  if key == "all" then return L["All secrets"] end
+  local e = S.Entry(key)
+  return e and L[e.name] or key
+end
+function S.Mode(key)
+  Q.char.xmode = key
+  if key then Q.char.dmode, Q.char.dwing, Q.char.emode = nil, nil, nil end
+  local P = Q.Planner
+  if key then Q:Print(L("secrets mode: %s - the route only does that now (the Secrets button again to leave)", S.ModeName(key)))
+  else Q:Print(L["secrets mode off - back to the normal route"]) end
+  if P and P.ModeChanged then P:ModeChanged() end
+  Q:Send("QC_XMODE_CHANGED", key)
+  if S.Refresh then S.Refresh() end
+end
+-- the step menu's "Done - next step" on a secret's step (the game can't tell: an emote, a tame, a talk)
+function S.MarkStep(task)
+  -- (Completionist's old secret tasks: the thing they get you)
+  if task and not task.entry and task.item then
+    Q.char.secretGot = Q.char.secretGot or {}
+    Q.char.secretGot[task.item] = true
+    if Q.Planner then Q.Planner:Replan(0.2) end
+    return
+  end
+  local e = task and task.entry and S.Entry(task.entry)
+  if not (e and task.idx and e.steps[task.idx]) then return end
+  marks()[markKey(e, task.idx)] = true
+  if Q.Planner then Q.Planner:Replan(0.2) end
+  if S.Refresh then S.Refresh() end
+end
+-- the window's right-click: done / not done for a secret the game can't check (a tamed pet, a boss killed);
+-- "not done" also forgets its steps' marks
+function S.MarkDone(key, on)
+  Q.char.secretDone = Q.char.secretDone or {}
+  Q.char.secretDone[key] = on and true or nil
+  if not on then
+    local m = marks()
+    for k in pairs(m) do if k:sub(1, #key + 1) == key .. ":" then m[k] = nil end end
+  end
+  if Q.Planner then Q.Planner:Replan(0.2) end
+  if S.Refresh then S.Refresh() end
+end
+
+-- ------------------------------------------------------------------ route tasks (the steps that aren't quests)
+local ICON = { loot = "loot", use = "use", emote = "use", talk = "talk", buy = "buy", kill = "kill", tame = "kill" }
+local tasks = {}
+local function taskOf(e, i, s)
+  local key = "secret:" .. e.key .. ":" .. i
+  local t = tasks[key]
+  if not t then
+    t = { key = key, secret = true, entry = e.key, idx = i, item = s.item, icon = ICON[s.t] or "use", quests = {} }
+    tasks[key] = t
+  end
+  t.text = "|cffffd100" .. L[e.name] .. ":|r " .. L[s.text]
+  t.short = L[e.name]
+  t.why = { L["Secret"] .. ": " .. L[e.name] .. " - " .. L[e.reward] }
+  return t
+end
+-- Completionist (no secrets mode): its two old secret tasks, unchanged - the Ancient Heirloom (once you have
+-- the torch) and the singing frog
+local OLD = {
+  { key = "heirloom", item = 264908, map = 2521, x = 0.417, y = 0.234, work = 25, icon = "loot",
     text = "Secret: pick up the Ancient Heirloom (Zephras Isle, top floor of the tower) and wear it",
     why = "Dawn Waker secret: the ring has to be worn for the Highborne spirit, the switches and the vault to show up later",
-    gate = function(st) return S.HasTorch(st) and not done(st, 92460) end },
-  { key = "gustjumper", chain = "frog", item = GUSTJUMPER, map = 2521, x = 0.51, y = 0.72, work = 40, icon = "use",
+    gate = function(st) return S.HasTorch(st) and not ((st and st.done and st.done[92460]) or qDone(92460)) end },
+  { key = "gustjumper", item = 268109, map = 2521, x = 0.51, y = 0.72, work = 40, icon = "use",
     text = "Secret: /sing by the frogs (Zephras Isle) - a Musical Gustjumper joins you",
     why = "Hidden companion: use /sing next to the group of frogs; another frog appears and becomes your pet" },
 }
-
-local points = {}
-local function taskPoint(t)
-  local p = points[t.key]
+S.TASKS = OLD
+local oldPts, oldTasks = {}, {}
+local function oldPoint(t)
+  local p = oldPts[t.key]
   if p == nil then
     local D = Q.Data
     local i, x, y = D and D:WorldPos(t.map, t.x, t.y)
     p = i and { i = i, x = x, y = y, m = t.map, mx = t.x, my = t.y } or false
-    points[t.key] = p
+    oldPts[t.key] = p
   end
   return p or nil
 end
-
--- learned a companion / toy while at a task's spot: that task is done (when the game can't say)
+Q:On("QC_READY", function()
+  local P = Q.Planner
+  if S.registered or not (P and P.AddTasks) then return end
+  S.registered = true
+  P.AddTasks(function(st, lv, add, travel)
+    local QS = Q.Quests
+    -- (following a party leader: no secrets mode - the leader's route)
+    local xm = Q.char.xmode
+    if xm and P.Syncing and P.Syncing() then xm = nil end
+    if not xm then
+      if not (Q.WantExtra and Q.WantExtra("secrets")) then return end
+      for _, t in ipairs(OLD) do
+        if not S.Owned(t.item) and (not t.gate or t.gate(st)) then
+          local pt = oldPoint(t)
+          if pt and st.pos then
+            local task = oldTasks[t.key]
+            if not task then
+              task = { key = "secret:" .. t.key, secret = true, item = t.item, icon = t.icon,
+                text = "|cffffd100" .. L[t.text] .. "|r", short = L[t.text], why = { L[t.why] } }
+              oldTasks[t.key] = task
+            end
+            add(task, pt, travel(st.pos, pt, lv) + (t.work or 20), QS.QuestXP(lv, lv) * 1.2)
+          end
+        end
+      end
+      return
+    end
+    for _, e in ipairs(S.LIST) do
+      if picked(xm, e) and select(1, S.Can(e)) then
+        local _, s, i = S.Next(e)
+        local pt = s and S.StepPoint(e, i)
+        if pt and st.pos then
+          add(taskOf(e, i, s), pt, travel(st.pos, pt, lv) + 40, QS.QuestXP(lv, lv) * 3)
+        end
+      end
+    end
+  end, "secret")
+end)
+-- learned a companion / toy right at a secret's step: that step is done (when the game can't say)
 local function markNear()
   local P = Q.Planner
   local s = P and P.steps and P.steps[1]
   if not (s and s.type == "task" and s.task and s.task.secret) then return end
   local here = Q.Data and Q.Data:PlayerPos()
-  if here and s.point and Q.Data.Dist(here, s.point) < 60 then
+  if not (here and s.point and Q.Data.Dist(here, s.point) < 60) then return end
+  if s.task.entry then S.MarkStep(s.task)
+  elseif s.task.item then
     Q.char.secretGot = Q.char.secretGot or {}
     Q.char.secretGot[s.task.item] = true
     P:Replan(0.5)
@@ -241,29 +610,153 @@ end
 Q:On("COMPANION_LEARNED", markNear)
 Q:On("NEW_PET_ADDED", markNear)
 Q:On("NEW_TOY_ADDED", function() if Q.Planner then Q.Planner:Replan(1) end end)
+-- items arriving can finish a step: look again
+Q:On("BAG_UPDATE_DELAYED", function() ownedAt = 0 end)
+Q:On("BAG_UPDATE_DELAYED", function() if Q.char.xmode and Q.Planner then Q.Throttle("secretbags", 2, function() Q.Planner:Replan(0.5) end) end end)
 
-local tasks = {}
-Q:On("QC_READY", function()
-  local P = Q.Planner
-  if S.registered or not (P and P.AddTasks) then return end
-  S.registered = true
-  P.AddTasks(function(st, lv, add, travel)
-    if not S.Wanted() then return end
-    local QS = Q.Quests
-    for _, t in ipairs(S.TASKS) do
-      if not S.Owned(t.item) and (not t.gate or t.gate(st)) and lv >= (t.level or 1) then
-        local pt = taskPoint(t)
-        if pt and st.pos then
-          local task = tasks[t.key]
-          if not task then
-            task = { key = "secret:" .. t.key, secret = true, item = t.item, icon = t.icon,
-              text = "|cffffd100" .. L[t.text] .. "|r", short = L[t.text], why = { L[t.why] } }
-            tasks[t.key] = task
-          end
-          local tt = travel(st.pos, pt, lv) + (t.work or 20)
-          add(task, pt, tt, QS.QuestXP(lv, lv) * 1.2)
-        end
+-- ------------------------------------------------------------------ the window
+S.GROUPS = {
+  { "bags", "Free bags" }, { "collect", "Toys, pets and mounts" }, { "gear", "Gear and perks" },
+  { "hidden", "Hidden bosses and places" }, { "class", "Class secrets" }, { "unsolved", "Unsolved - not routed" },
+}
+local win, rows = nil, {}
+local function rowFrame(i)
+  local T = Q.T
+  local r = rows[i]
+  if r then return r end
+  r = CreateFrame("Button", nil, win.body)
+  r:SetHeight(34)
+  r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+  r.hl:SetAllPoints()
+  r.hl:SetColorTexture(1, 1, 1, 0.07)
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetSize(24, 24)
+  r.icon:SetPoint("LEFT", 4, 0)
+  r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  r.name = T.Text(r, 12, T.c.text)
+  r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, 1)
+  r.name:SetPoint("RIGHT", -6, 0)
+  r.name:SetJustifyH("LEFT")
+  r.name:SetWordWrap(false)
+  r.sub = T.Text(r, 10, T.c.dim)
+  r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
+  r.sub:SetPoint("RIGHT", -6, 0)
+  r.sub:SetJustifyH("LEFT")
+  r.sub:SetWordWrap(false)
+  r:SetScript("OnEnter", function(self)
+    local e = self.e
+    if not e then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L[e.name], 1, 0.82, 0)
+    if e.reward then GameTooltip:AddLine(L[e.reward], 1, 1, 1, true) end
+    if e.desc then GameTooltip:AddLine(L[e.desc], 0.8, 0.8, 0.8, true) end
+    if self.why then GameTooltip:AddLine(self.why, 1, 0.5, 0.5, true) end
+    -- the steps (done ones ticked); a step for the other faction left out
+    local fac = UnitFactionGroup and UnitFactionGroup("player")
+    local n = 0
+    for i, s in ipairs(e.steps or {}) do
+      if not (s.f and fac and s.f ~= fac) then
+        n = n + 1
+        local ok = S.StepDone(e, i)
+        GameTooltip:AddLine((ok and "|cff7fdc5a+|r " or "|cffffd100" .. n .. ".|r ") .. L[s.text], ok and 0.55 or 0.85, ok and 0.55 or 0.85, ok and 0.55 or 0.85, true)
       end
     end
+    GameTooltip:AddLine(self.tip, 0.6, 0.6, 0.6, true)
+    if not e.got then GameTooltip:AddLine(L["Right-click: mark it done / not done (the game can't tell for this one)"], 0.6, 0.6, 0.6, true) end
+    GameTooltip:Show()
   end)
-end)
+  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  rows[i] = r
+  return r
+end
+local heads = {}
+local function head(i)
+  local T = Q.T
+  local h = heads[i]
+  if not h then h = T.Text(win.body, 11, T.c.gold); heads[i] = h end
+  return h
+end
+function S.Refresh()
+  if not (win and win:IsShown()) then return end
+  local y, n, nh = 0, 0, 0
+  for _, g in ipairs(S.GROUPS) do
+    local list = {}
+    for _, e in ipairs(S.LIST) do
+      local grp = (e.solved == false) and "unsolved" or (e.group or "gear")
+      if grp == g[1] then list[#list + 1] = e end
+    end
+    if #list > 0 then
+      nh = nh + 1
+      local h = head(nh)
+      h:ClearAllPoints(); h:SetPoint("TOPLEFT", 6, -y - 4); h:SetText(L[g[2]]); h:Show()
+      y = y + 22
+      for _, e in ipairs(list) do
+        n = n + 1
+        local r = rowFrame(n)
+        local ok, why = S.Can(e)
+        local cur = Q.char.xmode == e.key
+        r.e, r.why = e, (not ok) and why or nil
+        local tex = e.got and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(e.got)
+        r.icon:SetTexture(tex or e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        if r.icon.SetDesaturated then r.icon:SetDesaturated(not ok) end
+        r.name:SetText((cur and "|cffffd100> |r" or "") .. (ok and L[e.name] or ("|cff8a8a8a" .. L[e.name] .. "|r")))
+        r.sub:SetText((e.reward and L[e.reward] or "") .. ((why and ("  -  " .. why)) or ""))
+        r.tip = cur and L["Secrets mode is on for this one - click to leave it"]
+          or (ok and L["Click: the route does only this secret"]) or L["Can't be routed for you right now"]
+        r:RegisterForClicks("AnyUp")
+        r:SetScript("OnClick", function(_, btn)
+          if btn == "RightButton" then
+            if not e.got then S.MarkDone(e.key, not (Q.char.secretDone and Q.char.secretDone[e.key])) end
+            return
+          end
+          if cur then S.Mode(nil) elseif ok then S.Mode(e.key) end
+        end)
+        r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("RIGHT", 0, 0); r:Show()
+        y = y + 36
+      end
+    end
+  end
+  for i = n + 1, #rows do rows[i]:Hide() end
+  for i = nh + 1, #heads do heads[i]:Hide() end
+  win.body:SetHeight(math.max(1, y))
+  local on = Q.char.xmode ~= nil
+  win.all:SetText(Q.char.xmode == "all" and L["Leave secrets mode"] or L["Route all secrets"])
+  win.off:SetShown(on and Q.char.xmode ~= "all")
+  win.note:SetText(on and L("Secrets mode: %s", S.ModeName(Q.char.xmode))
+    or L["Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that."])
+end
+function S.Show()
+  local T = Q.T
+  if not win then
+    win = T.Window("QuesticusSecrets", 380, 520, "Secrets", nil)
+    win.note = T.Text(win, 11, T.c.dim)
+    win.note:SetPoint("TOPLEFT", 14, -32)
+    win.note:SetPoint("RIGHT", -14, 0)
+    win.note:SetJustifyH("LEFT")
+    win.scroll = CreateFrame("ScrollFrame", nil, win)
+    win.scroll:SetPoint("TOPLEFT", 8, -62)
+    win.scroll:SetPoint("BOTTOMRIGHT", -8, 40)
+    win.body = CreateFrame("Frame", nil, win.scroll)
+    win.body:SetSize(364, 1)
+    win.scroll:SetScrollChild(win.body)
+    if win.scroll.EnableMouseWheel then win.scroll:EnableMouseWheel(true) end
+    win.scroll:SetScript("OnMouseWheel", function(self, d)
+      local max = math.max(0, (win.body:GetHeight() or 0) - (self:GetHeight() or 0))
+      self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 40)))
+    end)
+    win.all = T.Button(win, L["Route all secrets"], 150, 22)
+    win.all:SetPoint("BOTTOMLEFT", 12, 10)
+    win.all:SetScript("OnClick", function() S.Mode(Q.char.xmode ~= "all" and "all" or nil) end)
+    win.off = T.Button(win, L["Leave secrets mode"], 150, 22)
+    win.off:SetPoint("LEFT", win.all, "RIGHT", 8, 0)
+    win.off:SetScript("OnClick", function() S.Mode(nil) end)
+  end
+  if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
+  S.Refresh()
+end
+function S.Toggle()
+  if win and win:IsShown() then win:Hide() else S.Show() end
+end
+Q:On("QC_QUESTS_CHANGED", function() if S.Refresh then S.Refresh() end end)
+Q:On("QC_PLAN_UPDATED", function() if S.Refresh then S.Refresh() end end)
+Q:Command("secrets", "secrets: every hidden quest chain and collectible - route one, or all of them", function() S.Toggle() end)

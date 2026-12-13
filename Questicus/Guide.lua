@@ -489,6 +489,14 @@ function menuItems(index)
       if Q.Party and Q.Party.EndHelp then Q.Party.EndHelp(true) end
       GD.focus = 1
     end)
+  elseif s.type == "task" and s.task and s.task.secret and Q.Secrets then
+    -- (a secret's step the game can't see done - an emote, a talk, a tame: you say so)
+    add(L["Done - next step"], L["This step of the secret is done: go on with the next one"], function()
+      Q.Secrets.MarkStep(s.task); GD.focus = 1
+    end)
+    add(L["Skip for now"], L["Leave this for later"], function()
+      P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
+    end)
   elseif s.type == "task" and s.task then
     add(L["Skip for now"], L["Leave this for later"], function()
       P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
@@ -509,6 +517,9 @@ function menuItems(index)
   end
   if Q.char.emode and Q.Events then
     add(L["Leave event mode"], L["Back to your normal route"], function() Q.Events.Mode(nil); GD.focus = 1 end)
+  end
+  if Q.char.xmode and Q.Secrets then
+    add(L["Leave secrets mode"], L["Back to your normal route"], function() Q.Secrets.Mode(nil); GD.focus = 1 end)
   end
   if next(P.prefer) or next(P.later) then
     add(L["Back to the normal order"], L["Forget \"do this next\" / \"skip for now\""], function()
@@ -709,11 +720,34 @@ local function build()
     GameTooltip:Show()
   end)
   frame.ev:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.emode and 1 or 0.75); GameTooltip:Hide() end)
+  -- secrets: the Secrets window - route one secret or all of them (secrets mode)
+  frame.sx = CreateFrame("Button", nil, frame.bar)
+  frame.sx:SetSize(20, 20)
+  frame.sx:SetPoint("RIGHT", frame.ev, "LEFT", -1, 0)
+  frame.sx:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.sx.icon = frame.sx:CreateTexture(nil, "OVERLAY")
+  frame.sx.icon:SetSize(15, 15)
+  frame.sx.icon:SetPoint("CENTER")
+  frame.sx.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_06")
+  frame.sx.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  frame.sx.icon:SetAlpha(0.75)
+  if frame.sx.icon.SetDesaturated then frame.sx.icon:SetDesaturated(true) end
+  GD.sxButton = frame.sx
+  frame.sx:SetScript("OnClick", function() GameTooltip:Hide(); if Q.Secrets and Q.Secrets.Toggle then Q.Secrets.Toggle() end end)
+  frame.sx:SetScript("OnEnter", function(self)
+    self.icon:SetAlpha(1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Secrets"], 1, 1, 1)
+    GameTooltip:AddLine(Q.char.xmode and L("Secrets mode: %s", Q.Secrets.ModeName(Q.char.xmode))
+      or L["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  frame.sx:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.xmode and 1 or 0.75); GameTooltip:Hide() end)
   -- pause: unguided until you press it again (do your own thing - the route only follows your quests,
   -- and EverArrow still leads you to them)
   frame.pause = CreateFrame("Button", nil, frame.bar)
   frame.pause:SetSize(20, 20)
-  frame.pause:SetPoint("RIGHT", frame.ev, "LEFT", -1, 0)
+  frame.pause:SetPoint("RIGHT", frame.sx, "LEFT", -1, 0)
   frame.pause:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.pause.icon = frame.pause:CreateTexture(nil, "OVERLAY")
   frame.pause.icon:SetSize(15, 15)
@@ -1068,8 +1102,16 @@ function GD:Refresh()
   end
   local dm = Q.char.dmode and D:Dungeon(Q.char.dmode)
   local em = not dm and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
+  local xm = not dm and not em and Q.char.xmode and Q.Secrets and Q.Secrets.ModeName(Q.char.xmode)
+  -- (a narrow window: just "Secrets", the name would run under the buttons)
+  if xm and (frame:GetWidth() or WIDTH) < 360 then xm = L["Secrets"] end
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
-    .. (em and Q.Color("7fdc5a", " - " .. em) or ""))
+    .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or ""))
+  if frame.sx then
+    local on = Q.char.xmode ~= nil
+    if frame.sx.icon.SetDesaturated then frame.sx.icon:SetDesaturated(not on) end
+    if not frame.sx:IsMouseOver() then frame.sx.icon:SetAlpha(on and 1 or 0.75) end
+  end
   if frame.pause then
     -- (lit while paused, grey while the route runs)
     if frame.pause.icon.SetDesaturated then frame.pause.icon:SetDesaturated(not P.Paused()) end

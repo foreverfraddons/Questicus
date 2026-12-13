@@ -365,3 +365,328 @@ The spots of each step's objectives, in the step's colour.
 Questie style
 Bold outlined icons in the style Questie players know: ! and ?, a sword, a sack, a cog, a magnifying glass.
 Other events
+# Secrets mode (Secrets.lua / SecretsList.lua)
++22 Str set bonus / 'Angry' proc with both rings
+100 Undercity reputation (+XP)
+150 Timbermaw rep once, then 100 per 5 pouches (repeatable)
+20 Tears of Anguish from Anguished / Suffering Highborne at Lake Kel'Theril
+5-piece plate set; 20 stacks of Ogre Dominance (taking hits) turns you into an ogre
+A Moon-Kissed Blade: Whitestone Oak Lumber (Deadmines), Enchanted Silver Ingot (SFK), Purified Kor Gem (Ulric Frostveil, Ashenvale 11.8,34.5)
+A Soggy Scroll under the bridge, western Swamp of Sorrows
+A Taste of Home from Arille Azuregaze, City of Dalaran (Alterac): 10 Silvermoon Shimmerwine from blood elves in Azshara
+A normal Ashenvale chain from Raene Wolfrunner (Astranaar); the toy is the last reward of Raene's Cleansing.
+A normal quest chain (Nalpak, Wailing Caverns) - the route takes you through it.
+A normal quest chain (the Westfall treasure map) - the route takes you through it.
+A normal quest chain in Duskwood - the route takes you through it.
+A normal quest chain in Loch Modan - the route takes you through it.
+A normal quest in the Wetlands - the route takes you through it.
+Abyssal Mote: underwater Abyssal Chest, Azshara - locked until the Kirith -> Azsharite chain is done; talk to Lord Arkkoroc, don't kill
+Aetherstill Spirits (45 s slow fall 'Lightheaded'); rested area; locked cellar (unsolved)
+After Dawn Waker, the wisp reacts to hidden spots across Azeroth ('Ancient Wisdom'); unsolved.
+Agriel Firebrew sells Aetherstill Spirits
+Al'aketh garments (~26 pieces) for spare windstones
+Alcaz Prison (Dustwallow Marsh 75.3, 14.1, tower basement): leave The Questioner (entrance-right wing) alive, clear to Blazeroar, take The Man in the Iron Chains from Mason Connery at the back
+Alliance: 20 Mathystral Amulet Fragments from Darkshore naga -> Mathystral Amulet at the Fathom Stone -> kill Baron Marinous (21 elite) -> Clouded Water Globe starts 'Baron Marinous' -> Onu; talk to Onu again (extra gossip) for the Befouled Water Globe
+Alliance: Call of Air -> Elemental Aid (Charlga, RFK) -> Storm, Earth, and Fire (4x5 Twisted Totems) -> Heed My Call (Ravaging Tempest) -> The Tempest's Weapons (Bath'rah, Alterac 80.4,66.8)
+Alliance: High Explorer Magellas, Ironforge -> Dinita Stonemantle
+Alliance: Petty Squabbles from Ambassador Ardalan, Nethergarde Keep (Blasted Lands) to the Fallen Hero
+Alliance: Sign Me Up! (Elaine Compton) -> Rotgath Stonebeard -> A Quick Craft (Honored Azeroth Commerce Authority, license from Tamelyn Aldridge, Three Corners)
+Alliance: click the Burned-Out Remains at Alexston Farmstead, Westfall - accept '... and that note you found' (Alliance version)
+Alliance: travel to the Barrens (Booty Bay -> Ratchet boat), hand it in at the Burned-Out Remains south of Camp Taurajo and take Stepping Stones from the Nailed Plank
+Altairus' roost (Ban'aethal): place the bound hilt, he breathes on it; one player with Eluvi'ana + one with Quel'Serrar channel 10 s -> final (raid) encounter -> Eluvi'tor + Shen'dorei Wisp. The Wisp's reactions to hidden spots remain unsolved
+Ambermill Town Hall (Silverpine): use the Black Tome by the blue Ambermill Leyline Focus crystal beside Archmage Ataeric -> Tome of Dalaran
+Among the Faithful
+Among the Faithful: in the north inn of Falaath Village click the wardrobe and choose to hide behind it (48.8, 53.9); the priests' scene plays. Relog / change layer if the wardrobe is missing
+Ancient Heirloom ring: Skyborne get it from their first quests; everyone else loots it on the top floor of the Thendal Village tower. WEAR it for the rest of the chain
+Applejack Still
+Arathi Echo: grave behind the barn at Go'Shek Farm
+Baby Crocolisk
+Bael Modan's hidden portal
+Band of the Better Half (level 60): no known source
+Beach Bot: Tanaris south coast (Land's End Beach), click the Half-Buried Mech, then the Access Hatch - turn in for the Guided Buoyancy Accelerant (3 charges)
+Bibbly F'utzbuckle at Kormek's Hut, northern Desolace
+Blackmaw Pouch
+Blackmaw Pouch from furbolgs in / around Blackmaw Hold (Azshara dungeon) - tradable
+Blackrock Depths (group). The Rugged Traveler despawns ~5 min after the first group member zones in - go straight there, no bosses first
+Blade of Silverlaine from Baron Silverlaine, Shadowfang Keep
+Blessing of Kalimdor
+Bloody Map
+Bloody Map + Knife-Polishing Rag / Dirt-Heavy Bracers; map target unknown
+Bookin' it Back: Nami -> Sebastian Jurgens (swim to the rig again with an Accelerant charge)
+Both: A Tale of Sorrow -> The Stones That Bind Us (4 Servants + Stones of Binding, Blasted Lands) -> Heroes of Old (x2) -> Kirith -> The Cover of Darkness -> The Demon Hunter (Loramus, Azshara)
+Brilliant Cloak (+40s, XP)
+Bring the bottle to Sergeant De Vries, Westbrook Garrison - An Apple Treat (unlocks at 7)
+Brother Zendraas
+Burnt Page #2 in Dreadmaul Hold, Blasted Lands (45.2, 16.5) - needs the Stone Key
+Burnt Page in the metal bucket / barrel beside the Messenger Bag, Thoradin's Wall (after the sleeping bag)
+Buy 4 Shiny Red Apples (Tharynn Bouden, Goldshire / Homer Stonefield / Drake Lindgren)
+Buy Nutritious Slime Sludge from Boyle (bridge toward the Apothecarium)
+C's Dead Drop, Silverpine (47.1, 71.0): The Horn of Xelthos (solo SFK, pickpocket key halves)
+Captain Sander's Booty Bag
+Captain Sander's Booty Bag (8)
+Cartilage Shapers / Bonepile Gaze / Tendonscraper Dagger
+Cat Form becomes a race-tinted serpent while all 5 pieces are worn
+Cave behind Witherbark Village: Witherbark trolls drop a Witherbark Mallet (7-14%)
+City of Dalaran dungeon (entrance Alterac 8.0, 61.2; needs the Dalaran Sewer Key): kill Atrexis, go straight past the right turn to the side room with planks; clear and use the Tome on the purple rune
+Click the Lonely Lantern with the figurine in your bags - Ta'shkal appears
+Click the remaining frog for the pet item
+Cloak of the Divine Storm
+Coldflame Saber
+Coldflame Saber (+32 SP, fire damage to frozen targets)
+Collect 6 Fractured Insignias (alts / Auction House - unbound) and right-click the stack to forge the toy
+Cook at Cooking 85 (1 Whimsyfin + 1 Mild Spices)
+Corrupted Cat Figurine around the fel pool, southern Mount Hyjal (several spawns, circle the rim)
+Cortello's Riddle scroll below deck on the Bloodsail ships south of Booty Bay (several spawn spots per ship)
+Cortello's Treasure under the waterfall on the Hinterlands coast
+Cozy Sleeping Bag (rest 1 min: +1% XP, stacks 3, 1 h); Old Toolbox (Alliance) or Sturdy Lunchbox (Horde) 12-slot bag from Stepping Stones; Student Fodder
+Darnassian whiteboard line (episode 6) players tie to a hidden blade; no item found.
+Deathstalker Agent in the hills above the Dragonmaw camp, Wetlands
+Deliver the parcel to Innkeeper Vizzie, Everlook
+Demon Hide Sack
+Demon Hide Sack (16 slots) from You Are Rakh'likh, Demon
+Developer hint: a portal at the Bael Modan dig site nobody can enter yet. Unconfirmed.
+Deviate Hide Pack
+Deviate Hide Pack (10)
+Dig at Raven Hill Cemetery (Duskwood) or Scarlet Monastery Graveyard - no reward beyond Grave Moss found yet
+Diplomatic Incident (Danitha Morr, Tirisfal 22.1,44.7) -> Trevan Rol (Sepulcher) -> Fenris Isle / Keep (Lumina Windsinger) -> The Debt
+Dive in Loch Modan to the Discarded Fishing Toolbox (rotates 45.7,43.2 / 48.1,39.7 / 49.4,53.9 / 50.6,53.3; yellow ! visible underwater) - Monogrammed Silver Hair Clip
+Dragonmaw Rumors from Zaruk, Hammerfall
+Dwarven / Orcish Tradeskill Signpost
+Eagle's Fist: Hillsbrad side of Thoradin's Wall, climb the broken cart (Hillsbrad 87.3, 49.6) into the wall; Messenger Bag hangs inside (Arathi 22.5, 24.1)
+Elementalist's Guard + Lightning's Grasp / Tidebringer's Claw / Rage of the Storm
+Eluvi'ana (part 1); Eluvi'tor + Shen'dorei Wisp pet (final, raid-scale)
+Embrace of the Viper
+Equip all five and shift into Cat Form
+Everlasting Silvermoon Shimmerwine
+Explorer's Knapsack
+Explorer's Knapsack (14 slots)
+Extinguished Campfire near the Kodo Graveyard, central Desolace
+Father Lankester, War Quarter, Undercity
+Find the Excitable Slime in the green canal (~52.3, 58.4, it moves). Stand on dry stone, target it and /dance until it dances back and offers WRIGGLE.; hand over the sludge
+Find the dead Night Watch Guard in Duskwood - he lies at one of about 9 spots and moves (Raven Hill, Addle's Stead, Brightwood, along the roads). Accept and hand in An Unfortunate End on the body
+First Mate Band: Mr. Smite, The Deadmines
+Fish Whimsyfin east of Lake Everstill (60.8, 69.9 / 61.9, 70.6) or near the Tower of Ilgalar (74.4, 62.4)
+Fractured Insignia per character; 6 combine into Alcaz Operative Insignia (10-min Defias Operative disguise, 30-min cd)
+Friend of the Library rewards at 10 / 20 / 25 / 35 books
+From the Dun Algaz road before the orc camp, climb the left slope early, follow the ridge over the tunnel mouth, drop to the lone tree by the stone terrace (dismounted)
+Frosty Favors: from Sebastian Jurgens to Nami, Everlook (raised platform in the big building)
+Get the Night Watchman's Torch (its own secret: the dead Night Watch Guard in Duskwood)
+Gift of Galloping
+Gift of Galloping (+10% mount speed, 15 days)
+Go back and kill The Questioner for the Ornate Shackle Key; return it to Mason
+Goliath's Wristguards (starts The Giant in the Den, Horde)
+Graverobber's Shovel
+Graverobber's Shovel (digs graves: Grave Moss or a Disturbed Ghoul); Rockslicer (mines Copper-Iron veins without Mining)
+Graverobber's Shovel: Dextren Ward, The Stockade
+Graveyard Echo: Scarlet Monastery Graveyard, far back-left corner, chevron-carved grave by the dead tree
+Guild-driven legendary planned for Spring; no playable route.
+Gunnysack of the Night Watch
+Gunnysack of the Night Watch (10)
+Hand in: Horde Shara Blazen (Tarren Mill church) / Alliance Kundric Zanden (Southshore)
+Hand it to Khara Deepwater (fishing vendor)
+Heart of the Primeval, Robe of the Drowned, Waterlogged Burial Shroud
+High General Abbendis, rare elite in Tyr's Hand (group); drop chance unknown (~8% on tiny samples)
+Highborne Spirit, Zoram Strand (only with the ring on + globe in bags)
+Highway Robbery
+Hit both red bellows by the forge at the entrance (59.8, 46.5) with fire in one cast (a mage's Flamestrike between them) - Ancient Fire Elemental spawns; kill it with the quest active
+Horde: Amongst the Ruins (Je'neu Sancrea, Zoram'gar) -> Baron Aquanis in Blackfathom Deeps -> Strange Water Globe starts -> Je'neu; talk again (extra gossip) for the Befouled Water Globe
+Horde: Elemental Aid -> Eyes on the Sky -> Storm, Earth, and Fire -> Heed My Call -> The Tempest's Weapons
+Horde: Fall From Grace -> The Disgraced One -> The Missing Orders -> The Swamp Talker (Fallen Hero of the Horde, Swamp of Sorrows; Dispatch Commander Ruag / Bengor at Stonard)
+Horde: Sage Truthseeker, Thunder Bluff -> Bena Winterhoof
+Horde: Sign Me Up! (Jornah) -> Karolek -> A Quick Craft (Honored Durotar Supply and Logistics, license from Gishah west of the Crossroads)
+Horde: click the Burned-Out Remains south of Camp Taurajo, Barrens - accept '... and that note you found' (Horde version)
+Horde: go to Westfall (Grom'gol zeppelin, ride/swim north), hand in at the Burned-Out Remains at Alexston Farmstead and take Stepping Stones from the Nailed Plank
+Horde: the wristguards start The Giant in the Den - hand in to Drum Fel, Hammerfall
+Humar the Pridelord, under the big tree north of Ratchet (~62.1, 33.3)
+Hunting Satchel
+Hunting Satchel (10)
+Hyjal Postal Satchel
+Hyjal Postal Satchel (18 slots) + Hyjal Postal Clasp (+5% run/swim, +10 Nature/Frost res)
+Idol of Shifting Tides (druid) / Totem of Charged Flames (shaman) at level 5-6
+Immolatus, rare in Felwood (drop chance unknown)
+Infiltrating the Cult (Constable Aonda) -> Sania Silverstream -> Falaath Village (Missionary Jasaan)
+Kill Syndicate Wizards / Argus Shadow Mages in Strahnbrad (~62.3,42.6) for the Singed Note (12% / 9%) - right-click to start
+Kill every Undying Offering troll to summon the Primeval Elemental
+Krol'dok Battlegear
+Krol'dok Stronghold (Riverglades, cave entrance west of the closed gates 37.5,37.8): helm + chest from Nar'gurk, pauldrons / legplates / gauntlets from trash (BoE)
+Lapress, level 60 rare elite in Silithus (~1 in 5)
+Level 58: Poacher's Den from the Red Bag - 5 Vertically Composited Patch Hampler + 5 Brass-fitted Flam-Tamp Flange from Blackrock / Sulfuron Smugglers (camp ~47.0, 27.2); hand in to Nami
+Library books lie around the world: pick them up and hand them to Garion Wendell (Stormwind) or Owen Thadd (Undercity). Rewards at 10, 20, 25 and 35 books.
+Loramus -> Breaking the Ward -> The Name of the Beast x3 (Lord Arkkoroc, Azshara - talk, don't kill) -> Azsharite -> The Formation of Felbane (Galvan, STV) -> Enchanted Azsharite Fel Weaponry -> Return to the Blasted Lands
+Lord Condar, rare in Loch Modan (drop chance unknown)
+Lorekeeper Lydros (DM North, Crescent Key + Elven Legends): Libram of Binding - libram + Pristine Black Diamond + 2 Large Brilliant Shards + Arcane Crystal -> Arcanum of Binding; apply to the hilt, talk to Tortheldrin again -> Scrawled Note
+Lyn the Ignored
+Lyn the Ignored (31 rare elite: Curse of Thorns, Shadow Bolt Volley, Raise Dead). Tome is not consumed (3-min cd)
+Malignant Root
+Malignant Root (ilvl 32 rare ring)
+Mechanical Romance: accept from the Half-Buried Mech, drink an Accelerant charge and swim straight south to the offshore rig/lighthouse (59.2, 99.6); Sebastian Jurgens on the top deck
+Meddlesome Mages
+Minfernal
+Minfernal (tiny infernal)
+Mister Graphed, Agent of the Black Market, Powderfuse Port (striped tent) - 150 g; Madam Swyndle next to him runs a black-market auction
+Mordent Evenshade, Shen'dralas (show tome, hilt, Eluvi'ana, globe) - needed before Tears of Anguish drop
+More Valuable Than Gold: Moonbrook inn 2nd floor (Westfall) - click the Loose Floorboard beside Connery's Trunk -> Document Box (vendors for 25g - do not sell)
+Musical Gustjumper
+Musty Scroll in the Bloodfen Burrow raptor cave, SW Dustwallow Marsh (31.1, 66.1)
+Mystmane
+Night Watchman's Torch (light 5 min, 30 s cd; needed for Dawn Waker and the Un'Goro hidden stash)
+Nightveiled Rotheap (31-32 elite bog beast), Wetlands, only at night (server time); patrols the west coast / main river toward the dam (36.6,36.7 and 17.4,51.0) - Rotheap Innards (unique, not bound)
+No Honor Among Thieves: Rowboat under Thandol Span (Arathi 53.7, 91.9) ferries you east; kill Illari Duskfeather (93.8, 71.4), open Illari's Loot Cache
+On the Lam -> Tokal, Booty Bay inn; buy a Cherry Grog from Nixxrax Fillamug (3s40c) for Cherry for Your Thoughts?
+Ooze-covered Bag
+Ooze-covered Bag (10)
+Open the Maw: Excavation Site: Wetlands (5-man) - 2 Saboteurs, 4 Warders, Dragonmaw Dispatch from Thaumaturgists; back to the agent
+Optional (Thousand Needles, Shimmering Flats): /chicken at Magus Tirth to turn him back, then /beckon - he sells the Ancona Chicken
+Optional: Rekindle - light the Firepit next to it with the Simple Wood + Flint and Tinder
+Ott (Tarren Mill) forges it; Old Fire-Eye (25 elite, S Silverpine 48.8,84.7) with the blade equipped -> Lumina
+Partners in Crime
+Podcast board 'STUDY THE WELL' + numbers 196, 5, 86, 259/250; thought to be a well on Mount Hyjal. Unconfirmed, nothing to route.
+Prairie Chicken (CLUCK!); Ancona Chicken from Magus Tirth
+Prince Tortheldrin, Dire Maul (needs your class's Royal Seal of Eldre'Thalas to say more)
+Pyrewood Signet Ring, Ruby-Adorned Blade, Filcher's Cowl
+Raptor Hide Cloak (Takk), Signet of the Zhevra (Swiftmane), Mark of the Pack Leader (Humar); 2 pieces: +5% speed in Barrens + Stonetalon
+Ravenholdt (Fahrad): Fool Me Twice -> The Talisman of Kazdor (Zul'Farrak) -> Best Laid Plans -> One Last Drop -> Biding Our Time
+Reach Mount Hyjal (Darkwhisper Gorge from southern Winterspring; shrouding potion from Evie Whirlbrew in Everlook at 55+). Mending Communications from Sebelia, innkeeper at Summit of Eternity
+Read the map: X unidentified (theories: Dun Modr, Uldaman, Bael Modan)
+Recipe: Savory Whimsyfin Delight - rare drop from Redridge mobs (Great Goretusk, Tarantulas, Thrashers, Blackrock Grunts, murlocs, whelps); tradable
+Red Bag
+Red Bag (16 slots, -2 stealth while equipped) from Red Bag Blues; follow-up Rift Away gives Sun Shades, Premonition and Combat Foresight toy and a weapon choice
+Red Bag Blues: Burning Steppes, uphill trail at 59.0, 29.0 north to the poacher camp; click the Red Bag on the ground - 16-slot Red Bag
+Replica Dartol's Rod
+Replica Dartol's Rod (furbolg disguise toy) + Ring of Pure Silver
+Reportedly visible with camera tricks; unconfirmed easter egg.
+Repurposed Hair Band + 100 Ironforge rep
+Rift Away: rig 2nd floor teleporter -> Westfall (Alliance) / Tirisfal (Horde) arena; 5-player party, use the Distant Communication Device to summon Harvest Golem V000-A, then click the Mech Arm
+Ring of Law: from the eastern platform cross north onto the magma bridge, hop the LEFT railing by the brazier onto the lower cliff step, drop onto the rock outcrop; accept and hand in Ever After at the Rugged Traveler. It's a one-way drop: hearth or swim the lava out
+Rockslicer: Rhahk'Zor, The Deadmines (5%)
+Rogue secrets
+Ruins of Ban'aethal: light the torch at the spot to reveal the Ancient Hilt (pull Altairus away and let him reset)
+Ruins of Lordaeron dungeon (entrance Undercity 72.4, 11.4)
+Ruins of Lordaeron's hidden bosses
+SM Library, Gallery of Treasures, count busts from the Houndmaster Loksey side, stand within 5 yd of each in this order: 1st (Warrior) Swamp, 3rd (Mage) Arathi, 4th (Paladin) Theramore, 2nd (Priest) Graveyard. Wrong order locks the room until reset
+Savory Whimsyfin Delight
+Savory Whimsyfin Delight (Orc Ninja / Pirate form, 60 min)
+Scarlet Banner
+Scarlet Banner (camp prop by a lit campfire, 15 min, 1 h cd; one per run)
+Scarlet Hearthstone
+Scarlet Hearthstone (toy)
+Scepter of the Abandoned, Rotmender's Leggings, Grip of Fear; Viktor: Vilewalkers, Bloodied Chestwraps, Vileblood Scimitar
+Scramble: climb the hill north of the camp, jump the gap to the Mound of Dirt (falls mean climbing again)
+Scroll of the Saber: rare result of Comprehend Scroll on Comprehension-15 scrolls (Study bundle after the first library book); 30 to 1000+ tries
+Sewer Beast, level 50 rare (elite) patrolling the Stormwind canals (seen 71.1,48.8 / 71.1,68.0); raid/group, pull away from guards
+Shadowfang Keep: after Archmage Arugal, the Black Tome on the alchemy table up the stairs behind him
+Shadowgale Forest, Zephras Isle: roams ~60.0,33.5 -> 59.3,37.3 (shares a 2-3 h timer with other bears - kill bears to cycle it); expect 2-3 tries (knockdown)
+Shadowvale, western Tirisfal: cellar under the ruined house - Whispering Horror (13 elite) always drops the residue (starts the quest)
+Shaking Egg
+Shaking Egg (condor chick)
+Shrine of Coalescence, Mount Hyjal: use the Befouled Water Globe with Star + Mote + 20 Tears -> Cleansed Water Globe; back to Mordent
+Side lead: Hidden Stash, Stonetalon (40.7, 52.7) -> Brittle Key (1 h) -> Traveler's Cache, STV (14.4, 27.2) -> Torn Page 'The calm comes before the storm'
+Silver of the Waves
+Special Chicken Feed from Farmer Saldean, Westfall
+Spidersilk Pouch
+Spidersilk Pouch (12) or Spidersilk Sack (10, reagent) + Crystal Thread Cloak
+Star of Elune: Shen'dralar Vault, Ruins of Isildien (Feralas); 4 players wearing the ring pull the Ancient Switches together (some say 5)
+State Secrets (one per character): Alliance Renzik 'The Shiv' (SI:7, Stormwind 78.3, 71.1); Horde Nazgrel (Grommash Hold, Orgrimmar 32.5, 36.1); either faction Rix Xizzix, Booty Bay (28.5, 75.8, +150 Steamwheedle)
+Stepping Stones: Stonetalon, leave the road NE of Sun Rock (50.9, 52.3), follow the trail west to the abandoned camp; click Pocket Litter on the box. Reward: Old Toolbox / Sturdy Lunchbox (12 slots), Simple Wood, Flint and Tinder
+Stone Key from 'A Small Pack' with the Keystone Fragment in your bags: Riverglades, behind the sleeping Twilight Peon (26.6, 45.6; drop from 26.7, 47.7)
+Strahnbrad Mystery
+Strange Orb atop the Tower of Althalaxx (Darkshore 56.2,26.4) -> Delgren (Maestra's Post) -> Katherine the Pure -> Ursula Deline (Slaughtered Lamb basement) -> 14 Summoner's Salt (Redridge) -> Demon Fall Canyon motes + Spear of Mannoroth -> Delgren
+Strider Clutchmother, rare in Darkshore (drop chance unknown)
+Strike the gong deeper in the cave with the mallet in your bags; kill the Witherbark Goliath + 2 Champions
+Study the Well
+Swamp Echo: carved wooden stake leaning on a tree, Splinterspear Junction
+Swiftmane, north of Ratchet (~61.2, 34.5)
+Ta'shkal
+Takk the Leaper, northern Barrens (~59.6, 8.3)
+Taldramir, the Whispering Wood
+Tallstrider Hatchling
+Tame Ta'shkal (free stable slot; your level >= his 57-58)
+Tameable Mystmane (level 13 bear with Swipe)
+Tameable Ta'shkal <Escaped Experiment> (Cat, Faster Attack VII)
+Target a Westfall chicken and /chicken repeatedly until it offers CLUCK!; hand in the feed
+Thawpelt Sack
+Thawpelt Sack (14 slots), via Reward Voucher from The Platinum Discs
+The Abandoned: walk up to the knight statue in the small hall on the left of the U-path, survive 3 waves
+The Ancient Hilt -> Ealaane Nimbuswalker, Valanaar; Eluvi'ana: bring an Ancient Skyborne Blade (Ancient Sword object, 4-5 spots incl. one on the lake bottom: 48.9,72.7 / 50.4,44.3 / 66.3,43.1 / 59.9,82.2)
+The Drowned City (entrance STV 21.2, 27.8): swim down the pool below the Deep Archives to the round room
+The Drunken Dwarf
+The Eye of Bhossca (solo Scarlet Monastery with the Scarlet Initiate uniform)
+The Primeval Elemental
+The Shen'dorei Wisp
+The Stone Key
+The Tempest's Weapons
+The Windshapers from Illaya Amberwind, then Meddlesome Mages: kill High Order Apprentices
+The hidden blade
+The smile under Karazhan
+Thendal Grove / Shrine of Akir, Zephras Isle: pick the 'I'll think about it' gossip to unlock his vendor
+Theramore Echo: roadside graveyard north of Theramore, before the isle bridge
+This Must Be The Place: open the Hastily Rolled-Up Satchel below the bag - Cozy Sleeping Bag
+Thunder Applejack -> An Apple Treat (level 10)
+Top of the Post: Vizzie -> Sebelia on Mount Hyjal - 18-slot bag + trinket
+Top of the waterfall south of Thendal Village / NW of Valanaar: stand on the fallen log by the frog choir, target a Musical Gustjumper and /sing; one frog stays on the log - click it, then use the item
+Tower of Althalaxx: kill Athrikus Narassin for the Azsharan Key (rogues can pickpocket), open Narassin's Strongbox -> Narassin's Tome; back to the spirit
+Trade the innards to Rethiel the Greenwarden (hostile to Horde; mail the innards to an Alliance alt)
+Tradeskill Signpost
+Traveler's Symbols
+Traveler's Symbols (signpost toy), Premo's Poise-Demanding Uniform (shirt), 3 Student Fodder
+Turn 5 in to Ekkal, Ruins of Eldarath, Azshara (may need Neutral Timbermaw)
+Uldaman: behind Archaedas, the Discs of Norgannon - talk to them, then take your faction's quest for the Miniature Platinum Discs
+Un'Goro, Ringo's cave (52.5, 51.1): light the Night Watchman's Torch and inspect the hidden stash (52.2, 49.6) - link to the chain unconfirmed
+Undercity back tunnel: torn page, barrel and Knife - click the Knife for a Keystone Fragment (Alliance: guards)
+Unfrozen Deliveries: 4 Missing Mail from Ice Thistle Yetis north / east of Everlook (58.0, 33.2)
+Uniting the Shattered Amulet (Amulets of Grol / Allistarj / Sevine) -> You Are Rakh'likh, Demon: kill Razelikh the Defiler (group) - Demon Hide Sack
+Unleashed Swarm
+Unmarked Applejack Still on the hill by Thunder Falls above Mirror Lake - click with the apples
+Use the scroll on the blade
+Viktor the Vile: ruined house with a standing chimney SW of Lordamere Overlook; click the fire, 5 waves, he comes with the 6th
+Wailing Caverns: Belt of the Fang (Lady Anacondra), Footpads of the Fang (Lord Serpentis), Leggings of the Fang (Lord Cobrahn), Armor of the Fang (Lord Pythas), Gloves of the Fang (trash ~2.4%, BoE / AH)
+Wet Job: Loch Modan, Stonewrought Dam - drop onto the carved dwarf heads on the Wetlands face; Carved Figurine on the easternmost head (miss = land in the Wetlands) (Horde: Alliance guards here)
+Whispering Horror Residue
+Witherbark gong
+Wolfsbane
+Wolfsbane (ilvl 31 2H sword)
+Yorn Grimtotem, Skywatcher Plateau (Mulgore): collect 3 Crystalline Silk from the Gloomrise Spinners nearby
+Zephras Isle: turn in Welcome to Shen'dar Village (talk to Illaya Amberwind + Coriella Calmbreeze)
+choice of Determined Band / Traveled Gloves / Soldier's Visor (ilvl 45) + XP
+choice: Stained Ritual Dagger / Curved Scimitar / Windswept Shortbow
+unknown
+unknown (lock not found)
+%s only
+All secrets
+Alliance only
+Can't be routed for you right now
+Class secrets
+Click: the route does only this secret
+Druid
+Free bags
+From level %d
+Gear and perks
+Guide only - see the steps
+Hidden bosses and places
+Horde only
+Hunter
+Leave secrets mode
+Mage
+Not for your character
+Not solved yet
+Paladin
+Priest
+Right-click: mark it done / not done (the game can't tell for this one)
+Rogue
+Route all secrets
+Secret
+Secrets mode is on for this one - click to leave it
+Secrets mode: %s
+Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that.
+Shaman
+Toys, pets and mounts
+Unsolved - not routed
+Warlock
+Warrior
+secrets mode off - back to the normal route
+secrets mode: %s - the route only does that now (the Secrets button again to leave)
+Done - next step
+This step of the secret is done: go on with the next one
+Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that.
+secrets mode: every secret you can do right now is done - back to the normal route
+secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route
