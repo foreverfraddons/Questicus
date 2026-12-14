@@ -611,6 +611,43 @@ function S.AllDone(key)
   return true
 end
 function S.Entry(key) for _, e in ipairs(S.LIST) do if e.key == key then return e end end end
+-- the picture for a secret whose item that marks it done (got) has no icon the game or ForeverDB knows (or no such
+-- item): an item of its reward (or, per faction, the one yours gets), else a look-alike item or a plain icon; a bare
+-- name is one of Questicus's own textures (Media)
+S.ICONS = {
+  demonhidesack = 10959, thawpelt = 9587, explorersknapsack = 11324, spidersilk = 276891, deviatehides = 918,
+  vyrin = 270017, nightwatch = 1729, ooze = 3352, sander = 3343,
+  signpost = { Alliance = 270868, Horde = 270870 }, chicken = 11110, tashkal = 276909, mystmane = 285228,
+  viper = 6473, kroldok = 275005, kalimdor = 285330, silverwaves = 278051, whisperinghorror = 268812,
+  highway = 277208, faithful = 257332, rogue = 219343, shamanweapons = 280607, partners = 284715,
+  blackmaw = 273050, galloping = 271871, zendraas = 255658, books = { Alliance = 277648, Horde = 277649 },
+  stonekey = 281358, studywell = 280740, hiddenblade = "Interface\\Icons\\INV_Sword_04", baelmodan = "i_portal",
+  taldramir = "Interface\\Icons\\Spell_Nature_ProtectionformNature", wisp = "Interface\\Icons\\Spell_Nature_WispSplode",
+  karazhansmiley = "Interface\\Icons\\INV_Misc_Spyglass_02",
+  strahnbrad = 273654, divinestorm = 9397, lordaeron = 271218,
+}
+S.NOICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+function S.ItemIcon(it)
+  if type(it) ~= "number" then return nil end
+  local tex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(it)
+  if tex and tex ~= 0 and tex ~= 134400 then return tex end   -- 134400: the game's own question mark (no data yet)
+  local db = Q.Data and Q.Data.db
+  local r = db and db.item and db.item[it]
+  return r and r[8] and r[8] ~= 0 and r[8] or nil
+end
+function S.Icon(e)
+  if not e then return S.NOICON end
+  local tex = S.ItemIcon(e.got)
+  if tex then return tex end
+  local v = S.ICONS[e.key]
+  if type(v) == "table" then
+    local fac = UnitFactionGroup and UnitFactionGroup("player")
+    v = v[fac] or v.Alliance or v.Horde
+  end
+  if type(v) == "number" then return S.ItemIcon(v) or S.NOICON end
+  if type(v) == "string" then return (v:find("\\", 1, true) and v) or (Q.MEDIA .. v) end
+  return e.icon or S.NOICON
+end
 -- the one secret you picked waits for your level (its next step is somewhere above it): that level, else nil
 function S.WaitLevel(key)
   local e = key ~= "all" and S.Entry(key)
@@ -869,8 +906,7 @@ function S.Refresh()
         local ok, why = S.Can(e)
         local cur = Q.char.xmode == e.key
         r.e, r.why = e, (not ok) and why or nil
-        local tex = e.got and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(e.got)
-        r.icon:SetTexture(tex or e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        r.icon:SetTexture(S.Icon(e))
         if r.icon.SetDesaturated then r.icon:SetDesaturated(not ok) end
         r.name:SetText((cur and "|cffffd100> |r" or "") .. (ok and L[e.name] or ("|cff8a8a8a" .. L[e.name] .. "|r")))
         r.sub:SetText((e.reward and L[e.reward] or "") .. ((why and ("  -  " .. why)) or ""))

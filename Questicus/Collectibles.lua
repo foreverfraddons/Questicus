@@ -290,7 +290,7 @@ local function entries(kind)
       local ok, why = S.Can(e)
       local isDone = S.EntryDone(e)
       if (ok or isDone) and e.route ~= "notes" then
-        out[#out + 1] = { item = e.got, icon = (not e.got) and 134939 or nil, name = L[e.name],
+        out[#out + 1] = { item = e.got, icon = S.Icon and S.Icon(e) or ((not e.got) and 134939) or nil, name = L[e.name],
           sub = isDone and L["Done"] or (why or L[e.reward]), done = isDone, chain = e.key }
       end
     end
