@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.049",
     added = {
       "New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far.",
       "Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps).",
