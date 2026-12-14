@@ -2239,6 +2239,8 @@ end
 function P:DungeonMode(area, wing)
   Q.char.dmode = area
   Q.char.dwing = area and wing or nil
+  -- (the dungeon the toggle turns back on: the title bar's button, the guide's portal right-click)
+  if area then Q.char.lastDmode = { area = area, wing = wing } end
   if area then Q.char.emode = nil; Q.char.xmode = nil end
   wipe(meta)
   P:Reset()

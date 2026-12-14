@@ -1758,4 +1758,10 @@ QuesticusLocales.itIT = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "Il percorso devia un po' verso erbe e minerali vicino al tuo cammino; in ogni punto EverArrow controlla se c'è una risorsa, ti ci porta e poi ti riporta al tuo passo. Richiede Erbalismo o Estrazione. Scegli le risorse con il pulsante dell'erba accanto a Pausa.",
   ["All"] = "Tutto",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "La raccolta lungo la strada richiede EverArrow 0.6.41 o successivo.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "Scegli prima una spedizione: cliccane una e premi «Prendi tutte le missioni».",
+  ["Dungeon mode"] = "Modalità spedizione",
+  ["Turn off"] = "Disattiva",
+  ["Turn on"] = "Attiva",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "Modalità spedizione per %s - l'ultima spedizione che hai scelto.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic destro: modalità spedizione attiva o no (l'ultima spedizione scelta).",
 }

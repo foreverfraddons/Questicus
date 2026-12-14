@@ -1758,4 +1758,10 @@ QuesticusLocales.deDE = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "Der Weg macht kleine Abstecher zu Kräuter- und Erzstellen nahe deinem Pfad; an jeder Stelle prüft EverArrow, ob ein Vorkommen da ist, führt dich hin und dann zurück zu deinem Schritt. Braucht Kräuterkunde oder Bergbau. Die Vorkommen wählst du mit dem Kräuter-Knopf neben Pause.",
   ["All"] = "Alle",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "Sammeln unterwegs braucht EverArrow 0.6.41 oder neuer.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "Wähle zuerst einen Dungeon: Klick einen an und drück „Alle Quests holen“.",
+  ["Dungeon mode"] = "Dungeonmodus",
+  ["Turn off"] = "Ausschalten",
+  ["Turn on"] = "Einschalten",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "Dungeonmodus für %s - den Dungeon, den du zuletzt gewählt hast.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Rechtsklick: Dungeonmodus an oder aus (der zuletzt gewählte Dungeon).",
 }

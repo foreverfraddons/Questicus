@@ -660,22 +660,69 @@ local function build()
   frame.dng:SetSize(20, 20)
   frame.dng:SetPoint("RIGHT", frame.clean, "LEFT", -1, 0)
   frame.dng:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  -- (user 2026-12-13: a blue instance portal; while dungeon mode is on it turns, like an open portal)
   frame.dng.icon = frame.dng:CreateTexture(nil, "OVERLAY")
-  frame.dng.icon:SetSize(15, 15)
+  frame.dng.icon:SetSize(16, 16)
   frame.dng.icon:SetPoint("CENTER")
-  frame.dng.icon:SetTexture(Q.MEDIA .. "i_dungeon")
-  frame.dng.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
-  frame.dng:SetScript("OnClick", function() if Q.Dungeons then Q.Dungeons:Show() end end)
+  frame.dng.icon:SetTexture(Q.MEDIA .. "i_portal")
+  frame.dng.icon:SetAlpha(0.6)
+  -- (no snapping to the pixel grid: a 16 px texture turning would shimmer)
+  if frame.dng.icon.SetSnapToPixelGrid then pcall(frame.dng.icon.SetSnapToPixelGrid, frame.dng.icon, false) end
+  if frame.dng.icon.SetTexelSnappingBias then pcall(frame.dng.icon.SetTexelSnappingBias, frame.dng.icon, 0) end
+  if frame.dng.icon.CreateAnimationGroup then
+    local okA, ag = pcall(frame.dng.icon.CreateAnimationGroup, frame.dng.icon)
+    local rot
+    if okA and type(ag) == "table" and type(ag.CreateAnimation) == "function" then
+      local okR, r = pcall(ag.CreateAnimation, ag, "Rotation")
+      rot = okR and type(r) == "table" and r or nil
+    end
+    if rot then
+      if ag.SetLooping then ag:SetLooping("REPEAT") end
+      if rot.SetDegrees then rot:SetDegrees(-360) end
+      if rot.SetDuration then rot:SetDuration(4) end
+      if rot.SetOrigin then rot:SetOrigin("CENTER", 0, 0) end
+      frame.dng.spin = ag
+    end
+  end
+  -- turning while dungeon mode is on (open portal), still and a little dim while it's off; following a party
+  -- leader's route ignores dungeon mode, so it stands still then too
+  function GD.PortalSpin()
+    local b = frame and frame.dng
+    if not b then return end
+    local on = Q.char.dmode ~= nil and not (P.Syncing and P.Syncing())
+    if not b:IsMouseOver() then b.icon:SetAlpha(on and 1 or 0.6) end
+    local spin = rawget(b, "spin")
+    if type(spin) == "table" then
+      local playing = spin.IsPlaying and spin:IsPlaying()
+      if on and not playing then spin:Play() elseif not on and playing then spin:Stop() end
+    end
+  end
+  frame.dng:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  frame.dng:SetScript("OnClick", function(self, button)
+    if not Q.Dungeons then return end
+    if button == "RightButton" then
+      GameTooltip:Hide()
+      Q.Dungeons.ToggleMode()
+    else
+      Q.Dungeons:Show()
+    end
+  end)
   frame.dng:SetScript("OnEnter", function(self)
-    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
+    self.icon:SetAlpha(1)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L["Dungeons"], 1, 1, 1)
+    local dm = Q.char.dmode and D:Dungeon(Q.char.dmode)
+    if dm then
+      GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or ""), 0.35, 0.7, 1, true)
+    end
     GameTooltip:AddLine(L["Levels, bosses, quests, XP and clear time of every dungeon - and \"Get all quests\" to route you through a dungeon's quests."], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(L["Right-click: dungeon mode on or off (the dungeon you picked last)."], 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
   end)
   frame.dng:SetScript("OnLeave", function(self)
-    self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
     GameTooltip:Hide()
+    local on = Q.char.dmode ~= nil and not (P.Syncing and P.Syncing())
+    self.icon:SetAlpha(on and 1 or 0.6)
   end)
   -- zones: which zones the route may use
   frame.zn = CreateFrame("Button", nil, frame.bar)
@@ -1100,6 +1147,7 @@ function GD:Refresh()
   if xm and (frame:GetWidth() or WIDTH) < 360 then xm = L["Secrets"] end
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
     .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or ""))
+  if GD.PortalSpin then GD.PortalSpin() end
   if frame.sx then
     local on = Q.char.xmode ~= nil
     if frame.sx.icon.SetDesaturated then frame.sx.icon:SetDesaturated(not on) end

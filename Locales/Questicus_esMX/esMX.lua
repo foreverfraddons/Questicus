@@ -1758,4 +1758,10 @@ QuesticusLocales.esMX = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "El camino se desvía un poco hacia hierbas y mineral cerca de tu ruta; en cada punto EverArrow comprueba si hay un recurso, te lleva hasta él y luego vuelve a tu paso. Requiere Herboristería o Minería. Elige los recursos con el botón de la hierba junto a Pausa.",
   ["All"] = "Todo",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "Recoger por el camino requiere EverArrow 0.6.41 o posterior.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "Elige primero un calabozo: haz clic en uno y pulsa «Obtener todas las misiones».",
+  ["Dungeon mode"] = "Modo calabozo",
+  ["Turn off"] = "Desactivar",
+  ["Turn on"] = "Activar",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "Modo calabozo para %s: el último calabozo que elegiste.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic derecho: modo calabozo sí o no (el último calabozo elegido).",
 }

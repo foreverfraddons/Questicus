@@ -1758,4 +1758,10 @@ QuesticusLocales.koKR = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "경로가 길 근처의 약초와 광석 지점으로 살짝 돌아갑니다. 각 지점에서 EverArrow가 채집물이 있는지 확인하고, 그곳으로 안내한 뒤 단계로 돌아갑니다. 약초채집이나 채광이 필요합니다. 일시정지 옆의 약초 버튼으로 채집물을 고르세요.",
   ["All"] = "모두",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "가는 길 채집에는 EverArrow 0.6.41 이상이 필요합니다.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "먼저 던전을 고르세요: 던전을 클릭하고 \"모든 퀘스트 받기\"를 누르세요.",
+  ["Dungeon mode"] = "던전 모드",
+  ["Turn off"] = "끄기",
+  ["Turn on"] = "켜기",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "%s 던전 모드 - 마지막으로 고른 던전입니다.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "오른쪽 클릭: 던전 모드 켜기/끄기 (마지막으로 고른 던전).",
 }

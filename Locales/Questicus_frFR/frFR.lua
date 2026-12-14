@@ -1758,4 +1758,10 @@ QuesticusLocales.frFR = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "Le chemin dévie un peu vers les herbes et le minerai près de votre trajet ; à chaque endroit, EverArrow vérifie si une ressource est là, vous y mène, puis vous ramène à votre étape. Nécessite herboristerie ou minage. Choisissez les ressources avec le bouton herbe à côté de Pause.",
   ["All"] = "Tout",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "La récolte en chemin nécessite EverArrow 0.6.41 ou plus récent.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "Choisissez d'abord un donjon : cliquez dessus et appuyez sur « Prendre toutes les quêtes ».",
+  ["Dungeon mode"] = "Mode donjon",
+  ["Turn off"] = "Désactiver",
+  ["Turn on"] = "Activer",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "Mode donjon pour %s - le dernier donjon que vous avez choisi.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic droit : mode donjon activé ou désactivé (le dernier donjon choisi).",
 }

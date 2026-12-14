@@ -1758,4 +1758,10 @@ QuesticusLocales.ptBR = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "O caminho desvia um pouco para ervas e minério perto da sua rota; em cada ponto o EverArrow verifica se há um recurso, leva você até ele e depois volta para sua etapa. Requer Herborismo ou Mineração. Escolha os recursos com o botão da erva ao lado de Pausar.",
   ["All"] = "Todos",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "Coletar pelo caminho requer EverArrow 0.6.41 ou mais novo.",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "Escolha uma masmorra primeiro: clique em uma e aperte \"Pegar todas as missões\".",
+  ["Dungeon mode"] = "Modo masmorra",
+  ["Turn off"] = "Desligar",
+  ["Turn on"] = "Ligar",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "Modo masmorra para %s - a última masmorra que você escolheu.",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clique direito: liga ou desliga o modo masmorra (a última masmorra escolhida).",
 }

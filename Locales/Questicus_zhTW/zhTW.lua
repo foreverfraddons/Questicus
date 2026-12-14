@@ -1758,4 +1758,10 @@ QuesticusLocales.zhTW = {
   ["The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause."] = "路線會稍微繞到你路徑附近的草藥和礦點；在每個點 EverArrow 會檢查有沒有可採的，帶你過去，然後回到你的步驟。需要草藥學或採礦。用暫停旁邊的草藥按鈕選擇採集點。",
   ["All"] = "全部",
   ["Gathering along the way needs EverArrow 0.6.41 or newer."] = "沿途採集需要 EverArrow 0.6.41 或更新版本。",
+  ["Pick a dungeon first: click one and press \"Get all quests\"."] = "請先選擇一個地城：點擊它，然後按“接取所有任務”。",
+  ["Dungeon mode"] = "地城模式",
+  ["Turn off"] = "關閉",
+  ["Turn on"] = "開啟",
+  ["Dungeon mode for %s - the dungeon you picked last."] = "%s 的地城模式——你上次選擇的地城。",
+  ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "右鍵：開啟或關閉地城模式（你上次選擇的地城）。",
 }

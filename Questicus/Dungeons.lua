@@ -721,10 +721,106 @@ local function listRow(i)
 end
 DG.rows = rows
 
+-- dungeon mode on / off from anywhere (the Dungeons window's title bar, the guide's portal right-click): on =
+-- the dungeon you last picked (Q.char.lastDmode), off = back to your normal route
+function DG.LastMode()
+  local last = Q.char and Q.char.lastDmode
+  if type(last) ~= "table" or not last.area then return nil end
+  for _, e in ipairs(DG:List()) do
+    if e.area == last.area and (last.wing == nil or e.wing == nil or e.wing == last.wing) then
+      -- (a whole-dungeon pick comes back whole, even where the list now has wings)
+      if last.wing == nil and e.wing ~= nil then return { area = e.area, name = e.name, whole = true } end
+      return e
+    end
+  end
+end
+local function modeTitle(e)
+  if e and e.whole then
+    local d = D:Dungeon(e.area)
+    return d and d[1] or e.name or ""
+  end
+  return e and DG.Title(e) or ""
+end
+function DG.ToggleMode()
+  if Q.char.dmode then
+    P:DungeonMode(nil)
+    Q:Print(L["dungeon mode off"])
+    return false
+  end
+  local e = DG.LastMode()
+  if not e then
+    Q:Print(L["Pick a dungeon first: click one and press \"Get all quests\"."])
+    DG:Show()
+    return nil
+  end
+  P:DungeonMode(e.area, (not e.whole) and e.wing or nil)
+  Q:Print(L("dungeon mode: getting every quest for %s", modeTitle(e)))
+  return true
+end
+-- the title bar: "Dungeon mode: <dungeon>" while it's on, and the on / off button
+local function detailButton()
+  if detail and detail:IsShown() and detail.e and detail.go then
+    local active = DG.ModeIs(detail.e)
+    detail.go:SetText(active and L["Stop dungeon mode"] or L["Get all quests"])
+    detail.go:SetShown(active or (detail.todo or 0) > 0)
+    detail.go.tip = active and "Back to your normal route" or
+      "Dungeon mode: routes you to every quest of this dungeon (and the chains that unlock them), then into it"
+  end
+end
+local function modeBar()
+  detailButton()
+  if not list then return end
+  local on = Q.char.dmode ~= nil
+  local name = ""
+  if on then
+    -- (the guide title's way: the dungeon, and the wing if one is picked)
+    local d = D:Dungeon(Q.char.dmode)
+    name = (d and d[1] or "") .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")
+  end
+  local last = not on and DG.LastMode()
+  list.toggle:SetText(on and L["Turn off"] or L["Turn on"])
+  local tw = list.toggle.label and list.toggle.label.GetStringWidth and list.toggle.label:GetStringWidth() or 0
+  list.toggle:SetWidth(math.max(60, (tw or 0) + 16))
+  list.toggle.tip = on and "Back to your normal route" or
+    (last and L("Dungeon mode for %s - the dungeon you picked last.", modeTitle(last)))
+    or "Pick a dungeon first: click one and press \"Get all quests\"."
+  -- "Dungeon mode: <dungeon>"; too long for the bar (German, Russian, a wing): just the dungeon, which matters
+  local long = Q.Color("5ab4ff", L["Dungeon mode"]) .. ": " .. name
+  list.mode:SetText(on and long or "")
+  if on then
+    local measure = list.mode.GetUnboundedStringWidth or list.mode.GetStringWidth
+    local room = (list:GetWidth() or 430) - 5 - 20 - 4 - (list.toggle:GetWidth() or 60) - 8
+      - 12 - (list.title.GetStringWidth and list.title:GetStringWidth() or 62) - 10
+    if measure and (measure(list.mode) or 0) > room then list.mode:SetText(Q.Color("5ab4ff", name)) end
+  end
+end
+DG.ModeBar = modeBar
+-- (every way dungeon mode ends: turned off, event / secrets mode turned on, all its quests done - the route
+-- is rebuilt each time; just the bar and the button, without bringing the window to the front)
+local function modeChanged()
+  if (list and list:IsShown()) or (detail and detail:IsShown()) then modeBar() end
+end
+Q:On("QC_DMODE_CHANGED", function()
+  modeChanged()
+  if Q.Guide and Q.Guide.Refresh then Q.Guide:Refresh() end
+end)
+Q:On("QC_EMODE_CHANGED", modeChanged)
+Q:On("QC_XMODE_CHANGED", modeChanged)
+Q:On("QC_PLAN_UPDATED", modeChanged)
+
 function DG:Show()
   if not list then
     list = T.Window("QuesticusDungeons", 430, 200, "Dungeons", nil)
     list:SetFrameStrata("HIGH")
+    list.toggle = T.Button(list.bar, L["Turn on"], 60, 18)
+    list.toggle:SetPoint("RIGHT", list.close, "LEFT", -4, 0)
+    list.toggle:SetFrameLevel((list.bar:GetFrameLevel() or 1) + 3)
+    list.toggle:SetScript("OnClick", function() GameTooltip:Hide(); DG.ToggleMode() end)
+    list.mode = T.Text(list.bar, 12, T.c.text)
+    list.mode:SetPoint("LEFT", list.title, "RIGHT", 10, 0)
+    list.mode:SetPoint("RIGHT", list.toggle, "LEFT", -8, 0)
+    list.mode:SetJustifyH("RIGHT")
+    list.mode:SetWordWrap(false)
     list.note = T.Text(list, 11, T.c.dim)
     list.note:SetPoint("TOPLEFT", 14, -32)
     list.note:SetText(L["Click a dungeon for levels, quests, XP and clear time."])
@@ -740,6 +836,7 @@ function DG:Show()
       self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 40)))
     end)
   end
+  modeBar()
   local lv = Q.player.level or 1
   local all = DG:List()
   local y = 0
@@ -1137,6 +1234,7 @@ function DG:ShowDungeon(e)
   detail.qscroll:SetVerticalScroll(0)
   detail:SetHeight(34 + 98 + h + math.min(qh, 300) + 8 + 48)
   local active = DG.ModeIs(e)
+  detail.todo = todo
   detail.go:SetText(active and L["Stop dungeon mode"] or L["Get all quests"])
   detail.go:SetShown(active or todo > 0)
   detail.go.tip = active and "Back to your normal route" or
