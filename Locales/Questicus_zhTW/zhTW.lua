@@ -1189,7 +1189,7 @@ QuesticusLocales.zhTW = {
   ["Let EverArrow lead"] = "讓 EverArrow 指路",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "已安裝 EverArrow：由它指引 Questicus 路線的方向，Questicus 自己的箭頭和路徑點讓位，畫面上只有一個箭頭。",
   ["Right-click: Questicus' quest menu"] = "右鍵：Questicus 任務選單",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Questicus 自己的任務追蹤，使用 EllesmereUI 風格——帶有任務選單、路線按鈕和地城分組框。（在 EllesmereUI 的選項中關閉它的任務追蹤，這樣只有一個追蹤器。）",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Questicus 自己的任務追蹤，使用 EllesmereUI 風格——帶有任務選單、路線按鈕和地城分組框。（它會隱藏 EllesmereUI 的任務追蹤，這樣只有一個追蹤。）",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 的任務追蹤顯示你的任務；Questicus 會讓你路線上的任務在其中保持追蹤（當前步驟的優先），並在每一行加上路線步驟和它的任務選單（右鍵）。",
   ["Heads up"] = "抬頭提示",
   ["Example step: what to do there"] = "示例步驟：在那裡要做什麼",
@@ -1764,4 +1764,5 @@ QuesticusLocales.zhTW = {
   ["Turn on"] = "開啟",
   ["Dungeon mode for %s - the dungeon you picked last."] = "%s 的地城模式——你上次選擇的地城。",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "右鍵：開啟或關閉地城模式（你上次選擇的地城）。",
+  ["On now: %s"] = "正在進行：%s",
 }

@@ -1189,7 +1189,7 @@ QuesticusLocales.zhCN = {
   ["Let EverArrow lead"] = "让 EverArrow 指路",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "已安装 EverArrow：由它指引 Questicus 路线的方向，Questicus 自己的箭头和路径点让位，屏幕上只有一个箭头。",
   ["Right-click: Questicus' quest menu"] = "右键：Questicus 任务菜单",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Questicus 自己的任务追踪，使用 EllesmereUI 风格——带有任务菜单、路线按钮和地下城分组框。（在 EllesmereUI 的选项中关闭它的任务追踪，这样只有一个追踪器。）",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Questicus 自己的任务追踪，使用 EllesmereUI 风格——带有任务菜单、路线按钮和地下城分组框。（它会隐藏 EllesmereUI 的任务追踪，这样只有一个追踪。）",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 的任务追踪显示你的任务；Questicus 会让你路线上的任务在其中保持追踪（当前步骤的优先），并在每一行加上路线步骤和它的任务菜单（右键）。",
   ["Heads up"] = "抬头提示",
   ["Example step: what to do there"] = "示例步骤：在那里要做什么",
@@ -1764,4 +1764,5 @@ QuesticusLocales.zhCN = {
   ["Turn on"] = "开启",
   ["Dungeon mode for %s - the dungeon you picked last."] = "%s 的地下城模式——你上次选择的地下城。",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "右键：开启或关闭地下城模式（你上次选择的地下城）。",
+  ["On now: %s"] = "正在进行：%s",
 }

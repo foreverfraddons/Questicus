@@ -757,6 +757,52 @@ local function build()
   frame.ev.icon:SetAlpha(0.75)
   if frame.ev.icon.SetDesaturated then frame.ev.icon:SetDesaturated(true) end
   GD.evButton = frame.ev
+  -- (user 2026-12-13: the icon shows the event that's on - several on, it cycles through them; event mode: that
+  -- event's; none on: the Darkmoon ticket, grey. The running list is worked out once a minute)
+  local EV_DEFAULT = "Interface\\Icons\\INV_Misc_Ticket_Darkmoon_01"
+  local evRunning, evRunningAt, evIdx, evAcc = {}, -1e9, 0, 0
+  function GD.EventsRunning(force)
+    local now = GetTime and GetTime() or 0
+    if force or now - evRunningAt > 60 then
+      evRunningAt = now
+      wipe(evRunning)
+      local EVm = Q.Events
+      if EVm and EVm.LIST and EVm.Active then
+        for _, e in ipairs(EVm.LIST) do
+          local ok, on = pcall(EVm.Active, e.key)
+          if ok and on and e.icon then evRunning[#evRunning + 1] = e end
+        end
+      end
+    end
+    return evRunning
+  end
+  function GD.EventIcon()
+    local b = frame and frame.ev
+    if not b then return end
+    local mode = Q.char.emode and Q.Events and Q.Events.BY and Q.Events.BY[Q.char.emode]
+    local list = GD.EventsRunning()
+    local tex, lit
+    if mode then
+      tex, lit = mode.icon or EV_DEFAULT, true
+    elseif #list > 0 then
+      if evIdx < 1 or evIdx > #list then evIdx = 1 end
+      tex, lit = list[evIdx].icon, true
+    else
+      tex, lit = EV_DEFAULT, false
+    end
+    b.icon:SetTexture(tex)
+    if b.icon.SetDesaturated then b.icon:SetDesaturated(not lit) end
+    if not b:IsMouseOver() then b.icon:SetAlpha(mode and 1 or (lit and 0.9 or 0.75)) end
+  end
+  -- (several running and no event mode: the next one every 3 s)
+  frame.ev:SetScript("OnUpdate", function(self, el)
+    evAcc = evAcc + (el or 0)
+    if evAcc < 3 then return end
+    evAcc = 0
+    local list = GD.EventsRunning()
+    if not Q.char.emode and #list > 1 then evIdx = evIdx % #list + 1 end
+    GD.EventIcon()   -- (also an event ending / starting while the guide sits open)
+  end)
   frame.ev:SetScript("OnClick", function(self) if Q.Events then GameTooltip:Hide(); Q.Events:Menu(self) end end)
   frame.ev:SetScript("OnEnter", function(self)
     self.icon:SetAlpha(1)
@@ -764,32 +810,45 @@ local function build()
     GameTooltip:AddLine(L["Events"], 1, 1, 1)
     GameTooltip:AddLine(Q.char.emode and L("Event mode: %s", Q.Events.Name(Q.char.emode))
       or L["Holiday and world event quests stay out of your route - pick an event to route all of its quests."], 0.8, 0.8, 0.8, true)
+    local running = GD.EventsRunning and GD.EventsRunning() or {}
+    if #running > 0 then
+      local names = {}
+      for _, e in ipairs(running) do names[#names + 1] = Q.Events.Name(e.key) end
+      local lang = Q.Lang and Q.Lang() or "enUS"
+      local sep = (lang == "zhCN" or lang == "zhTW") and "、" or ", "
+      GameTooltip:AddLine(L("On now: %s", table.concat(names, sep)), 0.45, 0.85, 0.45, true)
+    end
     GameTooltip:Show()
   end)
-  frame.ev:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.emode and 1 or 0.75); GameTooltip:Hide() end)
+  frame.ev:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.icon:SetAlpha(1); GD.EventIcon() end)
   -- secrets: the Secrets window - route one secret or all of them (secrets mode)
   frame.sx = CreateFrame("Button", nil, frame.bar)
   frame.sx:SetSize(20, 20)
   frame.sx:SetPoint("RIGHT", frame.ev, "LEFT", -1, 0)
   frame.sx:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.sx.icon = frame.sx:CreateTexture(nil, "OVERLAY")
-  frame.sx.icon:SetSize(15, 15)
+  frame.sx.icon:SetSize(16, 16)
   frame.sx.icon:SetPoint("CENTER")
-  frame.sx.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_06")
-  frame.sx.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  frame.sx.icon:SetAlpha(0.75)
-  if frame.sx.icon.SetDesaturated then frame.sx.icon:SetDesaturated(true) end
+  -- (user 2026-12-13: a "shh" - a head with a finger to its lips; a white glyph, tinted: dim off, gold on)
+  frame.sx.icon:SetTexture(Q.MEDIA .. "i_secret")
+  frame.sx.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
   GD.sxButton = frame.sx
   frame.sx:SetScript("OnClick", function() GameTooltip:Hide(); if Q.Secrets and Q.Secrets.Toggle then Q.Secrets.Toggle() end end)
   frame.sx:SetScript("OnEnter", function(self)
-    self.icon:SetAlpha(1)
+    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L["Secrets"], 1, 1, 1)
     GameTooltip:AddLine(Q.char.xmode and L("Secrets mode: %s", Q.Secrets.ModeName(Q.char.xmode))
       or L["Hidden quest chains, free bags, secret pets and toys - pick one (or all) and the route does only that."], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
-  frame.sx:SetScript("OnLeave", function(self) self.icon:SetAlpha(Q.char.xmode and 1 or 0.75); GameTooltip:Hide() end)
+  function GD.SecretsTint()
+    local b = frame and frame.sx
+    if not b or b:IsMouseOver() then return end
+    local c = Q.char.xmode ~= nil and T.c.gold or T.c.dim
+    b.icon:SetVertexColor(c[1], c[2], c[3], 1)
+  end
+  frame.sx:SetScript("OnLeave", function() GameTooltip:Hide(); GD.SecretsTint() end)
   frame.lvl = T.Text(frame.bar, 11, T.c.dim)
   frame.lvl:SetPoint("RIGHT", frame.sx, "LEFT", -6, 0)
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
@@ -1148,11 +1207,7 @@ function GD:Refresh()
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
     .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or ""))
   if GD.PortalSpin then GD.PortalSpin() end
-  if frame.sx then
-    local on = Q.char.xmode ~= nil
-    if frame.sx.icon.SetDesaturated then frame.sx.icon:SetDesaturated(not on) end
-    if not frame.sx:IsMouseOver() then frame.sx.icon:SetAlpha(on and 1 or 0.75) end
-  end
+  if GD.SecretsTint then GD.SecretsTint() end
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()
@@ -1162,11 +1217,7 @@ function GD:Refresh()
     frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
       or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
   end
-  if frame.ev then
-    local on = Q.char.emode ~= nil
-    if frame.ev.icon.SetDesaturated then frame.ev.icon:SetDesaturated(not on) end
-    frame.ev.icon:SetAlpha(on and 1 or 0.75)
-  end
+  if GD.EventIcon then GD.EventIcon() end
   local steps = P.steps or {}
   local lv = Q.player.level
   local xp, max = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 1

@@ -205,8 +205,9 @@ def apply_patches(tmp):
         args = ["patch", "-d", tmp, "-p3", "--forward", "--batch", "--no-backup-if-mismatch", "-r", "-", "-i", path]
         dry = subprocess.run(args + ["--dry-run"], capture_output=True, text=True)
         if dry.returncode != 0:
-            print("WARNING: map patch", name, "no longer fits - skipped:\n" + dry.stdout + dry.stderr, file=sys.stderr)
-            continue
+            # (a patch that silently stopped applying went unnoticed for three OpenMap releases: stop instead,
+            # leaving the last good WorldMap/ in place - fix the patch, or delete it if OpenMap does it now)
+            raise SyncError("map patch " + name + " no longer fits:\n" + dry.stdout + dry.stderr)
         subprocess.run(args, check=True, capture_output=True, text=True)
         print("map patch applied:", name)
 

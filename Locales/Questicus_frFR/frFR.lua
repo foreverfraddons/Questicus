@@ -1189,7 +1189,7 @@ QuesticusLocales.frFR = {
   ["Let EverArrow lead"] = "Laisser EverArrow guider",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow est installé : il montre le chemin de l'itinéraire de Questicus, et la flèche et le point de passage de Questicus s'effacent, pour qu'il n'y ait qu'une flèche à l'écran.",
   ["Right-click: Questicus' quest menu"] = "Clic droit : menu de quête de Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Le suivi des quêtes de Questicus, au style d'EllesmereUI - avec son menu de quête, ses boutons d'itinéraire et ses encadrés de donjon. (Désactivez le suivi des quêtes d'EllesmereUI dans ses options pour n'avoir qu'un seul suivi.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Le suivi des quêtes de Questicus, au style d'EllesmereUI - avec son menu de quête, ses boutons d'itinéraire et ses encadrés de donjon. (Il garde le suivi de quêtes d'EllesmereUI caché, pour qu'il n'y ait qu'un seul suivi.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Le suivi des quêtes d'EllesmereUI affiche vos quêtes ; Questicus y garde les quêtes de votre itinéraire suivies, celles de l'étape en cours d'abord, et ajoute à chaque ligne l'étape de l'itinéraire et son menu de quête (clic droit).",
   ["Heads up"] = "Affichage tête haute",
   ["Example step: what to do there"] = "Étape d'exemple : ce qu'il faut y faire",
@@ -1764,4 +1764,5 @@ QuesticusLocales.frFR = {
   ["Turn on"] = "Activer",
   ["Dungeon mode for %s - the dungeon you picked last."] = "Mode donjon pour %s - le dernier donjon que vous avez choisi.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic droit : mode donjon activé ou désactivé (le dernier donjon choisi).",
+  ["On now: %s"] = "En ce moment : %s",
 }

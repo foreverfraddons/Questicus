@@ -7,7 +7,7 @@
 ## SavedVariables: QuesticusDB, QuesticusCollect, QuesticusAuthor, QuesticusMapDB
 ## SavedVariablesPerCharacter: QuesticusChar, QuesticusMapCharDB
 ## Dependencies: EverArrow
-## OptionalDeps: ForeverDB, ForeverDB_Collector, CommandCenter, EllesmereUI, TomTom, Spoken, Spoken_Quests, OpenMap, Questie, Leatrix_Maps, BetterMaps, HighFidelityWorldMap, HiddenMaps, Mapster, Magnify
+## OptionalDeps: ForeverDB, ForeverDB_Collector, CommandCenter, EllesmereUI, EllesmereUIQuestTracker, TomTom, Spoken, Spoken_Quests, OpenMap, Questie, Leatrix_Maps, BetterMaps, HighFidelityWorldMap, HiddenMaps, Mapster, Magnify
 ## X-License: Questicus: all rights Fatedfr; WorldMap\ (Questicus Maps) is built from OpenMap (MIT, Ji and the OpenMap contributors, WorldMap\LICENSE.txt); map art is Blizzard's
 ## X-Requires: ForeverDB (loaded on demand), EverArrow (comes with Questicus)
 

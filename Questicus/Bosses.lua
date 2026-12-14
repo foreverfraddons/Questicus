@@ -394,7 +394,19 @@ local function portrait(s, b, shared, dead)
   end
 end
 
-function BT:Show(e)
+-- is the window (partly) past the edge of the real screen? (WorldFrame is the screen; UIParent can be scaled past it)
+function BT.OffScreen(f)
+  local W = WorldFrame
+  if not (f and f.GetLeft and W and W.GetWidth) then return false end
+  local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+  if not (l and r and t and b) then return false end
+  local fs, ws = f:GetEffectiveScale() or 1, W:GetEffectiveScale() or 1
+  local sw, sh = (W:GetWidth() or 0) * ws, (W:GetHeight() or 0) * ws
+  if sw <= 0 or sh <= 0 then return false end
+  local slack = 20
+  return l * fs < -slack or b * fs < -slack or r * fs > sw + slack or t * fs > sh + slack
+end
+function BT:Show(e, manual)
   if not e then return end
   if not bar then
     Q.db.bossWin = Q.db.bossWin or {}
@@ -450,11 +462,32 @@ function BT:Show(e)
     bar.title:SetJustifyH("LEFT")
     bar.title:SetWordWrap(false)
   end
+  local wasShown = bar:IsShown()
   bar.e = e
   BT.shownE = e
+  -- (a dungeon you opened yourself - the Dungeons window's Bosses button - stays until you close it or walk into a
+  -- dungeon: the route's dungeon step popping up must not swap it back, user: "Bosses buttons not working in
+  -- dungeon mode")
+  bar.manual = manual and true or false
   bar.list = BT:List(e)
   BT.Front(bar)
   BT:Refresh()
+  -- (opened from the Dungeons window's Bosses button: right under that window, where you clicked - the saved
+  -- spot can be off screen (a corner of a UI scaled past the screen), so "Bosses" seemed to do nothing. Dragging
+  -- it saves a spot as before)
+  -- (already open where you put it: left there)
+  if type(manual) == "table" and manual.GetBottom and bar.ClearAllPoints and (not wasShown or BT.OffScreen(bar)) then
+    bar:ClearAllPoints()
+    local below = (manual:GetBottom() or 0) > (bar:GetHeight() or 120) + 20
+    if below then bar:SetPoint("TOPLEFT", manual, "BOTTOMLEFT", 0, -8)
+    else bar:SetPoint("BOTTOMLEFT", manual, "TOPLEFT", 0, 8) end
+  elseif BT.OffScreen(bar) then
+    -- (opened any other way - entering a dungeon, /qc bosses - at a saved spot past the screen's edge: the middle
+    -- of the screen, and that spot forgotten)
+    if Q.db.bossWin then Q.db.bossWin.at = nil end
+    bar:ClearAllPoints()
+    bar:SetPoint("CENTER", UIParent, "CENTER", 0, -120)
+  end
   -- portraits (3D models, the Adventure Guide's pictures) aren't ready on the frame they're first set:
   -- draw again once the window is on screen
   local function again() if bar.e == e and bar:IsShown() then bar.list = BT:List(e); BT:Refresh() end end
@@ -1027,6 +1060,7 @@ local lastAuto
 local function auto()
   if Q.db.bossTracker == false or (Q.CollectOnly and Q.CollectOnly()) then return end
   local e = BT:Current()
+  if not e and bar and bar:IsShown() and bar.manual then return end
   if not e then
     local s = P.steps and P.steps[1]
     local m = s and s.type == "complete" and s.quests and P.Meta(s.quests[1])

@@ -431,14 +431,75 @@ function mod.WaypointPoint()
 	if own then return own[1], own[2], own[3], true end
 end
 
+-- Shortest Path Forever borrows the game's user waypoint for its active guide and hides Blizzard's
+-- own map pin for it so its gold destination pin stands alone. Mirroring that borrowed waypoint here
+-- makes Shortest Path stand its pin down to avoid stacking two pins, leaving only Questicus Maps' generic
+-- "Waypoint" pin after a short delay (#702). Skip the mirror while Shortest Path's active guide owns
+-- the tracked waypoint on the stitched map; Questicus Maps' own pins ("Questicus Maps:Pin") are already handled
+-- above by mod.PinAt.
+local SPF_WORLD_NEAR = 2e-4     -- (stitched world coords: absorbs city-vs-zone projection rounding)
+local spfSubscribed, spfHidden = false, false
+
+local function SameShortestPathPlace(mapID, x, y, place)
+	if type(place) ~= "table" then return false end
+	local pm, px, py = Safe.Value(place.map), Safe.Value(place.x), Safe.Value(place.y)
+	if type(pm) ~= "number" or type(px) ~= "number" or type(py) ~= "number" then return false end
+	if pm == mapID then return math.abs(px - x) < NEAR and math.abs(py - y) < NEAR end
+	if not (S.Rect(pm) and mod.ToWorld) then return false end
+	local u1, v1 = mod.ToWorld(mapID, x, y)
+	local u2, v2 = mod.ToWorld(pm, px, py)
+	return u1 ~= nil and u2 ~= nil and math.abs(u1 - u2) < SPF_WORLD_NEAR and math.abs(v1 - v2) < SPF_WORLD_NEAR
+end
+
+local function WatchShortestPath(api)
+	if spfSubscribed or type(api.Subscribe) ~= "function" then return end
+	local ok = pcall(api.Subscribe, function(changes)
+		if type(changes) ~= "table" then return end
+		if changes.active or changes.started or changes.changed or changes.ended or changes.stop
+			or ((changes.guidance or changes.replan) and not spfHidden) then
+			if spfHidden or BlizzardPin() then RefreshWaypoint() end
+		end
+	end)
+	if ok then spfSubscribed = true end
+end
+
+local function ShortestPathWaypoint(mapID, x, y)
+	if not (mod.IsStitched and mod.IsStitched()) then return false end
+	local api = _G.ShortestPathForever and _G.ShortestPathForever.API
+	if type(api) ~= "table" then return false end
+	if api.version ~= nil and api.version ~= 1 and api.version ~= 2 then return false end
+	WatchShortestPath(api)
+	if Followed() ~= true then return false end
+	if type(api.Active) ~= "function" then return false end
+	local ok, active = pcall(api.Active)
+	if not (ok and active == true) then return false end
+	if type(api.Journey) == "function" then
+		local jok, j = pcall(api.Journey)
+		if jok and type(j) == "table" then
+			if j.owner == "Questicus Maps:Pin" or j.guided == false then return false end
+			if SameShortestPathPlace(mapID, x, y, j.goal) then return true end
+		end
+	end
+	if type(api.Guidance) == "function" then
+		local gok, g = pcall(api.Guidance)
+		if gok and type(g) == "table" then
+			if g.owner == "Questicus Maps:Pin" then return false end
+			if SameShortestPathPlace(mapID, x, y, g.point) then return true end
+		end
+	end
+	return false
+end
+
 function RefreshWaypoint()
 	if not wpSet then return end
+	spfHidden = false
 	S.ClearPinSet(wpSet)
 	if mod.RefreshPins then mod.RefreshPins() end
 	local mapID, x, y, own = mod.WaypointPoint()
 	HideBlizzardPin()
 	if not mapID or not S.Rect(mapID) then return end
 	if mod.PinAt and mod.PinAt(mapID, x, y) then return end   -- (the pin shows it, as tracked)
+	if not own and ShortestPathWaypoint(mapID, x, y) then spfHidden = true return end
 	local u, v = mod.ToWorld(mapID, x, y)
 	local idle = not own and Followed() == false
 	local pin = S.AddPin(wpSet, u, v, idle and WAYPOINT_IDLE or WAYPOINT)
@@ -929,8 +990,7 @@ function ShowResults()
 	list.first = found[1][1]
 end
 
--- the search box, on `parent`, `width` wide; its results drop down below it, their right edge under its
--- (it sits at the window's right, by its buttons)
+-- the search box, on `parent`, `width` wide; its results open below it
 function mod.CreateSearch(parent, width)
 	map = map or _G.WorldMapFrame
 	box = CreateFrame("EditBox", nil, parent, "SearchBoxTemplate")
@@ -953,7 +1013,7 @@ function mod.CreateSearch(parent, width)
 	return box
 end
 
--- The search on the map's title bar, left of its window buttons (Blizzard's maximize and close): there whenever
+-- The search on the map's title bar, beside the title: there whenever
 -- Questicus Maps' map is, and nowhere else (Blizzard's own maps, the Gamepad UI's). As wide as the bar leaves it beside
 -- the window's title, between these. Its frames are Questicus Maps' own, on the map as the title bar's drag strip is
 -- (Window.lua), made out of combat; nothing of Blizzard's is written or moved
@@ -985,8 +1045,20 @@ local function PlaceSearch()
 	local border = map.BorderFrame
 	local buttons = SearchButtons(border)
 	box:ClearAllPoints()
-	if buttons then box:SetPoint("RIGHT", buttons, "LEFT", -SEARCH_GAP, 0) else box:SetPoint("TOPRIGHT", map, "TOPRIGHT", -80, -2) end
-	local w = SearchWidth(border, buttons)
+	local w
+	if holder.searchOnLeft then
+		-- Leave the window buttons to Leatrix Maps (Discovery Areas and Gemfall). Keep the portrait clear too.
+		local inset = 40
+		box:SetPoint("TOPLEFT", map, "TOPLEFT", inset, -2)
+		local title = TitleText(border)
+		local cx = title and title.GetCenter and title:GetCenter()
+		local left = map:GetLeft()
+		local room = cx and left and title.GetStringWidth and cx - title:GetStringWidth() / 2 - left - inset - SEARCH_GAP
+		w = room and math.max(SEARCH_MIN, math.min(SEARCH_MAX, math.floor(room))) or SEARCH_MIN
+	else
+		if buttons then box:SetPoint("RIGHT", buttons, "LEFT", -SEARCH_GAP, 0) else box:SetPoint("TOPRIGHT", map, "TOPRIGHT", -80, -2) end
+		w = SearchWidth(border, buttons)
+	end
 	if math.abs((box:GetWidth() or 0) - w) > 0.5 then box:SetWidth(w) end
 	holder.placed = { map:GetWidth(), map:GetHeight(), buttons }
 end
@@ -1044,6 +1116,11 @@ function mod.SetupTitleSearch(worldMap)
 	holder:SetAllPoints(worldMap)
 	holder:EnableMouse(false)
 	mod.CreateSearch(holder, SEARCH_MAX)
+	holder.searchOnLeft = ns.Client == "Forever" and type(_G.LeaMapsDB) == "table"
+	if holder.searchOnLeft then
+		list:ClearAllPoints()
+		list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
+	end
 	LiftSearch()                                    -- (over the title bar's art, and Window.lua's drag strip)
 	holder:Hide()
 	-- (whether Questicus Maps' map is up, and the window's size and buttons, checked a few times a second while the map is

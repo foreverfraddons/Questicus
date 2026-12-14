@@ -694,6 +694,20 @@ local function PickMap(u, v, zoom, current)
 		local need = (mapID == current) and LEAVE or ENTER
 		if mapID ~= WORLD and Stitchable(mapID) and zoom >= FitZoom(mapID) * need then pick = mapID end
 	end
+	-- (the map you're on, a city in the zone picked, when the view's on it: the game's lookup can answer the zone
+	-- where the city's own rectangle holds the point, near its edge, and the city the map opened on was put down
+	-- for its zone a moment later. Silvermoon, #728 #731)
+	if pick ~= WORLD then
+		local best = ns.Safe.Call(C_Map.GetBestMapForUnit, "player")
+		if best and best ~= pick and Stitchable(best) then
+			local info = ns.Safe.Call(C_Map.GetMapInfo, best)
+			local l, r, t, b = S.Rect(best)
+			if type(info) == "table" and info.parentMapID == pick and l and l <= u and u <= r and t <= v and v <= b
+				and zoom >= FitZoom(best) * ((best == current) and LEAVE or ENTER) then
+				pick = best
+			end
+		end
+	end
 	return pick
 end
 
@@ -934,7 +948,15 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 		if u then S.SetPlayer(u, v, facing) else S.SetPlayer(nil) end
 	end
 
-	RaisePlayer()
+	-- the group's pins only need raising again when the map or its zoom changed, else twice a second
+	-- (this ran 10 times a second while the map was open: most of the map's garbage). Kept on the
+	-- ticker frame: no new locals (this file is near Lua's limit)
+	local cs = map.GetCanvasScale and map:GetCanvasScale() or 1
+	ticker.raiseN = (ticker.raiseN or 0) + 1
+	if ticker.raiseN >= 5 or ticker.raiseMap ~= mapID or ticker.raiseScale ~= cs then
+		ticker.raiseN, ticker.raiseMap, ticker.raiseScale = 0, mapID, cs
+		RaisePlayer()
+	end
 
 	stillFor = Settled() and stillFor + 0.1 or 0
 	if mod.db.autoSwitch and userMoved and stillFor >= SWITCH_AFTER and not InCombatLockdown() and not mod.benching then
@@ -1248,6 +1270,10 @@ local function PrebuildSoon()
 	C_Timer.After(3, Prebuild)
 end
 
+-- (OnCreateZoomLevels: a size pass asked for while the view had no size, how many in a row, and in which
+-- showing of the map: each opening has its own few)
+local sizeRetry, sizeTries, sizeGen, SIZE_TRIES = false, 0, nil, 10
+
 local function OnCreateZoomLevels(self)
 	if not (S.IsBuilt() and ExtrasBuilt()) then
 		-- (not while the map is closed: the game sizes the full-screen map as the screen and the UI scale are
@@ -1269,7 +1295,20 @@ local function OnCreateZoomLevels(self)
 	-- (the view no size yet: Blizzard's OnShow sets the map before the window is laid out, and levels of scale 0
 	-- had its ResetZoom stop the opening, "Scale must be > 0", #698. Blizzard's own stand; ours come with the size)
 	local fit = FitPx()
-	if not (ns.Safe.Finite(fit) and fit > 0) then return end
+	if not (ns.Safe.Finite(fit) and fit > 0) then
+		-- (and nothing of Blizzard's lays the view out again once the window has its size: its levels stood, and
+		-- the wheel was held in their range, #738. A size pass a frame on, for a few frames at most)
+		if sizeGen ~= mod.instanceMapGeneration then sizeGen, sizeTries = mod.instanceMapGeneration, 0 end
+		if not sizeRetry and sizeTries < SIZE_TRIES then
+			sizeRetry, sizeTries = true, sizeTries + 1
+			C_Timer.After(0, function()
+				sizeRetry = false
+				if map:IsShown() and active and not InCombatLockdown() then KeepPadCursor(sc.OnCanvasSizeChanged, sc) end
+			end)
+		end
+		return
+	end
+	sizeTries = 0
 	local levels = {}
 	local zoom = LeastZoom()
 	local deepest = mod.db.maxZoom * CITY_ZOOM               -- (the deepest anywhere: a city's)

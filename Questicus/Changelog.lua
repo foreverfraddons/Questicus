@@ -12,10 +12,14 @@ Q.Changelog = {
       "Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps).",
     },
     fixed = {
+      "The Dungeons window's Bosses button opens the boss window right under it (it could open at a saved spot off screen), and in dungeon mode the route's dungeon no longer takes it back.",
+      "Questicus Maps: the map window keeps the size you set when the quest log opens or closes (\"Widen the window for the quest log\" in the map's options brings the old way back), and the mouse wheel zooms again when the map opens before its window has a size. Hyjal Summit and the Barrow Deeps entrances are on the map.",
+      "With EllesmereUI's quest tracker installed, the quest list no longer pops up under and over Questicus' tracker as a fight starts or ends.",
       "Items several mobs drop: the route goes to the easier mobs in the zone (Young Diemetradons, not Elder Diemetradons, for Webbed Diemetradon Scales) when they drop it about as often.",
       "Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs).",
     },
     changed = {
+      "The events button on the guide shows the event that's on (several on: it cycles through them), and the secrets button is a \"shh\" - a head with a finger to its lips.",
       "The dungeon button on the guide is now a blue portal that turns while dungeon mode is on. The Dungeons window's title shows the dungeon mode you're in, with a button to turn it off - and back on for the dungeon you picked last (right-clicking the portal does the same).",
       "Highlights (the lights on ore, herbs, quest objects, chests and your fishing bobber) are moving to EverArrow, with your settings. Questicus gives the game back your own targeting settings.",
       "Secrets mode only does the secret's own steps - no other hand-ins, flight paths or vendor stops - and Library books goes to every book your level can reach, however far.",

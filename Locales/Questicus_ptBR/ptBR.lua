@@ -1189,7 +1189,7 @@ QuesticusLocales.ptBR = {
   ["Let EverArrow lead"] = "Deixar o EverArrow guiar",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "O EverArrow está instalado: ele mostra o caminho da rota do Questicus, e a seta e o ponto de passagem do próprio Questicus saem de cena, para haver uma só seta na tela.",
   ["Right-click: Questicus' quest menu"] = "Botão direito: menu de missão do Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "O rastreador de missões do próprio Questicus, no estilo do EllesmereUI, com seu menu de missão, botões de rota e quadros de masmorra. (Desative o rastreador de missões do EllesmereUI nas opções dele para ter um só rastreador.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "O rastreador de missões do próprio Questicus, no estilo do EllesmereUI, com seu menu de missão, botões de rota e quadros de masmorra. (Ele mantém o rastreador de missões do EllesmereUI escondido, para haver um só rastreador.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "O rastreador de missões do EllesmereUI mostra suas missões; o Questicus mantém as missões da sua rota rastreadas nele, as do passo atual primeiro, e adiciona a cada linha o passo da rota e o menu de missão dele (botão direito).",
   ["Heads up"] = "Aviso na tela",
   ["Example step: what to do there"] = "Etapa de exemplo: o que fazer lá",
@@ -1764,4 +1764,5 @@ QuesticusLocales.ptBR = {
   ["Turn on"] = "Ligar",
   ["Dungeon mode for %s - the dungeon you picked last."] = "Modo masmorra para %s - a última masmorra que você escolheu.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clique direito: liga ou desliga o modo masmorra (a última masmorra escolhida).",
+  ["On now: %s"] = "Agora: %s",
 }

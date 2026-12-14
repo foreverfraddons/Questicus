@@ -1189,7 +1189,7 @@ QuesticusLocales.koKR = {
   ["Let EverArrow lead"] = "EverArrow가 안내하게 하기",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow가 설치되어 있습니다: Questicus 경로로 가는 길을 EverArrow가 보여 주고, Questicus의 화살표와 경유지는 물러나 화면에 화살표가 하나만 보입니다.",
   ["Right-click: Questicus' quest menu"] = "오른쪽 클릭: Questicus 퀘스트 메뉴",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "EllesmereUI 스타일의 Questicus 자체 퀘스트 추적기 - 퀘스트 메뉴, 경로 버튼, 던전 상자 포함. (추적기가 하나만 보이도록 EllesmereUI 설정에서 EllesmereUI 퀘스트 추적기를 끄세요.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "EllesmereUI 스타일의 Questicus 자체 퀘스트 추적기 - 퀘스트 메뉴, 경로 버튼, 던전 상자 포함. (EllesmereUI의 퀘스트 추적기를 숨겨서 추적기가 하나만 보입니다.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "EllesmereUI 퀘스트 추적기가 퀘스트를 보여 줍니다. Questicus는 경로의 퀘스트(현재 단계의 것부터)를 그 안에 추적해 두고, 각 줄에 경로 단계와 퀘스트 메뉴(오른쪽 클릭)를 더합니다.",
   ["Heads up"] = "헤드업 표시",
   ["Example step: what to do there"] = "예시 단계: 그곳에서 할 일",
@@ -1764,4 +1764,5 @@ QuesticusLocales.koKR = {
   ["Turn on"] = "켜기",
   ["Dungeon mode for %s - the dungeon you picked last."] = "%s 던전 모드 - 마지막으로 고른 던전입니다.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "오른쪽 클릭: 던전 모드 켜기/끄기 (마지막으로 고른 던전).",
+  ["On now: %s"] = "진행 중: %s",
 }

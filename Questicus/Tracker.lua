@@ -643,15 +643,51 @@ end
 
 -- the game's own objective tracker (out of combat only: it's part of the protected UI layout)
 function TR:ApplyBlizzard()
+  local theirs = Q.Ellesmere and Q.Ellesmere.UseTheirTracker()
+  local hide = (cfg().on and cfg().hideBlizzard and not theirs and not (Q.CollectOnly and Q.CollectOnly())) and true or false
+  -- EllesmereUI's quest tracker drives the game's tracker (or its own) and shows it again on every visibility
+  -- pass - combat start and end among them - so Questicus hiding it fought it: the quest list popped up under and
+  -- over Questicus' tracker at every fight. It has a way to ask it to stay hidden (combat-safe: it fades it in a
+  -- fight and hides it after): that, instead of hiding the frame ourselves.
+  if type(_G._EQT_SetSuppressed) == "function" then
+    if hide ~= TR.eqtSuppressed then
+      local ok = pcall(_G._EQT_SetSuppressed, "Questicus", hide)
+      if ok then TR.eqtSuppressed = hide end
+    end
+    -- (EllesmereUI's tracker switched off in its own options, or its tracker part never started: nothing of it
+    -- hides the game's tracker then - a moment on, still on screen out of combat, Questicus hides it once itself,
+    -- with no hook: a working EllesmereUI tracker has hidden it by then, so the two never fight)
+    if hide then
+      Q.After(0.5, function()
+        local f = ObjectiveTrackerFrame
+        -- (also when the call failed: then nothing of EllesmereUI hides it either)
+        if not f or not TR.lastHide or (InCombatLockdown and InCombatLockdown()) then return end
+        if f:IsShown() and (f:GetAlpha() or 1) > 0 and f:IsVisible() then
+          if pcall(f.Hide, f) then TR.hidBlizzard = true end
+        end
+      end)
+    else
+      -- (a tracker Questicus hid itself above comes back once it's no longer wanted hidden; out of combat only -
+      -- PLAYER_REGEN_ENABLED runs this again)
+      local f = ObjectiveTrackerFrame
+      if TR.hidBlizzard and f and not f:IsShown() and not (InCombatLockdown and InCombatLockdown()) then
+        TR.hidBlizzard = nil
+        f:Show()
+      end
+    end
+    TR.lastHide = hide
+    return
+  end
   local f = ObjectiveTrackerFrame or WatchFrame
   if not f or (InCombatLockdown and InCombatLockdown()) then return end
-  local theirs = Q.Ellesmere and Q.Ellesmere.UseTheirTracker()
-  local hide = cfg().on and cfg().hideBlizzard and not theirs and not (Q.CollectOnly and Q.CollectOnly())
   if hide then
     if not TR.hooked and f.HookScript then
       TR.hooked = true
       f:HookScript("OnShow", function(s)
+        -- (EllesmereUI's quest tracker turned up later: it does the hiding - see above; collection mode wants it back)
+        if type(_G._EQT_SetSuppressed) == "function" then return end
         if cfg().on and cfg().hideBlizzard and not (Q.Ellesmere and Q.Ellesmere.UseTheirTracker())
+          and not (Q.CollectOnly and Q.CollectOnly())
           and not (InCombatLockdown and InCombatLockdown()) then s:Hide() end
       end)
     end

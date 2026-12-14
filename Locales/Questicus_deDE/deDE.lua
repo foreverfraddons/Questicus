@@ -1189,7 +1189,7 @@ QuesticusLocales.deDE = {
   ["Let EverArrow lead"] = "EverArrow führen lassen",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow ist installiert: Es zeigt den Weg zur Route von Questicus, und der eigene Pfeil und Wegpunkt von Questicus treten zurück, damit nur ein Pfeil zu sehen ist.",
   ["Right-click: Questicus' quest menu"] = "Rechtsklick: Quest-Menü von Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Der eigene Quest-Tracker von Questicus im Stil von EllesmereUI - mit seinem Quest-Menü, den Routen-Knöpfen und den Dungeon-Kästen. (Schalte den Quest-Tracker von EllesmereUI in dessen Optionen aus, damit es nur einen Tracker gibt.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Der eigene Quest-Tracker von Questicus im Stil von EllesmereUI - mit seinem Quest-Menü, den Routen-Knöpfen und den Dungeon-Kästen. (Er hält den Quest-Tracker von EllesmereUI versteckt, damit es nur einen Tracker gibt.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Der Quest-Tracker von EllesmereUI zeigt deine Quests; Questicus hält die Quests deiner Route darin verfolgt, die des aktuellen Schritts zuerst, und fügt jeder Zeile den Routenschritt und sein Quest-Menü (Rechtsklick) hinzu.",
   ["Heads up"] = "Heads-up",
   ["Example step: what to do there"] = "Beispielschritt: was dort zu tun ist",
@@ -1764,4 +1764,5 @@ QuesticusLocales.deDE = {
   ["Turn on"] = "Einschalten",
   ["Dungeon mode for %s - the dungeon you picked last."] = "Dungeonmodus für %s - den Dungeon, den du zuletzt gewählt hast.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Rechtsklick: Dungeonmodus an oder aus (der zuletzt gewählte Dungeon).",
+  ["On now: %s"] = "Jetzt: %s",
 }

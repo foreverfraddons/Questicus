@@ -1189,7 +1189,7 @@ QuesticusLocales.itIT = {
   ["Let EverArrow lead"] = "Lascia guidare EverArrow",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow è installato: mostra la strada del percorso di Questicus, e la freccia e il punto di passaggio di Questicus si fanno da parte, così sullo schermo c'è una sola freccia.",
   ["Right-click: Questicus' quest menu"] = "Clic destro: menu missione di Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Il tracciamento delle missioni di Questicus, nello stile di EllesmereUI, con il suo menu missione, i pulsanti del percorso e i riquadri delle spedizioni. (Disattiva il tracciamento delle missioni di EllesmereUI nelle sue opzioni per averne uno solo.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Il tracciamento delle missioni di Questicus, nello stile di EllesmereUI, con il suo menu missione, i pulsanti del percorso e i riquadri delle spedizioni. (Tiene nascosto il tracciamento delle missioni di EllesmereUI, così ce n'è uno solo.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Il tracciamento delle missioni di EllesmereUI mostra le tue missioni; Questicus vi tiene tracciate le missioni del tuo percorso, prima quelle del passo attuale, e aggiunge a ogni riga il passo del percorso e il suo menu missione (clic destro).",
   ["Heads up"] = "Indicazioni a schermo",
   ["Example step: what to do there"] = "Passo di esempio: cosa fare lì",
@@ -1764,4 +1764,5 @@ QuesticusLocales.itIT = {
   ["Turn on"] = "Attiva",
   ["Dungeon mode for %s - the dungeon you picked last."] = "Modalità spedizione per %s - l'ultima spedizione che hai scelto.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic destro: modalità spedizione attiva o no (l'ultima spedizione scelta).",
+  ["On now: %s"] = "In corso: %s",
 }

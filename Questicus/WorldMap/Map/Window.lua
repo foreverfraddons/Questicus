@@ -17,7 +17,8 @@ local L = ns.L
 local d = mod.defaults
 d.window = false                -- { point, relPoint, x, y } once moved
 d.windowScale = 1
-d.windowSize = false            -- { width, height } once resized (the map's own width: the quest log is added beside it)
+d.windowSize = false            -- { width, height } once resized (the whole window's; with widenForLog, the map's own)
+d.widenForLog = false           -- the window widened by the quest log's width while it's open (v0.8.16 to v0.8.18)
 d.fullWidth = true              -- the maximized map fills the screen's width (the stitched map has no edges to keep)
 d.chatOverMap = false           -- the chat windows over the full-screen map, to keep talking while it's open
 d.lockWindow = false            -- the title bar and corner grips hidden: the window isn't moved or sized by accident (#554)
@@ -136,6 +137,10 @@ local function LogWidth()
 	if not (w and w > 0) then w = log:GetWidth() end
 	return w and w > 0 and w or 0
 end
+-- (what's added to the saved width: by default nothing, the window keeping the size you set whether the log is
+-- open or not, as up to v0.8.15, and the map laid out beside the log in it (UpdateSpacer, Refit: #327 stays
+-- fixed). A player's report: the window shrank as the log closed. The widening, an option)
+local function Extra() return mod.db.widenForLog and LogWidth() or 0 end
 
 -- (in combat the map holds a protected pin, so placing, scaling or sizing it from here is refused, an
 -- "action blocked" each time: it's done as combat ends)
@@ -198,7 +203,7 @@ local function Apply(inside)
 		if w and OffScreen() then C_Timer.After(0, function() mod:ResetWindow() end) end
 	end
 	local size, refitted = mod.db.windowSize, false
-	local extra = LogWidth()
+	local extra = Extra()
 	if size and not InCombatLockdown() and (math.abs(map:GetWidth() - (size[1] + extra)) > 0.5 or math.abs(map:GetHeight() - size[2]) > 0.5) then
 		map:SetSize(size[1] + extra, size[2])
 		if inside then
@@ -356,7 +361,7 @@ local function Grip(corner)
 		-- (where the window is, now: not known yet, or the drag would anchor it at 0, 0, bottom left: #241)
 		local l, r, t = map:GetLeft(), map:GetRight(), map:GetTop()
 		if not (l and r and t) then return end
-		start = { x = x, y = y, w = map:GetWidth(), h = map:GetHeight(), left = l, right = r, top = t, scale = map:GetScale(), logWidth = LogWidth() }
+		start = { x = x, y = y, w = map:GetWidth(), h = map:GetHeight(), left = l, right = r, top = t, scale = map:GetScale(), logWidth = Extra(), minW = MIN_W + LogWidth() }
 		sizing = true
 		if mod.BeginResize then mod.BeginResize() end
 	end)
@@ -397,7 +402,7 @@ local function Grip(corner)
 		local s = map:GetEffectiveScale()
 		if not ns.Safe.Finite(s) or s <= 0 then return end   -- (no scale yet: a drag by it would be infinite)
 		local dx = (x - start.x) / s
-		local w = math.max(MIN_W + start.logWidth, start.w + (left and -dx or dx))
+		local w = math.max(start.minW, start.w + (left and -dx or dx))   -- (the map no narrower than MIN_W beside the log)
 		-- (no taller least height with the quest log shown, #402: its details scroll)
 		local h = math.max(MIN_H, start.h - (y - start.y) / s)
 		local oldW, oldH = map:GetSize()
@@ -867,6 +872,10 @@ function mod:WindowOptions(opts, get, set, off)
 	opts.lockWindow = { type = "toggle", name = L["Lock the map window"], order = 25.5, get = get,
 		set = function(info, v) set(info, v) ShowMovers() end, disabled = function() return off() or classicMap end,
 		desc = L["The windowed map's title bar and bottom corners no longer move or size it, so it isn't moved by accident. The size slider still scales it."] }
+	opts.widenForLog = { type = "toggle", name = L["Widen the window for the quest log"], order = 25.55, get = get,
+		set = function(info, v) set(info, v) if map and map:IsShown() and not InCombatLockdown() then Apply() end end,
+		disabled = function() return off() or classicMap end,
+		desc = L["While the quest log is open, the windowed map grows by its width, so the map keeps its size. Off: the window keeps the size you set, and the map makes room for the log."] }
 	-- (Nav.lua's box; here with the window's other options: it's on the window's title bar)
 	opts.titleSearch = { type = "toggle", name = L["Find a place on the title bar"], order = 25.6, get = get,
 		set = function(info, v) set(info, v) if mod.RefreshTitleSearch then mod.RefreshTitleSearch() end end, disabled = off,

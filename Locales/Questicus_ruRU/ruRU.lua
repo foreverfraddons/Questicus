@@ -1189,7 +1189,7 @@ QuesticusLocales.ruRU = {
   ["Let EverArrow lead"] = "Пусть ведет EverArrow",
   ["EverArrow is installed: it shows the way to Questicus' route and Questicus' own arrow and waypoint step back, so there's one arrow on screen."] = "EverArrow установлен: он показывает путь по маршруту Questicus, а собственные стрелка и путевая точка Questicus отходят в сторону, чтобы на экране была одна стрелка.",
   ["Right-click: Questicus' quest menu"] = "Правый щелчок: меню задания Questicus",
-  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (Turn EllesmereUI's quest tracker off in EllesmereUI's options so there's one tracker.)"] = "Собственный список заданий Questicus в стиле EllesmereUI - с его меню заданий, кнопками маршрута и блоками подземелий. (Отключите список заданий EllesmereUI в его настройках, чтобы список был один.)",
+  ["Questicus' own quest tracker, in EllesmereUI's style - with its quest menu, route buttons and dungeon boxes. (It keeps EllesmereUI's quest tracker hidden, so there's one tracker.)"] = "Собственный список заданий Questicus в стиле EllesmereUI - с его меню заданий, кнопками маршрута и блоками подземелий. (Он скрывает список заданий EllesmereUI, чтобы список был один.)",
   ["EllesmereUI's quest tracker shows your quests; Questicus keeps your route's quests watched in it, the current step's first, and adds the route step and its quest menu (right-click) to each row."] = "Список заданий EllesmereUI показывает ваши задания; Questicus держит в нем отслеживаемыми задания вашего маршрута, сначала задания текущего шага, и добавляет к каждой строке шаг маршрута и свое меню задания (правый щелчок).",
   ["Heads up"] = "Подсказка на экране",
   ["Example step: what to do there"] = "Пример шага: что там сделать",
@@ -1764,4 +1764,5 @@ QuesticusLocales.ruRU = {
   ["Turn on"] = "Включить",
   ["Dungeon mode for %s - the dungeon you picked last."] = "Режим подземелья для %s - последнего выбранного подземелья.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Правый клик: включить или выключить режим подземелья (последнее выбранное подземелье).",
+  ["On now: %s"] = "Сейчас идёт: %s",
 }
