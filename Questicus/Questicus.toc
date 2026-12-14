@@ -60,6 +60,7 @@ Changelog.lua
 News.lua
 Party.lua
 Soft.lua
+Gather.lua
 
 # Questicus Maps: one seamless world map, every zone stitched together - built from OpenMap (MIT). Its textures
 # are in Media\Textures (Forever tiles).

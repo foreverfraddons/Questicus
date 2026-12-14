@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far."] = "新選項“沿途採集草藥和礦石”（選項 > 任務，需要 EverArrow 0.6.41）：路線會繞到你路徑附近的草藥和礦點，再回到你的步驟。暫停旁邊的草藥按鈕選擇哪些採集點以及繞多遠。"
 t["Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps)."] = "任務提示顯示更多資訊：可以跳過的引導任務、接受後會關閉其他任務的一組任務、僅限活動、還不知道誰給、可重複——開啟 ForeverDB 收集器時，資料庫仍在學習的任務也會注明（路線步驟上也會顯示）。"
 t["Items several mobs drop: the route goes to the easier mobs in the zone (Young Diemetradons, not Elder Diemetradons, for Webbed Diemetradon Scales) when they drop it about as often."] = "多種怪物都會掉落的物品：如果掉率差不多，路線會去該區域更容易的怪物（Webbed Diemetradon Scale 去打 Young Diemetradon，而不是 Elder Diemetradon）。"
 t["Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs)."] = "秘密會等待你的等級：位於地城或高於你等級的區域中的步驟，在你達到之前不會進入路線（秘密視窗會顯示“從等級”和所需等級）。"

@@ -528,6 +528,10 @@ local function build()
       Q:Send("QC_PREFS_CHANGED")
     end, it[3])
   end
+  -- (request R-2 from the EverArrow chat: EverArrow leads; the node filter button is next to Pause on the guide)
+  check(p, "Gather herbs and ore along the way", function() return Q.Gather and Q.Gather.On() end,
+    function(v) if Q.Gather then Q.Gather.SetOn(v) end end,
+    "The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause.")
   check(p, "Include escort quests", function() return Q.prefs.escort ~= false end,
     function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
   check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,

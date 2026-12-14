@@ -660,3 +660,6 @@ ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (F
 Go on
 Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on.
 Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track.
+
+All
+Which herb and ore nodes the way veers to, and how far.

@@ -1022,6 +1022,16 @@ local function build()
     P.SetPaused(not P.Paused())
   end)
   GD.pauseButton = frame.pause
+  -- the node filter (Gather.lua): only while "Gather herbs and ore along the way" is on - a small herb button, so
+  -- the row still has room for More at the usual width (330)
+  frame.gather = T.IconButton(frame, "Interface\\Icons\\INV_Misc_Herb_01", 18,
+    "Which herb and ore nodes the way veers to, and how far.")
+  frame.gather:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.gather:SetScript("OnClick", function()
+    GameTooltip:Hide()
+    if Q.Gather then Q.Gather.ShowFilter() end
+  end)
+  frame.gather:Hide()
   frame.more = T.Button(frame, L["More"], 50, 18)
   frame.more:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
   frame.more.tip = L["Show more of the route (or drag the corner to make the window bigger and scroll)"]
@@ -1323,18 +1333,28 @@ function GD:Refresh()
   local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
   if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll.byHand = nil end
   frame.list:SetText(hide and L["Show list"] or L["Hide list"])
-  -- the bottom row (Options, Hide list, Pause, More): More only with a route to show more of and room for it -
+  -- the bottom row (Options, Hide list, Pause, Nodes, More): More only with a route to show more of and room for it -
   -- a narrow window would push it past the left edge
   local fw = frame:GetWidth() or WIDTH
-  local moreOn = not hide and not g.h and not P.Paused() and fw >= 300
+  -- (what the row takes: margins 10 + 20, Options, Hide list, Pause - then Nodes when it fits, then More with
+  -- some room to spare, as before: 300 at the usual widths)
+  local function bw(b, d) return (b:GetWidth() or d) + 4 end
+  local need = 10 + 20 + (frame.opt:GetWidth() or 64) + bw(frame.list, 70) + bw(frame.pause, 56)
+  local gatherOn = Q.Gather and Q.Gather.On() and Q.Gather.Can() and fw >= need + bw(frame.gather, 18) or false
+  frame.gather:SetShown(gatherOn)
+  if gatherOn then need = need + bw(frame.gather, 18) end
+  local moreOn = not hide and not g.h and not P.Paused() and fw >= need + bw(frame.more, 50) + 14
   frame.more:SetShown(moreOn)
-  local leftmost = moreOn and frame.more or frame.pause
+  frame.more:ClearAllPoints()
+  frame.more:SetPoint("RIGHT", gatherOn and frame.gather or frame.pause, "LEFT", -4, 0)
+  local leftmost = moreOn and frame.more or (gatherOn and frame.gather or frame.pause)
   frame.foot:ClearAllPoints()
   frame.foot:SetPoint("BOTTOMLEFT", 10, 9)
   frame.foot:SetPoint("RIGHT", leftmost, "LEFT", -6, 0)
   -- the footer: the long line when it fits, else just the steps, else nothing (never cut off)
   local room = fw - 10 - 6 - 20 - (frame.opt:GetWidth() or 64) - 4 - (frame.list:GetWidth() or 70) - 4
     - (frame.pause:GetWidth() or 56) - (moreOn and (4 + (frame.more:GetWidth() or 50)) or 0)
+    - (gatherOn and (4 + (frame.gather:GetWidth() or 18)) or 0)
   local foot = ""
   if #steps > 0 then
     foot = L("%d steps - about level %d by the end", #steps, P.endLevel or lv)

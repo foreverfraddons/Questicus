@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far."] = "새 옵션 \"가는 길에 약초와 광석 채집\"(옵션 > 퀘스트, EverArrow 0.6.41 필요): 경로가 길 근처의 약초와 광석 지점으로 돌아갔다가 단계로 돌아옵니다. 일시정지 옆의 약초 버튼으로 어떤 채집물을, 얼마나 멀리 갈지 고릅니다."
 t["Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps)."] = "퀘스트 툴팁이 더 많이 알려줍니다: 건너뛰어도 되는 안내 퀘스트, 받으면 나머지가 닫히는 그룹 퀘스트, 이벤트 전용, 아직 주는 대상이 알려지지 않음, 반복 가능 - 그리고 ForeverDB 수집기가 켜져 있으면 데이터베이스가 아직 배우는 퀘스트임을 알려줍니다(경로 단계에서도)."
 t["Items several mobs drop: the route goes to the easier mobs in the zone (Young Diemetradons, not Elder Diemetradons, for Webbed Diemetradon Scales) when they drop it about as often."] = "여러 몬스터가 떨어뜨리는 아이템: 거의 같은 확률로 떨어뜨린다면 경로가 지역의 더 쉬운 몬스터로 갑니다(Webbed Diemetradon Scale은 Elder Diemetradon 대신 Young Diemetradon)."
 t["Secrets wait for your level: a step in a dungeon or in a zone above your level isn't routed until you get there (the Secrets window says \"From level\" with the level it needs)."] = "비밀이 레벨을 기다립니다: 던전이나 레벨보다 높은 지역의 단계는 그 레벨이 될 때까지 경로에 들어가지 않습니다(비밀 창에 필요한 레벨과 함께 \"레벨부터\"가 표시됩니다)."
