@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Quests that need an item first (the Candle of Beckoning for Proving Allegiance) send you to get it first - from a source near the quest giver - before the mob it summons, and the route no longer skips that objective once you have the item."] = "需要先拿到某件物品的任務（比如Proving Allegiance的Candle of Beckoning）會先帶你去任務發布者附近取得它，再去打它召喚出的怪；拿到物品後路線也不會再跳過那個目標。"
 t["Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done."] = "在地城裡，交給地城內NPC的任務和從他們那裡接的任務（比如Ragefire Chasm裡Maur Grimtotem的屍體）現在是地城那一步的一部分，不再在它前面單獨成步——跑完地城後也不會再從路線上消失。"
 t["Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark."] = "“秘密”視窗和“收藏”視窗的“秘密”分頁中，每個秘密都顯示圖示（獎勵物品的圖示），不再顯示問號。"
 t["New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far."] = "新選項“沿途採集草藥和礦石”（選項 > 任務，需要 EverArrow 0.6.41）：路線會繞到你路徑附近的草藥和礦點，再回到你的步驟。暫停旁邊的草藥按鈕選擇哪些採集點以及繞多遠。"

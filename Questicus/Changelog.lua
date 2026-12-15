@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "Quests that need an item first (the Candle of Beckoning for Proving Allegiance) send you to get it first - from a source near the quest giver - before the mob it summons, and the route no longer skips that objective once you have the item.",
       "Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done.",
       "Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark.",
     },

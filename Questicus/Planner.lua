@@ -218,7 +218,7 @@ function P.MatchObjectives(id, m, e)
 end
 
 -- what's left of a quest in your log: [line] = share still to do (0 = the quest's general spots)
-function P.OpenLines(id, m)
+function P.OpenLines(id, m, keepWaiting)
   local e = QS.log[id]
   local open = {}
   if e and e.complete then return open end
@@ -250,10 +250,14 @@ function P.OpenLines(id, m)
       if objOpen and carry < math.max(1, need) then open[li] = 1 end
     end
   end
-  -- objectives made from parts wait until you have them
-  for li, l in ipairs(m.lines) do
-    if l.after and open[li] then
-      for _, pl in ipairs(l.after) do if open[pl] then open[li] = nil; break end end
+  -- objectives made from parts wait until you have them (not shown, pinned or marked yet). The route's own
+  -- simulation keeps them (keepWaiting: groupsOf holds them back while a part is open), so the quest isn't
+  -- "done" once the parts are in your bags (Proving Allegiance: the Candle of Beckoning, THEN Lillith Nefara)
+  if not keepWaiting then
+    for li, l in ipairs(m.lines) do
+      if l.after and open[li] then
+        for _, pl in ipairs(l.after) do if open[pl] then open[li] = nil; break end end
+      end
     end
   end
   if m.lp and m.lp[0] then open[0] = 1 end
@@ -447,8 +451,36 @@ local function questMeta(id)
   end
   -- items: drops, objects, vendors, containers; plus the items you need to make them (qx 21)
   local easier = {}                      -- [mob key] = maps where an easier mob drops the item as well (T-0003)
-  local function itemObjective(it, need)
+  local function itemObjective(it, need, part)
     local srcs = D:ItemSources(it)          -- every mob / object / vendor that has it
+    -- a part you put together / use for this quest comes from around its giver when some source is there
+    -- (Proving Allegiance: the Candle of Beckoning from the Crate of Candles next to Gunther, not a recorded
+    -- "100 %" drop off a Stranglethorn gorilla); the rate of a source there may be unknown (0)
+    -- (by distance from the giver, not by map: a source with one stray spot on a city's map rectangle must not
+    -- push out the same camp's other mobs. A source counts as near within 3000 yd; once one is, sources with no
+    -- spot within 4000 yd - another zone, another continent - are dropped. Only a real source counts as near: a
+    -- vendor, an unknown rate (the crate: 0) or at least half the best rate, and not one inside a dungeon - a
+    -- 0.1 % drop in Blackrock Spire must not turn A Little Slime Goes a Long Way into a dungeon run)
+    local gp = part and m.givers[1]
+    if gp and gp.i and #srcs > 1 then
+      local topRate = 0
+      for _, s in ipairs(srcs) do if (s.chance or 0) > topRate then topRate = s.chance end end
+      local kept, anyNear, anyFar = {}, false, false
+      for _, s in ipairs(srcs) do
+        local best, bestOut
+        for _, p in ipairs(D:Points(s.key) or {}) do
+          if p.i == gp.i then
+            local d = D.Dist(p, gp)
+            if not best or d < best then best = d end
+            if not p.dungeon and (not bestOut or d < bestOut) then bestOut = d end
+          end
+        end
+        local real = s.vendor or (s.chance or 0) == 0 or s.chance >= topRate * 0.5
+        if real and bestOut and bestOut <= 3000 then anyNear = true end
+        if best and best <= 4000 then kept[#kept + 1] = s else anyFar = true end
+      end
+      if anyNear and anyFar then srcs = kept end
+    end
     -- (ticket T-0003, a player: "it's got me at elder mobs. Should route us to lower level mobs if both drop the
     -- same quest items" - Young / Diemetradon / Elder Diemetradon all drop Webbed Diemetradon Scale 80 %: where an
     -- easier mob drops it about as often, the harder one's spawns there are left out and the route goes to the easy one)
@@ -522,7 +554,7 @@ local function questMeta(id)
   local partLines = {}
   for k, it in ipairs(x[21] or {}) do
     local before = #lines
-    itemObjective(it)
+    itemObjective(it, nil, true)
     if #lines > before then
       local l = lines[#lines]
       l.part = it
@@ -538,6 +570,12 @@ local function questMeta(id)
         for _, pl in ipairs(partLines) do
           if not lines[pl].forItem or lines[pl].forItem == it then l.after[#l.after + 1] = pl end
         end
+        if #l.after == 0 then l.after = nil end
+      elseif not l.part and l.key and (l.kind == "kill" or l.kind == "use") and not D:HasSpawn(l.key) then
+        -- a mob / object nobody has seen standing anywhere (only a map guess) appears when you use the parts
+        -- (Lillith Nefara is summoned with the Candle of Beckoning): get them first
+        l.after = {}
+        for _, pl in ipairs(partLines) do if not lines[pl].forItem then l.after[#l.after + 1] = pl end end
         if #l.after == 0 then l.after = nil end
       end
     end
@@ -879,7 +917,7 @@ local function newState()
     st.log[id] = e.complete and "ready" or "obj"
     local m = not e.complete and questMeta(id)
     if m then
-      st.open[id] = P.OpenLines(id, m)
+      st.open[id] = P.OpenLines(id, m, true)
       -- every objective done (the log just hasn't flagged it yet)
       if not next(st.open[id]) and #m.lines > 0 then st.log[id] = "ready" end
     end

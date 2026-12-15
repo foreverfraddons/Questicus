@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Quests that need an item first (the Candle of Beckoning for Proving Allegiance) send you to get it first - from a source near the quest giver - before the mob it summons, and the route no longer skips that objective once you have the item."] = "먼저 아이템이 필요한 퀘스트(Proving Allegiance의 Candle of Beckoning)는 그 아이템으로 소환하는 적보다 먼저 퀘스트 제공자 근처에서 아이템을 구하러 보내며, 아이템을 얻은 뒤에도 경로가 그 목표를 더 이상 건너뛰지 않습니다."
 t["Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done."] = "던전 안 NPC에게 하는 퀘스트 완료와 수락(Ragefire Chasm의 Maur Grimtotem 시체)이 던전 단계 앞의 별도 단계가 아니라 그 던전 단계의 일부가 되며, 던전을 마친 뒤 경로에서 사라지지 않습니다."
 t["Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark."] = "비밀 창(그리고 수집품 창의 비밀 탭)의 모든 비밀에 물음표 대신 그림(보상 아이템)이 표시됩니다."
 t["New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far."] = "새 옵션 \"가는 길에 약초와 광석 채집\"(옵션 > 퀘스트, EverArrow 0.6.41 필요): 경로가 길 근처의 약초와 광석 지점으로 돌아갔다가 단계로 돌아옵니다. 일시정지 옆의 약초 버튼으로 어떤 채집물을, 얼마나 멀리 갈지 고릅니다."
