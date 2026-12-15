@@ -1765,4 +1765,6 @@ QuesticusLocales.esMX = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Modo calabozo para %s: el último calabozo que elegiste.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic derecho: modo calabozo sí o no (el último calabozo elegido).",
   ["On now: %s"] = "Ahora: %s",
+  ["Click: focus this quest - the route goes there first"] = "Clic: dar prioridad a esta misión - la ruta va allí primero",
+  ["Click: stop focusing this quest"] = "Clic: quitar la prioridad de esta misión",
 }

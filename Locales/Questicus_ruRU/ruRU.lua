@@ -1765,4 +1765,6 @@ QuesticusLocales.ruRU = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Режим подземелья для %s - последнего выбранного подземелья.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Правый клик: включить или выключить режим подземелья (последнее выбранное подземелье).",
   ["On now: %s"] = "Сейчас идёт: %s",
+  ["Click: focus this quest - the route goes there first"] = "Щелчок: сделать это задание приоритетным — маршрут сначала ведёт туда",
+  ["Click: stop focusing this quest"] = "Щелчок: снять приоритет с этого задания",
 }

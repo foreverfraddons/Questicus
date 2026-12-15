@@ -1765,4 +1765,6 @@ QuesticusLocales.zhCN = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "%s 的地下城模式——你上次选择的地下城。",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "右键：开启或关闭地下城模式（你上次选择的地下城）。",
   ["On now: %s"] = "正在进行：%s",
+  ["Click: focus this quest - the route goes there first"] = "点击：设为焦点任务 - 路线会先去那里",
+  ["Click: stop focusing this quest"] = "点击：取消此任务的焦点",
 }

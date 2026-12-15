@@ -1765,4 +1765,6 @@ QuesticusLocales.ptBR = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Modo masmorra para %s - a última masmorra que você escolheu.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clique direito: liga ou desliga o modo masmorra (a última masmorra escolhida).",
   ["On now: %s"] = "Agora: %s",
+  ["Click: focus this quest - the route goes there first"] = "Clique: focar esta missão - a rota vai lá primeiro",
+  ["Click: stop focusing this quest"] = "Clique: deixar de focar esta missão",
 }

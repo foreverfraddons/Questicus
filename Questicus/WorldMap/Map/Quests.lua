@@ -247,6 +247,8 @@ local function Click(pin)
 		end
 	end
 	Focus()                                         -- (at once: the redraw the event asks for comes later)
+	-- (Questicus: a click on a quest's icon focuses that quest - the route goes there first)
+	if Questicus and Questicus.MapQuestClick then pcall(Questicus.MapQuestClick, q.id) end
 	if S.GlideToWorld then S.GlideToWorld(pin.u, pin.v, ZOOM_TO) end
 end
 

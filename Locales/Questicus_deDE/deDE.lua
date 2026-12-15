@@ -1765,4 +1765,6 @@ QuesticusLocales.deDE = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Dungeonmodus für %s - den Dungeon, den du zuletzt gewählt hast.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Rechtsklick: Dungeonmodus an oder aus (der zuletzt gewählte Dungeon).",
   ["On now: %s"] = "Jetzt: %s",
+  ["Click: focus this quest - the route goes there first"] = "Klick: diese Quest in den Fokus - die Route geht zuerst dorthin",
+  ["Click: stop focusing this quest"] = "Klick: Fokus für diese Quest aufheben",
 }

@@ -906,6 +906,8 @@ local function newState()
     blocked = Q.char.blocked or {},
     lastKey = Q.char.lastDone,          -- the last thing you really did (for the author's route rules)
   }
+  -- where this route was worked out from (the walk watcher below re-plans once you're well away from it)
+  if st.pos and st.pos.i then P.builtPos = { i = st.pos.i, x = st.pos.x, y = st.pos.y } end
   -- the dungeon you're in (its run's spots are the entrance's, so after a run the route still is in there)
   st.inDungeon = st.pos and D.INSTANCE_AREA and D.INSTANCE_AREA[st.pos.i] or nil
   if st.inDungeon and Q.Dungeons and Q.Dungeons.WingHere then
@@ -2784,6 +2786,63 @@ function P:Replan(delay)
       P.taxiPlanned = true
     end
     P:BuildAsync()
+  end)
+end
+-- walking about: the route is worked out again from where you are (user: "Route steps should update if I'm closer
+-- to an objective than the step it's trying to send me to") - after 150 yd away from where it was last worked
+-- out, or at once when you walk up to (40 yd) a later step's spot that is nearer than the first step's. The
+-- step you're on is kept unless something is clearly better (P.stick). Not in a fight, on a flight, dead,
+-- paused or while a build is under way.
+P.WALK_REPLAN, P.WALK_NEAR = 150, 40
+function P.WalkCheck()
+  local steps = P.steps
+  if not (steps and steps[1]) or steps == P.PAUSED or P.Paused() then return false end
+  if (Q.CollectOnly and Q.CollectOnly()) or (Q.OnTaxi and Q.OnTaxi()) then return false end
+  if (InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return false end
+  if P.co then return false end                          -- (a build under way)
+  -- (a step you picked in the guide - "Point the arrow here", a travel pin: kept while you go there)
+  if Q.Guide and Q.Guide.focus and Q.Guide.focus ~= 1 then return false end
+  local here = D:PlayerPos()
+  local from = P.builtPos
+  if not (here and here.i and from) then return false end
+  -- on a boat / zeppelin (moving while you stand still): the ride's step stays, nothing to re-plan
+  local last = P.walkLast
+  P.walkLast = { i = here.i, x = here.x, y = here.y }
+  if last and last.i == here.i and D.Dist(last, here) > 30 and GetUnitSpeed and (GetUnitSpeed("player") or 0) == 0 then
+    return false
+  end
+  local t1 = steps[1].type
+  if (t1 == "boat" or t1 == "zeppelin") and steps[1].point and steps[1].point.i == here.i
+    and D.Dist(here, steps[1].point) > P.WALK_NEAR then
+    -- (walking to the dock: the ride is the step, the walk there needs no new route)
+    if here.i == from.i then return false end
+  end
+  if here.i ~= from.i or D.Dist(here, from) >= P.WALK_REPLAN then return true end
+  -- standing at a later step's spot that's nearer than the first step's
+  local first = steps[1].point
+  local d1 = first and first.i == here.i and D.Dist(here, first) or math.huge
+  for k = 2, math.min(#steps, 6) do
+    local pt = steps[k].point
+    -- (a spot the route was already worked out near: same route again - once per spot)
+    if pt and pt.i == here.i and D.Dist(from, pt) > P.WALK_NEAR then
+      local d = D.Dist(here, pt)
+      if d <= P.WALK_NEAR and d < d1 * 0.5 then return true end
+    end
+  end
+  return false
+end
+do
+  local f = CreateFrame("Frame")
+  local acc = 0
+  f:SetScript("OnUpdate", function(_, el)
+    acc = acc + (el or 0)
+    if acc < 2 then return end
+    acc = 0
+    if P.WalkCheck() then
+      local h = D:PlayerPos()
+      if h then P.builtPos = { i = h.i, x = h.x, y = h.y } end   -- (once per spot, the build sets it again)
+      P:Replan(0)
+    end
   end)
 end
 -- taking off: remember it (the landing always replans, so the "fly" step goes away)

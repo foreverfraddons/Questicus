@@ -1765,4 +1765,6 @@ QuesticusLocales.frFR = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Mode donjon pour %s - le dernier donjon que vous avez choisi.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic droit : mode donjon activé ou désactivé (le dernier donjon choisi).",
   ["On now: %s"] = "En ce moment : %s",
+  ["Click: focus this quest - the route goes there first"] = "Clic : mettre cette quête en priorité - l'itinéraire y va d'abord",
+  ["Click: stop focusing this quest"] = "Clic : retirer la priorité de cette quête",
 }

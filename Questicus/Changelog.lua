@@ -7,6 +7,12 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Left-click a quest's icon on the world map or minimap (giver, objective, mob or route step) to focus that quest - the route goes there first; click again to stop.",
+    },
+    changed = {
+      "The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better).",
+    },
     fixed = {
       "Quests that need an item first (the Candle of Beckoning for Proving Allegiance) send you to get it first - from a source near the quest giver - before the mob it summons, and the route no longer skips that objective once you have the item.",
       "Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done.",

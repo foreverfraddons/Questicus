@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Left-click a quest's icon on the world map or minimap (giver, objective, mob or route step) to focus that quest - the route goes there first; click again to stop."] = "세계 지도나 미니맵에서 퀘스트 아이콘(퀘스트 제공자, 목표, 적 또는 경로 단계)을 왼쪽 클릭하면 그 퀘스트에 집중하여 경로가 먼저 그곳으로 갑니다. 다시 클릭하면 해제됩니다."
+t["The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better)."] = "이동하는 동안 경로가 다시 계산됩니다. 계획한 곳에서 약 150미터 벗어나거나, 첫 단계보다 가까운 이후 단계의 지점에 도착하면 지금 위치를 기준으로 단계 순서를 다시 정합니다(지금 단계는 확실히 더 나은 것이 없으면 유지됩니다)."
 t["Quests that need an item first (the Candle of Beckoning for Proving Allegiance) send you to get it first - from a source near the quest giver - before the mob it summons, and the route no longer skips that objective once you have the item."] = "먼저 아이템이 필요한 퀘스트(Proving Allegiance의 Candle of Beckoning)는 그 아이템으로 소환하는 적보다 먼저 퀘스트 제공자 근처에서 아이템을 구하러 보내며, 아이템을 얻은 뒤에도 경로가 그 목표를 더 이상 건너뛰지 않습니다."
 t["Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done."] = "던전 안 NPC에게 하는 퀘스트 완료와 수락(Ragefire Chasm의 Maur Grimtotem 시체)이 던전 단계 앞의 별도 단계가 아니라 그 던전 단계의 일부가 되며, 던전을 마친 뒤 경로에서 사라지지 않습니다."
 t["Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark."] = "비밀 창(그리고 수집품 창의 비밀 탭)의 모든 비밀에 물음표 대신 그림(보상 아이템)이 표시됩니다."

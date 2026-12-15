@@ -1765,4 +1765,6 @@ QuesticusLocales.itIT = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "Modalità spedizione per %s - l'ultima spedizione che hai scelto.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "Clic destro: modalità spedizione attiva o no (l'ultima spedizione scelta).",
   ["On now: %s"] = "In corso: %s",
+  ["Click: focus this quest - the route goes there first"] = "Clic: metti questa missione al primo posto - il percorso va prima lì",
+  ["Click: stop focusing this quest"] = "Clic: togli questa missione dal primo posto",
 }

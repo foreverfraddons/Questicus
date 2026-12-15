@@ -1765,4 +1765,6 @@ QuesticusLocales.koKR = {
   ["Dungeon mode for %s - the dungeon you picked last."] = "%s 던전 모드 - 마지막으로 고른 던전입니다.",
   ["Right-click: dungeon mode on or off (the dungeon you picked last)."] = "오른쪽 클릭: 던전 모드 켜기/끄기 (마지막으로 고른 던전).",
   ["On now: %s"] = "진행 중: %s",
+  ["Click: focus this quest - the route goes there first"] = "클릭: 이 퀘스트에 집중 - 경로가 먼저 그곳으로 갑니다",
+  ["Click: stop focusing this quest"] = "클릭: 이 퀘스트 집중 해제",
 }

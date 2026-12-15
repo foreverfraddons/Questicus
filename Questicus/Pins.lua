@@ -43,6 +43,9 @@ local function pool(parent, size)
           if #qs > 1 then local i = QS:Info(qid); GameTooltip:AddLine(i and i.title or (L["Quest "] .. qid), 1, 0.82, 0.3, true) end
           for _, l in ipairs(QS:TipExtra(qid)) do GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
         end
+        -- (left-click: focus the pin's quest)
+        local qid = PN.QuestOf and PN.QuestOf(s)
+        if qid then PN.FocusTip(qid) end
         if s.spot or s.spotK then GameTooltip:AddLine(D:SpotClickTip(), 0.6, 0.6, 0.6, true) end
         GameTooltip:Show()
       end)
@@ -56,12 +59,22 @@ local function pool(parent, size)
           D:CtrlClickSpot(key, where)
           return
         end
+        -- a quest's pin (giver, objective, mob, a route step of it): focus that quest - the route goes there
+        -- first (user: "left click quests / quest objectives on the map / minimap to set them as focus");
+        -- a travel step's pin still shows that step in the guide
+        local qid = PN.QuestOf and PN.QuestOf(s)
+        if qid and Q.Tracker and Q.Tracker.Focus then
+          GameTooltip:Hide()
+          Q.Tracker:Focus(qid)
+          return
+        end
         if s.step then Q.Guide.focus = s.step; Q.Guide:Refresh() end
       end)
       self.list[self.used] = b
     end
     b:SetFrameLevel((self.parent:GetFrameLevel() or 1) + 5)
     b.lvlOff = 5
+    b:EnableMouse(true)        -- (a step's ring turns it off; pins are pooled and reused)
     b:Show()
     return b
   end
@@ -453,6 +466,7 @@ function PN:RefreshWorld(force)
       local ring = wpool:Get()
       style(ring, DOT, size * (k == 1 and 1.9 or 1.5), col[1], col[2], col[3], 0.9)
       if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
+      ring:EnableMouse(false)    -- (only a picture: clicks and pointing go to the icons around and under it)
       place(ring, x, y)
       ring:SetFrameLevel(ring:GetFrameLevel() + 1)
       ring.lvlOff = 6
@@ -463,8 +477,10 @@ function PN:RefreshWorld(force)
       if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon = ring, b end
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.lvlOff = 8
-      b.tip = { Q.Guide.StepText(s), L[PN.LABELS[k]] .. L[" - step "] .. e.index .. L[" of your route"],
-        L["Click to point the arrow here"] }
+      b.tip = { Q.Guide.StepText(s), L[PN.LABELS[k]] .. L[" - step "] .. e.index .. L[" of your route"] }
+      if s.type == "fly" or s.type == "boat" or not (s.quests and s.quests[1]) then
+        b.tip[#b.tip + 1] = L["Click to point the arrow here"]
+      end
       if pt.key and (pt.key:sub(1, 1) == "c" or pt.key:sub(1, 1) == "o") then b.spot = { pt.key, pt } end
       local note = D:Note(pt.key)
       if note then table.insert(b.tip, 2, note) end
@@ -762,12 +778,19 @@ local function hit()
       local info = QS:Info(e.quest)
       if info then GameTooltip:AddLine(L["For: "] .. info.title, 0.9, 0.9, 0.9, true) end
       if e.label then GameTooltip:AddLine(e.label, 0.6, 0.6, 0.6) end
+      if e.quest then PN.FocusTip(e.quest) end
       local own = QuesticusCollect and QuesticusCollect.patrol and QuesticusCollect.patrol["c:" .. e.key:sub(2)]
       GameTooltip:AddLine(own and L["Path: your recording"] or L["Path: from the database (record a better one with /qc patrol)"], 0.6, 0.6, 0.6, true)
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide(); PN:HidePatrolTop() end)
-    b:SetScript("OnClick", function(s) if s.patrol and s.patrol.step then Q.Guide.focus = s.patrol.step; Q.Guide:Refresh() end end)
+    b:SetScript("OnClick", function(s)
+      local e = s.patrol
+      if not e then return end
+      -- (its quest: focus it, like every quest pin)
+      if e.quest and Q.Tracker and Q.Tracker.Focus then GameTooltip:Hide(); Q.Tracker:Focus(e.quest); return end
+      if e.step then Q.Guide.focus = e.step; Q.Guide:Refresh() end
+    end)
     hits[hitsUsed] = b
   end
   b:SetFrameLevel((PN.overlay:GetFrameLevel() or 1) + 3)    -- under the step / mob icons (+5)
@@ -1198,6 +1221,40 @@ end
 
 -- minimap pins' tooltips, built only when you point at one (no tables per refresh)
 local MMTIP = {}
+-- is this quest the one you focus (following a party leader: the focus the leader took on for you)
+function PN.Focused(qid)
+  local S = Q.Party
+  if S and S.Asks and S.Asks() and S.SyncFocus and S.SyncFocus() == qid then return true end
+  return Q.char and Q.char.focus == qid or false
+end
+-- the tooltip line saying what a left-click does
+function PN.FocusTip(qid)
+  GameTooltip:AddLine(PN.Focused(qid) and L["Click: stop focusing this quest"]
+    or L["Click: focus this quest - the route goes there first"], 0.5, 0.85, 1, true)
+end
+-- Questicus Maps' own quest icons (its patched Click): a click focuses that quest (never turns a focus off -
+-- the icon's click also tracks and zooms)
+function Q.MapQuestClick(id)
+  if type(id) ~= "number" or PN.Focused(id) then return end
+  if Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(id) end
+end
+-- the quest a map / minimap pin stands for (nil: a travel step, a flight path ...)
+function PN.QuestOf(b)
+  if not b then return nil end
+  local g = function(k) return rawget(b, k) end           -- (only what the pin was given)
+  if type(g("quest")) == "number" then return g("quest") end
+  local qs = g("quests")
+  if type(qs) == "table" and qs[1] then return qs[1] end
+  local fn = g("tipFn")
+  if fn == MMTIP.giver then return g("ta") end
+  if fn == MMTIP.obj then return g("tb") end
+  if (fn == MMTIP.skull or fn == MMTIP.mob) and g("tb") then return QS:IdByTitle(g("tb")) end
+  if fn == MMTIP.step then
+    local st = g("ta")
+    if st and st.type ~= "fly" and st.type ~= "boat" and st.quests then return st.quests[1] end
+  end
+  return nil
+end
 function MMTIP.giver(b) return QS:QuestTip(b.ta, D:Name(b.tb), L["Quest you can pick up"]) end
 function MMTIP.skull(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), L["Kill for: "] .. tostring(b.tb), L["Current step"] }) end
 function MMTIP.mob(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), "For: " .. tostring(b.tb) }) end
@@ -1432,6 +1489,7 @@ function PN:RefreshMinimap(force)
       local ring = mpool:Get()
       style(ring, DOT, k == 1 and 20 or 15, col[1], col[2], col[3], 0.9)
       if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
+      ring:EnableMouse(false)    -- (only a picture: clicks and pointing go to the icons around and under it)
       mmPut(ring, x, y)
       local b = mpool:Get()
       local icon, def = stepKind(s)
