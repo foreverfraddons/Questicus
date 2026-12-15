@@ -263,6 +263,13 @@ function GD:Target(index)
   local idx = index or GD.focus
   local s = P.steps and P.steps[idx]
   if not s then return end
+  -- a run step with a hand-in / pick-up inside before the run: that NPC first (the arrow and EverArrow get
+  -- that step - "Turn in ... to Maur Grimtotem")
+  local first = P.FirstInside and P.FirstInside(s)
+  if first then
+    if idx == GD.focus then GD.targetOf = nil end
+    return first.point, first
+  end
   if s.type ~= "complete" then return s.point, s end
   if s.unknown then return D:QuestWaypoint(s.quests[1]) or s.point, s end
   local c = tcache[idx]
@@ -930,6 +937,8 @@ local function build()
   cur.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
   cur.skip:SetScript("OnClick", function()
     local s = P.steps[GD.focus]
+    -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
+    s = (P.FirstInside and P.FirstInside(s)) or s
     if s and s.quests and s.quests[1] then
       for _, id in ipairs(s.quests) do Q.char.skipped[id] = true end
       GD.focus = 1
@@ -1268,6 +1277,27 @@ function GD:Refresh()
     local esc = not dArea and GD.EscortOf(s)
     local open = Q.db.guide.dunOpen
     local lines = s.type == "complete" and (dArea and (open and dungeonLines(s) or {}) or objectiveLines(s)) or {}
+    -- a run step: the hand-ins / pick-ups at NPCs inside the dungeon (always shown - the run's own list
+    -- folds away): the ones before the run first, the ones after it last
+    if s.inside then
+      local pre, post, all = {}, {}, {}
+      for _, part in ipairs(s.inside) do
+        local icon = part.step.type == "turnin" and "|TInterface\\GossipFrame\\ActiveQuestIcon:12|t "
+          or "|TInterface\\GossipFrame\\AvailableQuestIcon:12|t "
+        local ln = "  " .. icon .. GD.StepText(part.step)
+        local to = part.before and pre or post
+        to[#to + 1] = ln
+        -- an escort picked up in there (Willix, Kernobee, Belnistrasz): it starts when you accept it
+        if part.step.type == "accept" and GD.EscortOf(part.step) then
+          to[#to + 1] = c("5cff6a", "     " .. L["Escort: "]) .. c(dim,
+            L["it starts when you accept it - be ready to follow and keep them alive. Questicus asks first."])
+        end
+      end
+      for _, x in ipairs(pre) do all[#all + 1] = x end
+      for _, x in ipairs(lines) do all[#all + 1] = x end
+      for _, x in ipairs(post) do all[#all + 1] = x end
+      lines = all
+    end
     -- (the DUNGEON label under the icon is wider than it: move the step text clear of it)
     -- (the icon moves in so the label stays inside the box; the text stays where it was)
     cur.icon:SetPoint("TOPLEFT", dArea and 18 or 8, -8)

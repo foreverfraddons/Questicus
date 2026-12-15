@@ -245,6 +245,7 @@ local QUEST = { accept = true, complete = true, turnin = true }
 -- the quests a route step is about (steps carry them in .quests)
 local function questsOf(st)
   if not (st and QUEST[st.type]) then return nil end
+  if type(st.allQuests) == "table" then return st.allQuests end   -- (a run step: its hand-ins / pick-ups inside too)
   return type(st.quests) == "table" and st.quests or (tonumber(st.id) and { tonumber(st.id) }) or nil
 end
 EM.QuestsOf = questsOf

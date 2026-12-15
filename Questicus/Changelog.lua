@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done.",
       "Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark.",
     },
   },

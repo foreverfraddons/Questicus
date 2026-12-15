@@ -66,10 +66,14 @@ function M:Rebuild()
       end
     end
   end
-  for _, s in ipairs(P.steps or {}) do
+  local function giver(s)
     if s.type == "accept" and s.point and s.point.key and s.point.key:sub(1, 1) == "c" then
       givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or ("Quest: " .. (s.title or ""))
     end
+  end
+  for _, s in ipairs(P.steps or {}) do
+    giver(s)
+    for _, part in ipairs(s.inside or {}) do giver(part.step) end   -- (a dungeon run's pick-ups inside)
   end
   M:RebuildMain(true)
   M:RefreshPlates()

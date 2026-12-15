@@ -17,6 +17,12 @@ local function onRoute(id)
     if s.type == "accept" then
       for _, q in ipairs(s.quests or {}) do if q == id then return true end end
     end
+    -- (a dungeon run's pick-ups inside: Returning the Lost Satchel from Maur Grimtotem's body)
+    for _, part in ipairs(s.inside or {}) do
+      if part.step.type == "accept" then
+        for _, q in ipairs(part.step.quests or {}) do if q == id then return true end end
+      end
+    end
   end
   return false
 end

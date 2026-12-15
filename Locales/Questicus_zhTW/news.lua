@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Hand-ins and pick-ups at NPCs inside a dungeon (Maur Grimtotem's body in Ragefire Chasm) are part of that dungeon's step instead of steps of their own before it - and no longer drop off the route once the run is done."] = "在地城裡，交給地城內NPC的任務和從他們那裡接的任務（比如Ragefire Chasm裡Maur Grimtotem的屍體）現在是地城那一步的一部分，不再在它前面單獨成步——跑完地城後也不會再從路線上消失。"
 t["Every secret in the Secrets window (and on the Collectibles window's Secrets tab) shows a picture - an item of its reward - instead of a question mark."] = "“秘密”視窗和“收藏”視窗的“秘密”分頁中，每個秘密都顯示圖示（獎勵物品的圖示），不再顯示問號。"
 t["New option \"Gather herbs and ore along the way\" (Options > Questing, needs EverArrow 0.6.41): the way veers to herb and ore spots near your path and back to your step. The herb button next to Pause picks which nodes and how far."] = "新選項“沿途採集草藥和礦石”（選項 > 任務，需要 EverArrow 0.6.41）：路線會繞到你路徑附近的草藥和礦點，再回到你的步驟。暫停旁邊的草藥按鈕選擇哪些採集點以及繞多遠。"
 t["Quest tooltips say more: a breadcrumb you can skip, one of a group that closes the others, event-only, nobody known to start it yet, repeatable - and with the ForeverDB collector on, a quest the database is still learning says so (also on its route steps)."] = "任務提示顯示更多資訊：可以跳過的引導任務、接受後會關閉其他任務的一組任務、僅限活動、還不知道誰給、可重複——開啟 ForeverDB 收集器時，資料庫仍在學習的任務也會注明（路線步驟上也會顯示）。"

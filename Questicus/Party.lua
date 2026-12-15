@@ -94,9 +94,24 @@ local lastRoute, routeVer = nil, 0
 -- the route as quest keys in order: a123 (pick up), c123 (do), t123 (hand in), b<item> (buy). Objective
 -- steps carry where they are, "c123@<instance>:<x>:<y>" (world yards): a follower who can't do that quest
 -- still goes there with you ("Help <leader>: ...")
+-- the route with a dungeon run step's hand-ins / pick-ups inside put back as the steps they are, before or
+-- after it (what goes to the party is step by step)
+function S.Flat(steps)
+  local flat = {}
+  for _, s in ipairs(steps or {}) do
+    if s.inside then
+      for _, part in ipairs(s.inside) do if part.before then flat[#flat + 1] = part.step end end
+      flat[#flat + 1] = s
+      for _, part in ipairs(s.inside) do if not part.before then flat[#flat + 1] = part.step end end
+    else
+      flat[#flat + 1] = s
+    end
+  end
+  return flat
+end
 function S.RouteKeys(steps)
   local out, seen = {}, {}
-  for _, s in ipairs(steps or {}) do
+  for _, s in ipairs(S.Flat(steps)) do
     local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
     if letter then
       local at = ""
@@ -341,7 +356,7 @@ function S.ExtraKeys(steps)
   local sync = P.sync
   if not (sync and sync.quests) then return "" end
   local out, seen = {}, {}
-  for _, s in ipairs(steps or {}) do
+  for _, s in ipairs(S.Flat(steps)) do
     local letter = (s.type == "accept" and "a") or (s.type == "complete" and "c") or (s.type == "turnin" and "t") or nil
     local p = s.point
     if letter and p and p.i and p.x and p.y then
@@ -462,6 +477,11 @@ end
 local function firstPoint(id)
   local set = (P.sync and P.sync.focus == id and P.focusSet) or { [id] = true }
   for _, s in ipairs(P.steps or {}) do
+    for _, part in ipairs(s.inside or {}) do                -- (a dungeon run's hand-ins / pick-ups inside)
+      for _, q in ipairs(part.step.quests or {}) do
+        if set[q] and part.step.point and part.step.point.i then return part.step.point end
+      end
+    end
     for _, q in ipairs(s.quests or {}) do
       if set[q] and s.point and s.point.i then return s.point end
     end

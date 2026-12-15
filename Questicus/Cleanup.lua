@@ -14,7 +14,7 @@ local frame
 local function routeQuests()
   local set = {}
   for _, s in ipairs(P.steps or {}) do
-    for _, id in ipairs(s.quests or {}) do set[id] = true end
+    for _, id in ipairs(P.StepQuests(s)) do set[id] = true end   -- (a run step: its hand-ins / pick-ups inside too)
   end
   return set
 end
@@ -86,7 +86,7 @@ local function neededItems(keepQuests)
     if s.startItem then need[s.startItem] = s.quests and s.quests[1] or true end
     -- quests on the route you haven't picked up yet: the items they need, keys included (the Dalson
     -- Cabinet Key for Locked Away - an object quest that only opens with it in your bags)
-    for _, id in ipairs(s.quests or {}) do
+    for _, id in ipairs(P.StepQuests(s)) do
       if not keepQuests[id] then
         for _, it in ipairs(QS.KeyItems(id) or {}) do need[it] = id end
       end

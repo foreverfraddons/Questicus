@@ -955,7 +955,12 @@ function QS:NotOffered(npcKey, offered)
   if not npcKey then return end
   local P = Q.Planner
   local changed = false
+  local list = {}
   for _, s in ipairs(P.steps or {}) do
+    list[#list + 1] = s
+    for _, part in ipairs(s.inside or {}) do list[#list + 1] = part.step end   -- (a dungeon run's pick-ups inside)
+  end
+  for _, s in ipairs(list) do
     local id = s.quests and s.quests[1]
     -- only quests that should be open right now (later steps may wait for quests you haven't done yet)
     if s.type == "accept" and id and s.point and s.point.key == npcKey and not offered[id] and not QS.log[id]

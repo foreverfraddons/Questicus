@@ -80,6 +80,10 @@ function A:NotesFor(s)
       out[#out + 1] = (info and (info.title .. ": ") or "") .. n
     end
   end
+  -- a dungeon run step: the notes of its hand-ins / pick-ups inside too
+  for _, part in ipairs(s.inside or {}) do
+    for _, n in ipairs(A:NotesFor(part.step)) do out[#out + 1] = n end
+  end
   return out
 end
 -- the author's fight notes for a boss (boss tracker)

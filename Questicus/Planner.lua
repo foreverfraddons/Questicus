@@ -831,6 +831,27 @@ local function alive()
 end
 Q:On("PLAYER_ALIVE", alive)
 Q:On("PLAYER_UNGHOST", alive)
+-- one dungeon, whichever of its two area ids (its zone's and its instance's) each side has
+function P.SameDungeon(a, b)
+  if not (a and b) then return false end
+  if a == b then return true end
+  local na, nb = (D:Dungeon(a) or {})[1], (D:Dungeon(b) or {})[1]
+  return na ~= nil and na == nb
+end
+-- Dire Maul / Scarlet Monastery: one instance, wings run (and locked) apart. A wing's index from its short name
+-- (a quest's m.wing), and whether a dungeon spot's NPC / object stands in a wing (nil wing: any)
+function P.WingIdx(area, short)
+  local DG = Q.Dungeons
+  local w = short and DG and DG.Wings and DG.InstanceOf and DG.Wings(DG.InstanceOf(area))
+  for _, wg in ipairs(w or {}) do if wg.short == short or wg.name == short then return wg.idx end end
+end
+function P.InWing(p, wing)
+  if not (wing and p and p.dungeon and p.key) then return true end
+  local DG = Q.Dungeons
+  local inst = DG and DG.InstanceOf and DG.InstanceOf(p.dungeon)
+  local ws = inst and DG.WingsOfKey and DG.WingsOfKey(inst, p.key)
+  return not ws or ws[wing] == true
+end
 local function newState()
   local st = {
     done = setmetatable({}, { __index = QS.done }),
@@ -847,6 +868,12 @@ local function newState()
     blocked = Q.char.blocked or {},
     lastKey = Q.char.lastDone,          -- the last thing you really did (for the author's route rules)
   }
+  -- the dungeon you're in (its run's spots are the entrance's, so after a run the route still is in there)
+  st.inDungeon = st.pos and D.INSTANCE_AREA and D.INSTANCE_AREA[st.pos.i] or nil
+  if st.inDungeon and Q.Dungeons and Q.Dungeons.WingHere then
+    local wg = Q.Dungeons.WingHere(st.pos.i)
+    st.inWing = wg and wg.idx or nil
+  end
   st.open = {}
   for id, e in pairs(QS.log) do
     st.log[id] = e.complete and "ready" or "obj"
@@ -1564,7 +1591,9 @@ local function bestAction(st, cands)
         -- a hand-in inside a dungeon (its NPC / object is in there) is part of a run of that dungeon: never
         -- a step of its own from outside. In dungeon mode for it, once every quest you can get outside is
         -- picked up, it's on the run like the dungeon's objectives; inside the dungeon, always.
-        local insideIt = p and p.dungeon and D.INSTANCE_AREA[st.pos.i] ~= p.dungeon
+        local here = D.INSTANCE_AREA[st.pos.i] or st.inDungeon
+        -- (another wing of Dire Maul / Scarlet Monastery is another run: not "in here")
+        local insideIt = p and p.dungeon and not (P.SameDungeon(here, p.dungeon) and P.InWing(p, st.inWing))
         local runIt = insideIt and P.dset and Q.char.dmode and dPending == 0
           and (Q.char.dmode == p.dungeon or ((D:Dungeon(Q.char.dmode) or {})[1] == (D:Dungeon(p.dungeon) or {})[1]))
         if not insideIt or runIt then
@@ -1577,8 +1606,12 @@ local function bestAction(st, cands)
             local th = (Q.Flight.HEARTH_T or 25) + travel(hsP, p, lv) + 6
             if th < t - 60 then t, viaHearth = th, true end
           end
+          -- in that dungeon now (or right after its run): the NPC is in here with you - hand it in before you
+          -- leave, it's part of the run (its spot is the entrance's, so the walk counts as a short one)
+          local inHere = p and p.dungeon and not insideIt
+          if inHere then t = math.min(t, 30); back = 0; townLater = false; viaHearth = nil end
           offer({ type = "turnin", id = id, point = p, t = t, back = back, sameEnder = same and same.id, viaHearth = viaHearth },
-            v * 1.15 / (t + back) * (townLater and 0.08 or 1))
+            v * 1.15 / (t + back) * (townLater and 0.08 or 1) * (inHere and 50 or 1))
         end
       elseif st.udone and st.udone[id] then
         -- (already planned once below: one "Do" step for it is enough)
@@ -1654,11 +1687,17 @@ local function bestAction(st, cands)
         p = D.Nearest(st.pos, m.givers)
         t = travel(st.pos, p, lv)
       end
+      -- its giver is inside the dungeon you're in (or just ran): take it before you leave - part of the run
+      -- (its spot is the entrance's, so the walk counts as a short one)
+      local inHere = p and p.dungeon and not fromItem and P.SameDungeon(D.INSTANCE_AREA[st.pos.i] or st.inDungeon, p.dungeon)
+        and P.InWing(p, st.inWing)
+      if inHere then t = math.min(t, 30) end
       local here = t * speed(lv) <= NEAR
       local ew = (Q.prefs.style == "speed" and 1.0) or (Q.prefs.style == "complete" and 0.15) or 0.5
       local score = P.dset and (DVALUE / (t + 5)) or (questValue(id, lv) / (t + ew * P.Effort(m) + 5))
       -- dungeon mode: picked up inside - that's part of the run, after everything outside
-      if P.dset and dPending > 0 and not P.HasStartItem(m.info) and P.InsideStart(id) then score = score * 1e-6 end
+      -- (not when you're in there now: it's taken before you leave)
+      if P.dset and dPending > 0 and not P.HasStartItem(m.info) and P.InsideStart(id) and not inHere then score = score * 1e-6 end
       -- its objectives are where you're going anyway: do them together
       local overlap
       for _, c in pairs(m.lc or {}) do
@@ -1677,6 +1716,7 @@ local function bestAction(st, cands)
       if here then score = score * 4 end       -- same NPC / hub: take it now
       if t * speed(lv) < 200 then score = score * 1.6 end   -- right on the way: pick it up
       if Q.prefs.allInZone and t < 120 then score = score * 1.5 end
+      if inHere then score = score * 50 end
       offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, overlap = overlap, back = back }, score)
     end
   end
@@ -1750,6 +1790,21 @@ end
 local function apply(st, a)
   st.lastKey = P.ActionKey(a)
   st.pos = a.point or st.pos
+  -- still inside a dungeon: right after its run, and at its NPCs (hand-ins / pick-ups in there) until the
+  -- route goes somewhere else
+  local dun, wing
+  if a.type == "complete" then
+    for _, part in ipairs(a.parts or {}) do
+      local mp = questMeta(part.id)
+      if mp and mp.dungeon then dun, wing = mp.dungeon, P.WingIdx(mp.dungeon, mp.wing); break end
+    end
+  elseif st.inDungeon and a.point and a.point.dungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)
+    and P.InWing(a.point, st.inWing) then
+    dun, wing = st.inDungeon, st.inWing
+  elseif not a.point and st.inDungeon then
+    dun, wing = st.inDungeon, st.inWing   -- (a step with no place of its own: you stay where you are)
+  end
+  st.inDungeon, st.inWing = dun, wing
   st.time = st.time + (a.t or 0)
   if a.type == "accept" then
     local m = questMeta(a.id)
@@ -2296,6 +2351,71 @@ Q:Command("unguided", "unguided mode on / off: only your current quests, no pick
   Q:Send("QC_PREFS_CHANGED")
 end)
 
+-- a dungeon's run is one step: hand-ins and pick-ups at NPCs inside that dungeon (Maur Grimtotem's body in
+-- Ragefire Chasm) right before or after the run are done on the run, not steps of their own (user 2026-12-14:
+-- "If its inside the dungeon then it should be in the dungeon step"). The run step keeps them in s.inside
+-- ({ step, before }), its time includes theirs, s.allQuests = every quest it's about (in order).
+local function runDungeon(s)
+  if not (s and s.type == "complete") then return nil end
+  for _, id in ipairs(s.quests or {}) do
+    local m = P.Meta(id)
+    if m and m.dungeon then return m.dungeon, P.WingIdx(m.dungeon, m.wing) end
+  end
+end
+local function insideOf(s, dun, wing)
+  return s and (s.type == "accept" or s.type == "turnin") and not s.startItem and not s.inside
+    and s.point and s.point.dungeon and P.SameDungeon(s.point.dungeon, dun) and P.InWing(s.point, wing) or false
+end
+function P.FoldRuns(steps)
+  local n = #steps
+  local folded = {}
+  for k = 1, n do
+    local s = steps[k]
+    local dun, wing
+    if not folded[k] then dun, wing = runDungeon(s) end
+    if dun then
+      local before, after = {}, {}
+      local j = k - 1
+      while j >= 1 and not folded[j] and insideOf(steps[j], dun, wing) do table.insert(before, 1, j); j = j - 1 end
+      j = k + 1
+      while j <= n and not folded[j] and insideOf(steps[j], dun, wing) do after[#after + 1] = j; j = j + 1 end
+      if #before > 0 or #after > 0 then
+        s.inside = {}
+        local all, seen = {}, {}
+        local function addQ(list) for _, q in ipairs(list or {}) do if not seen[q] then seen[q] = true; all[#all + 1] = q end end end
+        for _, b in ipairs(before) do
+          folded[b] = true
+          s.inside[#s.inside + 1] = { step = steps[b], before = true }
+          s.t = (s.t or 0) + (steps[b].t or 0)
+          addQ(steps[b].quests)
+        end
+        addQ(s.quests)
+        for _, b in ipairs(after) do
+          folded[b] = true
+          s.inside[#s.inside + 1] = { step = steps[b], before = false }
+          s.t = (s.t or 0) + (steps[b].t or 0)
+          addQ(steps[b].quests)
+        end
+        s.allQuests = all
+      end
+    end
+  end
+  if not next(folded) then return steps end
+  local out = {}
+  for k = 1, n do if not folded[k] then out[#out + 1] = steps[k] end end
+  return out
+end
+-- the hand-in / pick-up inside a run step that comes first (the arrow goes there before the run's objectives)
+function P.FirstInside(s)
+  for _, part in ipairs(s and s.inside or {}) do
+    if part.before then return part.step end
+  end
+end
+-- every quest a step is about (a run step: its hand-ins and pick-ups inside too)
+function P.StepQuests(s)
+  return s and (s.allQuests or s.quests) or {}
+end
+
 function P:Build()
   if not (D:Ready() and QS.pool) then return end
   -- paused (the guide's pause button, /qc pause): Questicus leads nowhere - no route, nothing handed to EverArrow
@@ -2437,7 +2557,11 @@ function P:Build()
       end
     end
     if not a then break end
-    if hs and hsReady and elapsed >= hsReady and a.point and st.pos and #steps < P.MAX_STEPS - 1
+    -- the next step is in the dungeon you're in (an NPC in there, its run): no hearth, boat or flight to it - you
+    -- are there (inside, your position is the instance's, so the walk to its entrance-placed spots looks far)
+    local stayIn = a.point and a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)
+      and P.InWing(a.point, st.inWing)
+    if not stayIn and hs and hsReady and elapsed >= hsReady and a.point and st.pos and #steps < P.MAX_STEPS - 1
       and D.Dist(st.pos, hs) > 150 then
       local normal = travel(st.pos, a.point, st.level)
       local via = F.HEARTH_T + travel(hs, a.point, st.level)
@@ -2451,7 +2575,7 @@ function P:Build()
     end
     -- another continent: get to the dock (flying if faster), take the boat / zeppelin
     local sp = speed(st.level)
-    local cross = Q.Flight and a.point and st.pos and a.point.i ~= st.pos.i and Q.Flight:Cross(st.pos, a.point, sp, P.dset ~= nil)
+    local cross = not stayIn and Q.Flight and a.point and st.pos and a.point.i ~= st.pos.i and Q.Flight:Cross(st.pos, a.point, sp, P.dset ~= nil)
     if cross and #steps < P.MAX_STEPS - 2 then
       local toDock = Q.Flight:Leg(st.pos, cross.from, sp, P.dset ~= nil)
       if toDock then
@@ -2466,7 +2590,7 @@ function P:Build()
       st.pos = cross.to
     end
     -- the way there is a flight: a step for it first
-    local leg = Q.Flight and a.point and Q.Flight:Leg(st.pos, a.point, speed(st.level), P.dset ~= nil)
+    local leg = not stayIn and Q.Flight and a.point and Q.Flight:Leg(st.pos, a.point, speed(st.level), P.dset ~= nil)
     if leg and #steps < P.MAX_STEPS - 1 then
       steps[#steps + 1] = { type = "fly", point = leg.from, from = leg.from, to = leg.to, level = st.level, quests = {},
         t = leg.t, key = "fly:" .. leg.to.id, npc = leg.from.name,
@@ -2506,6 +2630,7 @@ function P:Build()
       end
     end
   end
+  steps = P.FoldRuns(steps)
   -- the step that just dropped off the top was done: keep it (the guide shows it, for notes)
   local old = P.steps and P.steps[1]
   if old and old.key and old.type ~= "fly" and old.type ~= "hearth" then

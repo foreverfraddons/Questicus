@@ -139,6 +139,10 @@ end
 -- ------------------------------------------------------------------ tooltip lines for a step
 function DT:TooltipLines(tt, s)
   if s.t and s.t > 0 then tt:AddLine(L["Estimated time: "] .. DT.Time(s.t), 0.9, 0.85, 0.7) end
+  -- a dungeon run step: the hand-ins / pick-ups at NPCs inside it
+  for _, part in ipairs(s.inside or {}) do
+    if Q.Guide and Q.Guide.StepText then tt:AddLine(Q.Guide.StepText(part.step), 0.9, 0.85, 0.7, true) end
+  end
   if s.why and s.why[1] then tt:AddLine(L["Why: "] .. s.why[1], 0.75, 0.7, 0.6, true) end
   -- (ForeverDB B-5: a quest of the step the database still lacks something about - with its collector on,
   -- doing it teaches it; a secret's task says so in its own why line)
@@ -212,6 +216,8 @@ local function lines(s)
   local function add(t) out[#out + 1] = t or "" end
   local gold, dim, good, bad = T.HEX.gold, T.HEX.dim, T.HEX.good, T.HEX.bad
   add(c(gold, Q.Guide.StepText(s)))
+  -- a dungeon run step: the hand-ins / pick-ups at NPCs inside it
+  for _, part in ipairs(s.inside or {}) do add("  " .. Q.Guide.StepText(part.step)) end
   local id = s.quests and s.quests[1]
   local info = id and QS:Info(id)
   if info then

@@ -39,7 +39,7 @@ end
 local function routeIndex()
   local idx = {}
   for i, s in ipairs(P.steps or {}) do
-    for _, id in ipairs(s.quests or {}) do if not idx[id] then idx[id] = i end end
+    for _, id in ipairs(P.StepQuests(s)) do if not idx[id] then idx[id] = i end end
   end
   return idx
 end
