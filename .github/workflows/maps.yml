@@ -1,18 +1,17 @@
-# Questicus Maps update: when OpenMap publishes a new release, rebuild Questicus/WorldMap from it with
-# tools/sync_maps.py (OpenMap -> Questicus Maps, everywhere but the credits), check it, commit it and
-# start a release. If OpenMap changed a part the script edits, the run fails and nothing changes:
-# Questicus keeps the last good Questicus Maps (GitHub e-mails you about the failed run).
-name: Questicus Maps update
+# Questicus Maps update - BY HAND ONLY (user 2026-12-15: "stop automatically updating open maps into our addon,
+# it keeps breaking code, leave it at the current version unless I tell you to update it"). There is no schedule:
+# it runs only when started from the Actions tab (or `gh api .../workflows/maps.yml/dispatches`) with the OpenMap
+# tag to build from. It rebuilds Questicus/WorldMap with tools/sync_maps.py, checks it, commits it and starts a
+# release. If OpenMap changed a part the script edits, the run fails and nothing changes.
+name: Questicus Maps update (by hand)
 
 on:
-  schedule:
-    - cron: "37 9 * * *"
   workflow_dispatch:
     inputs:
       tag:
-        description: "OpenMap tag to build from (empty: the latest release)"
+        description: "OpenMap tag to build from, e.g. v0.8.20 (required - Questicus Maps never follows OpenMap by itself)"
         type: string
-        default: ""
+        required: true
       force:
         description: "Rebuild even if it's the same release"
         type: boolean
@@ -37,13 +36,9 @@ jobs:
           REPO=$(python3 -c "import json;print(json.load(open('upstream.json'))['repo'])")
           HAVE=$(python3 -c "import json;print(json.load(open('upstream.json'))['tag'])")
           WANT="${{ inputs.tag }}"
-          if [ -z "$WANT" ]; then
-            # stable releases only: vX.Y.Z (no -beta / -alpha tags)
-            WANT=$(git ls-remote --tags --refs "https://github.com/$REPO.git" 'v*' | awk '{print $2}' | sed 's#refs/tags/##' \
-                   | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          fi
+          # (no "latest": the tag to build from is always named by hand)
           echo "repo=$REPO" >> "$GITHUB_OUTPUT"; echo "tag=$WANT" >> "$GITHUB_OUTPUT"
-          if [ -z "$WANT" ]; then echo "::error::no OpenMap release found"; exit 1; fi
+          if [ -z "$WANT" ]; then echo "::error::name the OpenMap tag to build from"; exit 1; fi
           if [ "$WANT" = "$HAVE" ] && [ "${{ inputs.force }}" != "true" ]; then
             echo "Questicus Maps is up to date (OpenMap $HAVE)."; echo "go=false" >> "$GITHUB_OUTPUT"
           else
