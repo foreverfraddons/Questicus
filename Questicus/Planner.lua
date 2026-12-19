@@ -273,6 +273,63 @@ function P.ZeroPartsDone(m, open, lines)
   end
 end
 
+-- a line's spots without small groups cut off from the rest (bug job T-0032, Shadow Magic: 3 old server spots of the
+-- Blackrock Shadowcasters at Render's Rock, ~900 yd from their camp of 23 - the arrow took the player to the cave,
+-- where none spawn). Spots chain into groups through neighbours within P.OUTLIER_LINK yd; with a biggest group of at
+-- least P.OUTLIER_MAIN places, a group of at most P.OUTLIER_SMALL places and under a quarter of the biggest is left
+-- out - unless it holds the only spots of one of the line's sources (a second stone, another dropper). Places =
+-- distinct positions (the same spot listed under several mobs counts once). Mobs spread along a valley or a road
+-- chain into one group and stay; a second camp of its own stays too. Runs on the whole list, before thinning.
+P.OUTLIER_MAIN, P.OUTLIER_LINK, P.OUTLIER_SMALL = 8, 400, 3
+function P.DropOutliers(pts)
+  local n = #pts
+  -- (a huge list - thousands of spots: left as it is, no hitch while building)
+  if n < P.OUTLIER_MAIN or n > 1500 then return pts end
+  local root = {}
+  for a = 1, n do root[a] = a end
+  local function find(a) while root[a] ~= a do root[a] = root[root[a]]; a = root[a] end return a end
+  local L2 = P.OUTLIER_LINK * P.OUTLIER_LINK
+  for a = 1, n - 1 do
+    local p = pts[a]
+    local pi, px, py = p.i, p.x, p.y
+    for b = a + 1, n do
+      local q = pts[b]
+      if q.i == pi then
+        local dx, dy = q.x - px, q.y - py
+        if dx * dx + dy * dy <= L2 then
+          local ra, rb = find(a), find(b)
+          if ra ~= rb then root[ra] = rb end
+        end
+      end
+    end
+  end
+  -- places per group (positions rounded to 5 yd), and which groups hold each source's spots
+  local places, seen, groupsOf = {}, {}, {}
+  for a = 1, n do
+    local r, p = find(a), pts[a]
+    local pk = r .. ":" .. math.floor(p.x / 5 + 0.5) .. ":" .. math.floor(p.y / 5 + 0.5)
+    if not seen[pk] then seen[pk] = true; places[r] = (places[r] or 0) + 1 end
+    local k = p.key or "?"
+    groupsOf[k] = groupsOf[k] or {}
+    groupsOf[k][r] = true
+  end
+  local big = 0
+  for _, c in pairs(places) do if c > big then big = c end end
+  if big < P.OUTLIER_MAIN then return pts end
+  local drop = {}
+  for r, c in pairs(places) do if c <= P.OUTLIER_SMALL and c < big / 4 then drop[r] = true end end
+  -- (a source whose only spots are in dropped groups: keep those groups)
+  for _, gs in pairs(groupsOf) do
+    local elsewhere = false
+    for r in pairs(gs) do if not drop[r] then elsewhere = true end end
+    if not elsewhere then for r in pairs(gs) do drop[r] = nil end end
+  end
+  if not next(drop) then return pts end
+  local keep = {}
+  for a = 1, n do if not drop[find(a)] then keep[#keep + 1] = pts[a] end end
+  return keep
+end
+
 function P.OpenLines(id, m, keepWaiting)
   local e = QS.log[id]
   local open = {}
@@ -790,6 +847,11 @@ local function questMeta(id)
       local c = D.Cluster(pts, 200, m.givers[1] or m.enders[1])
       local near = {}
       for _, p in ipairs(pts) do if D.Dist(p, c) <= 1200 then near[#near + 1] = p end end
+      near = P.DropOutliers(near)
+      -- (the centre in a group left out - stray spots right at the giver: the centre of what's left)
+      local inNear = false
+      for _, p in ipairs(near) do if p == c then inNear = true; break end end
+      if not inNear and near[1] then c = D.Cluster(near, 200, m.givers[1] or m.enders[1]) end
       -- hundreds of spawn spots (It Takes Guts: 862) say no more than ~60 spread over the area
       if #near > 60 then
         local thin, step = {}, #near / 60
