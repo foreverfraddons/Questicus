@@ -804,13 +804,16 @@ end
 -- the player's world position
 function D:PlayerPos()
   local x, y, _, inst = UnitPosition("player")
-  if x then return { i = inst, x = x, y = y } end
+  -- (a secret position - the game hides it in some places: as if unknown; comparing one errors, T-0033)
+  local secret = Q.Secret(x) or Q.Secret(y) or Q.Secret(inst)
+  if x and not secret then return { i = inst, x = x, y = y } end
   -- in places where UnitPosition is not allowed, fall back to the map position
   if C_Map and C_Map.GetBestMapForUnit then
     local map = C_Map.GetBestMapForUnit("player")
     local pos = map and C_Map.GetPlayerMapPosition(map, "player")
-    if pos then
+    if pos and not Q.Secret(pos) then
       local mx, my = getXY(pos)
+      if Q.Secret(mx) or Q.Secret(my) or Q.Secret(map) then return end
       local i, wx, wy = D:WorldPos(map, mx, my)
       if i then return { i = i, x = wx, y = wy, m = map, mx = mx, my = my } end
     end

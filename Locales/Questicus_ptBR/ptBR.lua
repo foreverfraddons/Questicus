@@ -1780,4 +1780,5 @@ QuesticusLocales.ptBR = {
   ["CLUCK! CLUCK! (Mount Hyjal)"] = "CLUCK! CLUCK! (Mount Hyjal)",
   ["A Wild Chicken in Mount Hyjal (seen around 12-15, 45-53) offers CLUCK! CLUCK! - but only sometimes: what makes it offer the quest isn't known yet. It plucks out a feather as a clue"] = "Uma Wild Chicken no Mount Hyjal (vista por volta de 12-15, 45-53) oferece CLUCK! CLUCK! - mas só às vezes: ainda não se sabe o que a faz oferecer a missão. Ela arranca uma pena como pista",
   ["The quest asks for Especially Delicious Berries (from an Especially Delicious Berry Bush) and is handed in to the same chicken"] = "A missão pede Especially Delicious Berries (de um Especially Delicious Berry Bush) e é entregue à mesma galinha",
+  ["Remove only %s"] = "Remover só %s",
 }

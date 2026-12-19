@@ -1780,4 +1780,5 @@ QuesticusLocales.koKR = {
   ["CLUCK! CLUCK! (Mount Hyjal)"] = "CLUCK! CLUCK! (Mount Hyjal)",
   ["A Wild Chicken in Mount Hyjal (seen around 12-15, 45-53) offers CLUCK! CLUCK! - but only sometimes: what makes it offer the quest isn't known yet. It plucks out a feather as a clue"] = "Mount Hyjal의 Wild Chicken(12-15, 45-53 부근에서 목격)이 CLUCK! CLUCK!을 줍니다 - 다만 가끔만: 무엇이 퀘스트를 주게 만드는지는 아직 알려지지 않았습니다. 단서로 깃털 하나를 뽑습니다",
   ["The quest asks for Especially Delicious Berries (from an Especially Delicious Berry Bush) and is handed in to the same chicken"] = "퀘스트는 Especially Delicious Berries(Especially Delicious Berry Bush에서)를 요구하며 같은 닭에게 완료합니다",
+  ["Remove only %s"] = "%s만 제거",
 }

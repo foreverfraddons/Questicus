@@ -1253,7 +1253,8 @@ local function candidates(st)
   -- dungeon mode: only that dungeon's quests and the chains leading to them, any level you can take
   if P.dset then
     for id in pairs(P.dset) do
-      if not st.log[id] and QS:Available(id, st) then
+      -- (a quest you took off the route - "Remove only <quest>" on a run, T-0033 - stays off in dungeon mode too)
+      if not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
       end
@@ -1671,7 +1672,7 @@ local function bestAction(st, cands)
   for id in pairs(P.dset or {}) do
     local inf = QS:Info(id)
     -- (one you can only pick up inside doesn't hold the run up: it's got in there)
-    if not st.done[id] and not st.log[id] and inf and (inf.min or 1) <= lv and not P.InsideStart(id) then dPending = dPending + 1 end
+    if not st.done[id] and not st.log[id] and not Q.char.skipped[id] and inf and (inf.min or 1) <= lv and not P.InsideStart(id) then dPending = dPending + 1 end
   end
   -- every group of objectives still waiting, for the "don't walk away from them" check
   local pending, groups = {}, {}
@@ -2941,7 +2942,10 @@ function P.WalkCheck()
   -- on a boat / zeppelin (moving while you stand still): the ride's step stays, nothing to re-plan
   local last = P.walkLast
   P.walkLast = { i = here.i, x = here.x, y = here.y }
-  if last and last.i == here.i and D.Dist(last, here) > 30 and GetUnitSpeed and (GetUnitSpeed("player") or 0) == 0 then
+  -- (GetUnitSpeed can be a secret number - comparing it errors, bug job T-0033: then not known)
+  local speed = GetUnitSpeed and GetUnitSpeed("player")
+  if Q.Secret(speed) then speed = nil end
+  if last and last.i == here.i and D.Dist(last, here) > 30 and speed == 0 then
     return false
   end
   local t1 = steps[1].type

@@ -456,6 +456,21 @@ function menuItems(index)
       GD.focus = 1; P:SkipQuest(ids[1])
       Q:Print(L["removed from the route: "] .. (s.title or (s.titles and table.concat(s.titles, ", ")) or ""))
     end)
+    -- a step of several quests (a dungeon run): take just one of them off the route (bug job T-0033, "Three Kings
+    -- of Flame is a long chain and it wont let me skip in my dungeon route" - Skip and Remove take the whole run)
+    -- (every quest of the step: a run's pick-ups and hand-ins inside too)
+    local all = (P.StepQuests and P.StepQuests(s)) or ids
+    if #all > 1 then
+      for _, id in ipairs(all) do
+        local i = QS:Info(id)
+        local name = (i and i.title) or (QS.log[id] and QS.log[id].title) or ("#" .. id)
+        add(L("Remove only %s", name), L["Never route this quest again (/qc unskip brings it back)"], function()
+          Q.char.skipped[id] = true
+          GD.focus = 1; P:SkipQuest(id)
+          Q:Print(L["removed from the route: "] .. name)
+        end)
+      end
+    end
   elseif s.type == "hearth" then
     add(L["Don't hearth this time"], L["Leave the hearthstone out of the route for 30 minutes"], function()
       Q.Flight.noHearthUntil = (GetTime and GetTime() or 0) + 1800
@@ -576,7 +591,15 @@ function GD:Menu(index, anchor)
     b:Show()
   end
   for i = #items + 1, #menu.buttons do menu.buttons[i]:Hide() end
-  menu:SetSize(208, 30 + #items * 22)
+  -- (as wide as the longest entry - "Remove only <quest>" with a long quest name - up to 380 px)
+  local w = 196
+  for i = 1, #items do
+    local lb = menu.buttons[i].label
+    local tw = lb and lb.GetStringWidth and lb:GetStringWidth()
+    if type(tw) == "number" and not Q.Secret(tw) and tw + 16 > w then w = math.min(380, math.floor(tw + 16)) end
+  end
+  for i = 1, #items do menu.buttons[i]:SetWidth(w) end
+  menu:SetSize(w + 12, 30 + #items * 22)
   menu:ClearAllPoints()
   local x, y
   if GetCursorPosition then x, y = GetCursorPosition() end

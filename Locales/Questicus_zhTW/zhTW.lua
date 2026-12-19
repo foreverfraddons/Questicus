@@ -1780,4 +1780,5 @@ QuesticusLocales.zhTW = {
   ["CLUCK! CLUCK! (Mount Hyjal)"] = "CLUCK! CLUCK!（Mount Hyjal）",
   ["A Wild Chicken in Mount Hyjal (seen around 12-15, 45-53) offers CLUCK! CLUCK! - but only sometimes: what makes it offer the quest isn't known yet. It plucks out a feather as a clue"] = "Mount Hyjal 的一只 Wild Chicken（在 12-15, 45-53 一帶見過）會給出 CLUCK! CLUCK!——但只是有時：什麼讓它給出任務還不清楚。它會拔下一根羽毛作為線索",
   ["The quest asks for Especially Delicious Berries (from an Especially Delicious Berry Bush) and is handed in to the same chicken"] = "任務需要 Especially Delicious Berries（來自 Especially Delicious Berry Bush），交給同一只鸡",
+  ["Remove only %s"] = "只移除 %s",
 }

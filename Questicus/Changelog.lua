@@ -14,6 +14,8 @@ Q.Changelog = {
       "The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better).",
     },
     fixed = {
+      "No more error from the route's walking check in places where the game hides your position.",
+      "A step with several quests (a dungeon run) can lose just one of them: its right-click menu has \"Remove only <quest>\" for each (Three Kings of Flame in a Blackrock Depths run) - Skip for now and Remove from route still take the whole step.",
       "The route no longer leads you to a few stray spawn spots far from the rest (Shadow Magic sent you to the cave at Render's Rock; the Blackrock Shadowcasters are at their camp) - a separate camp of its own still counts.",
       "The route no longer sends you to quest givers that only show up under conditions nobody has found yet (the Veteran of the Third War spirit for Anywhere But Here and the Wild Chicken for CLUCK! CLUCK! in Mount Hyjal) - they're unsolved secrets in the Secrets window now, with what's known.",
       "Quests whose items are handed out next to the quest giver (the Thieves' Tools for the rogue quest Tools of the Trade) no longer send you back for them once you have them - the route goes on to the objective (the Ambermill Strongbox).",
