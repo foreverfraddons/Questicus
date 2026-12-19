@@ -330,6 +330,44 @@ function P.DropOutliers(pts)
   return keep
 end
 
+-- an item lying on the ground under its own name (bug job T-0031, The Twilight Mystery: "Says the drop from dust
+-- swarmer. Killed a bunch but they actually are a ground spawn" - ForeverDB lists Dust Stormers / Whirling Invaders /
+-- Desert Rumblers AND the Twilight Tablet Fragment objects, all at a placeholder 100 %). An object named exactly like the
+-- item (not a herb / ore / fishing node, with spots) at a rate no lower than the best mob drop's: the mob drops at that
+-- same rate are left out. Vendors and mobs at a higher rate stay.
+function P.ItemOnGround(it, srcs)
+  if #srcs < 2 then return srcs end
+  local iname = D:EName("i" .. it)
+  if not iname then return srcs end
+  local gnode = D.db and D.db.gnode
+  local objRate
+  for _, s in ipairs(srcs) do
+    local k = s.key
+    if type(k) == "string" and k:sub(1, 1) == "o" and (s.chance or 0) > 0 and D:EName(k) == iname
+      and not (gnode and gnode[tonumber(k:sub(2))]) and (D:Points(k) or {})[1] then
+      if not objRate or s.chance > objRate then objRate = s.chance end
+    end
+  end
+  if not objRate then return srcs end
+  local mobTop = 0
+  for _, s in ipairs(srcs) do
+    if type(s.key) == "string" and s.key:sub(1, 1) == "c" and not s.vendor and (s.chance or 0) > mobTop then mobTop = s.chance end
+  end
+  if objRate < mobTop then return srcs end
+  local out, cut = {}, false
+  for _, s in ipairs(srcs) do
+    local mob = type(s.key) == "string" and s.key:sub(1, 1) == "c" and not s.vendor
+    if mob and math.abs((s.chance or 0) - objRate) < 0.001 then cut = true else out[#out + 1] = s end
+  end
+  if not cut then return srcs end
+  -- (best first: the object, not a mob left at a lower rate)
+  table.sort(out, function(a, b)
+    if a.chance ~= b.chance then return a.chance > b.chance end
+    return a.key < b.key
+  end)
+  return out
+end
+
 function P.OpenLines(id, m, keepWaiting)
   local e = QS.log[id]
   local open = {}
@@ -594,6 +632,7 @@ local function questMeta(id)
       end
       if anyNear and anyFar then srcs = kept end
     end
+    srcs = P.ItemOnGround(it, srcs)
     -- (ticket T-0003, a player: "it's got me at elder mobs. Should route us to lower level mobs if both drop the
     -- same quest items" - Young / Diemetradon / Elder Diemetradon all drop Webbed Diemetradon Scale 80 %: where an
     -- easier mob drops it about as often, the harder one's spawns there are left out and the route goes to the easy one)
@@ -2095,7 +2134,8 @@ local function startsFrom(key)
   if not startIdx then
     startIdx = {}
     for q, item in pairs(D.startItem or {}) do
-      for _, src in ipairs(D:ItemSources(item)) do
+      -- (not mobs an object of the item's own name pushes out - T-0031)
+      for _, src in ipairs(P.ItemOnGround(item, D:ItemSources(item))) do
         if src.key:sub(1, 1) == "c" and not src.vendor then
           startIdx[src.key] = startIdx[src.key] or {}
           table.insert(startIdx[src.key], q)

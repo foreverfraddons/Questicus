@@ -372,7 +372,8 @@ function GD:OnTheWay(s)
         local cands = {}
         if l.kind == "kill" then cands[1] = l.key
         elseif l.kind == "loot" then
-          for _, src in ipairs(D:ItemSources(tonumber(l.key:sub(2)))) do
+          local it = tonumber(l.key:sub(2))
+          for _, src in ipairs(P.ItemOnGround and P.ItemOnGround(it, D:ItemSources(it)) or D:ItemSources(it)) do
             if not src.vendor then cands[#cands + 1] = src.key end
           end
         end

@@ -41,7 +41,9 @@ function M:Rebuild()
           if open[li] then
             if l.kind == "kill" then need[tonumber(l.key:sub(2))] = title end
             if l.kind == "loot" then
-              for _, s in ipairs(D:ItemSources(tonumber(l.key:sub(2)))) do    -- every mob that can drop it
+              -- every mob that can drop it (not those an object of the item's own name pushes out - T-0031)
+              local it = tonumber(l.key:sub(2))
+              for _, s in ipairs(P.ItemOnGround and P.ItemOnGround(it, D:ItemSources(it)) or D:ItemSources(it)) do
                 if s.key:sub(1, 1) == "c" and not s.vendor then need[tonumber(s.key:sub(2))] = title end
               end
             end
@@ -55,7 +57,7 @@ function M:Rebuild()
       else
         for _, c in ipairs(x[8] or {}) do need[c] = title end
         for _, it in ipairs(x[10] or {}) do
-          for _, s in ipairs(D:ItemSources(it)) do
+          for _, s in ipairs(P.ItemOnGround and P.ItemOnGround(it, D:ItemSources(it)) or D:ItemSources(it)) do
             if s.key:sub(1, 1) == "c" and not s.vendor then need[tonumber(s.key:sub(2))] = title end
           end
         end

@@ -14,6 +14,7 @@ Q.Changelog = {
       "The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better).",
     },
     fixed = {
+      "Quest items lying on the ground under their own name are looted from there, not \"dropped\" by mobs the database lists at the same made-up rate (Twilight Tablet Fragments for The Twilight Mystery, Bloodpetal Sprouts).",
       "No more error from the route's walking check in places where the game hides your position.",
       "A step with several quests (a dungeon run) can lose just one of them: its right-click menu has \"Remove only <quest>\" for each (Three Kings of Flame in a Blackrock Depths run) - Skip for now and Remove from route still take the whole step.",
       "The route no longer leads you to a few stray spawn spots far from the rest (Shadow Magic sent you to the cave at Render's Rock; the Blackrock Shadowcasters are at their camp) - a separate camp of its own still counts.",
