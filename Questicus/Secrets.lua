@@ -30,6 +30,19 @@ for _, e in ipairs(S.LIST) do
   for _, q in ipairs(e.quests or {}) do S.LISTED[q] = true end
   for _, s in ipairs(e.steps or {}) do if s.q then S.LISTED[s.q] = true end end
 end
+-- quests a secret lists in `hide` (SecretsExtra.lua: the Hyjal Veterans' first spirit, the Hyjal Wild Chicken):
+-- their giver only shows up under conditions nobody has found yet - not offered on the route until they're in
+-- your log (bug jobs T-0025 / T-0028); auto-accept still takes them when the giver does show up
+S.HIDDEN = {}
+for _, e in ipairs(S.LIST) do
+  for _, q in ipairs(e.hide or {}) do S.HIDDEN[q] = e.key end
+end
+function S.HiddenGiver(id) return S.HIDDEN[id] ~= nil end
+function S.Hidden(id)
+  if S.HIDDEN[id] == nil then return false end
+  local QS = Q.Quests
+  return not (QS and ((QS.log and QS.log[id]) or (QS.done and QS.done[id])))
+end
 function S.Listed(id)
   if S.LISTED[id] then return true end
   -- (the library books' quests too: a book counts as a secret here)
@@ -624,6 +637,7 @@ S.ICONS = {
   stonekey = 281358, studywell = 280740, hiddenblade = "Interface\\Icons\\INV_Sword_04", baelmodan = "i_portal",
   taldramir = "Interface\\Icons\\Spell_Nature_ProtectionformNature", wisp = "Interface\\Icons\\Spell_Nature_WispSplode",
   karazhansmiley = "Interface\\Icons\\INV_Misc_Spyglass_02",
+  veterans = "Interface\\Icons\\Spell_Holy_SenseUndead", hyjalchicken = 11110,   -- (SecretsExtra.lua)
   strahnbrad = 273654, divinestorm = 9397, lordaeron = 271218,
 }
 S.NOICON = "Interface\\Icons\\INV_Misc_QuestionMark"

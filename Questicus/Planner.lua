@@ -1080,6 +1080,8 @@ function optedOut(id)
   -- library books and their rewards: Books.lua routes them (pick up, bank, hand in)
   if Q.Books and Q.Books.Handles(id) then return true end
   if Q.char.forced and Q.char.forced[id] then return false end
+  -- an unsolved secret's quest: its giver only shows up under conditions nobody has found yet (T-0025 / T-0028)
+  if Q.Secrets and Q.Secrets.Hidden and Q.Secrets.Hidden(id) then return true end
   if P.ZoneOff(id) then return true end
   if P.Excluded(id) then return true end
   local kind = P.Kind(id)

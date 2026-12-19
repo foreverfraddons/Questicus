@@ -496,8 +496,12 @@ function QS.FlagLines(id)
   local fl = D.db and D.db.qflag and D.db.qflag[id]
   -- (repeatable: ForeverDB's "p", or what Questicus knows itself - reputation hand-ins ForeverDB doesn't flag)
   local rep = (type(fl) == "string" and fl:find("p", 1, true)) or (QS:Info(id) or {}).repeatable
+  -- (an unsolved secret's quest: not on the route until it's in your log - T-0025 / T-0028)
+  if Q.Secrets and Q.Secrets.Hidden and Q.Secrets.Hidden(id) then
+    out[#out + 1] = L["Secret: its giver only shows up under conditions nobody has found yet - see the Secrets window"]
+  end
   if type(fl) ~= "string" then
-    if rep then out[1] = L["Repeatable"] end
+    if rep then out[#out + 1] = L["Repeatable"] end
     return out
   end
   if fl:find("b", 1, true) then out[#out + 1] = L["Breadcrumb: it only sends you on to another quest - fine to skip"] end

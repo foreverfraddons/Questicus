@@ -37,6 +37,11 @@ local function wanted(id)
   if Q.char.forced and Q.char.forced[id] then return true end   -- you added it yourself
   -- left out by your settings (dungeon quests off, elites with solo only, escort / PvP off ...)
   local P = Q.Planner
+  -- an unsolved secret's quest (off the route because its giver rarely shows up - T-0025 / T-0028): you found
+  -- the giver, so take it like any quest your settings allow
+  if Q.Secrets and Q.Secrets.HiddenGiver and Q.Secrets.HiddenGiver(id) then
+    return not (P and P.Excluded and P.Excluded(id))
+  end
   if P and P.OptedOut and P.OptedOut(id) then return false end
   if P and P.Excluded and P.Excluded(id) then return false end
   local r = onRoute(id)
