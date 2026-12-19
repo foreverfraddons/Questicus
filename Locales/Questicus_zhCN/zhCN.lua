@@ -1781,4 +1781,7 @@ QuesticusLocales.zhCN = {
   ["A Wild Chicken in Mount Hyjal (seen around 12-15, 45-53) offers CLUCK! CLUCK! - but only sometimes: what makes it offer the quest isn't known yet. It plucks out a feather as a clue"] = "Mount Hyjal 的一只 Wild Chicken（在 12-15, 45-53 一带见过）会给出 CLUCK! CLUCK!——但只是有时：什么让它给出任务还不清楚。它会拔下一根羽毛作为线索",
   ["The quest asks for Especially Delicious Berries (from an Especially Delicious Berry Bush) and is handed in to the same chicken"] = "任务需要 Especially Delicious Berries（来自 Especially Delicious Berry Bush），交给同一只鸡",
   ["Remove only %s"] = "只移除 %s",
+  ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie 要自己烹饪：从 Greatfather Winter 旁边的 Smokywood Pastures 商人那里购买 Recipe: Gingerbread Cookie 和 Holiday Spices（每块饼干一份），弄到 Small Egg（每块饼干一个，秃鹫、秃鹰、猫头鹰等鸟类会掉落），然后在火堆旁烹饪。",
+  ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie 要自己烹饪：从 Great-father Winter 旁边的 Smokywood Pastures 商人那里购买 Recipe: Gingerbread Cookie 和 Holiday Spices（每块饼干一份），弄到 Small Egg（每块饼干一个，秃鹫、秃鹰、猫头鹰等鸟类会掉落），然后在火堆旁烹饪。",
+  ["(recipe from %s)"] = "（配方：%s）",
 }

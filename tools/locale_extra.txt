@@ -676,3 +676,6 @@ Horde: Lifted by Legacy - to the Carving in Thousand Needles (31.9, 24.1)
 Alliance: Wake Memories - to the Weathered Anchor in Redridge Mountains (30.4, 57.0)
 Horde: Praise - from the Veteran of the Third War by the Carving, back to Mount Hyjal (27.5, 50.9)
 Alliance: Praise - from the Veteran of the Third War by the Weathered Anchor, back to Mount Hyjal (27.5, 50.9)
+# Author notes (AuthorNotes.lua): Feast of Winter Veil
+The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.
+The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.

@@ -770,6 +770,21 @@ function D:NPCByName(name)
   return byName[name:lower()]
 end
 
+-- an item by its English name (built once, the first time a quest item has no source at all)
+local itemByName, itemByNameOf
+function D:ItemByName(name)
+  if not name or name == "" then return end
+  if not itemByName or itemByNameOf ~= DB.item then
+    if not (DB.item and next(DB.item)) then return end
+    itemByName, itemByNameOf = {}, DB.item
+    for id, it in pairs(DB.item) do
+      local k = it[1] and it[1]:lower()
+      if k and (not itemByName[k] or id < itemByName[k]) then itemByName[k] = id end
+    end
+  end
+  return itemByName[name:lower()]
+end
+
 -- forget cached points for a quest after new recordings
 function D:Forget(qid) pointCache["s" .. qid] = nil end
 

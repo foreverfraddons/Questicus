@@ -19,6 +19,9 @@ Questicus.AuthorData = {
     ["turnin:96376"] = "You get a Fractured Insignia. Six of them make the Alcaz Operative Insignia toy - the other five can be traded or bought.",
     ["turnin:96377"] = "You get a Fractured Insignia. Six of them make the Alcaz Operative Insignia toy - the other five can be traded or bought.",
     ["turnin:96379"] = "You get a Fractured Insignia. Six of them make the Alcaz Operative Insignia toy - the other five can be traded or bought.",
+    -- Feast of Winter Veil: the cookie isn't sold or dropped (bug job T-0029)
+    ["complete:7025"] = "The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.",
+    ["complete:6962"] = "The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.",
   },
   hints = {
   },

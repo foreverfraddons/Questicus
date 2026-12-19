@@ -158,6 +158,7 @@ local function sourceHint(id, text)
         local who = D:Name(l.from)
         if who and who ~= "" then
           if l.kind == "buy" then return c(dim, " " .. L("(sold by %s)", who)) end
+          if l.recipe then return c(dim, " " .. L("(recipe from %s)", who)) end
           return c(dim, " " .. (l.from:sub(1, 1) == "o" and L("(from %s)", who) or L("(drops from %s)", who)))
         end
       end
@@ -170,6 +171,7 @@ local function sourceHint(id, text)
       local who = D:Name(l.from)
       if who and who ~= "" then
         if l.kind == "buy" then return c(dim, L[" (sold by "] .. who .. ")") end
+        if l.recipe then return c(dim, " " .. L("(recipe from %s)", who)) end
         return c(dim, (kind == "o" and " (from " or " (drops from ") .. who .. ")")
       end
     end

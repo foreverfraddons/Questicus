@@ -14,6 +14,9 @@ Q.Changelog = {
       "The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better).",
     },
     fixed = {
+      "A quest item you buy comes from the vendors near the quest giver when they sell it (the Ice Cold Milk from the Kharanos innkeeper, not Stormwind's milk barrels), and a cooked one from its recipe's vendor next to the giver.",
+      "Treats for Greatfather Winter no longer sends you through the Deadmines: quests out in the world skip item sources that are only inside a dungeon when a vendor or an outdoor drop has the item, and the step says how to make the Gingerbread Cookies.",
+      "Feast of Winter Veil: the presents under the trees (A Gaily Wrapped Present, A Gently Shaken Gift, ...) aren't routed before December 25, when they open.",
       "Quest items lying on the ground under their own name are looted from there, not \"dropped\" by mobs the database lists at the same made-up rate (Twilight Tablet Fragments for The Twilight Mystery, Bloodpetal Sprouts).",
       "No more error from the route's walking check in places where the game hides your position.",
       "A step with several quests (a dungeon run) can lose just one of them: its right-click menu has \"Remove only <quest>\" for each (Three Kings of Flame in a Blackrock Depths run) - Skip for now and Remove from route still take the whole step.",

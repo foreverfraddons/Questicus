@@ -55,6 +55,13 @@ local function speed(level)
 end
 P.Speed = speed
 
+-- yards on foot between two spots of one continent: round zone borders (mountains, walls, sea)
+local function footYd(a, b)
+  local d = D.Dist(a, b)
+  return math.max(d, D.WalkDist(a, b), d + (D.BorderExtra and D.BorderExtra(a, b) or 0))
+end
+P.FootYd = footYd
+
 local function travel(a, b, level)
   if not a or not b then return CROSS end
   local sp = speed(level)
@@ -73,8 +80,7 @@ local function travel(a, b, level)
     return v
   end
   -- zone borders (mountains, walls, sea) between the two: the way round them (ForeverDB zbord)
-  local d = D.Dist(a, b)
-  local walk = math.max(d, D.WalkDist(a, b), d + (D.BorderExtra and D.BorderExtra(a, b) or 0)) / sp
+  local walk = footYd(a, b) / sp
   -- a flight is faster for the long legs (Flight.lua: known flight masters only)
   if walk > 60 and Q.Flight then
     local leg = Q.Flight:Leg(a, b, sp, P.dset ~= nil)
@@ -368,6 +374,36 @@ function P.ItemOnGround(it, srcs)
   return out
 end
 
+-- sources of an item for a quest out in the world: one only inside a dungeon is left out when a real source is
+-- outside - a vendor, or drops at least half as likely as the best with 3 or more spots out there between them
+-- (bug job T-0029: Treats for Greatfather Winter got its Ice Cold Milk from the Goblin Craftsmen in the Deadmines (a
+-- 50 % drop) - and the dungeon spot made the quest a Deadmines run - with innkeepers all over selling it. An unknown
+-- rate (0) doesn't count, and neither does one rare or raid boss: Show Me the Money!'s coin drops from every
+-- Stratholme boss and from Azuregos, all at 0; Bonescythe Digs' bracers from Lord Darkscythe, one spot)
+function P.OutdoorSources(srcs)
+  if #srcs < 2 then return srcs end
+  local top = 0
+  for _, s in ipairs(srcs) do if (s.chance or 0) > top then top = s.chance end end
+  local shop, outPts, inside = false, 0, {}
+  for _, s in ipairs(srcs) do
+    local pts = D:Points(s.key) or {}
+    if pts[1] then
+      local n = 0
+      for _, p in ipairs(pts) do if not p.dungeon then n = n + 1 end end
+      if n > 0 then
+        if s.vendor then shop = true
+        elseif top > 0 and (s.chance or 0) >= top * 0.5 then outPts = outPts + n end
+      else
+        inside[s] = true
+      end
+    end
+  end
+  if not ((shop or outPts >= 3) and next(inside)) then return srcs end
+  local out = {}
+  for _, s in ipairs(srcs) do if not inside[s] then out[#out + 1] = s end end
+  return out
+end
+
 function P.OpenLines(id, m, keepWaiting)
   local e = QS.log[id]
   local open = {}
@@ -612,11 +648,20 @@ local function questMeta(id)
     -- spot within 4000 yd - another zone, another continent - are dropped. Only a real source counts as near: a
     -- vendor, an unknown rate (the crate: 0) or at least half the best rate, and not one inside a dungeon - a
     -- 0.1 % drop in Blackrock Spire must not turn A Little Slime Goes a Long Way into a dungeon run)
-    local gp = part and m.givers[1]
+    -- (bug job T-0029: a thing you buy - Ice Cold Milk for Treats for Greatfather Winter - comes from a vendor near
+    -- the giver when one sells it there, not from Stormwind's milk barrels: for an item that isn't a part only a
+    -- vendor counts as near)
+    local gp = m.givers[1]
     if gp and gp.i and #srcs > 1 then
       local topRate = 0
       for _, s in ipairs(srcs) do if (s.chance or 0) > topRate then topRate = s.chance end end
       local kept, anyNear, anyFar = {}, false, false
+      -- (an item that isn't a part: with a vendor within 1500 yd of the giver on foot, those vendors are where you
+      -- get it - Stormwind's milk barrels are 4000 yd from Greatfather Winter as the crow flies, Loch Modan's 1700,
+      -- the Kharanos innkeeper 800 - and Menethil's innkeeper is 1100 yd across the mountains but 4800 on foot)
+      local nearYd, keepYd = 3000, 4000
+      local shops = {}
+      if not part then nearYd = 1500 end
       for _, s in ipairs(srcs) do
         local best, bestOut
         for _, p in ipairs(D:Points(s.key) or {}) do
@@ -626,13 +671,26 @@ local function questMeta(id)
             if not p.dungeon and (not bestOut or d < bestOut) then bestOut = d end
           end
         end
-        local real = s.vendor or (s.chance or 0) == 0 or s.chance >= topRate * 0.5
-        if real and bestOut and bestOut <= 3000 then anyNear = true end
-        if best and best <= 4000 then kept[#kept + 1] = s else anyFar = true end
+        local real = s.vendor or (part and ((s.chance or 0) == 0 or s.chance >= topRate * 0.5))
+        if real and bestOut and bestOut <= nearYd then anyNear = true end
+        if not part and s.vendor and bestOut and bestOut <= nearYd then
+          local foot
+          for _, p in ipairs(D:Points(s.key) or {}) do
+            if p.i == gp.i and not p.dungeon then
+              local d = footYd(p, gp)
+              if not foot or d < foot then foot = d end
+            end
+          end
+          if foot and foot <= nearYd then shops[#shops + 1] = s end
+        end
+        if best and best <= keepYd then kept[#kept + 1] = s else anyFar = true end
       end
-      if anyNear and anyFar then srcs = kept end
+      if not part then
+        if #shops > 0 and #shops < #srcs then srcs = shops end
+      elseif anyNear and anyFar then srcs = kept end
     end
     srcs = P.ItemOnGround(it, srcs)
+    if type(info.dungeon) ~= "number" then srcs = P.OutdoorSources(srcs) end
     -- (ticket T-0003, a player: "it's got me at elder mobs. Should route us to lower level mobs if both drop the
     -- same quest items" - Young / Diemetradon / Elder Diemetradon all drop Webbed Diemetradon Scale 80 %: where an
     -- easier mob drops it about as often, the harder one's spawns there are left out and the route goes to the easy one)
@@ -644,6 +702,28 @@ local function questMeta(id)
       for mp in pairs(maps) do easier[k][mp] = true end
     end
     local best = srcs[1]
+    -- (a vendor named on the line - "sold by X" - must be one the route can go to: when the best is a vendor with no
+    -- spot on the giver's continent, the source with the spot nearest the giver there. Treats for Great-father
+    -- Winter: not Nixxrax Fillamug in Booty Bay but what's in Durotar - bug job T-0029)
+    local g0 = m.givers[1]
+    if best and best.vendor and g0 and g0.i and type(info.dungeon) ~= "number" then
+      local onIt = false
+      for _, p in ipairs(D:Points(best.key) or {}) do if p.i == g0.i then onIt = true; break end end
+      if not onIt then
+        local bd, top1 = nil, 0
+        for _, s in ipairs(srcs) do if (s.chance or 0) > top1 then top1 = s.chance end end
+        for _, s in ipairs(srcs) do
+          -- (a real source: a vendor, or at least half as likely as the best - not a 3 % mob drop)
+          local real = s.vendor or (s.chance or 0) >= top1 * 0.5
+          for _, p in ipairs(real and D:Points(s.key) or {}) do
+            if p.i == g0.i and not p.dungeon then
+              local d = D.Dist(p, g0)
+              if not bd or d < bd then best, bd = s, d end
+            end
+          end
+        end
+      end
+    end
     -- (the source named on the step - "drops from X" - and whose level sets the time: one the route goes to on
     -- the quest giver's map, not one cut there)
     local gm = cut and best and cut[best.key] and m.givers[1] and D:MapPos(m.givers[1])
@@ -698,6 +778,34 @@ local function questMeta(id)
         if l then local n = D:NPC(ids[1]); l.mlvl = n and n[4] or info.level end
       end
     end
+    -- no source, and you cook / make it from a recipe sold by a vendor next to the giver (within 1500 yd on foot):
+    -- the step goes to that vendor (Treats for Greatfather Winter: the Gingerbread Cookies - the Recipe:
+    -- Gingerbread Cookie from Wulmort Jinglepocket next to Greatfather Winter; the author note says the rest - bug
+    -- job T-0029. Not a crafting quest with no giver, or a recipe sold far away: you may know it already)
+    local g = m.givers[1]
+    if not best and l and g and g.i then
+      local rid = D:ItemByName("Recipe: " .. (D:EName("i" .. it) or ""))
+      local near, bestD = {}, nil
+      for _, s in ipairs(rid and D:ItemSources(rid) or {}) do
+        if s.vendor then
+          local mine = {}
+          for _, p in ipairs(D:Points(s.key) or {}) do
+            if p.i == g.i and not p.dungeon then
+              local d = footYd(p, g)
+              if d <= 1500 then
+                mine[#mine + 1] = p
+                if not bestD or d < bestD then best, bestD = s, d end
+              end
+            end
+          end
+          if #mine > 0 then near[#near + 1] = { s.key, mine } end
+        end
+      end
+      if best then
+        for _, e in ipairs(near) do addPts(e[2], e[1]) end
+        l.from, l.recipe = best.key, rid
+      end
+    end
     return best ~= nil
   end
   for _, it in ipairs(x[10] or {}) do itemObjective(it) end
@@ -734,6 +842,15 @@ local function questMeta(id)
   end
   -- what players really looted for this quest (recordings): with a single item objective, those
   -- mobs are its sources (Paletusk Harvesting: Young Paletusk, not the classic Duskwood boars)
+  -- (recorded spots inside a dungeon belong to that dungeon's quests only: one player who looted a Goblin
+  -- Craftsman in the Deadmines before their Gingerbread Cookie counted made Treats for Greatfather Winter a Deadmines
+  -- run - T-0029)
+  local function recorded(pts)
+    if type(info.dungeon) == "number" then return pts end
+    local out = {}
+    for _, p in ipairs(pts or {}) do if not p.dungeon then out[#out + 1] = p end end
+    return out
+  end
   local rec = D:QuestSources(id)
   local lootLines = {}
   for li, l in ipairs(lines) do if l.kind == "loot" then lootLines[#lootLines + 1] = li end end
@@ -741,8 +858,10 @@ local function questMeta(id)
     cur = lootLines[1]
     local l = lines[cur]
     for _, k in ipairs(rec) do
-      local pts = keptPoints(k, easier)
-      if #pts > 0 or not easier[k] then
+      local raw = keptPoints(k, easier)
+      local pts = recorded(raw)
+      -- (a recorded mob whose spots were all inside a dungeon, for a quest out in the world: not a source at all)
+      if #pts > 0 or (not easier[k] and (#raw == 0 or #pts == #raw)) then
       addPts(pts, k)
       if k:sub(1, 1) == "c" then
         l.srcs = l.srcs or {}
@@ -823,7 +942,7 @@ local function questMeta(id)
   end
   if missing and #objPts > 0 then
     cur = 0
-    addPts(D:QuestSpots(id))
+    addPts(recorded(D:QuestSpots(id)))
   end
   if missing and QS.log[id] then
     local wp = D:QuestWaypoint(id)
@@ -831,8 +950,8 @@ local function questMeta(id)
   end
   -- where players actually made progress / what they looted for it (recordings)
   if #objPts == 0 then
-    addPts(D:QuestSpots(id))
-    for _, k in ipairs(D:QuestSources(id)) do addPts(D:Points(k), k) end
+    addPts(recorded(D:QuestSpots(id)))
+    for _, k in ipairs(D:QuestSources(id)) do addPts(recorded(D:Points(k)), k) end
     if #objPts > 0 then m.recorded = true; extraT = math.max(extraT, 120) end
   end
   -- "WANTED: Name" quests: the wanted npc
@@ -1177,6 +1296,8 @@ P.keepWhy = {}
 local optedOut
 function P.OptedOut(id) return optedOut(id) end
 function optedOut(id)
+  -- a Winter Veil present before December 25 (T-0029): not even event mode can take it yet
+  if Q.Events and Q.Events.Locked and Q.Events.Locked(id) and not QS.log[id] then return true end
   if P.dset and P.dset[id] then return false end
   -- library books and their rewards: Books.lua routes them (pick up, bank, hand in)
   if Q.Books and Q.Books.Handles(id) then return true end
@@ -2357,7 +2478,8 @@ function P.QuestDungeon(id)
     for _, o in ipairs(x[9] or {}) do a = a or keyDungeon("o" .. o) end
     for _, it in ipairs(x[10] or {}) do
       if a then break end
-      local srcs = D:ItemSources(it)
+      -- (as the route sees it: a dungeon-only drop with a vendor / outdoor drops for it doesn't make it a dungeon quest)
+      local srcs = P.OutdoorSources(D:ItemSources(it))
       if srcs[1] and not srcs[1].vendor then a = keyDungeon(srcs[1].key) end
     end
     -- WoW Forever's newest dungeons (Questicus Maps' boss lists): a quest to kill one of their bosses

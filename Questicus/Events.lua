@@ -108,6 +108,19 @@ function EV.Of(id)
   return key
 end
 function EV.Reset() wipe(cache); EV.counts = nil end
+-- the presents under the Winter Veil trees open on December 25 (realm calendar) - before that their quests can't
+-- be taken (bug job T-0029: "Several of the gift quests from under the tree in Ironforge are locked until closer to
+-- Christmas"): A Carefully Wrapped Present, A Gently Shaken Gift (two), A Gaily Wrapped Present, A Ticking Present,
+-- A Festive Gift
+EV.GIFTS = { [8744] = true, [8767] = true, [8768] = true, [8769] = true, [8788] = true, [8803] = true }
+function EV.Locked(id, now)
+  if not EV.GIFTS[id] then return false end
+  now = now or EV.Now()
+  if not (now and date) then return false end
+  local ok, m, d = pcall(function() return tonumber(date("%m", now)), tonumber(date("%d", now)) end)
+  if not ok or not m then return false end
+  return m == 12 and d < 25
+end
 
 -- ------------------------------------------------------------------ is it on now?
 -- the game's holiday calendar (ForeverDB hol: dates packed the game's way; year 31 = every year)
@@ -189,7 +202,7 @@ function EV.Targets(key)
   local qx = D.db and D.db.qx
   if not qx then return set end
   for id in pairs(qx) do
-    if EV.Of(id) == key and not QS.done[id] then
+    if EV.Of(id) == key and not QS.done[id] and not EV.Locked(id) then
       local info = QS:Info(id)
       if info then set[id] = true end
     end
@@ -203,7 +216,7 @@ function EV.Counts()
   local qx = D.db and D.db.qx
   for id in pairs(qx or {}) do
     local k = EV.Of(id)
-    if k and not QS.done[id] and QS:Info(id) then out[k] = (out[k] or 0) + 1 end
+    if k and not QS.done[id] and QS:Info(id) and not (EV.Locked(id) and not QS.log[id]) then out[k] = (out[k] or 0) + 1 end
   end
   EV.counts = out
   return out
