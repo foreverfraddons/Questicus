@@ -218,6 +218,61 @@ function P.MatchObjectives(id, m, e)
 end
 
 -- what's left of a quest in your log: [line] = share still to do (0 = the quest's general spots)
+-- A quest's spot 0 (qx 23: a target the quest log doesn't list) that is where its parts (qx 21) are handed
+-- out, not where they're used (user 2026-12-15, Tools of the Trade: "only has step to grab tools from box,
+-- after that you must go to ambermill and pick a box"; the tools are in the box by Estelle Gendry, the
+-- outfitter): every spot 0 is a qx 23 target within P.ZERO_PARTS_NEAR of the quest giver, and an objective
+-- with spots of its own, further than that from spot 0, waits for the parts (the Ambermill Strongbox). Spot 0 is then done once you carry
+-- the parts, like the part lines themselves. (Targets out in the world are where the parts are used -
+-- altars, pedestals, the mob you put them on - and stay open until the quest is done.)
+P.ZERO_PARTS_NEAR = 300
+function P.ZeroIsParts(m, x)
+  local zero = m.lp and m.lp[0]
+  if not (zero and zero[1] and x and x[23] and not x[22]) or m.dungeon then return false end
+  local g = m.givers[1]
+  if not g then return false end
+  local refs = {}
+  for _, r in ipairs(x[23]) do refs[r] = true end
+  for _, p in ipairs(zero) do
+    if not (p.key and refs[p.key] and p.i == g.i and D.Dist(p, g) <= P.ZERO_PARTS_NEAR) then return false end
+  end
+  -- (the objective that waits for the parts is done somewhere else: one done right at spot 0 means spot 0 is
+  -- where the parts are used - The Binding: the Summoning Circle, the incubus appears on it)
+  local function away(c)
+    if not c then return false end
+    for _, p in ipairs(zero) do
+      if p.i == c.i and D.Dist(p, c) <= P.ZERO_PARTS_NEAR then return false end
+    end
+    return true
+  end
+  -- (and every part comes from there or from a shop: a part dropped by mobs out in the world isn't handed out
+  -- at spot 0, so spot 0 can't stand for it - review #289)
+  local parts, waits = false, false
+  for li, l in ipairs(m.lines) do
+    if l.part then
+      parts = true
+      if not (l.vendor or not (m.lp[li] and m.lp[li][1]) or not away(m.lc[li])) then return false end
+    elseif l.after and m.lp[li] and m.lp[li][1] and away(m.lc[li]) then waits = true end
+  end
+  return parts and waits
+end
+-- a part line still open (open = OpenLines' / the route sim's open lines of the quest)
+function P.PartsOpen(m, open)
+  for li, l in ipairs(m.lines) do if l.part and open[li] then return true end end
+  return false
+end
+-- the route sim did `lines` of a quest whose spot 0 hands out its parts: spot 0 done = the parts got;
+-- every part got = nothing more to fetch at spot 0
+function P.ZeroPartsDone(m, open, lines)
+  local zero = false
+  for _, li in ipairs(lines) do if li == 0 then zero = true end end
+  if zero then
+    for li, l in ipairs(m.lines) do if l.part then open[li] = nil end end
+  elseif not P.PartsOpen(m, open) then
+    open[0] = nil
+  end
+end
+
 function P.OpenLines(id, m, keepWaiting)
   local e = QS.log[id]
   local open = {}
@@ -260,7 +315,8 @@ function P.OpenLines(id, m, keepWaiting)
       end
     end
   end
-  if m.lp and m.lp[0] then open[0] = 1 end
+  -- (spot 0 where the parts are handed out: only while you still need a part)
+  if m.lp and m.lp[0] and not (m.zeroParts and not P.PartsOpen(m, open)) then open[0] = 1 end
   -- a dungeon quest is one run: everything still open is done inside, in one go
   if m.dungeon then return next(open) and { [0] = 1 } or {} end
   return open
@@ -745,6 +801,7 @@ local function questMeta(id)
     end
     local c, r, mem = D.Cluster(all, 200, m.givers[1] or m.enders[1])
     m.obj = { centre = c, radius = r, pts = all, members = mem }
+    m.zeroParts = P.ZeroIsParts(m, x)
   elseif #lines > 0 then
     m.objUnknown = true           -- objectives without known places: shown, but not routed
   end
@@ -1852,6 +1909,11 @@ local function apply(st, a)
     st.open[a.id] = {}
     for li in ipairs(m.lines) do st.open[a.id][li] = 1 end
     if m.lp and m.lp[0] then st.open[a.id][0] = 1 end
+    -- (parts handed out at spot 0 that you already carry - Thieves' Tools bought earlier: nothing to fetch there)
+    if m.zeroParts then
+      st.open[a.id] = P.OpenLines(a.id, m, true)
+      if not next(st.open[a.id]) then st.log[a.id] = "ready" end
+    end
     if m.dungeon then st.open[a.id] = { [0] = 1 } end      -- one run inside
     st.count = st.count + 1
   elseif a.type == "complete" then
@@ -1868,6 +1930,9 @@ local function apply(st, a)
           if m.lines[li] then k = k + P.LineKills(m.lines[li], st.level, open[li]) end
           open[li] = nil
         end
+        -- the quest's spot 0 is where its parts are handed out (Tools of the Trade: the tools next to
+        -- Estelle Gendry): getting them there or from a vendor is the same errand
+        if m.zeroParts then P.ZeroPartsDone(m, open, part.lines) end
       end
       if not next(st.open[id] or {}) then st.log[id] = "ready" end
       st.gained = (st.gained or 0) + k
@@ -1977,11 +2042,15 @@ local function startsFrom(key)
 end
 
 local function lineNames(m, lines)
-  local t = {}
+  local t, seen = {}, {}
+  local function keepName(n) if n and not seen[n] then seen[n] = true; t[#t + 1] = n end end
   for _, li in ipairs(lines) do
     local l = m.lines[li]
-    if l then t[#t + 1] = l.name end
-    if li == 0 and not m.dungeon then t[#t + 1] = m.fromGame and "the game's quest marker" or "where progress was recorded" end
+    if l then keepName(l.name) end
+    if li == 0 and m.zeroParts then
+      -- (the parts handed out there: Thieves' Tools)
+      for _, pl in ipairs(m.lines) do if pl.part then keepName(pl.name) end end
+    elseif li == 0 and not m.dungeon then keepName(m.fromGame and "the game's quest marker" or "where progress was recorded") end
   end
   return table.concat(t, ", ")
 end
