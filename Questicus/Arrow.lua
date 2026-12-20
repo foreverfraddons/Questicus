@@ -22,14 +22,30 @@ local function shortText(s)
       local info = Q.Quests:Info(t.id)
       local m = Q.Planner.Meta(t.id)
       local l = m and m.lines and m.lines[t.li]
-      local what = (l and l.name) or (t.key and t.key:sub(1, 1) ~= "t" and D:Name(t.key)) or nil
+      -- (not a trigger "t<id>" or the game's own quest waypoint "q<id>": those have no name of their own - R-4,
+      -- EverArrow showed "q8921 - The Ectoplasmic Distiller")
+      local k1 = t.key and t.key:sub(1, 1)
+      local named = k1 == "c" or k1 == "o" or k1 == "i" or (t.key and t.key:sub(1, 4) == "taxi")
+      local what = (l and l.name) or (named and D:Name(t.key)) or nil
       local title = (info and info.title) or ""
       local more = (s.titles and #s.titles > 1) and (" +" .. (#s.titles - 1)) or ""
       return (what and (what .. " - ") or "") .. title .. more
     end
-    return (s.titles and s.titles[1] or "Objectives") .. ((s.titles and #s.titles > 1) and (" +" .. (#s.titles - 1)) or "")
-  elseif s.type == "buy" then return "Buy at " .. (s.npc or "vendor")
+    return (s.titles and s.titles[1] or L["Objectives"]) .. ((s.titles and #s.titles > 1) and (" +" .. (#s.titles - 1)) or "")
   elseif s.type == "task" then return ((s.task and (s.task.short or s.task.text) or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+  -- every other step (buy, hearth, boat / zeppelin / tram, fly, flight path, explore, before the dungeon): the
+  -- guide's own short line without colours (R-4: EverArrow got these with no title at all)
+  if s.type == "buy" then
+    local item = s.item and ((Q.GetItemInfo and Q.GetItemInfo(s.item)) or D:Name("i" .. s.item)) or "?"
+    if not s.npc or s.npc == "?" then return L("Buy %s", item) end
+    return L("Buy %s from %s", item, s.npc)
+  end
+  local ok, txt = pcall(Q.Guide.StepText, s, true)
+  if ok and type(txt) == "string" and txt ~= s.type then
+    txt = txt:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")
+      :gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|n", " "):gsub("\n", " ")
+    return txt
+  end
   return ""
 end
 A.ShortText = shortText
@@ -107,22 +123,59 @@ local function targetKey(p, s)
   if type(k) == "string" and (k:sub(1, 1) == "c" or k:sub(1, 1) == "o") then return k end
 end
 local function stepKey(s) return s and ((s.type or "") .. ":" .. table.concat(s.quests or {}, ",")) or "" end
+-- (which step exactly: travel steps have no quests, a quest done in parts has a step per part)
+local function stepId(s)
+  if not s then return "" end
+  local parts = {}
+  for q, t in pairs(s.partText or {}) do parts[#parts + 1] = tostring(q) .. "=" .. tostring(t) end
+  table.sort(parts)
+  return table.concat({ stepKey(s), tostring(s.to and (s.to.id or s.to.name) or ""), tostring(s.toName or ""),
+    tostring(s.node and s.node.id or ""), tostring(s.area and s.area.key or ""), tostring(s.item or ""),
+    tostring(s.task and s.task.key or ""), table.concat(parts, ";") }, "|")
+end
 -- the objectives' counts: a change re-sends the step (same spot and title - EverArrow keeps leading)
 local function objSig(s)
   if not (s and s.type == "complete" and Q.Guide.ObjectiveLines) then return "" end
   local ok, lines = pcall(Q.Guide.ObjectiveLines, s)
   return ok and type(lines) == "table" and table.concat(lines, "|") or ""
 end
-local function handTo(ea, p, s, title)
+-- (R-4, the EverArrow chat: "ever arrow keeps turning off ... while following the leader". A moment with no target -
+-- no position, a rebuild, a step with no spot - keeps the last one handed; only A.NIL_GRACE seconds of nothing clear
+-- it. A deliberate stop - pause, collection mode, a hand-off - clears at once: EverArrow skips its own 2 s wait.)
+A.NIL_GRACE = 10
+local nilSince
+local function clearNow(ea)
+  nilSince = nil
+  if handed then pcall(ea.ClearTarget, ea, "Questicus", true); handed = nil end
+end
+local function handTo(ea, p, s, title, isCorpse)
   if not p then
-    if handed then pcall(ea.ClearTarget, ea, "Questicus"); handed = nil end
+    if not handed then nilSince = nil; return end
+    -- (back alive with no step to go to: the corpse target goes at once)
+    if handed.corpse then clearNow(ea); return end
+    -- (the route moved on to a step with no spot: the old target goes - EverArrow's own 2 s wait smooths it)
+    if s and stepId(s) ~= handed.id then
+      nilSince = nil
+      pcall(ea.ClearTarget, ea, "Questicus"); handed = nil
+      return
+    end
+    -- (the route is really over: built from where you are, nothing left - at once)
+    local P = Q.Planner
+    if not s and P.steps and P.steps ~= P.PAUSED and #P.steps == 0 and not P.co and D:PlayerPos() then
+      clearNow(ea); return
+    end
+    local t = GetTime and GetTime()
+    if not t then clearNow(ea); return end
+    nilSince = nilSince or t
+    if t - nilSince >= A.NIL_GRACE then clearNow(ea) end
     return
   end
+  nilSince = nil
   local key = targetKey(p, s)
   local sk, os = stepKey(s), objSig(s)
   if handed and handed.i == p.i and math.abs(handed.x - p.x) < 3 and math.abs(handed.y - p.y) < 3 and handed.t == title
     and handed.k == key and handed.s == sk and handed.o == os then return end
-  handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os }
+  handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os, id = stepId(s), corpse = isCorpse or nil }
   local npcName = s and (s.type == "accept" or s.type == "turnin" or s.type == "buy") and s.npc ~= "?" and s.npc or nil
   if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
   local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, title = title,
@@ -133,9 +186,10 @@ end
 function A.HandOff()
   if handed then
     local ea = A.EverArrow()
-    if ea then pcall(ea.ClearTarget, ea, "Questicus") end
+    if ea then pcall(ea.ClearTarget, ea, "Questicus", true) end
     handed = nil
   end
+  nilSince = nil
 end
 
 -- hand EverArrow what Questicus' route points at now
@@ -148,7 +202,9 @@ function A:Update()
   if body then p, s = body, nil end
   A.lastStep = s
   local off = Q.CollectOnly and Q.CollectOnly()
-  handTo(ea, (not off) and p or nil, (not body) and s or nil, body and L["Your corpse"] or shortText(s))
+  -- (paused / collection mode: Questicus leads nowhere on purpose - the arrow goes at once)
+  if off or (not body and Q.Planner.Paused and Q.Planner.Paused()) then clearNow(ea); return end
+  handTo(ea, p, (not body) and s or nil, body and L["Your corpse"] or shortText(s), body ~= nil)
 end
 A.Refresh = A.Update
 function A:Preview() end        -- (layout mode: EverArrow's own windows are moved in EverArrow's layout mode)

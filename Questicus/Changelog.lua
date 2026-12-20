@@ -14,6 +14,7 @@ Q.Changelog = {
       "The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better).",
     },
     fixed = {
+      "EverArrow no longer switches off for a moment with no step (a new route from the party leader, a rebuild): it keeps the last step for a few seconds; pausing the route or collection mode still stops it at once, and travel steps (hearth, boat, zeppelin, flight) now show their text on the arrow.",
       "A quest item you buy comes from the vendors near the quest giver when they sell it (the Ice Cold Milk from the Kharanos innkeeper, not Stormwind's milk barrels), and a cooked one from its recipe's vendor next to the giver.",
       "Treats for Greatfather Winter no longer sends you through the Deadmines: quests out in the world skip item sources that are only inside a dungeon when a vendor or an outdoor drop has the item, and the step says how to make the Gingerbread Cookies.",
       "Feast of Winter Veil: the presents under the trees (A Gaily Wrapped Present, A Gently Shaken Gift, ...) aren't routed before December 25, when they open.",
