@@ -1784,4 +1784,7 @@ QuesticusLocales.esMX = {
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Las Gingerbread Cookie se cocinan: compra la Recipe: Gingerbread Cookie y Holiday Spices (una por galleta) a los vendedores de Smokywood Pastures junto a Greatfather Winter, consigue Small Egg (uno por galleta; los sueltan buitres, cóndores, búhos y otras aves) y cocínalas en una hoguera.",
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Las Gingerbread Cookie se cocinan: compra la Recipe: Gingerbread Cookie y Holiday Spices (una por galleta) a los vendedores de Smokywood Pastures junto a Great-father Winter, consigue Small Egg (uno por galleta; los sueltan buitres, cóndores, búhos y otras aves) y cocínalas en una hoguera.",
   ["(recipe from %s)"] = "(receta de %s)",
+  ["Keep sitting - Boosted Rest in %s"] = "Sigue sentado - Boosted Rest en %s",
+  ["Keep sitting - Boosted Rest comes in a minute"] = "Sigue sentado - Boosted Rest llega en un minuto",
+  ["Type /sit next to the campfire and stay seated for a minute"] = "Escribe /sit junto a la hoguera y quédate sentado un minuto",
 }

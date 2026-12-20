@@ -1784,4 +1784,7 @@ QuesticusLocales.ruRU = {
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie нужно приготовить: купите Recipe: Gingerbread Cookie и Holiday Spices (по одной на печенье) у торговцев Smokywood Pastures рядом с Greatfather Winter, добудьте Small Egg (по одному на печенье - их роняют стервятники, кондоры, совы и другие птицы) и приготовьте печенье у костра.",
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie нужно приготовить: купите Recipe: Gingerbread Cookie и Holiday Spices (по одной на печенье) у торговцев Smokywood Pastures рядом с Great-father Winter, добудьте Small Egg (по одному на печенье - их роняют стервятники, кондоры, совы и другие птицы) и приготовьте печенье у костра.",
   ["(recipe from %s)"] = "(рецепт у %s)",
+  ["Keep sitting - Boosted Rest in %s"] = "Сидите дальше - Boosted Rest через %s",
+  ["Keep sitting - Boosted Rest comes in a minute"] = "Сидите дальше - Boosted Rest будет через минуту",
+  ["Type /sit next to the campfire and stay seated for a minute"] = "Введите /sit у костра и посидите минуту",
 }

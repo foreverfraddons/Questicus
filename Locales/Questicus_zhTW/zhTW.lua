@@ -1784,4 +1784,7 @@ QuesticusLocales.zhTW = {
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie 要自己烹飪：從 Greatfather Winter 旁邊的 Smokywood Pastures 商人那裡購買 Recipe: Gingerbread Cookie 和 Holiday Spices（每塊餅乾一份），弄到 Small Egg（每塊餅乾一個，禿鷲、禿鷹、貓頭鷹等鳥類會掉落），然後在火堆旁烹飪。",
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie 要自己烹飪：從 Great-father Winter 旁邊的 Smokywood Pastures 商人那裡購買 Recipe: Gingerbread Cookie 和 Holiday Spices（每塊餅乾一份），弄到 Small Egg（每塊餅乾一個，禿鷲、禿鷹、貓頭鷹等鳥類會掉落），然後在火堆旁烹飪。",
   ["(recipe from %s)"] = "（配方：%s）",
+  ["Keep sitting - Boosted Rest in %s"] = "繼續坐著 - %s 後獲得 Boosted Rest",
+  ["Keep sitting - Boosted Rest comes in a minute"] = "繼續坐著 - 一分鐘後獲得 Boosted Rest",
+  ["Type /sit next to the campfire and stay seated for a minute"] = "在營火旁輸入 /sit 並坐一分鐘",
 }

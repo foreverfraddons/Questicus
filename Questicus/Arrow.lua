@@ -96,6 +96,62 @@ end
 
 local handed                    -- what Questicus last gave EverArrow
 local function plain(t) return type(t) == "string" and (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) or t end
+-- ------------------------------------------------------------------ sitting by the campfire
+-- The Great Outdoors (the camping tutorial before Camping 101): /sit by the campfire, a minute of Welcoming Campfire
+-- (spell 1229739) counts down, then Boosted Rest (1229451) completes it. While the step is one of those quests, the
+-- arrow's step says to sit and, once sitting, how long is left (user 2026-12-19: "after sitting a countdown should
+-- start with the ever arrow step showing wait till you get the buff with the countdown on it")
+A.CAMP_WAIT, A.CAMP_REST, A.CAMP_FIRE = 1229739, 1229451, 460003
+local function aura(id)
+  local f = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+  if not f then return nil end
+  local ok, a = pcall(f, id)
+  if not ok or type(a) ~= "table" then return nil end
+  return a
+end
+local campSeen                  -- (GetTime when Welcoming Campfire was last on you)
+-- the camp quests of a step: those that ask for the campfire object and aren't done yet (and its log entry)
+local function campQuest(s)
+  if not (s and s.type == "complete") then return nil end
+  for _, id in ipairs(s.quests or {}) do
+    local x = D:QuestExtra(id)
+    for _, o in ipairs(x and x[9] or {}) do
+      if o == A.CAMP_FIRE then
+        local e = Q.Quests.log[id]
+        if not (e and e.complete) then return id, e end
+      end
+    end
+  end
+end
+-- nil, or { text, left } for the step: "Type /sit ..." or "Keep sitting - Boosted Rest in 0:42"
+function A.CampWait(s)
+  local id, e = campQuest(s)
+  if not id then return nil end
+  if aura(A.CAMP_REST) then return nil end
+  local now = GetTime and GetTime() or 0
+  local w = aura(A.CAMP_WAIT)
+  if w then
+    campSeen = now
+    -- (the time read inside pcall: a restricted aura table must not error five times a second)
+    local ok, exp = pcall(function() return w.expirationTime end)
+    if ok and exp ~= nil and not Q.Secret(exp) and type(exp) == "number" and exp > 0 and GetTime then
+      local left = math.max(0, math.floor(exp - now + 0.5))
+      return { text = L("Keep sitting - Boosted Rest in %s", ("%d:%02d"):format(math.floor(left / 60), left % 60)), left = left }
+    end
+    return { text = L["Keep sitting - Boosted Rest comes in a minute"] }
+  end
+  -- (the countdown just ended and Boosted Rest isn't here yet: any moment now)
+  if campSeen and now - campSeen < 5 then return { text = L("Keep sitting - Boosted Rest in %s", "0:00"), left = 0 } end
+  -- (never saw the countdown this session, but the quest's own "sit" objective is done - the aura may be hidden from
+  -- addons. Once it was seen and is gone, you stood up: sit again)
+  if not campSeen and e and type(e.objectives) == "table" and #e.objectives > 1 then
+    local o = e.objectives[1]
+    local ok, fin = pcall(function() return o.finished end)
+    if ok and fin == true then return { text = L["Keep sitting - Boosted Rest comes in a minute"] } end
+  end
+  return { text = L["Type /sit next to the campfire and stay seated for a minute"] }
+end
+
 -- the step, for EverArrow to show: what to do, its quests, their objectives, why it's on the route
 local function stepData(s, title)
   local GD = Q.Guide
@@ -113,6 +169,9 @@ local function stepData(s, title)
   for _, w in ipairs(s.why or {}) do why[#why + 1] = plain(w) end
   data.why = why
   data.level = s.qlevel
+  -- (the campfire: what to do now - the heads up's step line)
+  local camp = A.CampWait(s)
+  if camp then data.text = camp.text end
   return data
 end
 -- who / what the arrow points at: "c<npc id>" / "o<object id>" (the same keys EverArrow uses)
@@ -137,7 +196,8 @@ end
 local function objSig(s)
   if not (s and s.type == "complete" and Q.Guide.ObjectiveLines) then return "" end
   local ok, lines = pcall(Q.Guide.ObjectiveLines, s)
-  return ok and type(lines) == "table" and table.concat(lines, "|") or ""
+  local camp = A.CampWait(s)
+  return (ok and type(lines) == "table" and table.concat(lines, "|") or "") .. (camp and ("|" .. camp.text) or "")
 end
 -- (R-4, the EverArrow chat: "ever arrow keeps turning off ... while following the leader". A moment with no target -
 -- no position, a rebuild, a step with no spot - keeps the last one handed; only A.NIL_GRACE seconds of nothing clear

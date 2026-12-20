@@ -2,8 +2,10 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The Great Outdoors: the arrow's step says to /sit by the campfire, then counts down the minute until Boosted Rest."] = "The Great Outdoors：箭頭的步驟會提示在營火旁 /sit，然後倒數一分鐘，直到獲得 Boosted Rest。"
 t["Left-click a quest's icon on the world map or minimap (giver, objective, mob or route step) to focus that quest - the route goes there first; click again to stop."] = "在世界地圖和小地圖上左鍵點擊任務的圖示（任務發布者、目標、怪物或路線步驟）會把該任務設為焦點，路線會先去那裡；再點一次取消焦點。"
 t["The route is worked out again as you walk: about 150 yd from where it was planned, or when you reach a later step's spot that's nearer than the first step's, the steps are put in order from where you are (the step you're on stays unless something is clearly better)."] = "路線會隨你走動重新規劃：離開原來規劃的位置約150碼，或走到比當前第一步更近的後續步驟處時，會從你所在的位置重新排列步驟（當前這一步只有在明顯有更好的選擇時才會換掉）。"
+t["The quest tracker shows your quests again after you fold it and open it again (it needed a /reload)."] = "任務追蹤在摺疊後再次開啟時會重新顯示你的任務（以前需要 /reload）。"
 t["EverArrow no longer switches off for a moment with no step (a new route from the party leader, a rebuild): it keeps the last step for a few seconds; pausing the route or collection mode still stops it at once, and travel steps (hearth, boat, zeppelin, flight) now show their text on the arrow."] = "EverArrow 不再在短暫沒有步驟時（隊長發來新路線、路線重算）關閉：它會保留上一個步驟幾秒鐘；暫停路線或收集模式仍會立即停止它，旅行步驟（爐石、船、飛艇、飛行）現在也會在箭頭上顯示文字。"
 t["A quest item you buy comes from the vendors near the quest giver when they sell it (the Ice Cold Milk from the Kharanos innkeeper, not Stormwind's milk barrels), and a cooked one from its recipe's vendor next to the giver."] = "可以購買的任務物品，如果任務發布者附近的商人有賣，就從那些商人那裡買（Ice Cold Milk 從 Kharanos 的旅店老闆那裡買，而不是 Stormwind 的牛奶桶）；需要烹飪的物品則去任務發布者旁邊賣配方的商人那裡。"
 t["Treats for Greatfather Winter no longer sends you through the Deadmines: quests out in the world skip item sources that are only inside a dungeon when a vendor or an outdoor drop has the item, and the step says how to make the Gingerbread Cookies."] = "Treats for Greatfather Winter 不再把你送進 Deadmines：野外任務在有商人或野外掉落時會跳過只在地城裡的物品來源，並且步驟會說明如何製作 Gingerbread Cookie。"

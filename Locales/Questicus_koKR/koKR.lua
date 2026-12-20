@@ -1784,4 +1784,7 @@ QuesticusLocales.koKR = {
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie는 요리해서 만듭니다: Greatfather Winter 옆의 Smokywood Pastures 상인에게서 Recipe: Gingerbread Cookie와 Holiday Spices(쿠키 하나당 하나)를 사고, Small Egg(쿠키 하나당 하나 - 독수리, 콘도르, 올빼미 등 새들이 떨어뜨립니다)를 구해 모닥불에서 요리하세요.",
   ["The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire."] = "Gingerbread Cookie는 요리해서 만듭니다: Great-father Winter 옆의 Smokywood Pastures 상인에게서 Recipe: Gingerbread Cookie와 Holiday Spices(쿠키 하나당 하나)를 사고, Small Egg(쿠키 하나당 하나 - 독수리, 콘도르, 올빼미 등 새들이 떨어뜨립니다)를 구해 모닥불에서 요리하세요.",
   ["(recipe from %s)"] = "(요리법: %s)",
+  ["Keep sitting - Boosted Rest in %s"] = "계속 앉아 있으세요 - Boosted Rest까지 %s",
+  ["Keep sitting - Boosted Rest comes in a minute"] = "계속 앉아 있으세요 - 1분 뒤 Boosted Rest를 받습니다",
+  ["Type /sit next to the campfire and stay seated for a minute"] = "모닥불 옆에서 /sit을 입력하고 1분 동안 앉아 있으세요",
 }

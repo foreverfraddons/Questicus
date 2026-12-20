@@ -277,6 +277,7 @@ function TR:Refresh()
   if c.collapsed then h = 28
   elseif c.height then h = c.height
   else h = math.min(c.maxHeight, 30 + y + 6) end
+  TR:AnchorScroll(c.collapsed)
   frame.scroll:SetShown(not c.collapsed)
   frame.grip:SetShown(not c.collapsed and not c.locked)
   frame.collapse.t:SetTexture(c.collapsed and "Interface\\Buttons\\Arrow-Down-Up" or "Interface\\Buttons\\Arrow-Up-Up")
@@ -288,6 +289,28 @@ function TR:Refresh()
     (focus and Q.Color(T.HEX.gold, L["  focus"]) or ""))
   frame.scroll:SetVerticalScroll(math.min(frame.scroll:GetVerticalScroll() or 0, math.max(0, y - (h - 36))))
   TR:Thumb()
+end
+
+-- the list's scroll frame: anchored to the window's corners while open; folded (a 28 px window) it hangs from the title
+-- bar with a height of its own instead - anchored to the corners it would be -6 px high, and a scroll frame whose
+-- size went negative showed nothing after unfolding until a /reload (user 2026-12-19: "If you collapse tracker and re
+-- open it, you have to reload so you can see your quests")
+function TR:AnchorScroll(folded)
+  local sc = frame and frame.scroll
+  if not sc or TR.scrollFolded == (folded and true or false) then return end
+  TR.scrollFolded = folded and true or false
+  sc:ClearAllPoints()
+  if folded then
+    sc:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -28)
+    sc:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -28)
+    sc:SetHeight(1)
+  else
+    sc:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -28)
+    sc:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -6, 6)
+    -- (the list again from the top, and the scroll frame told its child's size again)
+    sc:SetVerticalScroll(0)
+    if sc.UpdateScrollChildRect then sc:UpdateScrollChildRect() end
+  end
 end
 
 -- hold the window by its top right corner, so folding, unfolding or the list growing changes only
@@ -724,6 +747,8 @@ function TR:Build()
   frame.collapse = tbtn("Interface\\Buttons\\Arrow-Up-Up", "Fold the tracker (just the title) / open it", function()
     c.collapsed = not c.collapsed or nil
     TR:Refresh()
+    -- (open again: once more a moment later, when the window has its new size - the list is laid out in it)
+    if not c.collapsed and Q.After then Q.After(0.05, function() TR:Refresh() end) end
   end)
   frame.cog = tbtn("Interface\\Icons\\Trade_Engineering", "Tracker settings", function() TR:Settings() end, frame.collapse)
   frame.add = tbtn("Interface\\PaperDollInfoFrame\\Character-Plus", "Add a quest to your route", function() TR:Search() end, frame.cog)
@@ -737,6 +762,7 @@ function TR:Build()
   local sc = CreateFrame("ScrollFrame", nil, frame)
   sc:SetPoint("TOPLEFT", 6, -28)
   sc:SetPoint("BOTTOMRIGHT", -6, 6)
+  TR.scrollFolded = false
   body = CreateFrame("Frame", nil, sc)
   body:SetSize(c.width - 12, 1)
   sc:SetScrollChild(body)
