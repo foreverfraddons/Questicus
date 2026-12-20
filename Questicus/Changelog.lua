@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.050",
     added = {
       "The Great Outdoors: the arrow's step says to /sit by the campfire, then counts down the minute until Boosted Rest.",
       "Left-click a quest's icon on the world map or minimap (giver, objective, mob or route step) to focus that quest - the route goes there first; click again to stop.",
