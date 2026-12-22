@@ -509,7 +509,7 @@ end
 
 function GR.Start(s)
   if P.Syncing and P.Syncing() then Q:Print(L["You follow your party leader's route - stop following first (/qc sync)."]) return end
-  Q.char.dmode, Q.char.dwing, Q.char.emode, Q.char.xmode = nil, nil, nil, nil
+  Q.char.dmode, Q.char.dwing, Q.char.emode, Q.char.xmode, Q.char.farm = nil, nil, nil, nil, nil
   Q.char.paused = nil
   local g = { i = s.i, stops = {}, mobs = {}, lo = s.lo, hi = s.hi, lv = Q.player.level, xph = s.xph, cph = s.cph, at = 1, cx = s.x, cy = s.y }
   for k, st in ipairs(s.stops) do g.stops[k] = { x = floor(st.x + 0.5), y = floor(st.y + 0.5), n = st.n } end

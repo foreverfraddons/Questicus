@@ -405,6 +405,15 @@ local function build()
     if v then Q:ShowGuide() elseif Q.Guide.Frame() then Q.Guide.Frame():Hide() end
   end)
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
+  check(p, "Show icons at the top", function() return db.guide.icons ~= false end, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
+    "The Menu button next to the name has all of it too.")
+  for _, e in ipairs(Q.Guide.ICONS) do
+    check(p, L("Icon: %s", L[e[2]]), function() return not (type(db.guide.iconOff) == "table" and db.guide.iconOff[e[1]]) end, function(v)
+      db.guide.iconOff = type(db.guide.iconOff) == "table" and db.guide.iconOff or {}
+      db.guide.iconOff[e[1]] = not v or nil
+      Q.Guide:Refresh()
+    end)
+  end
   slider(p, "Size", 0.6, 1.8, 0.05, function() return db.guide.scale or 1 end, function(v)
     db.guide.scale = v
     local f = Q.Guide.Frame()
@@ -518,6 +527,8 @@ local function build()
   check(p, "Use my hearthstone in the route", function() return Q.prefs.hearth ~= false end,
     function(v) Q.prefs.hearth = v; Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
   group(p, "Route")
+  check(p, "At level 60, ask what I want to do", function() return Q.prefs.todayMenu ~= false end,
+    function(v) Q.prefs.todayMenu = v; Q:Send("QC_PREFS_CHANGED") end, "The guide shows a menu instead of a route until you choose: gear up, farm, a dungeon, quests, professions or secrets.")
   check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
     function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
   check(p, "Unguided: only my current quests", function() return Q.prefs.unguided == true end,
@@ -688,10 +699,7 @@ local function build()
   local G = Q.Gear
   local roleNow = function() return G:Role() end
   local roles = {}
-  for _, r in ipairs(G.ROLES[Q.player.class] or { "melee" }) do
-    local nm = (G.ROLE_NAMES[r] or r):gsub(" %(.-%)", "")
-    roles[#roles + 1] = { r, nm }
-  end
+  for _, r in ipairs(G.ROLES[Q.player.class] or { "melee" }) do roles[#roles + 1] = { r, G.RoleName(r) } end
   local wrows, wnote = {}, nil
   local function refreshWeights()
     local role = roleNow()
@@ -710,14 +718,14 @@ local function build()
       end
     end
     if wnote then
-      wnote:SetText(mine and L["Your own weights for this role (gold = changed from the default). The ones you didn't change go on following your level."]
-        or (L["The defaults for your class and level, adjusted by your stat priority from the setup questions. Change any number to use your own."]
+      wnote:SetText(mine and L["Your own weights for this spec (gold = changed from the default). The ones you didn't change go on following your level."]
+        or (L["The defaults for your spec and level, adjusted by your stat priority from the setup questions. Change any number to use your own."]
           .. " " .. G.SourceText(role) .. "."))
     end
   end
   if #roles > 1 then
-    group(p, "Role")
-    local seg = T.Segments(p, roles, roleNow, function(v) Q.prefs.role = v; G:Changed(); refreshWeights() end, 100)
+    group(p, "Your spec")
+    local seg = T.Segments(p, roles, roleNow, function(v) G.PickSpec(v); G:Changed(); refreshWeights() end, #roles > 3 and 112 or 130)
     seg:SetPoint("TOPLEFT", 8, p.y)
     refresh[#refresh + 1] = seg.Refresh
     p.y = p.y - 32

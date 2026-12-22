@@ -6,7 +6,17 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    added = {
+      "A Menu button next to the Questicus name: every mode, every window and the settings in one list. The icons at the top can be turned off, one by one or all at once (Options > General).",
+      "Farm Reals and reputation: click an item in the gear guide and the route becomes its farm. At the top: the item, how much is missing and how many days it takes. Reals come with a checklist of every boss that starts over each day (/qc reals, /qc rep).",
+      "Level 60: the guide asks \"What would you like to do today?\" where the route used to be - gear up, farm or grind, run a dungeon, do quests, level a profession or hunt for secrets. Nothing is routed until you choose, and only what you chose; the Menu button (or /qc today) brings the menu back. Options > Questing turns it off.",
+    },
+    changed = {
+      "Gear guide for level 60 (the breastplate on the guide from level 55, or /qc bis), for your spec: a to-do list of gear, best enchants, quests, keys, professions and raid gear, with everything you have ticked off and a percentage for your whole endgame. Every item shows how much better it is than yours and where it comes from, and a click leads you to it. Lists for before raids, from the raids and PvP; items class guides pick too have a star.",
+      "New stat weights for every spec - 30 of them, each with numbers of its own - following your level: from the WoWSims Forever simulator and class guides at level 60, with Stamina, Spirit and wands counting more while you level alone. Pick your spec in Options > Stat weights or the gear guide: healers no longer get casters' gear, and fire, frost or shadow damage only counts for the specs that cast it. Hit and expertise only count up to what helps you, and an off-hand weapon counts as one.",
+    },
+  },
   { v = "0.9.051",
     added = {
       "Profession guides (/qc prof, or the button on the profession window): from your skill to 300 step by step for every crafting profession, Cooking and First Aid, in two ways - Fast with the fewest crafts, Cheap with the least money - plus where to level Herbalism, Mining and Skinning. Every material can be bought (the nearest vendor or EyeKneed's shopping list) or farmed (EyeKneed's farm routes), and the guide moves along with your skill.",

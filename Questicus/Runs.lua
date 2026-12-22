@@ -139,6 +139,7 @@ function R:Killed(name)
 end
 local where
 local function onDeath(name, nid, how, encounter)
+  if type(name) == "string" or nid then Q:Send("QC_BOSS_DIED", name, nid, how) end     -- (the Reals of the day: Farm.lua)
   if not inside then
     local e = where and where()                   -- (an event came before the zone change was seen)
     if not e then return end
@@ -151,6 +152,7 @@ local function onDeath(name, nid, how, encounter)
     QuesticusCollect.benc = QuesticusCollect.benc or {}
     QuesticusCollect.benc[encounter] = b.name                -- this encounter is that boss, from now on
   end
+  if b.name ~= name then Q:Send("QC_BOSS_DIED", b.name, nil, how) end   -- (an encounter by its own name: the boss it stands for)
   R:Kill(b.name, how)
 end
 

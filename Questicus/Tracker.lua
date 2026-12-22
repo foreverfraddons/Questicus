@@ -388,6 +388,7 @@ function TR:Focus(id)
   -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
   else
     Q.char.focus = id; wipe(P.prefer)
+    if Q.char.farm then Q.char.farm = nil; Q:Print(L["Your farm ends here: the route follows what you picked now."]) end
     local i = QS:Info(id)
     if P.Paused and P.Paused() then
       -- (the route paused: a quest you watch becomes the focused (super-tracked) one, so EverArrow leads you
@@ -434,6 +435,8 @@ function TR:Force(id, on)
       Q.char.skipped[q] = nil
     end
     Q.char.forced[id] = id
+    -- (at the level 60 menu nothing is routed until you pick something: this is a pick)
+    if Q.Today and Q.Today.On() then TR:Focus(id); return end
   else
     local root = Q.char.forced[id] or id
     for q, r in pairs(Q.char.forced) do if q == id or r == root then Q.char.forced[q] = nil end end

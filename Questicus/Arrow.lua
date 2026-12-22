@@ -263,7 +263,7 @@ function A:Update()
   A.lastStep = s
   local off = Q.CollectOnly and Q.CollectOnly()
   -- (paused / collection mode: Questicus leads nowhere on purpose - the arrow goes at once)
-  if off or (not body and Q.Planner.Paused and Q.Planner.Paused()) then clearNow(ea); return end
+  if off or (not body and Q.Planner.Idle and Q.Planner.Idle()) then clearNow(ea); return end
   handTo(ea, p, (not body) and s or nil, body and L["Your corpse"] or shortText(s), body ~= nil)
 end
 A.Refresh = A.Update

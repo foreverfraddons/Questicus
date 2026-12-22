@@ -709,7 +709,7 @@ Sold by %s
 PvP vendors
 Source not known yet
 Pix Xizzix in Booty Bay
-Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, the last one three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them.
+Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, some last bosses two or three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them.
 Dungeon Set 2
 Your class set, upgraded piece by piece from level 58. You only need the bracers of the first set to start; the last pieces ask for Honored with the Argent Dawn.
 The way to Onyxia
@@ -737,3 +737,83 @@ Journeyman
 Expert
 Artisan
 Only seen while you wear the Spectral Essence trinket, from the quests that end with Kirtonos in Scholomance.
+Arms
+Fury
+Fury (two-handed)
+Protection
+Holy
+Retribution
+Beast Mastery
+Marksmanship
+Survival
+Survival (melee)
+Assassination
+Combat
+Subtlety
+Discipline
+Shadow
+Elemental
+Enhancement
+Restoration
+Arcane
+Fire
+Frost
+Affliction
+Demonology
+Destruction
+Balance
+Feral (cat)
+Feral (bear)
+Arcane damage
+Fire damage
+Frost damage
+Holy damage
+Nature damage
+Shadow damage
+To do
+Pick your spec
+Menu
+Ends what the route is doing and asks again what you'd like to do.
+Gear before raids
+Best enchants
+Quests, keys and raid access
+Your professions
+Raid gear
+Shield
+Key to Stratholme's service entrance
+The Key to the City: Magistrate Barthilas in Stratholme carries it. It opens the back door, straight to the undead side.
+Key to Dire Maul
+The Crescent Key: chase the imp Pusillin through the east wing of Dire Maul. It opens the west and north wings.
+Blackrock Depths: Franclorn Forgewright's quest (you talk to him as a ghost). The key opens the inner city, for quicker runs to the last bosses.
+From Feralas into the library of Dire Maul. Afterwards Lorekeeper Lydros there makes the arcanums, the best head and leg enchants for most specs.
+From Everlook up into Mount Hyjal. It gives the Hyjal Postal Satchel, a bag with 18 slots, and a clasp that makes you run a little faster.
+In Demand - this week's quest
+Pix Xizzix in Booty Bay asks for something from the last bosses of a few dungeons, once a week, and pays with a satchel worth 10 to 100 gold.
+Gear up
+Farm or grind
+Mobs for gold, cloth and skins: the best loops
+Run a dungeon
+Bosses, loot and quests of every dungeon
+Do quests
+Level a profession
+Step by step to 300, fast or cheap
+Hunt for secrets
+Hidden quests, bags, pets and toys
+living side
+undead side
+Towers, graveyards and mines your team takes, the captain and the general
+Marks of Honor handed in at the battlemasters' quests: 100 to 150 each time
+35 for every flag your team captures
+Marks of Honor handed in: 50 to 100 each time
+Resources your team collects, whoever wins
+Every match, more for a win
+Battleground
+Kill mobs
+Hand things in
+Reputation
+Farm Reals
+Farm reputation
+Gear that needs a standing, and how to get there
+What to do
+Your route
+Back to your normal route

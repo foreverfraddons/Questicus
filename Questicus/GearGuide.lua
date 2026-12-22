@@ -2,8 +2,11 @@
 -- gearing guide tailored to each class, deep research for in depth class guides online, for quest, bis etc etc."; his
 -- choice: every item ranked with Questicus' own weights, the ones class guides name too marked).
 -- GearList.lua holds the lists; the percentage beside an item is worked out live against what you wear (Gear.lua).
--- Pages: "Plan" (what counts for you, the first steps at 60, your biggest upgrades, the dungeons that hold most of
--- them), "Before raids", "Raids", "PvP". A click on an item leads you to it: its quest, its dungeon, its vendor or - for a
+-- Pages: "To do" (user 2026-12-22: "a list of things to do and items to go after and guide the player to do whatever they
+-- choose and if they have that slot prebis or that quest done mark it done, and track a percentage of endgame stuff to do
+-- everything including getting best in slot enchants"): your best next steps, then gear, enchants, quests and keys,
+-- professions and raid gear with what's done and a percentage; "Before raids", "Raids", "PvP": the lists. All of it for the
+-- spec you picked (GG.Specs asks when you haven't). A click on an item leads you to it: its quest, its dungeon, its vendor or - for a
 -- crafted one - EyeKneed's shopping list.
 local Q = Questicus
 local L = Q.L
@@ -19,7 +22,7 @@ local SLOTS = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands", "
 local SLOT_NAMES = { head = "Head", neck = "Neck", shoulder = "Shoulders", back = "Back", chest = "Chest", wrist = "Wrists",
   hands = "Hands", waist = "Waist", legs = "Legs", feet = "Feet", finger = "Rings", trinket = "Trinkets", onehand = "One-handed weapons",
   offhand = "Off hand", twohand = "Two-handed weapons", ranged = "Ranged", relic = "Relic" }
-local PAGES = { { "plan", "Plan" }, { "pre", "Before raids" }, { "raid", "Raids" }, { "pvp", "PvP" } }
+local PAGES = { { "plan", "To do" }, { "pre", "Before raids" }, { "raid", "Raids" }, { "pvp", "PvP" } }
 local PROF_NAME = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [186] = "Mining", [197] = "Tailoring",
   [202] = "Engineering", [333] = "Enchanting" }
 
@@ -37,7 +40,7 @@ function GG.Item(id)
           local r = { side = sd ~= "" and sd or nil, src = {} }
           for s in src:gmatch("[^;]+") do
             local k, a, b = s:match("^(%a)(%d*):?(%d*)")
-            r.src[#r.src + 1] = { k, tonumber(a), tonumber(b), own = s:find("!", 1, true) ~= nil or nil }
+            r.src[#r.src + 1] = { k, tonumber(a), tonumber(b), id = tonumber(i), own = s:find("!", 1, true) ~= nil or nil }
           end
           items[tonumber(i)] = r
         end
@@ -46,12 +49,7 @@ function GG.Item(id)
   end
   return items[id]
 end
--- the list for a role now: melee with two weapons in hand has one of its own (warriors)
-local function listKey(role)
-  local c = Q.player.class
-  if role == "melee" and GL.BEST[c .. ":melee_dw"] and Q.Gear.DualWield() then return c .. ":melee_dw" end
-  return c .. ":" .. role
-end
+local function listKey(role) return Q.player.class .. ":" .. role end
 -- { { id, named by guides }, ... } of a slot and page, for your side, best first
 function GG.List(role, slot, page)
   local best = GL.BEST[listKey(role)]
@@ -106,8 +104,12 @@ function GG.SrcText(s)
     local pn = L[PROF_NAME[a] or "a profession"]
     return s.own and L("Crafted, only for the crafter: %s", pn) or L("Crafted: %s", pn)
   elseif k == "s" then return L["Dungeon Set 2"]
-  elseif k == "r" then return factionName(a) .. " - " .. L[STAND[b] or "Friendly"]
-  elseif k == "v" then return L("Sold by %s", npcName(a))
+  elseif k == "r" then return s.id and Q.Farm and Q.Farm.RepText(s.id) or factionName(a) .. " - " .. L[STAND[b] or "Friendly"]
+  elseif k == "v" then
+    -- (what it costs beyond gold: Reals, a standing)
+    local cost = s.id and Q.Farm and Q.Farm.COST[s.id]
+    local rep = s.id and not cost and Q.Farm and Q.Farm.RepText(s.id)
+    return L("Sold by %s", npcName(a)) .. (cost and " - " .. L("%d Reals", cost) or rep and " - " .. rep or "")
   elseif k == "p" then return L["PvP vendors"] end
 end
 -- is a source for your side? (a quest: by the races that can take it)
@@ -163,17 +165,31 @@ function GG.Gain(id)
   if gains then gains[id] = { a, b, c0 } end
   return a, b, c0
 end
--- a two-hander or something in each hand: the slots of the way that gains less are left out of the plan
-local function skipHands(role)
+-- what you wear in the game's slot: item id, link, equip location (nil: nothing)
+local function wornAt(inv)
+  local link = GetInventoryItemLink and GetInventoryItemLink("player", inv)
+  if not link or Q.Secret(link) then return nil end
+  return tonumber(tostring(link):match("item:(%d+)")), link, select(9, Q.GetItemInfo(link))
+end
+GG.WornAt = wornAt
+-- a two-hander or something in each hand: the slots of the way that gains less are left out (as good either way: what
+-- you hold now stays; a spec that only fights one way has no list for the other)
+local function skipHands(role, pg)
+  pg = pg or "pre"
+  local two, one = { twohand = true }, { onehand = true, offhand = true }
+  if #GG.List(role, "twohand", pg) == 0 then return two end
+  if #GG.List(role, "onehand", pg) == 0 then return one end
   local function top(slot)
-    for _, e in ipairs(GG.List(role, slot, "pre")) do
+    for _, e in ipairs(GG.List(role, slot, pg)) do
       local g = not GG.OwnCraft(e[1]) and GG.Gain(e[1])
       if type(g) == "number" then return g end
     end
     return 0
   end
-  if top("twohand") > top("onehand") + top("offhand") then return { onehand = true, offhand = true } end
-  return { twohand = true }
+  local a, b = top("twohand"), top("onehand") + top("offhand")
+  local _, _, loc = wornAt(16)
+  if loc == "INVTYPE_2HWEAPON" then return b > a and two or one end
+  return a > b and one or two
 end
 -- your biggest upgrades before raids, one per slot (two for rings and trinkets), most points first
 local TWO = { finger = 2, trinket = 2 }
@@ -231,26 +247,52 @@ end
 -- ------------------------------------------------------------------ the first steps at 60
 -- { key, title, text, side, quests = first ones that fit you, done = quests that end it, way }
 GG.STEPS = {
-  { key = "xizzix", title = "Pix Xizzix in Booty Bay", way = { 1434, 28.4, 75.8 },
-    text = "Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, the last one three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them." },
-  { key = "set2", title = "Dungeon Set 2",      -- ("An Earnest Proposition": one per class, told apart by the bracers it asks for)
+  { key = "xizzix", title = "Pix Xizzix in Booty Bay", free = true, way = { 1434, 28.4, 75.8 },
+    text = "Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, some last bosses two or three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them." },
+  { key = "set2", title = "Dungeon Set 2", done = { 8995 },      -- ("An Earnest Proposition": one per class, told apart by the bracers it asks for)
     class = { A = { DRUID = 84147, HUNTER = 84148, MAGE = 84149, PALADIN = 84150, PRIEST = 84151, ROGUE = 84152, WARLOCK = 84153,
         WARRIOR = 84154, SHAMAN = 97447 },
       H = { DRUID = 84155, HUNTER = 84156, MAGE = 84157, PRIEST = 84158, ROGUE = 84159, SHAMAN = 84160, WARLOCK = 84161,
         WARRIOR = 84162, PALADIN = 97411 } },
     text = "Your class set, upgraded piece by piece from level 58. You only need the bracers of the first set to start; the last pieces ask for Honored with the Argent Dawn." },
-  { key = "ony", title = "The way to Onyxia", done = { 6502, 6602 },
+  { key = "ony", title = "The way to Onyxia", done = { 6502, 6602 }, item = 16309,
     quests = { 4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242, 4264, 4282, 4322, 6402, 6403, 6501, 6502,
       4903, 4941, 4974, 6566, 6567, 6568, 6569, 6570, 6582, 6583, 6584, 6585, 6601, 6602 },
     text = "A long chain through Blackrock Depths and Blackrock Spire. It ends with the Drakefire Amulet - without it in your bags you can't enter Onyxia's Lair. Barrow Deeps and Hyjal Summit need no such chain." },
-  { key = "ubrs", title = "Key to Upper Blackrock Spire", quests = { 4742, 4743 }, done = { 4743 },
+  { key = "ubrs", title = "Key to Upper Blackrock Spire", quests = { 4742, 4743 }, done = { 4743 }, item = 12344,
     text = "The Seal of Ascension: three gems from Lower Blackrock Spire bosses, then the flame of Emberstrife in Dustwallow Marsh. One key opens the door for the whole group." },
-  { key = "scholo", title = "Key to Scholomance", quests = { 5505, 5511 }, done = { 5505, 5511 },
+  { key = "scholo", title = "Key to Scholomance", quests = { 5505, 5511 }, done = { 5505, 5511 }, item = 13704,
     text = "The Skeleton Key, from the Argent Dawn camps in the Plaguelands. One key opens the door for the whole group." },
+  { key = "strat", title = "Key to Stratholme's service entrance", item = 12382, area = 2017,
+    text = "The Key to the City: Magistrate Barthilas in Stratholme carries it. It opens the back door, straight to the undead side." },
+  { key = "dm", title = "Key to Dire Maul", item = 18249, area = 2557,
+    text = "The Crescent Key: chase the imp Pusillin through the east wing of Dire Maul. It opens the west and north wings." },
+  { key = "brd", title = "Shadowforge Key", quests = { 3802 }, done = { 3802 }, item = 11000,
+    text = "Blackrock Depths: Franclorn Forgewright's quest (you talk to him as a ghost). The key opens the inner city, for quicker runs to the last bosses." },
+  { key = "elven", title = "Elven Legends", quests = { 7481, 7482 }, done = { 7481, 7482 },
+    text = "From Feralas into the library of Dire Maul. Afterwards Lorekeeper Lydros there makes the arcanums, the best head and leg enchants for most specs." },
+  { key = "post", title = "Top of the Post", quests = { 93269 }, done = { 93269 },
+    text = "From Everlook up into Mount Hyjal. It gives the Hyjal Postal Satchel, a bag with 18 slots, and a clasp that makes you run a little faster." },
+  { key = "weekly", title = "In Demand - this week's quest", free = true, way = { 1434, 28.4, 75.8 }, weekly = { 96075, 96076, 96088 },
+    text = "Pix Xizzix in Booty Bay asks for something from the last bosses of a few dungeons, once a week, and pays with a satchel worth 10 to 100 gold." },
 }
+-- in your bags or bank
+function GG.Have(item)
+  local f = (C_Item and C_Item.GetItemCount) or GetItemCount
+  local ok, n = pcall(f or function() return 0 end, item, true)
+  return ok and not Q.Secret(n) and (tonumber(n) or 0) > 0
+end
 -- the quest of a step you can do next, or is it done
 function GG.StepState(s)
   local QS = Q.Quests
+  if s.item and GG.Have(s.item) then return "done" end
+  if s.weekly then
+    for _, id in ipairs(s.weekly) do
+      if QS.log[id] then return "log", id end
+      if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted and C_QuestLog.IsQuestFlaggedCompleted(id) == true then return "done" end
+    end
+    return "way"
+  end
   for _, id in ipairs(s.done or {}) do if QS.done[id] then return "done" end end
   local list = s.quests or (s.class and { (s.class[side()] or {})[Q.player.class] }) or {}
   local first, begun
@@ -261,7 +303,7 @@ function GG.StepState(s)
   end
   if first then return "open", first, begun end
   if begun then return "started" end
-  return s.way and "way" or "none"
+  return (s.way or s.area) and "way" or "none"
 end
 
 -- ------------------------------------------------------------------ leading you there
@@ -272,6 +314,9 @@ function GG.Focus(id)
     Q:Print(L["The route goes there first already."])
     return
   end
+  -- (picked here: also what you once took off the route)
+  Q.char.skipped[id] = nil
+  for q in pairs(P.NeedChain(id) or {}) do Q.char.skipped[q] = nil end
   Q.Tracker:Focus(id)
 end
 function GG.Dungeon(area)
@@ -282,6 +327,24 @@ end
 function GG.Go(id)
   local r = GG.Item(id)
   local say
+  if not Q.Gear.IsWornID(id) and GG.Have(id) then
+    Q:Print(L("%s: you have it already - put it on.", GG.Name(id)))
+    return "have"
+  end
+  -- Reals or a standing first: the farm for it, until you have enough
+  if Q.Gear.IsWornID(id) then Q:Print(GG.Name(id) .. ": " .. L["you wear it"]); return "worn" end
+  local FM = Q.Farm
+  local sold = false
+  for _, s in ipairs(r and r.src or {}) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then sold = true end end
+  if FM and FM.COST[id] then FM.Reals(id); return "reals" end
+  if FM and sold then
+    local fac, stand = FM.RepOf(id)
+    if fac and (FM.ToGo(fac, stand)) > 0 then
+      Q:Print(GG.Name(id) .. ": " .. GG.Where(id))
+      FM.Rep(fac, stand, id)
+      return "rep"
+    end
+  end
   for _, s in ipairs(r and r.src or {}) do
     local k, a, b = s[1], s[2], s[3]
     if k == "q" and GG.Mine(s) and Q.Quests:Info(a) and not Q.Quests.done[a] then
@@ -297,13 +360,18 @@ function GG.Go(id)
       GG.Dungeon(b)
       return "dungeon"
     elseif k == "v" and not ((b == 1 and side() == "H") or (b == 2 and side() == "A")) then
-      local p = D:Points("c" .. a)[1]
-      if p and GG.WayTo(p, D:Name("c" .. a)) then return "vendor" end
+      -- (out in the world, not the one inside a battleground)
+      for _, p in ipairs(D:Points("c" .. a)) do
+        if (p.i == 0 or p.i == 1) and GG.WayTo(p, D:Name("c" .. a)) then return "vendor" end
+      end
     elseif k == "c" then
       if not GG.OwnCraft(id) and GG.Shop(id, b) then return "craft" end
       if not s.own then say = GG.SrcText(s) end
     end
   end
+  -- (a world drop: only the auction house has it when you want it)
+  local d1 = r and #r.src == 1 and r.src[1]
+  if d1 and d1[1] == "d" and (d1[3] or 0) == 0 and GG.Shopping(id, 1) then return "shop" end
   Q:Print(say and (say .. " - " .. L["have it made, or look in the auction house."]) or GG.Where(id))
   return nil
 end
@@ -317,15 +385,30 @@ function GG.WayMap(m, x, wy, name)
   Q.Way.queue = {}
   return Q.Way.Lead({ m = m, x = x, y = wy, name = name })
 end
+-- one thing on EyeKneed's shopping list for the auction house, once
+function GG.Shopping(id, n)
+  local E = _G.EyeKneed
+  if not (E and E.Shop and E.Shop.Add) then return false end
+  if E.Shop.Find and E.Shop.Find(id) then
+    Q:Print(L("%s is on EyeKneed's shopping list already.", GG.Name(id)))
+    return true
+  end
+  if not pcall(E.Shop.Add, id, n, true) then return false end
+  Q:Print(L("%s x%d is on EyeKneed's shopping list.", GG.Name(id), n))
+  return true
+end
 -- a crafted item's materials on EyeKneed's shopping list: once an item (a second click adds nothing; another item that
 -- needs the same thing adds its own)
 local shopped = {}
-function GG.Shop(id, spell)
+-- (id nil: an enchant - its materials, named by `name`)
+function GG.Shop(id, spell, name)
   local E = _G.EyeKneed
   local rec = D.db and D.db.recipe and D.db.recipe[spell]
   if not (E and E.Shop and E.Shop.Add and rec and type(rec.re) == "table") then return false end
+  name = name or GG.Name(id)
+  id = id or ("s" .. spell)
   if shopped[id] then
-    Q:Print(L("%s: its materials are on EyeKneed's shopping list already.", GG.Name(id)))
+    Q:Print(L("%s: its materials are on EyeKneed's shopping list already.", name))
     return true
   end
   local n = 0
@@ -334,13 +417,207 @@ function GG.Shop(id, spell)
   end
   if n == 0 then return false end
   shopped[id] = true
-  Q:Print(L("%s: %d materials put on EyeKneed's shopping list.", GG.Name(id), n))
+  Q:Print(L("%s: %d materials put on EyeKneed's shopping list.", name, n))
   return true
 end
 
+-- ------------------------------------------------------------------ enchants
+-- the best enchant for each slot of a spec (GL.ENCH): { { slot, inventory slot, { { id, spell, item }, ... } }, ... } for what
+-- you hold in your hands now, or - with empty hands - for the way the plan goes
+local ENCH_ORDER = { { "head", 1 }, { "neck", 2 }, { "back", 15 }, { "chest", 5 }, { "wrist", 9 }, { "hands", 10 }, { "legs", 7 }, { "feet", 8 } }
+function GG.Enchants(role)
+  local t = GL.ENCH[Q.player.class .. ":" .. role]
+  local out = {}
+  if not t then return out end
+  local function add(slot, inv)
+    local l = {}
+    for a, b, c in (t[slot] or ""):gmatch("(%d+):(%d+):(%d+)") do l[#l + 1] = { tonumber(a), tonumber(b), tonumber(c) } end
+    if #l > 0 then out[#out + 1] = { slot, inv, l } end
+  end
+  for _, e in ipairs(ENCH_ORDER) do add(e[1], e[2]) end
+  local id, _, loc = wornAt(16)
+  local two = id and loc == "INVTYPE_2HWEAPON"
+  if not id then two = skipHands(role).onehand == true end
+  add(two and t.twohand and "twohand" or t.onehand and "onehand" or "twohand", 16)
+  if not two then
+    local oid, _, oloc = wornAt(17)
+    if oid then
+      add(oloc == "INVTYPE_SHIELD" and "shield" or oloc == "INVTYPE_HOLDABLE" and "held" or "onehand", 17)
+    elseif (t.shield or t.held) and not GG.TWO_ONE[role] then add(t.shield and "shield" or "held", 17)
+    elseif t.onehand and GG.TWO_ONE[role] then add("onehand", 17) end
+  end
+  add("ranged", 18)
+  return out
+end
+-- what's on an item: the enchant id in its link (0: none)
+function GG.EnchantOn(link) return tonumber(tostring(link or ""):match("item:%d+:(%d*)")) or 0 end
+function GG.EnchantName(e)
+  if e[3] > 0 then return GG.Name(e[3]) end
+  local n = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(e[2])
+  return type(n) == "string" and not Q.Secret(n) and n ~= "" and n or GL.ENCHNAME[e[2]] or ("enchant " .. e[1])
+end
+-- who makes the arcanums: Lorekeeper Lydros (after Elven Legends), Mathredis Firestar for the lesser ones
+local ARCANUM = { [18329] = 14368, [18330] = 14368, [18331] = 14368, [11642] = 9836, [11643] = 9836, [11644] = 9836, [11645] = 9836,
+  [11646] = 9836, [11647] = 9836, [11648] = 9836, [11649] = 9836, [11622] = 9836 }
+function GG.EnchantWhere(e)
+  local npc = ARCANUM[e[3]]
+  if npc then return npc == 14368 and L["Lorekeeper Lydros in Dire Maul West, for a libram and a few materials (Elven Legends first)"]
+    or L["Mathredis Firestar in the Burning Steppes, for a libram and a few materials"] end
+  if e[3] > 0 then return L["Made by crafters: you put it on yourself"] end
+  return L["From an enchanter"]
+end
+function GG.GoEnchant(e)
+  local npc = ARCANUM[e[3]]
+  if npc then
+    if npc == 14368 then
+      for _, st in ipairs(GG.STEPS) do
+        if st.key == "elven" then
+          local state, q = GG.StepState(st)
+          if state ~= "done" and q then GG.Focus(q); return "quest" end
+        end
+      end
+    end
+    Q:Print(("%s: %s"):format(GG.EnchantName(e), GG.EnchantWhere(e)))
+    local p = D:Points("c" .. npc)[1]
+    if p and GG.WayTo(p, D:Name("c" .. npc)) then return "way" end
+    return nil
+  end
+  if e[3] > 0 then
+    if GG.Have(e[3]) then Q:Print(L("%s: you have it already - put it on.", GG.EnchantName(e))); return "have" end
+    if GG.Shopping(e[3], 1) then return "shop" end
+  elseif GG.Shop(nil, e[2], GG.EnchantName(e)) then return "craft" end
+  Q:Print(L("%s: ask an enchanter in the trade chat, and bring the materials.", GG.EnchantName(e)))
+  return nil
+end
+
+-- ------------------------------------------------------------------ the endgame list: what's done, what's left
+-- specs with a weapon in each hand
+GG.TWO_ONE = { fury = true, svm = true, assa = true, combat = true, sub = true }
+local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest = { 5 }, wrist = { 9 }, hands = { 10 }, waist = { 6 }, legs = { 7 },
+  feet = { 8 }, finger = { 11, 12 }, trinket = { 13, 14 }, onehand = { 16 }, offhand = { 17 }, twohand = { 16 }, ranged = { 18 }, relic = { 18 } }
+-- close enough to the best to call the slot done, in %
+GG.CLOSE = 5
+-- a page's slots as rows: { slot, done, id (what you wear when done, else what to get), star, pct, empty, have }
+-- done = nothing on the list is more than 5% better than what you wear, or you wear its first pick or (before raids) raid
+-- gear from the lists. Items without stats to count (relics, "Use:" trinkets): only when it's one of the list's.
+-- pending = the game hasn't sent an item's stats yet: neither done nor left
+function GG.GearGoals(role, pg)
+  local out, loading = {}, false
+  local skip = skipHands(role, pg)
+  for _, slot in ipairs(SLOTS) do
+    local list = (skip[slot] or slot == "offhand" and GG.TWO_ONE[role]) and {} or GG.List(role, slot, pg)
+    if #list > 0 then
+      local inv = INV[slot]
+      -- (a weapon in each hand: both hands choose from both lists)
+      if slot == "onehand" and GG.TWO_ONE[role] then
+        inv = { 16, 17 }
+        local all, seen = {}, {}
+        for _, l in ipairs({ list, GG.List(role, "offhand", pg) }) do for _, e in ipairs(l) do if not seen[e[1]] then seen[e[1]] = true; all[#all + 1] = e end end end
+        list = all
+      end
+      local named, top, worn, fine, dead = {}, {}, {}, 0, 0
+      for _, e in ipairs(list) do named[e[1]] = true end
+      for n = 1, #list do if not GG.OwnCraft(list[n][1]) then top[list[n][1]] = true; break end end
+      if pg == "pre" then for _, e in ipairs(GG.List(role, slot, "raid")) do named[e[1]], top[e[1]] = true, true end end
+      for _, i in ipairs(inv) do
+        local id, link = wornAt(i)
+        if id then
+          worn[#worn + 1] = id
+          local pts = Q.Gear:Score(link, role)
+          if top[id] or named[id] and pts and pts <= 0 then fine = fine + 1
+          elseif pts and pts <= 0 then dead = dead + 1 end          -- (nothing that counts, and not on the list)
+        end
+      end
+      local want, spare, wait = {}, {}, false
+      for _, e in ipairs(list) do
+        if not GG.OwnCraft(e[1]) then
+          local g, pct, empty = GG.Gain(e[1])
+          if g == nil then loading, wait = true, true
+          elseif g ~= "worn" then
+            if type(g) == "number" and (empty or pct > GG.CLOSE) then want[#want + 1] = { id = e[1], star = e[2], gain = g, pct = pct, empty = empty }
+            else spare[#spare + 1] = { id = e[1], star = e[2], gain = 0 } end
+          end
+        end
+      end
+      table.sort(want, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
+      -- (an empty slot isn't done, even where nothing on the list has stats to count: relics, "Use:" trinkets)
+      local left = math.min(#inv, math.max(math.min(#inv - fine, #want), #inv - #worn + dead))
+      if wait and left < #inv - fine then
+        for n = 1, #inv - fine - left do out[#out + 1] = { slot = slot, pending = true, id = list[1][1] } end
+      end
+      local nDone = #inv - left - (wait and math.max(0, #inv - fine - left) or 0)
+      -- (what's fine first)
+      table.sort(worn, function(a, b) local x, z = named[a] and 1 or 0, named[b] and 1 or 0; if x ~= z then return x > z end return a < b end)
+      for n = 1, nDone do out[#out + 1] = { slot = slot, done = true, id = worn[n] } end
+      for n = 1, left do
+        local w = want[n] or spare[n - #want]
+        if w then out[#out + 1] = { slot = slot, id = w.id, star = w.star, pct = w.pct, empty = w.empty, gain = w.gain, have = GG.Have(w.id) } end
+      end
+    end
+  end
+  return out, loading
+end
+-- { slot, done, list, have = another enchant is on it, none = nothing worn there }
+function GG.EnchantGoals(role)
+  local out = {}
+  for _, e in ipairs(GG.Enchants(role)) do
+    local id, link = wornAt(e[2])
+    local on = id and GG.EnchantOn(link) or 0
+    local r = { slot = e[1], inv = e[2], list = e[3], none = not id }
+    for _, x in ipairs(e[3]) do if x[1] == on then r.done, r.on = true, x end end
+    if not r.done and on > 0 then r.other = true end
+    out[#out + 1] = r
+  end
+  return out
+end
+-- the whole list in parts: { key, title, rows, done, total }; the percentage = everything done of everything there is
+function GG.Endgame()
+  local role = GG.Role()
+  gains = {}
+  local gear, l1 = GG.GearGoals(role, "pre")
+  local raid, l2 = GG.GearGoals(role, "raid")
+  local parts = { { key = "gear", title = "Gear before raids", rows = gear }, { key = "ench", title = "Best enchants", rows = GG.EnchantGoals(role) } }
+  local steps = {}
+  for _, s in ipairs(GG.STEPS) do
+    local st, id, begun = GG.StepState(s)
+    if st ~= "none" then steps[#steps + 1] = { step = s, state = st, quest = id, begun = begun, done = st == "done", free = s.free } end
+  end
+  parts[3] = { key = "quests", title = "Quests, keys and raid access", rows = steps }
+  local profs = {}
+  for _, p in ipairs(Q.ProfGuide and Q.ProfGuide.Mine() or {}) do profs[#profs + 1] = { line = p[1], skill = p[2], done = p[2] >= 300 } end
+  if #profs > 0 then parts[#parts + 1] = { key = "prof", title = "Your professions", rows = profs } end
+  parts[#parts + 1] = { key = "raid", title = "Raid gear", rows = raid }
+  local done, total = 0, 0
+  for _, p in ipairs(parts) do
+    p.done, p.total = 0, 0
+    for _, r in ipairs(p.rows) do
+      if not r.free then p.total = p.total + 1; if r.done then p.done = p.done + 1 end end
+    end
+    done, total = done + p.done, total + p.total
+  end
+  gains = nil
+  local out = { parts = parts, done = done, total = total, loading = l1 or l2, pct = total > 0 and math.floor(done / total * 100) or 0 }
+  GG.last = out
+  return out
+end
+-- the last count, worked out again when something changed (never in a fight)
+local stale, lastRole, countedAt = true, nil, -10
+function GG.Progress()
+  if not Q.Gear.SpecPicked() then return nil end
+  local t = GetTime and GetTime() or 0
+  if (not GG.last or lastRole ~= GG.Role() or stale and t - countedAt >= 3) and not (InCombatLockdown and InCombatLockdown()) then
+    stale, lastRole, countedAt = false, GG.Role(), t
+    GG.Endgame()
+    -- (items still loading: counted again in a moment)
+    if GG.last.loading then stale = true; Q.Throttle("endgame", 3.5, function() if Q.Guide then Q.Guide:Refresh() end end) end
+  end
+  return GG.last
+end
+function GG.Stale() stale = true end
+
 -- ------------------------------------------------------------------ the window
 local win
-local W, H = 470, 560
+local W, H = 480, 600
 local page = "plan"
 local rows, nRow = {}, 0
 local QUAL = { [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }
@@ -367,7 +644,7 @@ local function newRow(i)
       GameTooltip:AddLine(" ")
       GameTooltip:AddLine(GG.Where(self.item), 0.8, 0.8, 0.8, true)
       if self.star then GameTooltip:AddLine(L["* = class guides or simulator sets pick it for this role too"], T.c.gold[1], T.c.gold[2], T.c.gold[3], true) end
-      GameTooltip:AddLine(L["Click: lead me to it. Right-click: why it's better. Shift-click: link it."], 0.6, 0.6, 0.6, true)
+      GameTooltip:AddLine(L["Click: lead me to it (or farm what it costs). Right-click: why it's better. Shift-click: link it."], 0.6, 0.6, 0.6, true)
       GameTooltip:Show()
     elseif self.tip then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -456,25 +733,83 @@ local function countsText(role)
   for i = 1, math.min(5, #t) do names[i] = L[Q.Gear.STAT_NAMES[t[i][1]] or t[i][1]] end
   return table.concat(names, ", ")
 end
+-- one row of a part of the endgame list
+local function check(done) return done and "Interface\\RaidFrame\\ReadyCheck-Ready" or nil end
+local function goalRow(key, g)
+  if key == "gear" or key == "raid" then
+    if g.done then
+      local r = line("row", Q.Color(T.HEX.good, L[SLOT_NAMES[g.slot]]) .. "  " .. GG.Name(g.id), nil, Q.Color(T.HEX.good, L["done"]), check(true))
+      r.item = g.id
+      r.sub:SetText(L["As good as the list, or on it"])
+    else
+      itemRow(g.id, g.star, g.slot)
+      if g.have then rows[nRow].val:SetText(Q.Color(T.HEX.gold, L["in your bags"])) end
+    end
+  elseif key == "ench" then
+    local e = g.on or g.list[1]
+    local r = line("row", (g.done and Q.Color(T.HEX.good, L[GG.ENCH_NAMES[g.slot]]) or L[GG.ENCH_NAMES[g.slot]]) .. "  " .. GG.EnchantName(e),
+      g.done and "" or (g.none and L["Nothing worn there yet"] or g.other and L["Another enchant is on it"] or GG.EnchantWhere(e)),
+      g.done and Q.Color(T.HEX.good, L["done"]) or "", check(g.done) or (e[3] > 0 and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(e[3])) or "Interface\\Icons\\Spell_Holy_GreaterHeal")
+    r.tip = { GG.EnchantName(e), GG.EnchantWhere(e) }
+    for k = 2, #g.list do r.tip[#r.tip + 1] = L("As good: %s", GG.EnchantName(g.list[k])) end
+    if not g.done then r.tip[#r.tip + 1] = L["Click: lead me to it, or put what it takes on EyeKneed's shopping list"]; r.fn = function() GG.GoEnchant(g.list[1]) end end
+  elseif key == "quests" then
+    local s, id = g.step, g.quest
+    local val = g.done and Q.Color(T.HEX.good, L["done"]) or (g.state == "log" or g.state == "started" or g.begun) and Q.Color(T.HEX.gold, L["started"]) or ""
+    local r = line("row", L[s.title], L[s.text], val, check(g.done) or "Interface\\Icons\\INV_Misc_Note_02")
+    r.tip = { L[s.title], L[s.text], g.done and L["done"] or id and L["Click: the route goes there first"] or s.way and L["Click: the arrow leads you there"] or s.area and L["Click: dungeon mode for it"] or nil }
+    r.fn = function()
+      if g.done then return end
+      if (g.state == "open" or g.state == "log") and id then GG.Focus(id)
+      elseif s.way then GG.WayMap(s.way[1], s.way[2] / 100, s.way[3] / 100, L[s.title])
+      elseif s.area then GG.Dungeon(s.area) end
+    end
+  elseif key == "prof" then
+    local r = line("row", L[Q.ProfGuide.NAME[g.line]], g.done and "" or L["Click: the profession guide, step by step"], g.done and Q.Color(T.HEX.good, L["done"]) or (g.skill .. " / 300"),
+      check(g.done) or "Interface\\Icons\\INV_Misc_Book_09")
+    r.tip = { L[Q.ProfGuide.NAME[g.line]] }
+    r.fn = function() Q.ProfGuide.Show(g.line) end
+  end
+end
+GG.ENCH_NAMES = { head = "Head", neck = "Neck", back = "Back", chest = "Chest", wrist = "Wrists", hands = "Hands", legs = "Legs", feet = "Feet",
+  twohand = "Two-handed weapons", onehand = "One-handed weapons", held = "Off hand", shield = "Shield", ranged = "Ranged" }
+-- which spec? (asked when you haven't picked one, and by the spec button)
+function GG.Specs()
+  line("text", L["Which spec do you play? Gear, enchants and stat weights are all worked out for it. You can change it here at any time."])
+  for _, key in ipairs(Q.Gear.ROLES[Q.player.class] or {}) do
+    local mine = Q.prefs.role == key
+    local r = line("row", L[Q.Gear.RoleName(key)], L("Best stats on gear: %s.", countsText(key)), mine and Q.Color(T.HEX.good, L["your spec"]) or "",
+      check(mine) or "Interface\\Icons\\INV_Misc_Book_11")
+    r.tip = { L[Q.Gear.RoleName(key)], L["Click: this is my spec"] }
+    r.fn = function() GG.role = nil; GG.picking = nil; Q.Gear.PickSpec(key); GG.Page("plan") end
+  end
+end
 function GG.Build()
   nRow, y = 0, 0
   gains = {}
   local role = GG.Role()
   local loading = false
-  if page == "plan" then
-    line("head", L["What counts for you"])
+  local e
+  if GG.picking or not Q.Gear.SpecPicked() then
+    GG.Specs()
+  elseif page == "plan" then
+    e = GG.Endgame()
+    stale, lastRole = e.loading, role
+    gains = {}
+    loading = e.loading
     line("text", L("Best stats on gear: %s.", countsText(role)))
-    local GW = Q.GearWeights
-    local cap = GW.HitCap(Q.player.class, role, 60)
+    local cap = Q.GearWeights.HitCap(Q.player.class, role, 60)
     if cap > 0 then line("text", L("Against raid bosses hit from gear counts in full up to %d%%; get it from the pieces you'd wear anyway.", cap)) end
-    line("head", L["Your biggest upgrades before raids"])
-    local list, l1 = GG.Next(6)
-    loading = l1
-    for _, e in ipairs(list) do if itemRow(e.id, e.star, e.slot) then loading = true end end
+    if Q.Gear.CustomWeights(role) then
+      local r = line("row", L["You use stat weights of your own for this spec"], L["Click: back to the ones worked out for it"], "", "Interface\\Icons\\INV_Misc_Note_02")
+      r.fn = function() Q.Gear.ResetWeights(role); GG.Refresh() end
+    end
+    line("head", L["Best next steps"])
+    local list, l1 = GG.Next(4)
+    for _, x in ipairs(list) do if itemRow(x.id, x.star, x.slot) then loading = true end end
     if #list == 0 then line("text", l1 and L["Loading items..."] or L["Nothing on the list beats what you wear - time for raids."]) end
-    line("head", L["Dungeons that hold most for you"])
-    local dl, l2 = GG.Dungeons(5)
-    loading = loading or l2
+    local dl, l2 = GG.Dungeons(3)
+    loading = loading or l1 or l2
     for _, d in ipairs(dl) do
       local names = {}
       for k = 1, math.min(3, #d.items) do names[k] = GG.Name(d.items[k]) end
@@ -484,17 +819,16 @@ function GG.Build()
       r.tip[#r.tip + 1] = L["Click: dungeon mode for it"]
       r.fn = function() GG.Dungeon(d.area) end
     end
-    if #dl == 0 and not l2 then line("text", L["No dungeon drop beats what you wear."]) end
-    line("head", L["First steps at level 60"])
-    for _, s in ipairs(GG.STEPS) do
-      local st, id, begun = GG.StepState(s)
-      if st and st ~= "none" then
-        local val = st == "done" and Q.Color(T.HEX.good, L["done"]) or (st == "log" or st == "started" or begun) and Q.Color(T.HEX.gold, L["started"]) or ""
-        local r = line("row", L[s.title], L[s.text], val, st == "done" and "Interface\\Icons\\INV_Misc_Note_01" or "Interface\\Icons\\INV_Misc_Note_02")
-        r.tip = { L[s.title], L[s.text], id and L["Click: the route goes there first"] or s.way and L["Click: the arrow leads you there"] or nil }
-        r.fn = function()
-          if (st == "open" or st == "log") and id then GG.Focus(id)
-          elseif s.way then GG.WayMap(s.way[1], s.way[2] / 100, s.way[3] / 100, L[s.title]) end
+    local fold = Q.char.gearFold
+    if type(fold) ~= "table" then fold = { raid = true }; Q.char.gearFold = fold end
+    for _, p in ipairs(e.parts) do
+      local r = line("head", (fold[p.key] and "+  " or "-  ") .. L[p.title] .. Q.Color(p.done == p.total and T.HEX.good or T.HEX.dim, ("   %d / %d"):format(p.done, p.total)))
+      r:EnableMouse(true)
+      r.fn = function() fold[p.key] = not fold[p.key] or nil; GG.Refresh() end
+      -- (what's left first, then what's done)
+      if not fold[p.key] then
+        for _, want in ipairs({ false, true }) do
+          for _, g in ipairs(p.rows) do if (g.done == true) == want then goalRow(p.key, g) end end
         end
       end
     end
@@ -512,19 +846,24 @@ function GG.Build()
   end
   for i = nRow + 1, #rows do rows[i]:Hide() end
   win.body:SetHeight(math.max(1, y))
+  local pr = e or GG.last
+  win.prog:SetShown(pr ~= nil and Q.Gear.SpecPicked())
+  if pr then
+    win.prog:SetValue(pr.total > 0 and pr.done / pr.total or 0)
+    win.prog.text:SetText(L("Endgame: %d%% - %d of %d done", pr.pct, pr.done, pr.total))
+  end
   GG.loading = loading
   gains = nil
 end
 function GG.Refresh()
   if not (win and win:IsShown()) then return end
   GG.Build()
-  local roles = Q.Gear.ROLES[Q.player.class] or {}
-  win.role:SetText(L[Q.Gear.ROLE_NAMES[GG.Role()] or GG.Role()])
-  win.role:SetShown(#roles > 1)
+  win.role:SetText(not Q.Gear.SpecPicked() and "Pick your spec" or L[Q.Gear.RoleName(GG.Role())])
   for _, b in ipairs(win.tabs) do b.label:SetTextColor(unpack(b.key == page and T.c.gold or T.c.dim)) end
 end
 function GG.Page(key)
   page = key
+  GG.picking = nil
   if win then win.scroll:SetVerticalScroll(0) end
   GG.Refresh()
 end
@@ -534,25 +873,27 @@ function GG.Show()
     win.tabs = {}
     local x = 10
     for i, p in ipairs(PAGES) do
-      local b = T.Button(win, p[2], 84, 22)
+      local b = T.Button(win, p[2], 78, 22)
       b.key = p[1]
       b:SetPoint("TOPLEFT", x, -32)
       b:SetScript("OnClick", function() GG.Page(p[1]) end)
       win.tabs[i] = b
-      x = x + 88
+      x = x + 82
     end
-    win.role = T.Button(win, "", 96, 22)
+    win.role = T.Button(win, "", 120, 22)
     win.role:SetPoint("TOPRIGHT", -10, -32)
-    win.role.tip = "The role the lists are for - click for the next one your class can play."
+    win.role.tip = "The spec everything here is for - click to pick another."
     win.role:SetScript("OnClick", function()
-      local roles = Q.Gear.ROLES[Q.player.class] or {}
-      local at = 1
-      for i, r in ipairs(roles) do if r == GG.Role() then at = i end end
-      GG.role = roles[at % #roles + 1]
+      GG.picking = not GG.picking or nil
+      win.scroll:SetVerticalScroll(0)
       GG.Refresh()
     end)
+    win.prog = T.Bar(win, W - 20, 16)
+    win.prog:SetPoint("TOPLEFT", 10, -60)
+    win.prog.text = T.Text(win.prog, 11, T.c.text)
+    win.prog.text:SetPoint("CENTER")
     win.scroll = CreateFrame("ScrollFrame", nil, win)
-    win.scroll:SetPoint("TOPLEFT", 8, -60)
+    win.scroll:SetPoint("TOPLEFT", 8, -82)
     win.scroll:SetPoint("BOTTOMRIGHT", -8, 10)
     win.body = CreateFrame("Frame", nil, win.scroll)
     win.body:SetSize(W - 16, 1)
@@ -570,7 +911,10 @@ function GG.Toggle() if win and win:IsShown() then win:Hide() else GG.Show() end
 -- items load one by one: redrawn once a second while any are missing; new gear, a new role: at once
 local function again() Q.Throttle("gearguide", 1, GG.Refresh) end
 Q:On("GET_ITEM_INFO_RECEIVED", function() if GG.loading then again() end end)
+for _, ev in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "QC_QUESTS_CHANGED", "QC_PREFS_CHANGED", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED" }) do
+  Q:On(ev, function() stale = true end)
+end
 Q:On("PLAYER_EQUIPMENT_CHANGED", function() if win and win:IsShown() then again() end end)
 Q:On("QC_QUESTS_CHANGED", function() if win and win:IsShown() then again() end end)
 Q:On("QC_PREFS_CHANGED", function() GG.role = nil; if win and win:IsShown() then again() end end)
-Q:Command("bis", "the gear guide: what to wear at level 60 for your class and role, and where to get it", function() GG.Toggle() end)
+Q:Command("bis", "the gear guide: what to wear at level 60 for your spec, what's left to do, and how to get it", function() GG.Toggle() end)

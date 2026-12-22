@@ -1851,7 +1851,7 @@ local function bestAction(st, cands)
   for id, stage in pairs(st.log) do
     -- left out by your settings: no objectives (a finished one can still be handed in)
     local m = not Q.char.skipped[id] and not (stage ~= "ready" and P.Excluded(id))
-      and not (P.dset and not P.dset[id] and not focusQ(id) and stage ~= "ready")   -- dungeon mode: other quests only get handed in
+      and not (P.dset and not P.dset[id] and not focusQ(id) and (stage ~= "ready" or P.focusOnly))   -- dungeon mode: other quests only get handed in
       and not (stage ~= "ready" and P.ZoneOff(id))                 -- zones you turned off: hand-ins only
       and not (stage ~= "ready" and P.EscortOff(id))               -- escorts turned off: hand-ins only
       and not (stage == "ready" and QS.RepBlock(id, (QS:Info(id) or {}).enders))  -- hand-in NPC hostile to you
@@ -2632,6 +2632,7 @@ function P:DungeonMode(area, wing)
   Q.char.dwing = area and wing or nil
   -- (the dungeon the toggle turns back on: the title bar's button, the guide's portal right-click)
   if area then Q.char.lastDmode = { area = area, wing = wing } end
+  -- (a farm goes on after the dungeon: that is what you run it for)
   if area then Q.char.emode = nil; Q.char.xmode = nil; Q.char.gmode = nil end
   wipe(meta)
   P:Reset()
@@ -2663,9 +2664,12 @@ end
 -- watched quests and redrew the map, which is not a pause)
 function P.Paused() return Q.char and Q.char.paused == true and not P.Syncing() or false end
 P.PAUSED = {}                           -- (the route while paused: always this one empty table)
+-- nothing is routed on purpose: paused, or the level 60 menu waits for your choice (Today.lua)
+function P.Idle() return P.Paused() or (Q.Today ~= nil and Q.Today.On()) end
 function P.Unguided()
   if P.Paused() then return true end
-  return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Syncing() or false
+  return Q.prefs and Q.prefs.unguided == true and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Syncing()
+    and not (Q.char.farm and Q.Farm and Q.Farm.On()) or false
 end
 function P.SetPaused(on)
   -- (following a party leader's route: the leader's order goes on - stop following first)
@@ -2756,7 +2760,7 @@ function P:Build()
   if not (D:Ready() and QS.pool) then return end
   -- paused (the guide's pause button, /qc pause): Questicus leads nowhere - no route, nothing handed to EverArrow
   -- (it follows the quest you track), your quest tracker's quests and the map left as they are (ticket T-0011)
-  if P.Paused() then
+  if P.Idle() then
     if P.co and coroutine.running() ~= P.co then P.co = nil end
     B = nil
     P.dset = nil
@@ -2764,7 +2768,10 @@ function P:Build()
     -- (one shared empty route: builds while paused - a faction / skill change, a window - change nothing,
     -- so nothing redraws for them)
     if #P.PAUSED > 0 then wipe(P.PAUSED) end
-    if P.steps ~= P.PAUSED then
+    -- (paused at the menu, or going on to it: the same empty route, but the guide shows something else)
+    local why = P.Paused() and "paused" or "menu"
+    if P.steps ~= P.PAUSED or P.idleWhy ~= why then
+      P.idleWhy = why
       P.steps = P.PAUSED
       P:LogFirst(P.steps)
       Q:Send("QC_PLAN_UPDATED", P.steps)
@@ -2785,6 +2792,21 @@ function P:Build()
     if not same then
       P.grindSteps = grind
       P.steps = grind                   -- (not in the route log: every stop would push the quest steps out of it)
+      Q:Send("QC_PLAN_UPDATED", P.steps)
+    end
+    return P.steps
+  end
+  -- farming Reals or a reputation (Farm.lua): its places are the route (its quests: P.dset below)
+  local farm = Q.Farm and Q.Farm.Steps()
+  if farm then
+    if P.co and coroutine.running() ~= P.co then P.co = nil end
+    B = nil
+    P.dset, P.prevStep = nil, nil
+    local sig = {}
+    for k, s in ipairs(farm) do sig[k] = s.key .. s.task.text .. table.concat(s.task.lines or {}, "|") .. (s.point and (math.floor(s.point.x) .. "," .. math.floor(s.point.y)) or "") end
+    sig = table.concat(sig, "\n")
+    if P.steps ~= P.farmSteps or P.farmSig ~= sig then
+      P.farmSteps, P.farmSig, P.steps = farm, sig, farm
       Q:Send("QC_PLAN_UPDATED", P.steps)
     end
     return P.steps
@@ -2818,6 +2840,8 @@ function P:Build()
       wipe(meta)
     end
   end
+  -- farming a reputation with its quests: only those
+  if not P.dset and Q.Farm then P.dset = Q.Farm.set end
   -- event mode: every quest of that event you can still do, at any level you can take it
   if not P.dset and Q.char.emode and not P.Syncing() and Q.Events then
     P.dset = Q.Events.Targets(Q.char.emode)
@@ -2862,6 +2886,15 @@ function P:Build()
   -- (in your log already: just that quest - its earlier chain is behind you)
   P.focusSet = fq and ((QS.log[fq] and { [fq] = true }) or P.NeedChain(fq)) or nil
   if P.focusSet and not next(P.focusSet) then P.focusSet = nil end
+  -- (level 60, something picked from the endgame list: only that quest and what it needs)
+  P.focusOnly = nil
+  if P.dset == nil and Q.Today and Q.Today.OnlyFocus() then
+    -- (a focus that leads nowhere any more - done, not for you: back to the menu, not to every quest there is)
+    if not P.focusSet and not (P.sync and P.sync.focus) then Q.char.focus = nil; B = nil; return P:Build() end
+    P.focusOnly, P.dset, P.vendorUps = true, P.focusSet, nil
+  elseif P.dset == nil and Q.Today and Q.Today.OnlyHelp() then
+    P.focusOnly, P.dset, P.vendorUps = true, {}, nil       -- (a member's quest you agreed to help with: only that)
+  end
   local cands = withFocus(P.Unguided() and {} or effCut(candidates(st), st), st)
   local lastLevel = st.level
   -- the hearthstone: once per route, when it's ready by then and gets you to the step faster
@@ -3086,7 +3119,7 @@ function P:Replan(delay)
   if Q.CollectOnly and Q.CollectOnly() then return end
   -- (paused: no route to replan - going on builds it again. A route left from before - you stopped following
   -- a leader with a pause saved - goes now)
-  if P.Paused() then
+  if P.Idle() then
     if P.steps ~= P.PAUSED then P:Build() end
     return
   end
@@ -3110,7 +3143,7 @@ end
 P.WALK_REPLAN, P.WALK_NEAR = 150, 40
 function P.WalkCheck()
   local steps = P.steps
-  if not (steps and steps[1]) or steps == P.PAUSED or P.Paused() then return false end
+  if not (steps and steps[1]) or steps == P.PAUSED or P.Idle() then return false end
   if (Q.CollectOnly and Q.CollectOnly()) or (Q.OnTaxi and Q.OnTaxi()) then return false end
   if (InCombatLockdown and InCombatLockdown()) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return false end
   if P.co then return false end                          -- (a build under way)

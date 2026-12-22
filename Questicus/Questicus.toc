@@ -41,6 +41,8 @@ GearWhy.lua
 GearList.lua
 GearGuide.lua
 ProfGuide.lua
+Farm.lua
+Today.lua
 Details.lua
 Learn.lua
 Patrol.lua

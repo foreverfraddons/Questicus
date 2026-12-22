@@ -203,13 +203,12 @@ end
 
 local function pageGear(p)
   header(p, L["Gear"], L["Questicus compares every reward and vendor item with what you wear and routes you to the upgrades."])
-  label(p, L["Your role"], 24, -84)
+  label(p, L["Your spec"], 24, -84)
   local roles = Q.Gear.ROLES[Q.player.class] or { "melee" }
   local opts = {}
-  for _, r in ipairs(roles) do opts[#opts + 1] = { r, Q.Gear.ROLE_NAMES[r] } end
-  if not pr().role then pr().role = roles[1] end
+  for _, r in ipairs(roles) do opts[#opts + 1] = { r, Q.Gear.RoleName(r) } end
   local w = {}
-  w[1] = T.Segments(p, opts, getter("role"), setter("role"), 136)
+  w[1] = T.Segments(p, opts, getter("role"), Q.Gear.SetSpec, #opts > 3 and 136 or 150)
   w[1]:SetPoint("TOPLEFT", 24, -104)
   label(p, L["Upgrades"], 24, -146)
   w[2] = T.Segments(p, { { "route", "Route me to them", "Quests and vendors with upgrades get a higher priority." },
@@ -316,7 +315,7 @@ local function pageStats(p)
   local hint = T.Text(p, 11, T.c.dim)
   hint:SetPoint("TOPLEFT", 240, -108)
   hint:SetWidth(W - 270)
-  hint:SetText(L["Empty = Questicus uses the usual weights for your role. Your 1st stat counts most; stats you leave out count a bit less."])
+  hint:SetText(L["Empty = Questicus uses the usual weights for your spec. Your 1st stat counts most; stats you leave out count a bit less."])
   label(p, L["Weapon types I use (untick the ones you never want)"], 24, -256)
   local checks = {}
   for i, sub in ipairs(G.ClassWeapons()) do
@@ -441,7 +440,7 @@ local function pageDone(p)
       ((o.levelBelow or 0) > 0 and L("Quests up to +%d levels, down to -%d, %s", o.levelRange, o.levelBelow, L[elite or ""])
         or L("Quests up to +%d levels, %s", o.levelRange, L[elite or ""])),
       L("Breadcrumbs: %s", L[tostring(o.breadcrumbs)]) .. (o.gray and L[", gray quests too"] or "") .. (o.allInZone and L[", finish zones"] or ""),
-      L("Gear: %s (%s)", L[gear or ""], L[Q.Gear.ROLE_NAMES[o.role or ""] or "auto"]),
+      L("Gear: %s (%s)", L[gear or ""], L[o.role and Q.Gear.RoleName(o.role) or "auto"]),
       L("Auto accept %s, auto turn-in %s", o.autoAccept and L["on"] or L["off"], o.autoTurnIn and L["on"] or L["off"]),
       "",
       L["The guide shows the next steps. Follow the arrow, and the route moves on by itself when you accept, finish or turn in quests."],

@@ -930,20 +930,59 @@ local function build()
     self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L["Gear guide"], 1, 1, 1)
-    GameTooltip:AddLine(L["What to wear at level 60 for your class and role, how much better it is than yours, and a click to get it."], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(L["What to wear at level 60 for your spec, how much better it is than yours, and a click to get it."], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   frame.gg:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1) end)
   function GD.GearButton()
-    local on = Q.player.level >= 55
-    if on == frame.gg.on then return end
-    frame.gg.on = on
-    frame.gg:SetShown(on)
-    frame.lvl:SetPoint("RIGHT", on and frame.gg or frame.gr, "LEFT", -6, 0)
+    -- the icons you want up here, next to each other (Options > General; user 2026-12-22: "in settings have toggles to
+    -- show icons at the top or not, since they will now be available via the menu")
+    local g0, prev, sig = Q.db.guide, frame.close, {}
+    local off = type(g0.iconOff) == "table" and g0.iconOff or {}
+    for i, e in ipairs(GD.ICONS) do sig[i] = (g0.icons ~= false and not off[e[1]] and (e[1] ~= "gg" or Q.player.level >= 55)) and "1" or "0" end
+    local key = table.concat(sig)
+    if key == GD.iconKey then return end
+    GD.iconKey = key
+    for i, e in ipairs(GD.ICONS) do
+      local b = frame[e[1]]
+      b:SetShown(sig[i] == "1")
+      if sig[i] == "1" then b:ClearAllPoints(); b:SetPoint("RIGHT", prev, "LEFT", -1, 0); prev = b end
+    end
+    frame.lvl:SetPoint("RIGHT", prev, "LEFT", -6, 0)
   end
   GD.GearButton()
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
-  frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
+  -- Menu: every mode, the windows and the settings (Today.lua) - user 2026-12-22: "add menu button at the top next to the
+  -- questicus name, that provides all the modes and different tasks ... and also the settings"
+  frame.menu = T.Button(frame.bar, "Menu", 50, 18)
+  frame.menu:SetPoint("LEFT", frame.title, "RIGHT", 6, 0)
+  frame.menu:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.menu.tip = "Everything Questicus can do, and the settings."
+  frame.menu:SetScript("OnClick", function(self) GameTooltip:Hide(); if Q.Today then Q.Today.Dropdown(self) end end)
+  frame.lvl:SetPoint("LEFT", frame.menu, "RIGHT", 6, 0)
+  -- the strip of a farm (Farm.lua): the item it's for, how much is missing, how long it takes
+  local st = CreateFrame("Button", nil, frame)
+  frame.strip = st
+  st:SetPoint("TOPLEFT", 8, -34); st:SetPoint("TOPRIGHT", -8, -34)
+  st:SetHeight(40)
+  T.RFill(st, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.95 }, 6)
+  st.icon = st:CreateTexture(nil, "ARTWORK"); st.icon:SetSize(28, 28); st.icon:SetPoint("LEFT", 6, 1)
+  st.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  st.stop = T.Button(st, "Stop", 46, 18); st.stop:SetPoint("RIGHT", -6, 2)
+  st.stop:SetScript("OnClick", function() Q.Farm.Stop() end)
+  st.name = T.Text(st, 12, T.c.text); st.name:SetPoint("TOPLEFT", 42, -4); st.name:SetPoint("TOPRIGHT", -58, -4); st.name:SetWordWrap(false)
+  st.sub = T.Text(st, 10, T.c.gold); st.sub:SetPoint("TOPLEFT", 42, -20); st.sub:SetPoint("TOPRIGHT", -58, -20); st.sub:SetWordWrap(false)
+  st.bar = T.Bar(st, 200, 3); st.bar:SetPoint("BOTTOMLEFT", 4, 1); st.bar:SetPoint("BOTTOMRIGHT", -4, 1)
+  st:SetScript("OnClick", function() GameTooltip:Hide(); local f = Q.char.farm; Q.Farm.Show(f and f.kind or "reals", f and f.fac) end)
+  st:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    if self.item then GameTooltip:SetHyperlink("item:" .. self.item); GameTooltip:AddLine(" ") else GameTooltip:AddLine(self.name:GetText() or "", 1, 1, 1) end
+    GameTooltip:AddLine(self.sub:GetText() or "", 1, 0.82, 0, true)
+    GameTooltip:AddLine(L["Click: the farming window"], 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+  end)
+  st:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  st:Hide()
   frame.lvl:SetJustifyH("RIGHT")
   frame.lvl:SetWordWrap(false)
   frame.xp = T.Bar(frame, (g.w or WIDTH) - 8, 3)
@@ -1036,6 +1075,7 @@ local function build()
   cur.skip:SetScript("OnClick", function()
     local s = P.steps[GD.focus]
     if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
+    if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
     -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
     s = (P.FirstInside and P.FirstInside(s)) or s
     if s and s.quests and s.quests[1] then
@@ -1192,7 +1232,9 @@ local function build()
     if btn ~= "LeftButton" or frame.sizing ~= true then return end
     frame.sizing = nil
     frame:StopMovingOrSizing()
-    g.w, g.h = math.floor(frame:GetWidth() + 0.5), math.floor(frame:GetHeight() + 0.5)
+    -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
+    g.w = math.floor(frame:GetWidth() + 0.5)
+    if not GD.menuH then g.h = math.floor(frame:GetHeight() + 0.5) end
     local p, _, _, x, y = frame:GetPoint()
     g.at = { p, x, y }
     frame.ccOwnSpot = true
@@ -1233,6 +1275,8 @@ local function build()
   frame.pause:SetPoint("RIGHT", frame.list, "LEFT", -4, 0)
   frame.pause:SetScript("OnClick", function()
     GameTooltip:Hide()
+    -- (level 60: back to the menu, which leads nowhere either until you choose)
+    if not P.Paused() and Q.Today and Q.Today.Level() and not P.Syncing() then Q.Today.Menu(); return end
     P.SetPaused(not P.Paused())
   end)
   GD.pauseButton = frame.pause
@@ -1308,6 +1352,42 @@ function GD:RefreshDistance()
   end
 end
 
+-- the icons in the title bar, from the right: { key, name }
+GD.ICONS = { { "clean", "Clean up quest log" }, { "dng", "Dungeons" }, { "zn", "Zones" }, { "ev", "Events" }, { "sx", "Secrets" }, { "gr", "Grind mode" }, { "gg", "Gear guide" } }
+-- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
+-- route until you choose something. true = the menu is drawn, nothing else to draw
+function GD.Endgame(w)
+  local TD = Q.Today
+  local on = TD and TD.On() or false
+  if TD and TD.Level() and not P.Paused() then
+    local p = Q.GearGuide and Q.GearGuide.Progress()
+    frame.lvl:SetText(p and (w >= 400 and L("Endgame %d%%", p.pct) or p.pct .. "%") or "")
+    frame.xp:SetValue(p and p.total > 0 and p.done / p.total or 0)
+  end
+  local h = TD and TD.Draw(frame, on)
+  cur:SetShown(not on)
+  frame.scroll:SetShown(not on and not Q.db.guide.hideList)
+  frame.prev:SetShown(not on)
+  frame.list:SetShown(not on)
+  frame.pause:SetShown(not on)
+  GD.menuH = h
+  -- the strip of a farm: above the step
+  local s = not on and Q.Farm and Q.Farm.Strip() or nil
+  frame.strip:SetShown(s ~= nil)
+  GD.top = s and 78 or 34
+  cur:SetPoint("TOPLEFT", 8, -GD.top)
+  if s then
+    frame.strip.item = s.item
+    frame.strip.icon:SetTexture(s.icon); frame.strip.name:SetText(s.name); frame.strip.sub:SetText(s.sub); frame.strip.bar:SetValue(s.part)
+  end
+  if not on then return false end
+  frame.more:Hide(); frame.gather:Hide()
+  frame.foot:SetText("")
+  GD.shownRows, GD.foldKey = 0, nil
+  GD:Layout()
+  Q:Send("QC_TARGET_CHANGED")
+  return true
+end
 function GD:Refresh()
   if not frame then
     -- the guide is closed, but the arrow and pins still follow the route
@@ -1329,13 +1409,23 @@ function GD:Refresh()
   if GD.SecretsTint then GD.SecretsTint() end
   if GD.GrindTint then GD.GrindTint() end
   if GD.GearButton then GD.GearButton() end
+  -- (no room for the mode's name between the Menu button and the icons: just "Questicus")
+  local tw, icons = frame.title:GetStringWidth() or 0, 0
+  for _, e in ipairs(GD.ICONS) do if frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
+  if dm or em or xm or (Q.Grind and Q.Grind.On()) then
+    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 1) * 21 + 35 > (frame:GetWidth() or WIDTH) then
+      frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
+    end
+  end
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()
-    frame.pause:SetText(on and "Go on" or "Pause")
+    local back = not on and Q.Today and Q.Today.Level() and not P.Syncing()
+    frame.pause:SetText(on and "Go on" or back and "Menu" or "Pause")
     local tw = frame.pause.label.GetStringWidth and frame.pause.label:GetStringWidth() or 0
     frame.pause:SetWidth(math.max(56, (tw or 0) + 16))
     frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
+      or back and "Ends what the route is doing and asks again what you'd like to do."
       or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
   end
   if GD.EventIcon then GD.EventIcon() end
@@ -1360,6 +1450,8 @@ function GD:Refresh()
   -- (paused: says so first - it's what changes what the guide shows)
   if P.Paused() then frame.lvl:SetText(Q.Color(T.HEX.gold, L["Paused"])) end
   frame.xp:SetValue(xp / math.max(1, max))
+  -- level 60 with nothing chosen: "What would you like to do today?" where the route usually is
+  if GD.Endgame(w) then return end
   if GD.focus > #steps then GD.focus = 1 end
   local s = steps[GD.focus]
   if not s then
@@ -1399,6 +1491,8 @@ function GD:Refresh()
     local esc = not dArea and GD.EscortOf(s)
     local open = Q.db.guide.dunOpen
     local lines = s.type == "complete" and (dArea and (open and dungeonLines(s) or {}) or objectiveLines(s)) or {}
+    -- (a farm's step: the bosses of the day, what a kill gives)
+    for _, l in ipairs(s.type == "task" and s.task and s.task.lines or {}) do lines[#lines + 1] = l end
     -- a run step: the hand-ins / pick-ups at NPCs inside the dungeon (always shown - the run's own list
     -- folds away): the ones before the run first, the ones after it last
     if s.inside then
@@ -1524,9 +1618,9 @@ function GD:Refresh()
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)
-    cur.skip.tip = s.task and s.task.grind and L["On to the next mobs of the loop"]
+    cur.skip.tip = s.task and s.task.grind and L["On to the next mobs of the loop"] or s.task and s.task.farm and L["Leave this for later"]
       or L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
-    cur.skip:Show(); cur.map:Show()
+    cur.skip:SetShown(not (s.task and s.task.farm and #P.steps < 2)); cur.map:Show()
   end
   -- layout of the current box
   if not GD.foldKey then GD.foldH = nil end
@@ -1636,8 +1730,15 @@ end
 function GD:Layout()
   if not frame then return end
   local g = Q.db.guide
+  if GD.menuH then
+    if frame.sizing ~= true then
+      frame:SetWidth(g.w or WIDTH)
+      frame:SetHeight(34 + GD.menuH + 30)
+    end
+    return
+  end
   local shown = GD.shownRows or 0
-  local fixed = 34 + (cur:GetHeight() or 60) + 8 + 30
+  local fixed = (GD.top or 34) + (cur:GetHeight() or 60) + 8 + 30
   frame.next:SetHeight(math.max(1, shown * 20))
   if frame.sizing ~= true then
     frame:SetWidth(g.w or WIDTH)
@@ -1651,7 +1752,7 @@ function GD:Layout()
   end
   frame.scroll:SetShown(not g.hideList)
   -- the list's area: what the window has left under the step box (at least one row)
-  local room = (frame:GetHeight() or 0) - (34 + (cur:GetHeight() or 60) + 20) - 30
+  local room = (frame:GetHeight() or 0) - ((GD.top or 34) + (cur:GetHeight() or 60) + 20) - 30
   frame.scroll:SetHeight(math.max(20, math.floor(room / 20) * 20))
   local w = frame.scroll:GetWidth()
   if w and w > 0 then frame.next:SetWidth(w) end

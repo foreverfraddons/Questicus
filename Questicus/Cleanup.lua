@@ -22,7 +22,7 @@ end
 -- no quest route right now: the route is paused, or grind mode leads you round its mobs - or one of them just ended
 -- and the quest route is still being built (the old steps stand until it is)
 function CL.NoRoute()
-  return P.Paused() or (Q.Grind ~= nil and Q.Grind.On() ~= nil) or P.steps == nil or P.steps == P.PAUSED
+  return P.Idle() or P.focusOnly == true or (Q.Farm ~= nil and Q.Farm.On() ~= nil) or P.steps == P.farmSteps or (Q.Grind ~= nil and Q.Grind.On() ~= nil) or P.steps == nil or P.steps == P.PAUSED
     or (P.grindSteps ~= nil and P.steps == P.grindSteps)
 end
 

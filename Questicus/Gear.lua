@@ -7,13 +7,38 @@ Q.Gear = G
 local D = Q.Data
 
 -- ------------------------------------------------------------------ roles and weights
-G.ROLES = {
-  WARRIOR = { "melee", "tank" }, PALADIN = { "melee", "heal", "tank" }, HUNTER = { "ranged" },
-  ROGUE = { "agile" }, PRIEST = { "caster", "heal" }, SHAMAN = { "melee", "caster", "heal" },
-  MAGE = { "caster" }, WARLOCK = { "caster" }, DRUID = { "agile", "caster", "heal", "tank" },
-}
-G.ROLE_NAMES = { melee = "Melee (Strength)", agile = "Melee (Agility)", ranged = "Ranged", caster = "Caster",
+-- (a "role" everywhere below is your spec - "resto", "ele", "fury" ... Weights.lua GW.SPECS; characters set up before
+-- specs could be picked may still have what they chose then: "melee", "caster", "heal" ...)
+G.ROLES, G.ROLE_NAMES = {}, { melee = "Melee (Strength)", agile = "Melee (Agility)", ranged = "Ranged", caster = "Caster",
   heal = "Healer", tank = "Tank" }
+for class, list in pairs(Q.GearWeights.SPECS) do
+  G.ROLES[class] = {}
+  for i, sp in ipairs(list) do G.ROLES[class][i] = sp[1] end
+end
+-- the name of a spec (or an old role) of your class, in English: L[...] it
+function G.RoleName(role, class)
+  for _, sp in ipairs(Q.GearWeights.SPECS[class or Q.player.class or ""] or {}) do if sp[1] == role then return sp[2] end end
+  return G.ROLE_NAMES[role] or role
+end
+-- picked a spec yet?
+function G.SpecPicked() return Q.prefs.role ~= nil and Q.GearWeights.IsSpec(Q.player.class, Q.prefs.role) end
+-- your spec: gear, weights, lists and the gear guide follow it. Each spec has a stat priority of its own (setup
+-- questions): yours is kept under the spec you leave, the new one's comes back or starts empty
+function G.SetSpec(role)
+  local pr, old = Q.prefs, G:Role()
+  if role ~= old then
+    local by = type(pr.statPrioBy) == "table" and pr.statPrioBy or {}
+    by[old] = type(pr.statPrio) == "table" and #pr.statPrio > 0 and pr.statPrio or nil
+    pr.statPrio, by[role] = by[role] or {}, nil
+    pr.statPrioBy = by
+  end
+  pr.role = role
+end
+function G.PickSpec(role)
+  G.SetSpec(role)
+  G:Reset()
+  Q:Send("QC_PREFS_CHANGED")
+end
 
 -- stat keys from GetItemStats: each of Questicus' stats can come from several of the game's
 local S = {
@@ -32,13 +57,11 @@ local S = {
   BLOCKPCT = "ITEM_MOD_BLOCK_RATING_SHORT", BLOCK = "ITEM_MOD_BLOCK_VALUE_SHORT", DPS = "ITEM_MOD_DAMAGE_PER_SECOND_SHORT",
 }
 G.STATKEYS = S
--- spell damage of one school ("Increases damage done by Fire spells"): counts for the classes that use it
-local SCHOOL = { ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT = "arcane", ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = "fire",
-  ITEM_MOD_FROST_DAMAGE_DONE_SHORT = "frost", ITEM_MOD_HOLY_DAMAGE_DONE_SHORT = "holy",
-  ITEM_MOD_NATURE_DAMAGE_DONE_SHORT = "nature", ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = "shadow" }
-local SCHOOLS = { MAGE = { arcane = true, fire = true, frost = true }, WARLOCK = { shadow = true, fire = true },
-  PRIEST = { shadow = true, holy = true }, DRUID = { arcane = true, nature = true },
-  SHAMAN = { nature = true, fire = true, frost = true }, PALADIN = { holy = true } }
+-- spell damage of one school ("Increases damage done by Fire spells"): each its own stat - a spec counts the schools it casts
+local SCHOOL = { ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT = "ARCANE", ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = "FIRE",
+  ITEM_MOD_FROST_DAMAGE_DONE_SHORT = "FROST", ITEM_MOD_HOLY_DAMAGE_DONE_SHORT = "HOLY",
+  ITEM_MOD_NATURE_DAMAGE_DONE_SHORT = "NATURE", ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = "SHADOW" }
+G.SCHOOLS = { "ARCANE", "FIRE", "FROST", "HOLY", "NATURE", "SHADOW" }
 -- WoW Forever's gear hit, crit, expertise, dodge, parry and block chance are flat "+X%" effects. When
 -- the game reports them as rating it is at the level-60 rate (WoWSims Forever's numbers):
 -- 10 hit, 14 crit, 10 expertise, 12 dodge, 15 parry, 5 block a 1%. Questicus weighs them per 1%, so a
@@ -64,10 +87,9 @@ local function norm(st)
       out[k] = v
     end
   end
-  local mine = SCHOOLS[Q.player and Q.player.class or ""] or {}
   for key, school in pairs(SCHOOL) do
     local v = tonumber(st[key]) or 0
-    if v ~= 0 and mine[school] then out.SCHOOL = math.max(out.SCHOOL or 0, v) end
+    if v ~= 0 then out[school] = v end
   end
   return out
 end
@@ -99,12 +121,13 @@ end
 G.BaseWeights = base
 G.STAT_NAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor",
   AP = L["Attack power"], RAP = L["Ranged attack power"], FAP = "Feral attack power", SP = L["Spell power"],
-  SDMG = "Spell damage", SCHOOL = "School spell damage", HEAL = "Healing", SPEN = "Spell penetration",
+  SDMG = "Spell damage", ARCANE = "Arcane damage", FIRE = "Fire damage", FROST = "Frost damage", HOLY = "Holy damage",
+  NATURE = "Nature damage", SHADOW = "Shadow damage", HEAL = "Healing", SPEN = "Spell penetration",
   CRIT = "Crit", HIT = "Hit", HASTE = "Haste", EXP = "Expertise",
   MP5 = L["Mana per 5"], HP5 = "Health per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry",
   BLOCKPCT = "Block chance", BLOCK = "Block", DPS = L["Weapon damage"],
   RDPS = "Ranged weapon damage", WDPS = "Wand damage", ODPS = "Off-hand damage" }
-G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SDMG", "SCHOOL", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
+G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SDMG", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
   "MP5", "HP5", "SPEN", "ARMOR", "DEF", "DODGE", "PARRY", "BLOCKPCT", "BLOCK", "DPS" }
 -- (shown with a % in the explanations)
 G.PCT_STATS = { CRIT = true, HIT = true, EXP = true, DODGE = true, PARRY = true, BLOCKPCT = true }
@@ -144,6 +167,14 @@ local OLD = {
 }
 function G.MigrateWeights()
   local g = learned()
+  -- (one number for "school spell damage" up to 0.9.050: now each school has its own)
+  local function split(t, role)
+    if type(t) ~= "table" or t.SCHOOL == nil then return end
+    for _, k in ipairs(G.SCHOOLS) do if (base(role)[k] or 0) > 0 and t[k] == nil then t[k] = t.SCHOOL end end
+    t.SCHOOL = nil
+  end
+  for role, c in pairs(custom()) do split(c, role) end
+  split(g.stat, G:Role())
   if g.weightsV == 2 then return end
   g.weightsV = 2
   for role, c in pairs(custom()) do
@@ -161,7 +192,7 @@ Q:On("QC_READY", function() G.MigrateWeights(); G:Reset() end)
 function G:RoleStats(role)
   local out, b = {}, base(role)
   for _, k in ipairs(G.STAT_ORDER) do out[#out + 1] = k end
-  for _, k in ipairs({ "RDPS", "WDPS", "ODPS" }) do if b[k] and #out < 27 then out[#out + 1] = k end end
+  for _, k in ipairs({ "RDPS", "WDPS", "ODPS", "ARCANE", "FIRE", "FROST", "HOLY", "NATURE", "SHADOW" }) do if (b[k] or 0) > 0 and #out < 27 then out[#out + 1] = k end end
   return out
 end
 -- the default weight of a stat for a role (0 when the role doesn't count it)
@@ -183,6 +214,21 @@ function G:Changed()
   if Q.Planner and Q.Planner.Replan then Q.Planner:Replan(1) end
 end
 
+-- a spec's stat priority (nil: none)
+function G.StatPrio(role)
+  local p = Q.prefs.statPrio
+  if role ~= G:Role() then p = type(Q.prefs.statPrioBy) == "table" and Q.prefs.statPrioBy[role] or nil end
+  return type(p) == "table" and #p > 0 and p or nil
+end
+-- "wrong stats for me" answers count for the spec you gave them as
+local function turned(role)
+  local g = learned()
+  g.statBy = type(g.statBy) == "table" and g.statBy or {}
+  local t = g.statBy[role]
+  -- (answers from before specs could be picked: for the choice made then)
+  if not t and type(g.stat) == "table" and next(g.stat) and not GW.IsSpec(Q.player.class, role) then t = g.stat end
+  return t or {}
+end
 -- the weights actually used: your own weights if you set them for this role; otherwise the role's,
 -- then your stat priority (1st counts most), then what you said about items you turned down
 -- ("bad stats for me" lowers those stats)
@@ -199,8 +245,8 @@ function G:Weights(role)
   local def = base(role)
   local w = {}
   for k, v in pairs(def) do w[k] = v end
-  local prio = Q.prefs.statPrio
-  if type(prio) == "table" and #prio > 0 then
+  local prio = G.StatPrio(role)
+  if prio then
     local top = 0
     for k, v in pairs(def) do
       if v < 5 and k ~= "WDPS" and k ~= "RDPS" and k ~= "ODPS" and k ~= "HASTE" and k ~= "HITOVER" and not G.PCT_STATS[k] then top = math.max(top, v) end
@@ -219,7 +265,7 @@ function G:Weights(role)
       if not inPrio[k] and k ~= "DPS" and k ~= "RDPS" and k ~= "WDPS" and k ~= "ODPS" and k ~= "ARMOR" then w[k] = v * 0.8 end
     end
   end
-  for k, f in pairs(learned().stat or {}) do if w[k] then w[k] = w[k] * f end end
+  for k, f in pairs(turned(role)) do if w[k] then w[k] = w[k] * f end end
   return w
 end
 
@@ -247,11 +293,14 @@ local SLOTS = {
   INVTYPE_RELIC = { 18 },
 }
 
+-- (nothing chosen, or a choice that isn't one of this class's: what the class mostly levels as)
+local FIRST = { WARRIOR = "melee", PALADIN = "melee", HUNTER = "ranged", ROGUE = "agile", PRIEST = "caster", SHAMAN = "melee",
+  MAGE = "caster", WARLOCK = "caster", DRUID = "agile" }
 function G:Role()
-  local pr = Q.prefs
-  local cls = Q.player.class
-  if pr.role and W[pr.role] then return pr.role end
-  return (G.ROLES[cls] or { "melee" })[1]
+  local cls, role = Q.player.class, Q.prefs.role
+  local mine = GW.AT60[cls]
+  if role and (mine and mine[role] or not mine and W[role]) then return role end
+  return FIRST[cls] or "melee"
 end
 
 -- ------------------------------------------------------------------ item info
@@ -749,8 +798,8 @@ function G:Explain(item)
   end
   if math.abs(other) >= 0.05 then out[#out + 1] = L("the rest: %+.1f", other) end
   if c.whole then out[#out + 1] = L("All your gear together: %+.1f%%", c.whole) end
-  local prio = Q.prefs.statPrio
-  if type(prio) == "table" and b.rows[1] then
+  local prio = G.StatPrio(G:Role())
+  if prio and b.rows[1] then
     for i, k in ipairs(prio) do
       if k == b.rows[1].k then out[#out + 1] = L("Matches your stat priority: %s is your #%d", L[G.STAT_NAMES[k] or k], i) end
     end
@@ -785,10 +834,13 @@ function G:Deny(item, reason)
       if (w[k] or 0) > 0 and k ~= "DPS" and k ~= "ARMOR" then parts[#parts + 1] = { k = k, s = v * w[k] } end
     end
     table.sort(parts, function(a, b) return a.s > b.s end)
+    local t = {}
+    for a, f in pairs(turned(G:Role())) do t[a] = f end
     for i = 1, math.min(2, #parts) do
       local k = parts[i].k
-      lg.stat[k] = math.max(0.3, (lg.stat[k] or 1) * 0.7)
+      t[k] = math.max(0.3, (t[k] or 1) * 0.7)
     end
+    lg.statBy[G:Role()] = t
   end
   G:Reset()
   Q:Send("QC_REPLAN")
@@ -814,7 +866,7 @@ Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function
   for id, why in pairs(lg.deny) do n = n + 1; Q:Print((Q.GetItemInfo(id) or ("item " .. id)) .. ": " .. why) end
   for sub in pairs(lg.armor) do Q:Print(L["never: "] .. (G.ARMOR_NAMES[sub] or sub)) end
   for sub in pairs(lg.weapon) do Q:Print(L["never: "] .. (G.WEAPON_NAMES[sub] or sub)) end
-  for k, f in pairs(lg.stat) do Q:Print(L("%s counts x%.2f", G.STAT_NAMES[k] or k, f)) end
+  for k, f in pairs(turned(G:Role())) do Q:Print(L("%s counts x%.2f", G.STAT_NAMES[k] or k, f)) end
   if n == 0 and not next(lg.armor) and not next(lg.weapon) then Q:Print(L["nothing turned down yet"]) end
 end)
 function G.ClassWeapons() return WEAPONS[Q.player.class] or {} end
