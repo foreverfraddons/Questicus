@@ -118,13 +118,14 @@ local function build()
   win.weights:SetScript("OnClick", function() win:Hide(); Q:ShowOptions("Stat weights") end)
 end
 
-function Y:Show(item)
+-- (role: another one than yours - the gear guide)
+function Y:Show(item, role)
   if not item then return end
-  local b = G:Breakdown(item, G.LevelFor(item))
+  local b = G:Breakdown(item, G.LevelFor(item), role, role ~= nil)
   if b == nil then
     -- (the game is still fetching the item: once more in a moment, not for ever)
     Y.tries = (Y.tries or 0) + 1
-    if Y.tries <= 5 then Q.After(0.6, function() Y:Show(item) end) else Y.tries = nil; Q:Print(L["The game hasn't loaded that item yet - try again in a moment."]) end
+    if Y.tries <= 5 then Q.After(0.6, function() Y:Show(item, role) end) else Y.tries = nil; Q:Print(L["The game hasn't loaded that item yet - try again in a moment."]) end
     return
   end
   Y.tries = nil

@@ -38,6 +38,8 @@ Record.lua
 Popup.lua
 Grind.lua
 GearWhy.lua
+GearList.lua
+GearGuide.lua
 Details.lua
 Learn.lua
 Patrol.lua

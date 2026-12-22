@@ -230,11 +230,12 @@ local SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
 local DUAL = { WARRIOR = true, ROGUE = true, HUNTER = true }
 -- weapon subclasses: 0 1H axe, 1 2H axe, 2 bow, 3 gun, 4 1H mace, 5 2H mace, 6 polearm, 7 1H sword, 8 2H sword,
 -- 10 staff, 13 fist, 15 dagger, 16 thrown, 18 crossbow, 19 wand
+-- (who can use what: the WoW Forever client's own weapon skills - rogues got one-handed axes, druids polearms)
 local WEAPONS = {
   WARRIOR = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }, PALADIN = { 0, 1, 4, 5, 6, 7, 8 },
-  HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }, ROGUE = { 2, 3, 4, 7, 13, 15, 16, 18 },
+  HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }, ROGUE = { 0, 2, 3, 4, 7, 13, 15, 16, 18 },
   PRIEST = { 4, 10, 15, 19 }, SHAMAN = { 0, 1, 4, 5, 10, 13, 15 }, MAGE = { 7, 10, 15, 19 }, WARLOCK = { 7, 10, 15, 19 },
-  DRUID = { 4, 5, 10, 13, 15 },
+  DRUID = { 4, 5, 6, 10, 13, 15 },
 }
 
 local SLOTS = {
@@ -297,14 +298,14 @@ function G:RepOK(id)
 end
 
 -- can this character use the item (at `level`)?
-function G:CanUse(it, level)
+function G:CanUse(it, level, plan)
   local cls = Q.player.class
   level = level or Q.player.level
   if not it.loc or it.loc == "" or it.loc == "INVTYPE_BODY" or it.loc == "INVTYPE_TABARD" or it.loc == "INVTYPE_BAG" then
     return false
   end
   if (it.req or 0) > level then return false end
-  if not G:RepOK(it.id) then return false end
+  if not plan and not G:RepOK(it.id) then return false end
   local lg = learned()
   if it.class == 4 and it.sub and lg.armor[it.sub] then return false end      -- "wrong armor type for me"
   if it.class == 2 and it.sub then
@@ -419,31 +420,34 @@ end
 -- what everything you wear is worth together (for "your whole gear"); nil while something is still loading
 local wornTotal
 local function totalWorn(role, w)
-  if wornTotal then return wornTotal end
+  if wornTotal and wornTotal[role] then return wornTotal[role] end
   local list = {}
   for _, s in ipairs(GEAR_SLOTS) do
     local e = wornIn(s)
     if not e and GetInventoryItemLink("player", s) then return nil end
     if e then list[#list + 1] = { it = e.it, st = e.st, off = s == 17 } end
   end
-  wornTotal = scoreOf(list, role, w, { HIT = 0, EXP = 0 })
-  return wornTotal
+  wornTotal = wornTotal or {}
+  wornTotal[role] = scoreOf(list, role, w, { HIT = 0, EXP = 0 })
+  return wornTotal[role]
 end
 
 -- how an item compares with what you wear: { new, old, gain, pct, slot, replaced (link), it, role, w, empty,
 -- whyNew, whyOld (with `explain`), whole }. nil = still loading; false = not for you
-local function compare(item, level, explain)
+-- forRole: another role than yours (the gear guide's button); plan: something to work towards - also what still needs a
+-- standing with a faction, or what you turned down
+local function compare(item, level, explain, forRole, plan)
   local it = itemInfo(item)
   if not it then return nil end                  -- not cached yet
   local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
-  if id and learned().deny[id] then return false end   -- you said it's not for you
-  if not G:CanUse(it, level) then return false end
+  if id and learned().deny[id] and not plan then return false end   -- you said it's not for you
+  if not G:CanUse(it, level, plan) then return false end
   local slots = SLOTS[it.loc]
   if not slots then return false end
   local cls = Q.player.class
   if it.loc == "INVTYPE_WEAPON" and not DUAL[cls] then slots = { 16 } end
   if it.loc == "INVTYPE_WEAPONOFFHAND" and not DUAL[cls] then return false end
-  local role = G:Role()
+  local role = forRole or G:Role()
   local w = G:Weights(role)
   local st = stats(it.link)
   -- the ways to put it on: each { slot, the slots it empties }
@@ -496,6 +500,13 @@ G.Compare = compare
 local function suffixOf(link)
   local s = tostring(link or ""):match("item:%d*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:(%-?%d*)")
   return tonumber(s) or 0
+end
+function G.IsWornID(id)
+  for _, s in ipairs(GEAR_SLOTS) do
+    local e = wornIn(s)
+    if e and e.it.id == id then return true end
+  end
+  return false
 end
 function G.IsWorn(id, link)
   for _, s in ipairs(GEAR_SLOTS) do
@@ -666,8 +677,8 @@ Q:On("QC_PREFS_CHANGED", function() G:Reset() end)       -- (role, stat priority
 -- ------------------------------------------------------------------ why this item / not for me
 -- the breakdown of an item against what you wear: { rows = { { k, new, old, dv, w, pts, cut } } (most points first),
 -- light = points for a lighter armor type, c = compare()'s table }; nil = loading, false = not for you
-function G:Breakdown(item, level)
-  local c = compare(item, level, true)
+function G:Breakdown(item, level, role, plan)
+  local c = compare(item, level, true, role, plan)
   if not c then return c end
   local rows, seen = {}, {}
   local function row(k)

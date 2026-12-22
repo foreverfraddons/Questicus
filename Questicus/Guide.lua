@@ -915,7 +915,33 @@ local function build()
     b.icon:SetVertexColor(c[1], c[2], c[3], 1)
   end
   frame.gr:SetScript("OnLeave", function() GameTooltip:Hide(); GD.GrindTint() end)
-  frame.lvl:SetPoint("RIGHT", frame.gr, "LEFT", -6, 0)
+  -- the gear guide (a breastplate), from level 55: what to wear at 60 and where it comes from
+  frame.gg = CreateFrame("Button", nil, frame.bar)
+  frame.gg:SetSize(20, 20)
+  frame.gg:SetPoint("RIGHT", frame.gr, "LEFT", -1, 0)
+  frame.gg:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.gg.icon = frame.gg:CreateTexture(nil, "OVERLAY")
+  frame.gg.icon:SetSize(16, 16)
+  frame.gg.icon:SetPoint("CENTER")
+  frame.gg.icon:SetTexture(Q.MEDIA .. "i_gear")
+  frame.gg.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
+  frame.gg:SetScript("OnClick", function() GameTooltip:Hide(); if Q.GearGuide then Q.GearGuide.Toggle() end end)
+  frame.gg:SetScript("OnEnter", function(self)
+    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Gear guide"], 1, 1, 1)
+    GameTooltip:AddLine(L["What to wear at level 60 for your class and role, how much better it is than yours, and a click to get it."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  frame.gg:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1) end)
+  function GD.GearButton()
+    local on = Q.player.level >= 55
+    if on == frame.gg.on then return end
+    frame.gg.on = on
+    frame.gg:SetShown(on)
+    frame.lvl:SetPoint("RIGHT", on and frame.gg or frame.gr, "LEFT", -6, 0)
+  end
+  GD.GearButton()
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
   frame.lvl:SetJustifyH("RIGHT")
@@ -1302,6 +1328,7 @@ function GD:Refresh()
   if GD.PortalSpin then GD.PortalSpin() end
   if GD.SecretsTint then GD.SecretsTint() end
   if GD.GrindTint then GD.GrindTint() end
+  if GD.GearButton then GD.GearButton() end
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()

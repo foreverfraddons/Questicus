@@ -3,7 +3,8 @@
 ## WoWSims Forever
 
 Part of the level 60 stat weights in `Weights.lua` come from WoWSims Forever
-(https://github.com/wowsims/forever), changed and rounded for Questicus.
+(https://github.com/wowsims/forever), changed and rounded for Questicus. The gear lists in
+`GearList.lua` are ranked by Questicus from the item stats, sources and gear sets of its database.
 
 MIT License
 

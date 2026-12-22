@@ -681,3 +681,41 @@ The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holid
 The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.
 Casters: a few
 Casters: any
+Head
+Neck
+Shoulders
+Back
+Chest
+Wrists
+Hands
+Waist
+Legs
+Feet
+Rings
+Trinkets
+One-handed weapons
+Off hand
+Two-handed weapons
+Relic
+Plan
+Before raids
+Raids
+PvP
+Quest: %s
+Drops in %s
+World drop
+Crafted: %s
+Sold by %s
+PvP vendors
+Source not known yet
+Pix Xizzix in Booty Bay
+Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, the last one three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them.
+Dungeon Set 2
+Your class set, upgraded piece by piece from level 58. You only need the bracers of the first set to start; the last pieces ask for Honored with the Argent Dawn.
+The way to Onyxia
+A long chain through Blackrock Depths and Blackrock Spire. It ends with the Drakefire Amulet - without it in your bags you can't enter Onyxia's Lair. Barrow Deeps and Hyjal Summit need no such chain.
+Key to Upper Blackrock Spire
+The Seal of Ascension: three gems from Lower Blackrock Spire bosses, then the flame of Emberstrife in Dustwallow Marsh. One key opens the door for the whole group.
+Key to Scholomance
+The Skeleton Key, from the Argent Dawn camps in the Plaguelands. One key opens the door for the whole group.
+Dungeon mode: %s - the route does its quests, then takes you there.

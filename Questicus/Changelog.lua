@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Gear guide for level 60 (the breastplate on the guide from level 55, or /qc bis): the best items for your class and role in every slot - before raids, from the raids and PvP - with how much better each is than yours, where it comes from and a click that leads you to it. The Plan page has your biggest upgrades, the dungeons that hold most of them and the first steps at 60. Items class guides pick too have a star.",
       "Grind mode: the crossed swords on the guide (or /qc grind) list the best places to kill mobs of your level - packed close together, few casters - and the arrow leads you round them. Switch between XP and loot, and choose how many casters you put up with.",
       "Why an item is an upgrade: click the upgrade in the guide (or /qc why with an item link) for the sum behind the percentage - every stat, what it's worth to you, the points it adds, and how much better all your gear gets. Item tooltips show the percentage too (Shift: why), unless another gear addon already does.",
     },
@@ -16,6 +17,7 @@ Q.Changelog = {
       "New stat weights for every class and role, following your level: from the WoWSims Forever simulator and class guides at level 60, with Stamina, Spirit and wands counting more while you level alone. Hit and expertise only count up to what helps you, and an off-hand weapon counts as one.",
     },
     fixed = {
+      "Rogues get one-handed axes and druids polearms as upgrades and quest rewards: WoW Forever lets them use those.",
       "Quest log clean-up no longer offers to abandon your quests as \"not in your route\" while the route is paused.",
       "The guide window comes back when another addon hid it, or when it went missing along with the whole interface (Alt+Z, a cinematic), while its setting is on.",
       "No more error from the marks on nameplates when a plate has protected parts (Marks.lua \"attempt to perform boolean test on a secret boolean value\" / \"Attempt to access forbidden object\").",
