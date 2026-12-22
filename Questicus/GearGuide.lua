@@ -346,7 +346,6 @@ local rows, nRow = {}, 0
 local QUAL = { [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }
 local function newRow(i)
   local r = CreateFrame("Button", nil, win.body)
-  r:SetPoint("RIGHT", 0, 0)
   r.hl = r:CreateTexture(nil, "HIGHLIGHT")
   r.hl:SetAllPoints()
   r.hl:SetColorTexture(1, 1, 1, 0.07)
@@ -397,7 +396,7 @@ local function line(kind, name, sub, val, icon)
   r.item, r.star, r.tip, r.fn = nil, nil, nil, nil
   r:ClearAllPoints()
   r:SetPoint("TOPLEFT", 0, -y)
-  r:SetPoint("RIGHT", 0, 0)
+  r:SetPoint("TOPRIGHT", 0, -y)
   r.icon:SetShown(icon ~= nil)
   if icon then r.icon:SetTexture(icon) end
   r.name:ClearAllPoints(); r.sub:ClearAllPoints()
@@ -410,12 +409,12 @@ local function line(kind, name, sub, val, icon)
   r.name:SetText(name)
   if kind == "row" then
     h = 34
-    r.name:SetPoint("TOPLEFT", left, -4); r.name:SetPoint("RIGHT", r, "RIGHT", -92, 0)
-    r.sub:SetPoint("BOTTOMLEFT", left, 4); r.sub:SetPoint("RIGHT", r, "RIGHT", -92, 0)
+    r.name:SetPoint("TOPLEFT", left, -4); r.name:SetPoint("TOPRIGHT", r, "TOPRIGHT", -92, -4)
+    r.sub:SetPoint("BOTTOMLEFT", left, 4); r.sub:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -92, 4)
     r.name:SetTextColor(T.c.text[1], T.c.text[2], T.c.text[3])
   elseif kind == "head" then
     h = 24
-    r.name:SetPoint("BOTTOMLEFT", 6, 4); r.name:SetPoint("RIGHT", -6, 0)
+    r.name:SetPoint("BOTTOMLEFT", 6, 4); r.name:SetPoint("BOTTOMRIGHT", -6, 4)
     r.name:SetTextColor(T.c.gold[1], T.c.gold[2], T.c.gold[3])
   else
     r.name:SetPoint("TOPLEFT", left, -3)

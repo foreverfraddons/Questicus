@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Profession guides (/qc prof, or the button on the profession window): from your skill to 300 step by step for every crafting profession, Cooking and First Aid, in two ways - Fast with the fewest crafts, Cheap with the least money - plus where to level Herbalism, Mining and Skinning. Every material can be bought (the nearest vendor or EyeKneed's shopping list) or farmed (EyeKneed's farm routes), and the guide moves along with your skill.",
       "Gear guide for level 60 (the breastplate on the guide from level 55, or /qc bis): the best items for your class and role in every slot - before raids, from the raids and PvP - with how much better each is than yours, where it comes from and a click that leads you to it. The Plan page has your biggest upgrades, the dungeons that hold most of them and the first steps at 60. Items class guides pick too have a star.",
       "Grind mode: the crossed swords on the guide (or /qc grind) list the best places to kill mobs of your level - packed close together, few casters - and the arrow leads you round them. Switch between XP and loot, and choose how many casters you put up with.",
       "Why an item is an upgrade: click the upgrade in the guide (or /qc why with an item link) for the sum behind the percentage - every stat, what it's worth to you, the points it adds, and how much better all your gear gets. Item tooltips show the percentage too (Shift: why), unless another gear addon already does.",

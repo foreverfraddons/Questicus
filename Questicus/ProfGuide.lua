@@ -1,0 +1,964 @@
+-- Questicus profession guides: from your skill now to 300, step by step, in two ways (user 2026-12-22: "Full comprehensive
+-- profession guides using guides online, two methods of doing it step by step, each step for mats should offer farm or
+-- buying methods, can work in conjunction with eyekneed for shopping list and the farm routes."; his choice: Fast =
+-- fewest crafts, Cheap = least money for materials; every material can be bought or farmed in both).
+-- The steps are worked out here from ForeverDB's recipes (what turns yellow / green / grey when, reagents, trainers, recipe
+-- vendors) and prices (EyeKneed's and Auctionator's auction prices, vendors, else an estimate), checked against
+-- Wowhead's and other published WoW Forever guides. EyeKneed does the shopping list and the farm routes.
+local Q = Questicus
+local L = Q.L
+local T = Q.T
+local D = Q.Data
+local PG = {}
+Q.ProfGuide = PG
+
+PG.CRAFTS = { 171, 164, 333, 202, 165, 197, 185, 129 }
+PG.GATHER = { 182, 186, 393 }
+local NAME = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [182] = "Herbalism",
+  [185] = "Cooking", [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [393] = "Skinning" }
+PG.NAME = NAME
+local RANK = { "Apprentice", "Journeyman", "Expert", "Artisan" }
+-- made once a day or so: no good for skill, nor is anything that takes what they make (Mooncloth, Cured Rugged Hide)
+-- (Refined Deeprock Salt too, which it takes) and Arcanite
+local SLOW = { [14342] = true, [15407] = true, [15409] = true, [12360] = true }
+-- hard to come by, whatever their item level says: what one is worth about, in copper, while no auction price is known
+local SCARCE = { [7076] = 30000, [7078] = 30000, [7080] = 30000, [7082] = 40000, [12803] = 30000, [12808] = 30000, [8153] = 8000, [10286] = 8000,
+  [6471] = 4000, [5500] = 3000, [7067] = 2500, [7068] = 4000, [7069] = 4000, [7070] = 2500, [213370] = 8000, [249726] = 15000, [12360] = 300000, [16206] = 300000 }
+-- vendors you have to do something for first: what the step says (Magnus Frostwake)
+local HIDDEN = { [11278] = "Only seen while you wear the Spectral Essence trinket, from the quests that end with Kirtonos in Scholomance." }
+-- said to be learnable at 125 when it's grey at 115: no use (its twin, Heavy Sharpening Stone, has that minimum in the client)
+-- where the published WoW Forever guides start with it (Heavy Grinding Stone)
+local LEARN = { [3337] = 100 }
+local USELESS = { [3117] = true }
+local COOLDOWN = { [18560] = true, [19566] = true }
+local function side() local f = Q.player.faction; return (f == "H" or f == "Horde") and "H" or "A" end
+-- an NPC of your side, or of both
+local function mine(npc)
+  local s = D.db.nfac and D.db.nfac[npc]
+  return s == nil or s == side() or s == "AH"
+end
+
+-- ------------------------------------------------------------------ prices (copper for one)
+local priceOf, vendorOf = {}, {}
+function PG.Forget() wipe(priceOf); wipe(vendorOf); PG.route = nil end
+-- has an NPC a spot out in the world? (a dungeon's points are its entrance, marked .dungeon; one inside a dungeon, or one nobody has seen yet, is no place to send you)
+local spotOf = {}
+local function reachable(npc)
+  local v = spotOf[npc]
+  if v == nil then
+    v = false
+    for _, p in ipairs(D:Points("c" .. npc)) do if p.i and not p.dungeon and not (D.INSTANCE_AREA and D.INSTANCE_AREA[p.i]) then v = true; break end end
+    spotOf[npc] = v
+  end
+  return v
+end
+PG.Reachable = reachable
+-- the vendor who sells it for the least: price, npc. Things that are nearly always there (thread, dye, vials ...)
+function PG.Vendor(item)
+  local v = vendorOf[item]
+  if v == nil then
+    v = false
+    for _, npc in ipairs(D.db.vend and D.db.vend[item] or {}) do
+      local n = type(npc) == "number" and D.db.npc[npc]
+      if n and mine(npc) and reachable(npc) and not tostring(n[2] or ""):find("Quartermaster", 1, true) then
+        local lim = D.db.vlim and D.db.vlim[npc] and D.db.vlim[npc][item]
+        local p = D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
+        local c = p and p[1] and p[1] / math.max(1, p[2] or 1) or (D.db.iprice and D.db.iprice[item] and D.db.iprice[item][1])
+        if c and c > 0 then
+          local e = { c, npc, lim ~= nil }
+          if not v or (v[3] and not e[3]) or (v[3] == e[3] and c < v[1]) then v = e end
+        end
+      end
+    end
+    vendorOf[item] = v
+  end
+  if v then return v[1], v[2], v[3] end
+end
+local function auction(item)
+  local E = _G.EyeKneed
+  if E and E.Prices and E.Prices.Get then
+    local ok, p = pcall(E.Prices.Get, item)
+    local n = ok and (type(p) == "number" and p or type(p) == "table" and (tonumber(p.unit) or tonumber(p.min) or tonumber(p.price) or tonumber(p[1])))
+    if n and n > 0 then return n end
+  end
+  local A = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+  if A and A.GetAuctionPriceByItemID then
+    local ok, p = pcall(A.GetAuctionPriceByItemID, "Questicus", item)
+    if ok and type(p) == "number" and p > 0 then return p end
+  end
+end
+local firstUse
+-- copper for one, and how it's known: "vendor", "auction", "guess"
+function PG.Price(item)
+  local e = priceOf[item]
+  if not e then
+    local v, _, limited = PG.Vendor(item)
+    local a = auction(item)
+    if v and not limited and (not a or v <= a) then e = { v, "vendor" }
+    elseif a then e = { a, "auction" }
+    else
+      -- (no price seen: some four times what a vendor gives for it, more for rare things)
+      local rec = D:Item(item) or {}
+      local sell = D.db.iprice and D.db.iprice[item] and tonumber(D.db.iprice[item][2]) or 0
+      local lv = rec[4] or 10
+      -- (scales, feathers, sacs have item level 1: as much as the first recipe that takes them says)
+      if lv < 5 then
+        if not firstUse then
+          firstUse = {}
+          for _, r in pairs(D.db.recipe or {}) do
+            for it in pairs(type(r) == "table" and type(r.re) == "table" and r.re or {}) do firstUse[it] = math.min(firstUse[it] or 999, r.y or 999) end
+          end
+        end
+        local u = firstUse[item]
+        if u and u < 999 then lv = math.max(lv, u / 5) end
+      end
+      local n = SCARCE[item] or ((rec[2] or 1) >= 4 and lv * 5000 or (rec[2] or 1) == 3 and lv * 800 or (rec[2] or 1) == 2 and math.max(sell * 4, lv * 60)
+        or math.max(sell * 2, lv * 8))
+      e = { n, "guess" }
+    end
+    priceOf[item] = e
+  end
+  return e[1], e[2]
+end
+
+-- ------------------------------------------------------------------ recipes
+-- (IsPlayerSpell, or the profession window said so when it was open)
+local function known(spell)
+  if Q.char and type(Q.char.profKnown) == "table" and Q.char.profKnown[spell] then return true end
+  if IsPlayerSpell then
+    local ok, v = pcall(IsPlayerSpell, spell)
+    if ok and not Q.Secret(v) and v then return true end
+  end
+  return false
+end
+PG.Known = known
+-- the skill you can learn a recipe at (ForeverDB still has Classic's number for some WoW Forever moved: later than the
+-- recipe turns yellow can't be right - Bolt of Runecloth 250, yellow at 210)
+-- (the client's own minimum and the recipe item's count when there are any)
+local function at(r, spell)
+  local l, y = r.l or 1, r.y or 0
+  if l > y then l = spell and LEARN[spell] or math.max(1, y - 5) end
+  for _, a in ipairs(spell and D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and type(a[2]) == "number" then l = math.max(l, a[2]) end end
+  if spell and not known(spell) and not r.t then
+    local need
+    for _, it in ipairs(r.i or {}) do local rec = D:Item(it); local n = rec and rec[11] or 0; need = need and math.min(need, n) or n end
+    l = math.max(l, need or 0)
+  end
+  return l
+end
+-- the average number of skill points a craft gives (orange always; what published WoW Forever craft counts come to)
+local function chance(r, s)
+  if s < (r.y or 0) then return 1 elseif s < (r.g or 0) then return 0.75 elseif s < (r.r or 0) then return 0.45 end
+  return 0
+end
+PG.Chance = chance
+local function teachers(r)
+  -- (not one who only teaches a specialization you don't have - Gnomish, Goblin, Armorsmith ... - nor one in a dungeon)
+  for _, npc in ipairs(r.t or {}) do
+    local tr = D.db.trainer and D.db.trainer[npc]
+    local need = tr and tonumber(tr.need) or 0
+    if mine(npc) and (need == 0 or known(need)) and reachable(npc) then return true end
+  end
+  return false
+end
+-- how you'd learn it: "known", "trainer", "vendor" (+ recipe item, its price) or nil
+function PG.Learn(spell, r)
+  if known(spell) then return "known" end
+  if r.t and teachers(r) then return "trainer" end
+  for _, it in ipairs(r.i or {}) do
+    local c, npc, lim = PG.Vendor(it)
+    -- (one that needs a standing with someone first is no step of a guide)
+    local rec = D:Item(it)
+    if c and not (rec and (rec[13] or 0) > 0 and (rec[14] or 0) > 0) then return "vendor", it, c, npc, lim end
+  end
+  -- (no trainer, no recipe: what the game gives you with the profession itself - "acquire method" 1)
+  if not r.t and not r.i then
+    for _, a in ipairs(D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and a[5] == 1 then return "known" end end
+  end
+end
+local bySkill
+-- every recipe of a profession you could use: { spell, r, how, item, cost, name, crafts, parts }
+local function recipes(line)
+  if not bySkill then
+    bySkill = {}
+    for spell, r in pairs(D.db.recipe or {}) do
+      if type(r) == "table" and r.s then bySkill[r.s] = bySkill[r.s] or {}; table.insert(bySkill[r.s], spell) end
+    end
+    for _, l in pairs(bySkill) do table.sort(l) end
+  end
+  return bySkill[line] or {}
+end
+-- the recipe that makes a reagent within the same profession (bolts, bars, stones ...)
+local makes = {}
+local function maker(line, item)
+  local m = makes[line]
+  if not m then
+    m = {}
+    for _, spell in ipairs(recipes(line)) do
+      local r = D.db.recipe[spell]
+      -- (leather isn't made of scraps when it comes off the animal)
+      if r.m and not m[r.m] and not (D.db.skin and D.db.skin[r.m]) and PG.Learn(spell, r) and (r.r or 0) > 0 then m[r.m] = spell end
+    end
+    makes[line] = m
+  end
+  return m[item]
+end
+PG.Maker = maker
+function PG.RecipeName(spell, r)
+  if r.m then return D:Name("i" .. r.m) end
+  local n = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spell) or (GetSpellInfo and GetSpellInfo(spell))
+  return type(n) == "string" and n or ("recipe " .. spell)
+end
+
+-- can its reagents be had like any others? Not slow ones, nor rare ones (blue and up: Black Lotus, Arcanite ...)
+local function common(r)
+  for item in pairs(r.re) do
+    local rec = D:Item(item)
+    if SLOW[item] or (rec and (rec[2] or 1) >= 3) or item == 13468 then return false end
+  end
+  return true
+end
+
+-- one craft of a recipe at skill s, its parts made first: money, crafts in all, skill points in all (average), how many
+-- materials that is, the money that is only guessed
+local function unit(line, r, s, depth)
+  local cost, crafts, gain, mats, guess = 0, 1, chance(r, s), 0, 0
+  for item, n in pairs(type(r.re) == "table" and r.re or {}) do
+    local mk = depth < 3 and maker(line, item)
+    local mr = mk and D.db.recipe[mk]
+    if mr and at(mr, mk) > s then
+      return cost, crafts, 0, 0, 0           -- (its part can't be made yet: this recipe comes later)
+    elseif mr then
+      local c, k, g, m, q = unit(line, mr, s, depth + 1)
+      cost, crafts, gain, mats, guess = cost + c * n, crafts + k * n, gain + g * n, mats + m * n, guess + q * n
+    else
+      local buy, how = PG.Price(item)
+      cost, mats = cost + buy * n, mats + n
+      if how == "guess" then guess = guess + buy * n end
+    end
+  end
+  return cost, crafts, gain, mats, guess
+end
+
+-- the way from skill `from` to `to`: method "fast" (fewest crafts) or "cheap" (least money). A step = one recipe for a
+-- stretch of skill; changing recipe costs a little (a trainer) or more (a vendor trip and the recipe's price), so the
+-- way isn't a new recipe every two points. { { spell, r, from, to, crafts, how, item, cost, npc }, ... }, money
+function PG.Route(line, from, to, method)
+  local list = {}
+  for _, spell in ipairs(recipes(line)) do
+    local r = D.db.recipe[spell]
+    if r.y and r.r and not COOLDOWN[spell] and not USELESS[spell] and type(r.re) == "table" and next(r.re) and common(r) and r.r > from and at(r, spell) < to then
+      local how, item, cost, npc, lim = PG.Learn(spell, r)
+      local nm = how and PG.RecipeName(spell, r) or ""
+      if how and not nm:find("^Transmute") and not (line == 171 and nm:find(" Bar$")) then
+        local sw = how == "vendor" and (method == "fast" and 9 + (lim and 6 or 0) + (HIDDEN[npc] and 20 or 0) or (cost + 2500 + (HIDDEN[npc] and 50000 or 0))) or how == "trainer" and (method == "fast" and 3 or 200) or 0
+        list[#list + 1] = { spell = spell, r = r, how = how, item = item, cost = cost, npc = npc, switch = sw, at = at(r, spell) }
+      end
+    end
+  end
+  -- best[k] = the least it takes to be at this skill having just used recipe k
+  local best, back = {}, {}
+  for k = 1, #list do best[k] = list[k].switch end
+  local start = true
+  for s = from, to - 1 do
+    local low, lowK = math.huge, nil
+    if not start then for k = 1, #list do if best[k] < low then low, lowK = best[k], k end end end
+    local nb, bk, any = {}, {}, false
+    for k, e in ipairs(list) do
+      nb[k] = math.huge
+      if e.at <= s and s < e.r.r then
+        local cost, crafts, gain, mats = unit(line, e.r, s, 0)
+        if gain > 0 then
+          local v = (method == "fast" and (crafts + mats * 0.04 + cost / 2e5) or (cost + crafts * 2)) / gain
+          local stay, change = best[k], low + e.switch
+          if start or stay <= change then nb[k], bk[k] = stay + v, k else nb[k], bk[k] = change + v, lowK end
+          if nb[k] < math.huge then any = true end
+        end
+      end
+    end
+    if not any then to = s; break end      -- (nothing gives skill from here with recipes you can get)
+    best, back[s], start = nb, bk, false
+  end
+  local k, low = nil, math.huge
+  for i = 1, #list do if best[i] < low then k, low = i, best[i] end end
+  local pick = {}
+  for s = to - 1, from, -1 do
+    pick[s] = k
+    k = back[s] and back[s][k] or k
+  end
+  local steps, money, all, guess = {}, 0, 0, 0
+  for s = from, to - 1 do
+    local e = list[pick[s]]
+    if not e then break end
+    local cost, crafts, gain, _, gs = unit(line, e.r, s, 0)
+    all, guess = all + crafts / gain, guess + gs / gain
+    local last = steps[#steps]
+    if not last or last.spell ~= e.spell then
+      last = { spell = e.spell, r = e.r, from = s, to = s, n = 0, how = e.how, item = e.item, cost = e.cost, npc = e.npc }
+      steps[#steps + 1] = last
+    end
+    last.to = s + 1
+    last.n = last.n + 1 / gain
+    money = money + cost / gain
+  end
+  for _, st in ipairs(steps) do
+    st.crafts = math.max(1, math.ceil(st.n - 0.01))
+    if st.how == "vendor" then money = money + (st.cost or 0) end
+  end
+  return steps, money, to, math.ceil(all), money > 0 and guess / money or 0
+end
+
+-- what a step takes: { { item, n, made = the recipe when you make it yourself }, ... }: its reagents; with `raw` the parts
+-- you make yourself are broken down to what they're made of
+-- (stock: parts you carry already, used up as they're counted)
+function PG.Mats(line, st, raw, stock)
+  local sum, order = {}, {}
+  local function add(item, n)
+    local mk = maker(line, item)
+    local mr = mk and D.db.recipe[mk]
+    if raw and mr and at(mr, mk) <= st.from and type(mr.re) == "table" then
+      if stock then
+        stock[item] = stock[item] or PG.Have(item)
+        local use = math.min(stock[item], n)
+        stock[item], n = stock[item] - use, n - use
+        if n <= 0 then return end
+      end
+      for it, c in pairs(mr.re) do add(it, c * n) end
+      return
+    end
+    if not sum[item] then sum[item] = 0; order[#order + 1] = item end
+    sum[item] = sum[item] + n
+  end
+  for it, c in pairs(st.r.re) do add(it, c * st.crafts) end
+  local out = {}
+  for _, it in ipairs(order) do
+    local mk = not raw and maker(line, it) or nil
+    out[#out + 1] = { it, math.ceil(sum[it] - 0.01), made = mk and at(D.db.recipe[mk], mk) <= st.from and mk or nil }
+  end
+  table.sort(out, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  return out
+end
+-- everything the whole way takes, broken down, less what you carry
+function PG.Shopping(line, steps)
+  local sum, stock = {}, {}
+  for _, st in ipairs(steps) do for _, m in ipairs(PG.Mats(line, st, true, stock)) do sum[m[1]] = (sum[m[1]] or 0) + m[2] end end
+  local out = {}
+  for it, n in pairs(sum) do out[#out + 1] = { it, n, have = PG.Have(it) } end
+  table.sort(out, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  return out
+end
+function PG.Have(item)
+  local f = (C_Item and C_Item.GetItemCount) or GetItemCount
+  local ok, n = pcall(f or function() return 0 end, item, true)
+  return ok and not Q.Secret(n) and tonumber(n) or 0
+end
+
+-- ------------------------------------------------------------------ ranks and gathering
+-- Cooking and First Aid: Expert is a book a vendor sells, Artisan a quest (no trainer teaches them)
+local BOOK = { [185] = 16072, [129] = 16084 }
+local QUEST = { [185] = { H = 6610, A = 6610 }, [129] = { H = 6622, A = 6624 } }
+-- the next rank when your skill needs one: rank number, { copper, skill, level }, nearest trainer npc, its name, book, quest
+function PG.Rank(line, skill, max)
+  local rank = math.floor((max + 74) / 75) + 1
+  if rank > 4 then return nil end
+  local want = RANK[rank]
+  if rank == 3 and BOOK[line] then local c, npc = PG.Vendor(BOOK[line]); return rank, { c or 10000, 125, 0 }, npc, want, BOOK[line] end
+  if rank == 4 and QUEST[line] then return rank, { 0, 225, 35 }, nil, want, nil, QUEST[line][side()] end
+  local here = D:PlayerPos()
+  local bn, bd, need, inside
+  for npc, t in pairs(D.db.ptrn or {}) do
+    if type(t) == "table" and t[rank] and mine(npc) and PG.Teaches(npc, line) then
+      need = need or t[rank]
+      if not reachable(npc) then
+        -- (the only one there is may stand in a dungeon: Annora in Uldaman)
+        for _, p in ipairs(D:Points("c" .. npc)) do if p.dungeon and (not inside or npc < inside) then inside = npc end end
+      else
+      for _, p in ipairs(D:Points("c" .. npc)) do
+        local d = D.Dist(here, p)
+        if not bd or d < bd then bn, bd = npc, d end
+      end
+      end
+    end
+  end
+  bn = bn or inside
+  return rank, need or ({ nil, { 500, 50, 10 }, { 5000, 125, 20 }, { 50000, 200, 35 } })[rank], bn, want
+end
+-- an NPC's name, with the dungeon it stands in; a quest's name
+function PG.NpcName(npc)
+  local p = not reachable(npc) and D:Points("c" .. npc)[1]
+  local d = p and p.dungeon and D:Dungeon(p.dungeon)
+  return D:Name("c" .. npc) .. (d and d[1] and " " .. L("in %s", L[d[1]]) or "")
+end
+function PG.QuestName(id)
+  local n = D:Name("q" .. id)
+  if n == "q" .. id then
+    n = C_QuestLog and C_QuestLog.GetTitleForQuestID and C_QuestLog.GetTitleForQuestID(id)
+    if type(n) ~= "string" or Q.Secret(n) or n == "" then n = D.db.quest[id] and D.db.quest[id][1] or tostring(id) end
+  end
+  return n
+end
+local WORD = { [129] = "First Aid", [164] = "Blacksmith", [165] = "Leatherwork", [171] = "Alchem", [182] = "Herbal", [185] = "Cook",
+  [186] = "Min", [197] = "Tailor", [202] = "Engineer", [333] = "Enchant", [393] = "Skin" }
+local teach
+function PG.Teaches(npc, line)
+  -- (ForeverDB lists the ranks a trainer teaches, not of what: from the recipes it teaches, else its title)
+  if not teach then
+    teach = {}
+    for _, r in pairs(D.db.recipe or {}) do
+      for _, n in ipairs(r.t or {}) do teach[n] = teach[n] or {}; teach[n][r.s] = true end
+    end
+  end
+  if teach[npc] then return teach[npc][line] == true end
+  local n = D.db.npc[npc]
+  return n ~= nil and type(n[2]) == "string" and WORD[line] ~= nil and n[2]:find(WORD[line], 1, true) ~= nil
+end
+-- uiMaps that are one side's home lands
+local HOME = { [1426] = "A", [1429] = "A", [1432] = "A", [1436] = "A", [1438] = "A", [1439] = "A", [1453] = "A", [1455] = "A", [1457] = "A",
+  [1411] = "H", [1412] = "H", [1413] = "H", [1420] = "H", [1421] = "H", [1454] = "H", [1456] = "H", [1458] = "H" }
+-- herbs and ores by skill: { { from, to, names, items, zones }, ... } from ForeverDB's nodes; skins by creature level
+function PG.GatherSteps(line, skill)
+  local out = {}
+  if line == 393 then
+    for _, s in ipairs({ 1, 50, 100, 150, 200, 250 }) do
+      if skill < s + 50 then
+        local a, b = math.max(skill, s), s + 49
+        -- (skill a creature needs: 10 a level above 10 up to level 20, 5 a level after)
+        local function lv(k) if k < 100 then return math.floor(k / 10) + 10 end return math.floor(k / 5) end
+        out[#out + 1] = { from = a, to = math.min(300, s + 50), low = math.max(1, lv(a) - 10), high = math.min(60, lv(a)) }
+      end
+    end
+    return out
+  end
+  local k = line == 182 and "h" or "m"
+  local nodes = {}
+  for id, g in pairs(D.db.gnode or {}) do
+    if g.k == k and g.sk and type(g.z) == "table" and g.i and g.i[1] then
+      local name = D:EName("o" .. id)
+      local e = nodes[name]
+      if not e then e = { name = name, id = id, sk = g.sk, item = g.i[1], z = {}, n = 0 }; nodes[name] = e end
+      for z, n in pairs(g.z) do e.z[z] = (e.z[z] or 0) + n; e.n = e.n + n end
+    end
+  end
+  local s = skill
+  while s < 300 do
+    -- (a node gives skill for sure up to 25 over what it needs, sometimes up to 100 over)
+    local to, fit = math.min(300, (math.floor(s / 50) + 1) * 50), {}
+    for _, e in pairs(nodes) do if e.sk <= s and s < e.sk + 75 then fit[#fit + 1] = e end end
+    if #fit == 0 then for _, e in pairs(nodes) do if e.sk <= s and s < e.sk + 100 then fit[#fit + 1] = e end end end
+    if #fit == 0 then break end
+    table.sort(fit, function(a, b) if a.sk ~= b.sk then return a.sk > b.sk end return a.n > b.n end)
+    local zs, st = {}, { from = s, to = to, nodes = {}, zones = {} }
+    -- (zones: where the two best of them grow, not the other side's home lands)
+    for i = 1, math.min(4, #fit) do
+      st.nodes[i] = fit[i]
+      if i <= 2 then for z, n in pairs(fit[i].z) do if HOME[z] == nil or HOME[z] == side() then zs[z] = (zs[z] or 0) + n end end end
+    end
+    for z, n in pairs(zs) do st.zones[#st.zones + 1] = { z, n } end
+    table.sort(st.zones, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    out[#out + 1] = st
+    s = to
+  end
+  return out
+end
+
+-- ------------------------------------------------------------------ buying and farming a material
+-- key: what it's for (a step, the whole list): asked twice for the same thing nothing is added again, for another step the
+-- numbers add up
+local bought = {}
+function PG.Buy(item, n, key)
+  local c, npc = PG.Vendor(item)
+  local _, how = PG.Price(item)
+  if c and npc and (how == "vendor" or key == "recipe") then
+    local here, bp, bd = D:PlayerPos(), nil, nil
+    for _, v in ipairs(D.db.vend[item] or {}) do
+      if type(v) == "number" and mine(v) and reachable(v) then
+        for _, p in ipairs(D:Points("c" .. v)) do
+          local d = D.Dist(here, p)
+          if not bd or d < bd then bp, bd, npc = p, d, v end
+        end
+      end
+    end
+    if bp and Q.GearGuide and Q.GearGuide.WayTo(bp, L("%s: buy %d %s", D:Name("c" .. npc), n, D:Name("i" .. item))) then return "vendor" end
+  end
+  local E = _G.EyeKneed
+  if E and E.Shop and E.Shop.Add and n > 0 then
+    local whole = key == nil or key == "all"
+    local old = E.Shop.Find and E.Shop.Find(item)
+    -- (cleared or bought since: start afresh)
+    if E.Shop.Find and not old then bought[item] = nil end
+    local b = bought[item] or {}
+    bought[item] = b
+    local want = old and tonumber(old.want) or 0
+    -- (the whole list holds what every step needs)
+    if whole then
+      if b.all and want >= n then return "had" end
+      b.all = true
+      if old and E.Shop.SetWant then pcall(E.Shop.SetWant, item, math.max(want, n)) else pcall(E.Shop.Add, item, n, true) end
+    else
+      -- (a tool's materials aren't in the whole list)
+      local covered = b.all and not tostring(key):find("^tool")
+      if b[key] or (covered and want >= n) then return "had" end
+      b[key] = true
+      if covered and old and E.Shop.SetWant then pcall(E.Shop.SetWant, item, n) else pcall(E.Shop.Add, item, n, true) end
+    end
+    return "shop"
+  end
+  return nil
+end
+function PG.Farm(item, n)
+  local E = _G.EyeKneed
+  if not (E and E.Farm and E.Farm.Add) then return nil end
+  if E.Farm.CanFarm and not E.Farm.CanFarm(item) then return nil end
+  pcall(E.Farm.Add, item, n)
+  return "farm"
+end
+function PG.CanFarm(item)
+  local E = _G.EyeKneed
+  if E and E.Farm and E.Farm.CanFarm then local ok, v = pcall(E.Farm.CanFarm, item); return ok and v and true or false end
+  return D.db.drop ~= nil and D.db.drop[item] ~= nil
+end
+
+-- ------------------------------------------------------------------ the window
+local win
+local W, H = 500, 580
+local rows, nRow, y = {}, 0, 0
+local open = {}                          -- steps unfolded by a click (the first one always is)
+PG.line = nil                            -- the profession shown
+function PG.Method() return Q.prefs.profMethod == "cheap" and "cheap" or "fast" end
+-- your professions first: { line, skill, max }
+function PG.Mine()
+  local out, have = {}, {}
+  if GetProfessions and GetProfessionInfo then
+    local ok, a, b, c, d, e, f = pcall(GetProfessions)
+    for _, i in pairs(ok and { a, b, c, d, e, f } or {}) do
+      local ok2, _, _, rank, max, _, _, line = pcall(GetProfessionInfo, i)
+      if ok2 and not Q.Secret(line) and line and NAME[line] and not have[line] and not Q.Secret(rank) and not Q.Secret(max) then
+        have[line] = true
+        out[#out + 1] = { line, tonumber(rank) or 1, tonumber(max) or 75 }
+      end
+    end
+  end
+  for line, rank in pairs(Q.Quests.Skills and Q.Quests.Skills() or {}) do
+    if NAME[line] and not have[line] and not Q.Secret(rank) and type(rank) == "number" then
+      have[line] = true
+      out[#out + 1] = { line, rank, math.min(300, math.max(75, math.ceil(rank / 75) * 75)) }
+    end
+  end
+  table.sort(out, function(p, q) return L[NAME[p[1]]] < L[NAME[q[1]]] end)
+  return out, have
+end
+local function coin(c)
+  c = math.floor(c + 0.5)
+  if c >= 10000 then return L("%dg %ds", math.floor(c / 10000), math.floor(c / 100) % 100) end
+  if c >= 100 then return L("%ds", math.floor(c / 100)) end
+  return L("%dc", c)
+end
+local function isGather(line) return line == 182 or line == 186 or line == 393 end
+
+local function newRow(i)
+  local r = CreateFrame("Button", nil, win.body)
+  r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+  r.hl:SetAllPoints()
+  r.hl:SetColorTexture(1, 1, 1, 0.06)
+  r.icon = r:CreateTexture(nil, "ARTWORK")
+  r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  r.name = T.Text(r, 12, T.c.text)
+  r.sub = T.Text(r, 10, T.c.dim)
+  r.sub:SetWordWrap(false)
+  r.val = T.Text(r, 11, T.c.gold)
+  r.val:SetJustifyH("RIGHT")
+  r.farm = T.Button(r, "Farm", 58, 18)
+  r.farm:SetPoint("RIGHT", -6, 0)
+  r.buy = T.Button(r, "Buy", 58, 18)
+  r.buy:SetPoint("RIGHT", r.farm, "LEFT", -4, 0)
+  r:SetScript("OnEnter", function(self)
+    if not (self.item or self.tip) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    if self.item then GameTooltip:SetHyperlink("item:" .. self.item); GameTooltip:AddLine(" ") end
+    for _, l in ipairs(self.tip or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.8, true) end
+    GameTooltip:Show()
+  end)
+  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  r:SetScript("OnClick", function(self) if self.fn then self.fn() end end)
+  rows[i] = r
+  return r
+end
+local function line(kind, name, sub, val, icon, indent)
+  nRow = nRow + 1
+  local r = rows[nRow] or newRow(nRow)
+  r.item, r.tip, r.fn = nil, nil, nil
+  indent = indent or 0
+  r:ClearAllPoints(); r:SetPoint("TOPLEFT", indent, -y); r:SetPoint("TOPRIGHT", 0, -y)
+  r.buy:Hide(); r.farm:Hide()
+  r.name:ClearAllPoints(); r.sub:ClearAllPoints(); r.val:ClearAllPoints(); r.icon:ClearAllPoints()
+  r.icon:SetShown(icon ~= nil)
+  local left = 8
+  local h
+  if icon then
+    local sz = kind == "mat" and 18 or 26
+    r.icon:SetTexture(icon); r.icon:SetSize(sz, sz); r.icon:SetPoint("LEFT", 6, 0)
+    left = sz + 12
+  end
+  r.name:SetText(name); r.sub:SetText(sub or ""); r.val:SetText(val or "")
+  r.name:SetWordWrap(kind == "text")
+  if kind == "step" then
+    h = 36
+    r.val:SetPoint("RIGHT", -8, 0)
+    r.name:SetPoint("TOPLEFT", left, -4); r.name:SetPoint("TOPRIGHT", r, "TOPRIGHT", -84, -4)
+    r.sub:SetPoint("BOTTOMLEFT", left, 5); r.sub:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -84, 5)
+    r.name:SetTextColor(T.c.text[1], T.c.text[2], T.c.text[3])
+  elseif kind == "mat" then
+    h = 22
+    r.val:SetPoint("RIGHT", -132, 0)
+    r.name:SetPoint("LEFT", left, 0); r.name:SetPoint("RIGHT", r, "RIGHT", -200, 0)
+    r.name:SetTextColor(T.c.text[1], T.c.text[2], T.c.text[3])
+  elseif kind == "head" then
+    h = 24
+    r.name:SetPoint("BOTTOMLEFT", 6, 4); r.name:SetPoint("BOTTOMRIGHT", -6, 4)
+    r.name:SetTextColor(T.c.gold[1], T.c.gold[2], T.c.gold[3])
+  else
+    r.name:SetPoint("TOPLEFT", left, -3)
+    r.name:SetWidth(W - 40 - indent)
+    r.name:SetTextColor(T.c.dim[1], T.c.dim[2], T.c.dim[3])
+    h = math.max(16, (r.name:GetStringHeight() or 12) + 6)
+  end
+  r:EnableMouse(kind == "step" or kind == "mat")
+  r:SetHeight(h)
+  r:Show()
+  y = y + h
+  return r
+end
+local function iconOf(item)
+  return item and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item) or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+-- what to farm for a material: the thing itself, or what a smelter makes it of (ore for bars)
+function PG.FarmFor(item, n, line0, depth)
+  -- (made with this profession or smelted: what goes into it)
+  local mk = (line0 and maker(line0, item)) or maker(186, item)
+  local r = mk and D.db.recipe[mk]
+  if r and (depth or 0) <= 3 then
+    local out = {}
+    for it, c in pairs(r.re) do
+      for _, e in ipairs(PG.FarmFor(it, c * n, line0, (depth or 0) + 1) or {}) do out[#out + 1] = e end
+    end
+    -- (two parts of the same ore are one line)
+    local sum, one = {}, {}
+    for _, e in ipairs(out) do
+      if not sum[e[1]] then sum[e[1]] = { e[1], 0 }; one[#one + 1] = sum[e[1]] end
+      sum[e[1]][2] = sum[e[1]][2] + e[2]
+    end
+    if #one > 0 then return one end
+  end
+  return PG.CanFarm(item) and { { item, n } } or nil
+end
+local function say(what, item, n)
+  local name = D:Name("i" .. item)
+  if what == "had" then Q:Print(L("%s is on EyeKneed's shopping list already.", name))
+  elseif what == "shop" then Q:Print(L("%s x%d is on EyeKneed's shopping list.", name, n))
+  elseif what == nil then Q:Print(L("%s: EyeKneed isn't loaded - it keeps the shopping list and the farm routes.", name)) end
+end
+local function matRow(m, indent, line0, key)
+  local item, need = m[1], m[2]
+  local have = PG.Have(item)
+  local missing = math.max(0, need - have)
+  local price, how = PG.Price(item)
+  local toLearn = m.made and PG.Learn(m.made, D.db.recipe[m.made]) == "trainer"
+  local r = line("mat", (missing == 0 and "|cff7fdc5a" or "|cffffffff") .. need .. "x " .. D:Name("i" .. item) .. "|r"
+    .. (have > 0 and Q.Color(T.HEX.dim, "  " .. L("(%d there)", have)) or "") .. (toLearn and Q.Color(T.HEX.accent, "  " .. L["learn it from a trainer"]) or ""), nil, missing > 0 and coin(price * missing) .. (how == "guess" and "?" or "") or Q.Color(T.HEX.good, L["done"]),
+    iconOf(item), indent)
+  r.item = item
+  r.tip = { how == "vendor" and L("Sold by %s", D:Name("c" .. (select(2, PG.Vendor(item)) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
+    or L["Price: a guess - no auction price seen yet"], m.made and L["You make these yourself with the same profession."] or nil }
+  local farm = missing > 0 and PG.FarmFor(item, missing, line0)
+  r.buy:SetShown(missing > 0); r.farm:SetShown(farm ~= nil and farm ~= false)
+  r.buy.tip = how == "vendor" and "The arrow leads you to the nearest vendor who has it" or "Puts what you still need on EyeKneed's shopping list for the auction house"
+  r.farm.tip = "Puts what you still need on EyeKneed's farm list, with a route"
+  r.buy:SetScript("OnClick", function() say(PG.Buy(item, missing, key), item, missing) end)
+  r.farm:SetScript("OnClick", function()
+    local ok
+    for _, e in ipairs(farm or {}) do ok = PG.Farm(e[1], e[2]) or ok end
+    if ok then if _G.EyeKneed.Farm.Open then pcall(_G.EyeKneed.Farm.Open) end else say(nil, item, missing) end
+  end)
+  return missing
+end
+local function stepRow(line0, i, st)
+  local r = st.r
+  local learn = st.how == "trainer" and L["learn it from a trainer"] or st.how == "vendor" and L("recipe: %s", PG.VendorText(st)) or nil
+  if known(st.spell) then learn = nil end
+  local unfolded = i == 1 or open[st.spell .. ":" .. st.to]
+  local row = line("step", Q.Color(T.HEX.gold, st.from .. " - " .. st.to) .. "  " .. PG.RecipeName(st.spell, r),
+    (learn and Q.Color(T.HEX.accent, learn)) or L["you know it"], L("about %d", st.crafts), iconOf(r.m))
+  row.item = r.m
+  row.tip = { L("Turns yellow at %d, green at %d, grey at %d.", r.y, r.g, r.r), L["Click: show or hide the materials"] }
+  if st.how == "vendor" and learn then row.tip[#row.tip + 1] = L("The recipe costs %s%s.", coin(st.cost or 0), select(5, PG.Learn(st.spell, r)) and " " .. L["(limited stock - it can be sold out for a while)"] or "") end
+  if learn and HIDDEN[st.npc] then row.tip[#row.tip + 1] = L[HIDDEN[st.npc]] end
+  row.fn = function() local k = st.spell .. ":" .. st.to; open[k] = not open[k] or nil; PG.Refresh() end
+  if unfolded then
+    if st.how == "vendor" and learn then
+      local b = line("mat", D:Name("i" .. st.item), nil, coin(st.cost or 0), iconOf(st.item), 24)
+      b.item = st.item
+      if HIDDEN[st.npc] then line("text", Q.Color(T.HEX.accent, L[HIDDEN[st.npc]]), nil, nil, nil, 24) end
+      b.buy:Show(); b.buy.tip = "The arrow leads you to the nearest vendor who has it"
+      b.buy:SetScript("OnClick", function() say(PG.Buy(st.item, 1, "recipe"), st.item, 1) end)
+    end
+    for _, m in ipairs(PG.Mats(line0, st)) do matRow(m, 24, line0, st.spell .. ":" .. st.to) end
+  end
+end
+-- the tools a profession can't do without: { item, from skill }
+local TOOLS = { [164] = { { 5956, 1 } }, [202] = { { 5956, 1 }, { 6219, 50 } }, [186] = { { 2901, 1 } }, [393] = { { 7005, 1 } },
+  [333] = { { 6218, 1 }, { 6339, 100 }, { 11130, 150 }, { 11145, 200 }, { 16207, 290 } } }
+function PG.Tools(line0, skill)
+  local head, ahead
+  for _, t in ipairs(TOOLS[line0] or {}) do
+    if PG.Have(t[1]) == 0 and D:Item(t[1]) then
+      -- (a better rod does what the ones before it do: only the ones still ahead)
+      local later = false
+      if line0 == 333 then for _, u in ipairs(TOOLS[333]) do if u[2] > t[2] and (PG.Have(u[1]) > 0 or u[2] <= skill) then later = true end end end
+      -- (and of those ahead, the next one)
+      if t[2] > skill then later = later or ahead; ahead = true end
+      if not later then
+        if not head then head = true; line("head", L["Tools you need"]) end
+        local c, npc = PG.Vendor(t[1])
+        local r = line("mat", D:Name("i" .. t[1]) .. (t[2] > skill and Q.Color(T.HEX.dim, "  " .. L("from skill %d", t[2])) or ""), nil, c and coin(c) or "", iconOf(t[1]))
+        r.item = t[1]
+        if c and npc then
+          r.buy:Show(); r.buy.tip = "The arrow leads you to the nearest vendor who has it"
+          r.buy:SetScript("OnClick", function() say(PG.Buy(t[1], 1, "recipe"), t[1], 1) end)
+        else
+          r.tip = { L["Made by a crafter - ask one, or make it yourself."] }
+          for _, spell in ipairs(recipes(line0)) do
+            local q = D.db.recipe[spell]
+            if q.m == t[1] and type(q.re) == "table" then
+              for _, m in ipairs(PG.Mats(line0, { r = q, crafts = 1, from = skill })) do matRow(m, 24, line0, "tool" .. t[1]) end
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+end
+function PG.VendorText(st)
+  local p = st.npc and D:Points("c" .. st.npc)[1]
+  local m = p and D:MapPos(p)
+  local info = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+  return D:Name("c" .. (st.npc or 0)) .. (info and info.name and (", " .. info.name) or "")
+end
+
+function PG.Build()
+  nRow, y = 0, 0
+  local list, have = PG.Mine()
+  local cur
+  for _, p in ipairs(list) do if p[1] == PG.line then cur = p end end
+  if not PG.line then cur = list[1]; PG.line = cur and cur[1] or 197 end
+  local line0 = PG.line
+  local skill, max = cur and cur[2] or 1, cur and cur[3] or 75
+  if not cur then line("text", L("You don't have %s yet - this is the way from 1.", L[NAME[line0]])) end
+  -- the next rank, once your skill nears its cap
+  if cur and max < 300 then
+    local rank, need, npc, word, book, quest = PG.Rank(line0, skill, max)
+    if rank and need then
+      local ready = skill >= need[2] and (Q.player.level or 1) >= (need[3] or 0)
+      local r = line("step", L("Train %s", L[word]), ready and Q.Color(T.HEX.good, L("Now: %s", book and D:Name("i" .. book) .. (npc and " - " .. PG.NpcName(npc) or "") or quest and L("Quest: %s", PG.QuestName(quest))
+        or npc and PG.NpcName(npc) or L["a trainer"]))
+        or L("From skill %d and level %d - before your skill reaches %d", need[2], math.max(1, need[3] or 1), max), "", "Interface\\Icons\\INV_Misc_Book_09")
+      r.tip = { L("Without it your skill stops at %d.", max), npc and L["Click: the arrow leads you there"] or quest and L["Click: the route goes there first"] or nil }
+      r.fn = function()
+        if quest then if ready and Q.GearGuide then Q.GearGuide.Focus(quest) end return end
+        local here, bp, bd = D:PlayerPos(), nil, nil
+        for _, p in ipairs(npc and D:Points("c" .. npc) or {}) do local d = D.Dist(here, p); if not bd or d < bd then bp, bd = p, d end end
+        if bp and Q.GearGuide then Q.GearGuide.WayTo(bp, D:Name("c" .. npc)) end
+      end
+    end
+  end
+  if skill >= 300 then
+    line("text", L["300 - you're done with this one."])
+  elseif isGather(line0) then
+    PG.Tools(line0, skill)
+    line("head", L["Step by step"])
+    for _, s in ipairs(PG.GatherSteps(line0, skill)) do
+      if s.nodes then
+        local names, zones = {}, {}
+        for k, e in ipairs(s.nodes) do names[k] = D:Name("o" .. e.id) end
+        for k = 1, math.min(4, #s.zones) do
+          local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(s.zones[k][1])
+          zones[#zones + 1] = info and info.name or nil
+        end
+        local r = line("step", Q.Color(T.HEX.gold, s.from .. " - " .. s.to) .. "  " .. table.concat(names, ", "), table.concat(zones, ", "), "", iconOf(s.nodes[1].item))
+        r.tip = { table.concat(names, ", "), L("Most of them in: %s", table.concat(zones, ", ")) }
+        r.farm:Show(); r.val:SetText("")
+        r.farm.tip = "Puts these on EyeKneed's farm list, with a route"
+        r.farm:SetScript("OnClick", function()
+          local ok
+          for _, e in ipairs(s.nodes) do ok = PG.Farm(e.item, 0) or ok end
+          if ok then if _G.EyeKneed.Farm.Open then pcall(_G.EyeKneed.Farm.Open) end else say(nil, s.nodes[1].item, 1) end
+        end)
+      else
+        local r = line("step", Q.Color(T.HEX.gold, s.from .. " - " .. s.to) .. "  " .. L("Beasts of level %d-%d", s.low, s.high), L["Skin what you kill - grind mode finds you a place"], "",
+          "Interface\\Icons\\INV_Misc_Pelt_Wolf_01")
+        r.tip = { L["Click: the grind window"] }
+        r.fn = function() if Q.Grind then Q.Grind.Show() end end
+      end
+    end
+  else
+    local key = line0 .. ":" .. skill .. ":" .. PG.Method()
+    if not (PG.route and PG.route.key == key) then
+      local steps, money, to, all, guess = PG.Route(line0, skill, 300, PG.Method())
+      PG.route = { key = key, steps = steps, money = money, to = to, all = all, guess = guess }
+    end
+    local rt = PG.route
+    line("text", PG.Method() == "fast" and L["Fast: the fewest crafts to 300."] or L["Cheap: the least money for materials."])
+    if #rt.steps > 0 then line("text", L("About %d crafts, parts included, and about %s if you bought every material and recipe. Skill-ups are luck: the numbers are averages.", rt.all, coin(rt.money))) end
+    if rt.guess > 0.3 and #rt.steps > 0 then line("text", L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."]) end
+    PG.Tools(line0, skill)
+    line("head", L["Step by step"])
+    local cap = max
+    for i, s in ipairs(rt.steps) do
+      -- (a rank to train before this step gets past the cap; the next one stands at the top already)
+      while s.to > cap and cap < 300 do
+        if cap > max or not cur then
+          local _, need, _, word, book, quest = PG.Rank(line0, cap, cap)
+          -- (the quests ask for the full skill of the rank before: at the cap, not before it)
+          if need and quest then line("text", Q.Color(T.HEX.accent, L("At %d: %s (from level %d)", cap, L("Quest: %s", PG.QuestName(quest)), math.max(1, need[3] or 1))))
+          elseif need then line("text", Q.Color(T.HEX.accent, L("Before %d: %s (from skill %d, level %d)", cap, book and D:Name("i" .. book) or L("Train %s", L[word]), need[2], math.max(1, need[3] or 1)))) end
+        end
+        cap = cap + 75
+      end
+      stepRow(line0, i, s)
+    end
+    if not D.db.recipe then line("text", L["ForeverDB needs an update."])
+    elseif rt.to < 300 then line("text", L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to)) end
+    if #rt.steps > 0 then
+      line("head", L["Everything you need"])
+      local shop = PG.Shopping(line0, rt.steps)
+      local need = {}
+      for _, m in ipairs(shop) do if matRow(m, 0, line0, "all") > 0 then need[#need + 1] = m end end
+      PG.need = need
+    end
+  end
+  for i = nRow + 1, #rows do rows[i]:Hide() end
+  win.body:SetHeight(math.max(1, y))
+  return have
+end
+-- (the button's own hover colours the label again)
+function PG.Colors()
+  local m = PG.Method()
+  win.fast.label:SetTextColor(unpack(m == "fast" and T.c.gold or T.c.dim))
+  win.cheap.label:SetTextColor(unpack(m == "cheap" and T.c.gold or T.c.dim))
+end
+function PG.Refresh()
+  if not (win and win:IsShown()) then return end
+  local _, have = PG.Mine()
+  PG.Build()
+  local craft = not isGather(PG.line)
+  win.prof:SetText(L[NAME[PG.line]])
+  win.fast:SetShown(craft); win.cheap:SetShown(craft)
+  PG.Colors()
+end
+-- the professions in the order the button goes round: yours first, then the others
+function PG.Next()
+  local list, have = PG.Mine()
+  local all = {}
+  for _, p in ipairs(list) do all[#all + 1] = p[1] end
+  for _, t in ipairs({ PG.CRAFTS, PG.GATHER }) do for _, l in ipairs(t) do if not have[l] then all[#all + 1] = l end end end
+  local at = 0
+  for i, l in ipairs(all) do if l == PG.line then at = i end end
+  PG.line = all[at % #all + 1]
+  if win then win.scroll:SetVerticalScroll(0) end
+  PG.Refresh()
+end
+function PG.Show(which)
+  if which then PG.line = which end
+  if not win then
+    win = T.Window("QuesticusProfGuide", W, H, "Profession guide", nil)
+    win.prof = T.Button(win, "", 150, 22)
+    win.prof:SetPoint("TOPLEFT", 10, -32)
+    win.prof.tip = "Click for the next profession - yours first."
+    win.prof:SetScript("OnClick", function() PG.Next() end)
+    win.cheap = T.Button(win, "Cheap", 80, 22)
+    win.cheap:SetPoint("TOPRIGHT", -10, -32)
+    win.cheap.tip = "The way that costs the least in materials."
+    win.fast = T.Button(win, "Fast", 80, 22)
+    win.fast:SetPoint("RIGHT", win.cheap, "LEFT", -6, 0)
+    win.fast.tip = "The way with the fewest crafts."
+    for key, b in pairs({ fast = win.fast, cheap = win.cheap }) do
+      b:SetScript("OnClick", function() Q.prefs.profMethod = key; wipe(open); PG.Refresh() end)
+      b:HookScript("OnLeave", PG.Colors)
+    end
+    win.scroll = CreateFrame("ScrollFrame", nil, win)
+    win.scroll:SetPoint("TOPLEFT", 8, -60)
+    win.scroll:SetPoint("BOTTOMRIGHT", -8, 10)
+    win.body = CreateFrame("Frame", nil, win.scroll)
+    win.body:SetSize(W - 16, 1)
+    win.scroll:SetScrollChild(win.body)
+    win.scroll:EnableMouseWheel(true)
+    win.scroll:SetScript("OnMouseWheel", function(self, d)
+      local max = math.max(0, (win.body:GetHeight() or 0) - (self:GetHeight() or 0))
+      self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 60)))
+    end)
+  end
+  -- (a profession you gave up: its recipes are gone with it)
+  local _, have = PG.Mine()
+  if next(have) and Q.char and type(Q.char.profKnown) == "table" then
+    for spell in pairs(Q.char.profKnown) do
+      local r = D.db.recipe and D.db.recipe[spell]
+      if r and r.s and not have[r.s] then Q.char.profKnown[spell] = nil end
+    end
+  end
+  PG.Forget()                              -- (prices and what you know can have changed since)
+  wipe(makes)
+  if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
+  PG.Refresh()
+end
+function PG.Toggle() if win and win:IsShown() then win:Hide() else PG.Show() end end
+-- a button on the game's profession window: this guide, for the profession that's open
+local tab
+Q:On("TRADE_SKILL_SHOW", function()
+  Q.After(0.1, function()
+    local f = _G.ProfessionsFrame or _G.TradeSkillFrame
+    if not f or tab or (InCombatLockdown and InCombatLockdown()) then return end
+    if f.IsForbidden and f:IsForbidden() then return end
+    tab = T.Button(f, "Profession guide", 130, 20)
+    tab:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 60, 2)
+    tab.tip = "Questicus: from your skill to 300 step by step, fast or cheap."
+    tab:SetScript("OnClick", function()
+      local C, id = C_TradeSkillUI, nil
+      if C and C.GetBaseProfessionInfo then
+        local ok, info = pcall(C.GetBaseProfessionInfo)
+        id = ok and type(info) == "table" and info.professionID or nil
+      end
+      PG.Show(NAME[id] and id or nil)
+    end)
+  end)
+end)
+local function again() if win and win:IsShown() then Q.Throttle("profguide", 0.5, PG.Refresh) end end
+Q:On("SKILL_LINES_CHANGED", again)
+Q:On("BAG_UPDATE_DELAYED", again)
+local function learned() wipe(makes); PG.route = nil; again() end
+Q:On("LEARNED_SPELL_IN_TAB", learned)
+Q:On("NEW_RECIPE_LEARNED", learned)
+-- the profession window knows best which recipes you have
+Q:On("TRADE_SKILL_LIST_UPDATE", function()
+  local C = C_TradeSkillUI
+  if not (C and C.GetAllRecipeIDs and C.GetRecipeInfo and Q.char) then return end
+  Q.Throttle("profknown", 1, function()
+    -- (someone else's, the guild's or an NPC's window: asked now, not when the event came)
+    for _, f in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
+      if C[f] then
+        local ok, v = pcall(C[f])
+        if not ok or Q.Secret(v) or v then return end
+      end
+    end
+    local ok, ids = pcall(C.GetAllRecipeIDs)
+    local k, new = type(Q.char.profKnown) == "table" and Q.char.profKnown or {}, false
+    for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
+      local ok2, info = pcall(C.GetRecipeInfo, id)
+      if ok2 and type(info) == "table" and not Q.Secret(info.learned) then
+        local v = info.learned and true or nil
+        if k[id] ~= v then k[id] = v; new = true end
+      end
+    end
+    if new then Q.char.profKnown = k; learned() end
+  end)
+end)
+Q:Command("prof", "the profession guide: from your skill to 300 step by step, fast or cheap, every material to buy or farm", function() PG.Toggle() end)

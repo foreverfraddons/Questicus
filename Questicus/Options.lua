@@ -420,6 +420,11 @@ local function build()
     { "Rebuild route", 110, function() Q.Planner:Build() end, "Works the route out again now." },
     { "Unskip all", 90, function() SlashCmdList.QUESTICUS("unskip") end, "Brings back every quest and step you skipped." },
   })
+  buttons(p, {
+    { "Gear guide", 110, function() frame:Hide(); Q.GearGuide.Show() end, "What to wear at 60 and where to get it (also /qc bis)." },
+    { "Profession guide", 130, function() frame:Hide(); Q.ProfGuide.Show() end, "From your skill to 300, step by step (also /qc prof)." },
+    { "Grind mode", 110, function() frame:Hide(); Q.Grind.Show() end, "The best places to kill mobs of your level (also /qc grind)." },
+  })
   buttons(p, { { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." } })
 
   -- Look: theme, borders, corners, transparency and colours of your own, for every Questicus window

@@ -719,3 +719,21 @@ The Seal of Ascension: three gems from Lower Blackrock Spire bosses, then the fl
 Key to Scholomance
 The Skeleton Key, from the Argent Dawn camps in the Plaguelands. One key opens the door for the whole group.
 Dungeon mode: %s - the route does its quests, then takes you there.
+Puts what you still need on EyeKneed's farm list, with a route
+The arrow leads you to the nearest vendor who has it
+Puts these on EyeKneed's farm list, with a route
+Click for the next profession - yours first.
+The way that costs the least in materials.
+The way with the fewest crafts.
+Questicus: from your skill to 300 step by step, fast or cheap.
+Puts what you still need on EyeKneed's shopping list for the auction house
+Farm
+Buy
+Fast
+Cheap
+Profession guide
+Apprentice
+Journeyman
+Expert
+Artisan
+Only seen while you wear the Spectral Essence trinket, from the quests that end with Kirtonos in Scholomance.
