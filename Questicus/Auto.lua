@@ -14,7 +14,7 @@ local function onRoute(id)
   local steps = P and P.steps
   if not steps then return nil end                     -- no route worked out yet
   for _, s in ipairs(steps) do
-    if s.type == "accept" then
+    if s.type == "accept" or s.stop and s.stop.kind == "accept" then
       for _, q in ipairs(s.quests or {}) do if q == id then return true end end
     end
     -- (a dungeon run's pick-ups inside: Returning the Lost Satchel from Maur Grimtotem's body)

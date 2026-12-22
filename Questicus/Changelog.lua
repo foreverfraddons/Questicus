@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Step by step through dungeons: once you're inside, the guide leads you with EverArrow from boss to boss - and to the doors, gongs and levers in between, your quest spots, pick-ups and hand-ins, then out again. Each boss shows which quests it counts for, upgrades it can drop and tips. Right-click a step for another wing, every boss or only what you need, and EverArrow's dungeon map. Off in Options > Dungeons or with /qc run. In WoW: Forever's own dungeons it's the list of bosses until their spots are known.",
       "A Menu button next to the Questicus name: every mode, every window and the settings in one list. The icons at the top can be turned off, one by one or all at once (Options > General).",
       "Farm Reals and reputation: click an item in the gear guide and the route becomes its farm. At the top: the item, how much is missing and how many days it takes. Reals come with a checklist of every boss that starts over each day (/qc reals, /qc rep).",
       "Level 60: the guide asks \"What would you like to do today?\" where the route used to be - gear up, farm or grind, run a dungeon, do quests, level a profession or hunt for secrets. Nothing is routed until you choose, and only what you chose; the Menu button (or /qc today) brings the menu back. Options > Questing turns it off.",

@@ -19,7 +19,7 @@ end
 -- something is running that the route follows
 local function busy()
   local c = Q.char
-  return c.dmode or c.emode or c.xmode or c.gmode or c.focus or c.farm
+  return c.dmode or c.emode or c.xmode or c.gmode or c.focus or c.farm or (Q.RunGuide ~= nil and Q.RunGuide.On() ~= nil)
 end
 -- the menu is what the guide shows now (and nothing is routed)
 function TD.On()
@@ -47,6 +47,7 @@ function TD.Menu()
   if c.gmode and Q.Grind then Q.Grind.Stop() end
   c.today, c.todayDate, c.focus, c.emode, c.xmode, c.paused, c.farm = nil, nil, nil, nil, nil, nil, nil
   if dm then P:DungeonMode(nil) end
+  if Q.RunGuide then Q.RunGuide.Quit() end
   wipe(P.prefer)
   Q:Send("QC_XMODE_CHANGED", nil)
   rebuild()

@@ -90,6 +90,7 @@ function R:NewRun()
   local cur = R:Current()
   if cur then R:Finish(cur) end
   if inside then R:Begin(inside) end
+  if Q.RunGuide then Q.RunGuide.NewRun() end
 end
 
 -- ------------------------------------------------------------------ kills
@@ -344,6 +345,7 @@ Q:On("CHAT_MSG_SYSTEM", function(text)
   local base = cur and (cur.name:match("^(.-) %- ") or cur.name)
   if type(text) == "string" and cur and base and text:find(base, 1, true) and isReset then
     R:Finish(cur)
+    if Q.RunGuide then Q.RunGuide.NewRun() end
   end
 end)
 Q:On("PLAYER_LOGOUT", function()

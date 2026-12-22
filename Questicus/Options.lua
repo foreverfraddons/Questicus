@@ -692,6 +692,8 @@ local function build()
     function(v) db.bossTracker = v end, "Boss portraits, fights and loot, ticked off as you kill them. Also when the route's dungeon step comes up.")
   check(p, "Low profile (just the names)", function() return db.bossLow == true end,
     function(v) db.bossLow = v; if Q.Bosses then Q.Bosses:Refresh() end end, "A plain list of the bosses, ticked off as you kill them. Click a name for its loot.")
+  check(p, "Step by step through dungeons", function() return Q.prefs.runGuide ~= false end,
+    function(v) if v then Q.prefs.runGuide = nil else Q.prefs.runGuide = false end; Q:Send("QC_PREFS_CHANGED") end, "Inside a dungeon the route is the run itself: bosses, doors, quest spots, then the way out. EverArrow leads you and shows it on its map.")
   buttons(p, { { "Run history", 110, function() SlashCmdList.QUESTICUS("runs") end, "Every dungeon run: time, gold, XP and loot (also /qc runs)." } })
 
   -- 6. Stat weights

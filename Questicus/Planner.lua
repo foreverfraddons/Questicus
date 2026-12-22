@@ -404,7 +404,8 @@ function P.OutdoorSources(srcs)
   return out
 end
 
-function P.OpenLines(id, m, keepWaiting)
+-- (inside: the run guide wants each line of a dungeon quest, not the run as one)
+function P.OpenLines(id, m, keepWaiting, inside)
   local e = QS.log[id]
   local open = {}
   if e and e.complete then return open end
@@ -449,7 +450,7 @@ function P.OpenLines(id, m, keepWaiting)
   -- (spot 0 where the parts are handed out: only while you still need a part)
   if m.lp and m.lp[0] and not (m.zeroParts and not P.PartsOpen(m, open)) then open[0] = 1 end
   -- a dungeon quest is one run: everything still open is done inside, in one go
-  if m.dungeon then return next(open) and { [0] = 1 } or {} end
+  if m.dungeon and not inside then return next(open) and { [0] = 1 } or {} end
   return open
 end
 -- the spots still to visit for a quest in the log (finished objectives left out)
@@ -2778,6 +2779,22 @@ function P:Build()
     end
     return P.steps
   end
+  -- inside a dungeon: the run, step by step (Run.lua)
+  local run = Q.RunGuide and Q.RunGuide.Steps()
+  if run then
+    if P.co and coroutine.running() ~= P.co then P.co = nil end
+    B = nil
+    P.dset, P.prevStep = nil, nil
+    local sig = {}
+    for k, s in ipairs(run) do sig[k] = s.key .. s.task.text .. table.concat(s.task.lines, "|") .. (s.point and (math.floor(s.point.x) .. "," .. math.floor(s.point.y)) or "") end
+    sig[#sig + 1] = run[1].run.name .. run[1].run.dead
+    sig = table.concat(sig, "\n")
+    if P.steps ~= P.runSteps or P.runSig ~= sig then
+      P.runSteps, P.runSig, P.steps = run, sig, run
+      Q:Send("QC_PLAN_UPDATED", P.steps)
+    end
+    return P.steps
+  end
   -- grind mode (Grind.lua): the loop round its mobs is the whole route
   local grind = Q.Grind and Q.Grind.Steps()
   if grind then
@@ -3020,7 +3037,7 @@ function P:Build()
   steps = P.FoldRuns(steps)
   -- the step that just dropped off the top was done: keep it (the guide shows it, for notes)
   local old = P.steps and P.steps[1]
-  if old and old.key and old.type ~= "fly" and old.type ~= "hearth" and not (old.task and old.task.grind) then
+  if old and old.key and old.type ~= "fly" and old.type ~= "hearth" and not (old.task and (old.task.grind or old.task.run)) then
     local still = false
     for _, ns in ipairs(steps) do if ns.key == old.key then still = true; break end end
     if not still then P.prevStep = old end

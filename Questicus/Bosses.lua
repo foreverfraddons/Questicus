@@ -246,6 +246,7 @@ function BT:SetKilled(area, name, v)
     r.killed[name:lower()] = v or nil
     r.t = time and time() or 0
   end
+  if not v and Q.RunGuide then Q.RunGuide.Untick(name) end
   BT:Refresh()
 end
 

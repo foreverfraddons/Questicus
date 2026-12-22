@@ -134,7 +134,7 @@ function S.SendRoute(force)
   if not amLeader() or not next(S.followers) then return end
   -- (your route paused: the party keeps the route it had - a pause isn't an empty route for everyone)
   local route
-  if P.Idle() or (Q.Grind and Q.Grind.On()) or (Q.Farm and Q.Farm.On()) then   -- (grind mode: the same, its stops aren't quests)
+  if P.Idle() or (Q.RunGuide and Q.RunGuide.On()) or (Q.Grind and Q.Grind.On()) or (Q.Farm and Q.Farm.On()) then   -- (grind mode: the same, its stops aren't quests)
     if not (force and lastRoute) then return end
     route = lastRoute
   else

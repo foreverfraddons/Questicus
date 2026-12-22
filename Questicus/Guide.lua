@@ -45,6 +45,7 @@ function GD.EscortOf(s)
   end
 end
 function GD.DungeonOf(s)
+  if s and s.run then return s.run.area or 0, s.run.name end      -- (a step of the run itself, Run.lua)
   if not (s and s.type == "complete") then return end
   for _, id in ipairs(s.quests or {}) do
     local m = P.Meta(id)
@@ -54,6 +55,7 @@ end
 GD.ESCORT_ICON = "Interface\\Icons\\Spell_Holy_SealOfProtection"   -- a shield: someone to protect
 local function W_KEY(s) return (s.type or "") .. ":" .. table.concat(s.quests or {}, ",") .. ":" .. tostring(s.key or "") end
 local function stepIcon(s)
+  if s.run and s.task.tex then return s.task.tex end
   if GD.DungeonOf(s) then return Q.MEDIA .. "i_dungeon" end
   if GD.EscortOf(s) then return GD.ESCORT_ICON end
   if s.type == "complete" then
@@ -418,7 +420,9 @@ function menuItems(index)
   local ids = s.quests or {}
   add(L["Details"], L["Everything about this step"], function() if Q.Details then Q.Details:Show(index) end end)
   add(L["Point the arrow here"], L["Make this the step the arrow and map follow"], function() GD.focus = index; GD:Refresh() end)
-  if #ids > 0 then
+  if s.run and Q.RunGuide then
+    Q.RunGuide.MenuItems(s, add)
+  elseif #ids > 0 then
     -- (your latest pick wins: a focus from the tracker ends here)
     local function unfocus()
       if Q.char.focus then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"]) end
@@ -1074,6 +1078,7 @@ local function build()
   cur.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
   cur.skip:SetScript("OnClick", function()
     local s = P.steps[GD.focus]
+    if s and s.run and Q.RunGuide then Q.RunGuide.Next(s); return end
     if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
     if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
     -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
@@ -1130,6 +1135,9 @@ local function build()
   -- (the map at the objective; EverArrow has already put its pin there)
   cur.map.tip = L["Open the map where this objective is"]
   cur.map:SetScript("OnClick", function()
+    -- (inside a dungeon: EverArrow's map of it)
+    local st = P.steps and P.steps[GD.focus]
+    if st and st.run and Q.RunGuide and Q.RunGuide.Map() then return end
     local p = GD:Target()
     if not p then return end
     local m = D:MapPos(p)
@@ -1340,8 +1348,14 @@ end
 
 function GD:RefreshDistance()
   if not frame or not frame:IsShown() then return end
-  local p = GD:Target()
+  local p, st = GD:Target()
   if not p then cur.info:SetText(""); return end
+  -- (inside a dungeon the game gives no position: EverArrow's way)
+  if st and st.run then
+    local y = Q.RunGuide.Yards(st)
+    cur.info:SetText(y and y > 0 and L("about %d yd", y) or "")
+    return
+  end
   local here = D:PlayerPos()
   local d = D.Dist(here, p)
   local z = zoneName(p)
@@ -1536,10 +1550,11 @@ function GD:Refresh()
     elseif dArea then
       cur.glow:SetVertexColor(0.75, 0.45, 1, 0.8)
       cur.icon:SetVertexColor(0.85, 0.65, 1, 1)
-      cur.num:SetText(c("c08cff", L["DUNGEON"]))
+      cur.num:SetText(s.run and c("c08cff", GD.focus == 1 and L["NOW"] or "#" .. GD.focus) or c("c08cff", L["DUNGEON"]))
       T.SetBorderColor(cur, 0.75, 0.45, 1, 1)
       local bt, done, total = Q.Bosses, 0, 0
-      if bt and Q.Dungeons then
+      if s.run then done, total = s.run.dead, s.run.all
+      elseif bt and Q.Dungeons then
         local dw = s.quests and s.quests[1] and (P.Meta(s.quests[1]) or {}).wing
         for _, e in ipairs(Q.Dungeons:List()) do
           -- (a wing: only that wing's bosses; a step in several wings: each of them)
@@ -1554,6 +1569,9 @@ function GD:Refresh()
     else
       cur.icon:SetVertexColor(1, 1, 1, 1)
       T.SetBorderColor(cur, T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.45)
+    end
+    if dArea and not s.run and Q.RunGuide and Q.prefs.runGuide ~= false then
+      lines[#lines + 1] = c(dim, "  " .. L["Inside, Questicus and EverArrow lead you step by step."])
     end
     if s.type == "boat" then
       lines[#lines + 1] = c(dim, "  " .. L("Board at %s - it lands at %s", c(white, (s.from and s.from.place and L[s.from.place]) or L["the docks"]) .. "|cff" .. dim,
@@ -1618,7 +1636,9 @@ function GD:Refresh()
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)
-    cur.skip.tip = s.task and s.task.grind and L["On to the next mobs of the loop"] or s.task and s.task.farm and L["Leave this for later"]
+    cur.skip:SetText(s.run and s.task.done and L["Done"] or L["Skip"])
+    cur.skip.tip = s.run and (s.task.done and L["This is done: go on with the next step"] or L["Leave it out of this run"])
+      or s.task and s.task.grind and L["On to the next mobs of the loop"] or s.task and s.task.farm and L["Leave this for later"]
       or L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
     cur.skip:SetShown(not (s.task and s.task.farm and #P.steps < 2)); cur.map:Show()
   end
@@ -1634,10 +1654,10 @@ function GD:Refresh()
   cur.hs:ClearAllPoints()
   cur.hs:SetPoint("RIGHT", cur.skip, "LEFT", -4, 0)
   local runStep = steps[GD.focus] and GD.DungeonOf(steps[GD.focus])
-  cur.lfg:SetShown(runStep ~= nil and Q.LFG ~= nil)
+  cur.lfg:SetShown(runStep ~= nil and Q.LFG ~= nil and not fs.run)
   cur.lfg:ClearAllPoints()
   cur.lfg:SetPoint("RIGHT", cur.skip, "LEFT", -4, 0)
-  cur.fold:SetShown(runStep ~= nil)
+  cur.fold:SetShown(runStep ~= nil and not fs.run)
   cur.fold:SetText(Q.db.guide.dunOpen and L["Collapse"] or L["Expand"])
   cur.fold:ClearAllPoints()
   cur.fold:SetPoint("RIGHT", cur.lfg:IsShown() and cur.lfg or cur.skip, "LEFT", -4, 0)

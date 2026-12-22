@@ -69,8 +69,8 @@ function M:Rebuild()
     end
   end
   local function giver(s)
-    if s.type == "accept" and s.point and s.point.key and s.point.key:sub(1, 1) == "c" then
-      givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or ("Quest: " .. (s.title or ""))
+    if (s.type == "accept" or s.stop and s.stop.kind == "accept") and s.point and s.point.key and s.point.key:sub(1, 1) == "c" then
+      givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or ("Quest: " .. (s.title or s.titles and s.titles[1] or ""))
     end
   end
   for _, s in ipairs(P.steps or {}) do
@@ -85,7 +85,7 @@ end
 local mainSig
 function M:RebuildMain(force)
   local s = P.steps and P.steps[(Q.Guide and Q.Guide.focus) or 1]
-  local sig = s and (s.type .. ":" .. table.concat(s.quests or {}, ",")) or ""
+  local sig = s and (s.type .. ":" .. table.concat(s.quests or {}, ",") .. (s.run and s.key or "")) or ""
   if sig == mainSig and not force then return end
   mainSig = sig
   M.ver = (M.ver or 0) + 1
@@ -95,6 +95,10 @@ function M:RebuildMain(force)
       local k = e.p.key
       if type(k) == "string" and k:sub(1, 1) == "c" then main[tonumber(k:sub(2))] = (QS:Info(e.id) or {}).title or "" end
     end
+  end
+  -- (the run guide's boss or quest mob)
+  if s and s.run and s.point and type(s.point.key) == "string" and s.point.key:sub(1, 1) == "c" and (s.stop.kind == "boss" or s.stop.kind == "quest") then
+    main[tonumber(s.point.key:sub(2))] = s.titles[1] or s.task.short
   end
   if not force then M:RefreshPlates() end
 end
