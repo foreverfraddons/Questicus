@@ -543,6 +543,8 @@ local function build()
     { "off", "Don't bother", "The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone." } },
     function() return Q.prefs.gear or "route" end,
     function(v) Q.prefs.gear = v; Q:Send("QC_PREFS_CHANGED") end, 100)
+  check(p, "Show how much better on item tooltips", function() return Q.GearWhy.TipOn() end, function(v) Q.prefs.gearTip = v end,
+    "One line on gear: how much better or worse than what you wear. Hold Shift for the stats behind it. Off by itself while another gear addon does this.")
   group(p, "Group")
   check(p, "Ask to follow the party leader's route", function() return Q.prefs.partySync ~= false end,
     function(v) Q.prefs.partySync = v; if not v and Q.Party and Q.Planner.sync then Q.Party.Stop() end end,
@@ -703,8 +705,9 @@ local function build()
       end
     end
     if wnote then
-      wnote:SetText(mine and L["Your own weights for this role (gold = changed from the default)."]
-        or L["The defaults for this role, adjusted by your stat priority from the setup questions. Change any number to use your own."])
+      wnote:SetText(mine and L["Your own weights for this role (gold = changed from the default). The ones you didn't change go on following your level."]
+        or (L["The defaults for your class and level, adjusted by your stat priority from the setup questions. Change any number to use your own."]
+          .. " " .. G.SourceText(role) .. "."))
     end
   end
   if #roles > 1 then
@@ -736,6 +739,10 @@ local function build()
       GameTooltip:SetText(L[G.STAT_NAMES[s.stat] or s.stat], 1, 1, 1)
       if G.PCT_STATS[s.stat] then GameTooltip:AddLine(L["Worth per 1%"], 0.8, 0.8, 0.8) end
       if s.stat == "HASTE" then GameTooltip:AddLine(L["Worth per point of haste rating"], 0.8, 0.8, 0.8) end
+      if s.stat == "HIT" then
+        local cap = Q.GearWeights.HitCap(Q.player.class, roleNow(), Q.player.level)
+        if cap > 0 then GameTooltip:AddLine(L("Counts in full up to %d%% from gear at your level", cap), 0.8, 0.8, 0.8, true) end
+      end
       GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)

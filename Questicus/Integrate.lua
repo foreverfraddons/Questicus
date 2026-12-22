@@ -20,6 +20,7 @@ local function register()
     available = function() return true end,
     isOn = function() local f = Q.Guide.Frame(); return f and f:IsShown() or false end,
     set = function(on)
+      Q.db.guide.shown = on and true or false    -- (the setting says what you chose, wherever you chose it)
       if on then Q:ShowGuide() else local f = Q.Guide.Frame(); if f then f:Hide() end end
     end,
   }) and true or false
@@ -438,7 +439,35 @@ local function zlog(what, withCaller, list)
   zadd(list or zt.log, key, ("%.2f %s | %s%s"):format(t, what, zstate(),
     from ~= "" and (" | from " .. from) or ""), 300, t)
 end
-Q:Command("maptrace", "write down what zooms / moves the world map until the next /reload (for a bug report)", function()
+-- the saved trace as text (bug job T-0024: the trace is only in the player's own saved file, a ticket doesn't carry it):
+-- the jumps with what came before them, then the last lines, short enough for a bug report
+function Q.MapTraceText()
+  local d = type(Q.db.uiDebug) == "table" and Q.db.uiDebug or {}
+  local out = {}
+  -- (a | starts a colour / icon code in a text box: "ZoomIn|HandyNotes" would swallow the addon's name)
+  local function ln(l) out[#out + 1] = (tostring(l):gsub("|", "/")):sub(1, 220) end
+  local log = type(d.zoom) == "table" and d.zoom or {}
+  if #log == 0 then return nil end
+  ln(log[1])
+  for i, j in ipairs(type(d.zoomJumps) == "table" and d.zoomJumps or {}) do
+    if i > 4 then break end
+    ln("JUMP " .. tostring(j.at)); ln("  asked by: " .. tostring(j.askedBy))
+    local b = type(j.before) == "table" and j.before or {}
+    for k = math.max(1, #b - 4), #b do ln("  " .. tostring(b[k])) end
+  end
+  local w = type(d.zoomWindow) == "table" and d.zoomWindow or {}
+  if #w > 0 then ln("WINDOW"); for k = math.max(1, #w - 4), #w do ln("  " .. tostring(w[k])) end end
+  ln("LAST LINES")
+  for k = math.max(2, #log - 14), #log do ln("  " .. tostring(log[k])) end
+  return table.concat(out, "\n")
+end
+Q:Command("maptrace", "write down what zooms / moves the world map until the next /reload (for a bug report); /qc maptrace show = the saved one, to copy", function(arg)
+  if arg == "show" then
+    local text = Q.MapTraceText()
+    if not text then Q:Print(L["No map trace saved yet - /qc maptrace starts one."]) return end
+    Q.Way.ShowText(L["Map trace: Ctrl+C copies it - paste it into your bug report"], text)
+    return
+  end
   if zt then Q:Print(L["The map trace is already on - zoom the map until it goes wrong, then /reload."]) return end
   local m = WorldMapFrame
   local sc = m and m.ScrollContainer
@@ -510,5 +539,5 @@ Q:Command("maptrace", "write down what zooms / moves the world map until the nex
   end)
   m:HookScript("OnShow", function() last = nil; zlog("map opened", false) end)
   m:HookScript("OnHide", function() zlog("map closed", false) end)
-  Q:Print(L["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload - that saves it for the bug report."])
+  Q:Print(L["Map trace on (it replaces the last one): open the map and zoom in and out until it goes wrong, then /reload and /qc maptrace show to copy it."])
 end)

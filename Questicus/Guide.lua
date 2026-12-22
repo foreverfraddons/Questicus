@@ -959,6 +959,20 @@ local function build()
   cur.up = T.Text(cur, 11, T.c.good)
   cur.up:SetPoint("TOPLEFT", cur.info, "BOTTOMLEFT", 0, -3)
   cur.up:SetPoint("RIGHT", -8, 0)
+  -- (a click on the upgrade: where its percentage comes from)
+  cur.upBtn = CreateFrame("Button", nil, cur)
+  cur.upBtn:SetPoint("TOPLEFT", cur.up, "TOPLEFT", -2, 2)
+  cur.upBtn:SetPoint("BOTTOMRIGHT", cur.up, "BOTTOMRIGHT", 2, -2)
+  cur.upBtn:SetFrameLevel((cur:GetFrameLevel() or 1) + 3)
+  cur.upBtn:SetScript("OnClick", function() if cur.upItem and Q.GearWhy then Q.GearWhy:Show(cur.upItem) end end)
+  cur.upBtn:SetScript("OnEnter", function(b)
+    if not cur.upItem then return end
+    GameTooltip:SetOwner(b, "ANCHOR_BOTTOMLEFT")
+    GameTooltip:AddLine(L["Click: why it's better, stat by stat"], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  cur.upBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  cur.upBtn:Hide()
   cur.skip = T.Button(cur, L["Skip"], 46, 18)
   cur.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
   cur.skip:SetScript("OnClick", function()
@@ -1186,7 +1200,18 @@ local function build()
   -- (Alt+Z, cinematics, screenshots) and not while logging out or reloading
   frame:SetScript("OnHide", function()
     if Q.loggingOut or not UIParent:IsShown() then return end
-    g.shown = false
+    -- (closed by you: the X, a command, a setting, Command Center's dock - all of those run through Questicus' or
+    -- Command Center's code. Hidden by another addon's code: the setting stays on and the guide comes back, T-0034)
+    local who = debugstack and tostring(debugstack(2, 8, 0)) or ""
+    -- (the nearest addon in the call: one that hides it from its own hook on our Show has Questicus further back. No
+    -- addon at all: a macro of yours)
+    local by = who:match("AddOns[/\\]([^/\\]+)")
+    if not by or by == "Questicus" or by == "CommandCenter" then
+      g.shown = false
+      return
+    end
+    GD.hiddenBy = who:gsub("\n", " < "):sub(1, 400)
+    Q.After(0.5, function() GD.Guard() end)
   end)
   frame:SetScript("OnShow", function() g.shown = true end)
   local acc = 0
@@ -1291,6 +1316,8 @@ function GD:Refresh()
       cur.obj:SetText(L["Try a wider level range in /qc options, or /qc unskip."])
     end
     cur.up:SetText("")
+    cur.upItem = nil
+    cur.upBtn:Hide()
     cur.skip:Hide(); cur.map:Hide()
     if cur.more then cur.more:Hide() end; GD.foldKey = nil
     cur.obj:SetHeight(0)
@@ -1425,6 +1452,9 @@ function GD:Refresh()
     cur.more.t:SetTexture(unfolded and "Interface\\Buttons\\Arrow-Up-Up" or "Interface\\Buttons\\Arrow-Down-Up")
     local up = s.upgrade
     cur.up:SetText(up and (L["Upgrade: "] .. itemText(up.item) .. (" +%d%%"):format(math.floor(up.pct))) or "")
+    cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
+    if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
+    cur.upBtn:SetShown(cur.upItem ~= nil)
     cur.skip:Show(); cur.map:Show()
   end
   -- layout of the current box
@@ -1576,6 +1606,38 @@ function GD:ResetSize()
   GD:Refresh()
 end
 
+-- the guide's setting is on but the window isn't there: another addon's code hid it, or it was hidden while the whole
+-- interface was (Alt+Z, a cinematic, a dialogue addon - the window gets no OnHide then), bug job T-0034. It comes back,
+-- and who hid it is noted in QuesticusDB.uiDebug.guideHide (the last 5). At most 3 times in 5 minutes
+local back = {}
+function GD.Guard()
+  if not frame or frame:IsShown() or not Q.db.guide.shown or not Q.char.surveyDone then return end
+  if not UIParent:IsShown() or (Q.CollectOnly and Q.CollectOnly()) then return end
+  local t = GetTime and GetTime() or 0
+  for i = #back, 1, -1 do if t - back[i] > 300 then table.remove(back, i) end end
+  if #back >= 3 then return end
+  back[#back + 1] = t
+  Q.db.uiDebug = type(Q.db.uiDebug) == "table" and Q.db.uiDebug or {}
+  local log = type(Q.db.uiDebug.guideHide) == "table" and Q.db.uiDebug.guideHide or {}
+  Q.db.uiDebug.guideHide = log
+  log[#log + 1] = (date and date("%m-%d %H:%M:%S ") or "") .. (GD.hiddenBy or "hidden with the whole interface")
+  GD.hiddenBy = nil
+  if #log > 5 then table.remove(log, 1) end
+  Q:ShowGuide()
+end
+if UIParent and UIParent.HookScript then
+  UIParent:HookScript("OnShow", function() Q.After(0.5, function() GD.Guard() end) end)
+end
+-- shown, but with no place on the screen (its anchor was taken away): back to its spot
+local function checkPlace()
+  if not frame or not frame:IsShown() or frame.sizing or not frame.GetRect then return end
+  if Q.Layout and Q.Layout.Active and Q.Layout:Active() then return end
+  if frame:GetRect() ~= nil then return end
+  local g = Q.db.guide
+  frame:ClearAllPoints()
+  if g.at then frame:SetPoint(g.at[1], UIParent, g.at[1], g.at[2], g.at[3]) else frame:SetPoint("CENTER") end
+end
+
 function Q:ShowGuide()
   if Q.CollectOnly and Q.CollectOnly() then
     Q:Print(L["collection mode is on - Questicus only records (/qc collectonly to guide again)"])
@@ -1590,12 +1652,13 @@ function Q:ShowGuide()
     frame.__fromDock = nil
   end
   frame:Show()
+  checkPlace()
   GD:Refresh()
 end
 function Q:ToggleGuide()
   if frame and frame:IsShown() then
-    frame:Hide()
     Q.db.guide.shown = false
+    frame:Hide()
   else
     Q.db.guide.shown = true
     Q:ShowGuide()
@@ -1607,8 +1670,8 @@ GD.Card = function() return cur end
 Q:On("QC_PLAN_UPDATED", function()
   GD.focus = 1
   if Q.db.guide.shown and Q.char.surveyDone then
-    if not frame then build() end
-    frame:Show()
+    if not frame then build(); frame:Show() else GD.Guard() end
+    checkPlace()
   end
   GD:Refresh()
 end)

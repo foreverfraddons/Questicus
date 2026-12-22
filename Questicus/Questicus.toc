@@ -21,6 +21,7 @@ Secrets.lua
 Flight.lua
 Quests.lua
 Events.lua
+Weights.lua
 Gear.lua
 Planner.lua
 Books.lua
@@ -35,6 +36,7 @@ Auto.lua
 Collect.lua
 Record.lua
 Popup.lua
+GearWhy.lua
 Details.lua
 Learn.lua
 Patrol.lua

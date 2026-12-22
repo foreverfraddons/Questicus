@@ -223,7 +223,7 @@ local function register()
       else
         if Q.Arrow and Q.Arrow.Preview then pcall(Q.Arrow.Preview, Q.Arrow, false) end
         local was, f = EM.guideWas, rawget(_G, "QuesticusGuide")
-        if was and not was[1] and f then f:Hide(); Q.db.guide.shown = was[2] end
+        if was and not was[1] and was[2] == false and f then f:Hide(); Q.db.guide.shown = was[2] end
         EM.guideWas = nil
       end
     end)

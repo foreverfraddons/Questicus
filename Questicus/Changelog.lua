@@ -6,7 +6,19 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    added = {
+      "Why an item is an upgrade: click the upgrade in the guide (or /qc why with an item link) for the sum behind the percentage - every stat, what it's worth to you, the points it adds, and how much better all your gear gets. Item tooltips show the percentage too (Shift: why), unless another gear addon already does.",
+    },
+    changed = {
+      "Quest reward picks go for the item that adds the most to your character, not the one with the biggest percentage over a weak item.",
+      "New stat weights for every class and role, following your level: from the WoWSims Forever simulator and class guides at level 60, with Stamina, Spirit and wands counting more while you level alone. Hit and expertise only count up to what helps you, and an off-hand weapon counts as one.",
+    },
+    fixed = {
+      "The guide window comes back when another addon hid it, or when it went missing along with the whole interface (Alt+Z, a cinematic), while its setting is on.",
+      "No more error from the marks on nameplates when a plate has protected parts (Marks.lua \"attempt to perform boolean test on a secret boolean value\" / \"Attempt to access forbidden object\").",
+    },
+  },
   { v = "0.9.050",
     added = {
       "The Great Outdoors: the arrow's step says to /sit by the campfire, then counts down the minute until Boosted Rest.",

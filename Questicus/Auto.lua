@@ -237,6 +237,7 @@ function Q.ProfessionChoice(n)
   return false
 end
 
+local rewardOpen = false          -- (a quest's reward page is up)
 Q:On("QUEST_COMPLETE", function()
   if paused() or not Q.prefs.autoTurnIn then return end
   local n = GetNumQuestChoices and GetNumQuestChoices() or 0
@@ -248,11 +249,21 @@ Q:On("QUEST_COMPLETE", function()
     Q:Print(L["pick the profession you want from the rewards - Questicus leaves that choice to you"])
     return
   end
-  local i, isUpgrade, pct = G:BestChoice()
-  if not i then return end
-  -- never handed in on its own: you confirm the pick (or choose another in the quest window)
-  Q.ConfirmReward(i, isUpgrade, pct)
+  local quest, tries = GetQuestID and GetQuestID() or 0, 0
+  rewardOpen = true
+  local function pick()
+    -- (closed, or another quest, while a reward was loading)
+    if tries > 0 and (not rewardOpen or (GetQuestID and GetQuestID() or 0) ~= quest or not Q.prefs.autoReward or paused()) then return end
+    local i, isUpgrade, pct, loading = G:BestChoice()
+    -- (the game is still fetching a reward or something you wear: ask again a few times, then it's yours to choose)
+    if loading and tries < 6 then tries = tries + 1; Q.After(0.4, pick); return end
+    if not i then return end
+    -- never handed in on its own: you confirm the pick (or choose another in the quest window)
+    Q.ConfirmReward(i, isUpgrade, pct)
+  end
+  pick()
 end)
+Q:On("QUEST_FINISHED", function() rewardOpen = false end)
 
 -- ------------------------------------------------------------------ confirm the reward
 -- A small card beside the quest window: the reward Questicus would pick, why, and two buttons.

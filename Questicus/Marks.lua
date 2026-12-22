@@ -127,13 +127,24 @@ end
 -- bar, outside the plate's box, so the mark hangs on the name's text itself. Nothing on the plate is
 -- MEASURED (GetTop / GetRect ... on an enemy's plate is a blocked action on WoW Forever, reported
 -- even inside pcall) - the mark is only anchored to the name, which needs no measuring.
+-- (bug job T-0035: a plate can hold parts of the game's own that addons may not touch at all - reading one is
+-- an error - and since 1.60.1 71542 "is it shown" can be a secret on an enemy's plate, which can't be tested. Such a
+-- part is passed over, and so is everything inside it)
 local LETTER = "%a"
+local function usable(o)
+  if o == nil or type(o) ~= "table" then return false end
+  local okF, no = pcall(function() return o.IsForbidden and o:IsForbidden() end)
+  if not okF or Q.Secret(no) or no then return false end
+  local okS, on = pcall(function() return o:IsShown() end)
+  if not okS or Q.Secret(on) then return false end
+  return on and true or false
+end
 local function nameText(f, depth, skip, want)
   if not f or f == skip or depth > 4 then return end
   local ok, regions = pcall(function() return { f:GetRegions() } end)
   local any
   for _, r in ipairs(ok and regions or {}) do
-    if r.GetObjectType and r:GetObjectType() == "FontString" and r:IsShown() then
+    if usable(r) and r.GetObjectType and r:GetObjectType() == "FontString" then
       local okT, txt = pcall(r.GetText, r)
       if okT and type(txt) == "string" and not Q.Secret(txt) and txt ~= "" then
         if want and txt == want then return r, true end
@@ -144,7 +155,7 @@ local function nameText(f, depth, skip, want)
   end
   local okC, kids = pcall(function() return { f:GetChildren() } end)
   for _, k in ipairs(okC and kids or {}) do
-    if k:IsShown() then
+    if k ~= skip and usable(k) then
       local r, exact = nameText(k, depth + 1, skip, want)
       if exact then return r, true end
       any = any or r

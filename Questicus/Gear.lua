@@ -40,12 +40,12 @@ local SCHOOLS = { MAGE = { arcane = true, fire = true, frost = true }, WARLOCK =
   PRIEST = { shadow = true, holy = true }, DRUID = { arcane = true, nature = true },
   SHAMAN = { nature = true, fire = true, frost = true }, PALADIN = { holy = true } }
 -- WoW Forever's gear hit, crit, expertise, dodge, parry and block chance are flat "+X%" effects. When
--- the game reports them as rating it is at the level-60 rate (ForeverLevelingBiS found the same):
+-- the game reports them as rating it is at the level-60 rate (WoWSims Forever's numbers):
 -- 10 hit, 14 crit, 10 expertise, 12 dodge, 15 parry, 5 block a 1%. Questicus weighs them per 1%, so a
 -- rating-sized number is turned into percent; haste is weighed per point of rating (a small "+1%" is
--- turned into rating the other way, at about 15.8 a 1%).
+-- turned into rating the other way, at 10 a 1%).
 G.PCT = { HIT = 10, CRIT = 14, EXP = 10, DODGE = 12, PARRY = 15, BLOCKPCT = 5 }
-local HASTE_PER_PCT = 15.8
+local HASTE_PER_PCT = 10
 -- an item's stats in Questicus' terms: { STR = 5, CRIT = 1 (%), HASTE = 16 (rating), ... }
 local function norm(st)
   local out = {}
@@ -73,24 +73,37 @@ local function norm(st)
 end
 G.NormStats = norm
 
--- weights per point, tuned for levelling (weapon speed/DPS matters a lot early); hit, crit, expertise,
--- dodge, parry and block chance per 1%, haste per point of rating
+-- the weights: Weights.lua (per class, role and level). W only names the roles there are, with something to fall back
+-- on for a class / role that table doesn't have
+local GW = Q.GearWeights
 local W = {
-  melee = { STR = 2.0, AGI = 1.0, STA = 0.7, INT = 0.25, AP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, EXP = 5, HP5 = 0.3, DPS = 9, ARMOR = 0.012 },
-  agile = { AGI = 2.0, STR = 1.0, STA = 0.7, AP = 0.9, FAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.6, EXP = 5, HP5 = 0.3, DPS = 8, ARMOR = 0.012 },
-  ranged = { AGI = 2.2, STA = 0.7, INT = 0.5, AP = 0.5, RAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, HP5 = 0.2, DPS = 1.5, RDPS = 9, ARMOR = 0.01 },
-  caster = { INT = 1.0, SPI = 0.7, STA = 0.8, SP = 1.2, SDMG = 1.2, SCHOOL = 1.0, SPEN = 0.3, CRIT = 9, HIT = 9, HASTE = 0.5, MP5 = 1.5, WDPS = 4, ARMOR = 0.005 },
-  heal = { INT = 1.0, SPI = 1.0, STA = 0.5, SP = 0.6, HEAL = 0.8, HASTE = 0.3, MP5 = 2.0, ARMOR = 0.005 },
-  tank = { STA = 1.6, AGI = 1.0, STR = 1.0, FAP = 0.3, ARMOR = 0.05, DEF = 2.0, DODGE = 14, PARRY = 13.5, BLOCKPCT = 3, BLOCK = 0.5, EXP = 4, HP5 = 0.6, HASTE = 0.1, DPS = 4 },
+  melee = GW.AT60.WARRIOR.melee, agile = GW.AT60.ROGUE.agile, ranged = GW.AT60.HUNTER.ranged,
+  caster = GW.AT60.MAGE.caster, heal = GW.AT60.PRIEST.heal, tank = GW.AT60.WARRIOR.tank,
 }
 G.WEIGHTS = W
+-- two weapons in hand (an off-hand weapon, not a shield or a held item)
+local function dualWield()
+  local l = GetInventoryItemLink and GetInventoryItemLink("player", 17)
+  local loc = l and select(9, Q.GetItemInfo(l))
+  return loc == "INVTYPE_WEAPON" or loc == "INVTYPE_WEAPONOFFHAND"
+end
+G.DualWield = dualWield
+-- the default weights of a role for you, now; and where they come from ("sim", "guide", "est")
+local function base(role)
+  local pl = Q.player or {}
+  local w, src = GW.For(pl.class, role, pl.level, dualWield())
+  if w then return w, src end
+  local cls = ({ melee = "WARRIOR", agile = "ROGUE", ranged = "HUNTER", caster = "MAGE", heal = "PRIEST", tank = "WARRIOR" })[role]
+  return GW.For(cls or "WARRIOR", cls and role or "melee", pl.level, false), "est"
+end
+G.BaseWeights = base
 G.STAT_NAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit", ARMOR = "Armor",
   AP = L["Attack power"], RAP = L["Ranged attack power"], FAP = "Feral attack power", SP = L["Spell power"],
   SDMG = "Spell damage", SCHOOL = "School spell damage", HEAL = "Healing", SPEN = "Spell penetration",
   CRIT = "Crit", HIT = "Hit", HASTE = "Haste", EXP = "Expertise",
   MP5 = L["Mana per 5"], HP5 = "Health per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry",
   BLOCKPCT = "Block chance", BLOCK = "Block", DPS = L["Weapon damage"],
-  RDPS = "Ranged weapon damage", WDPS = "Weapon damage (casters)" }
+  RDPS = "Ranged weapon damage", WDPS = "Wand damage", ODPS = "Off-hand damage" }
 G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SDMG", "SCHOOL", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
   "MP5", "HP5", "SPEN", "ARMOR", "DEF", "DODGE", "PARRY", "BLOCKPCT", "BLOCK", "DPS" }
 -- (shown with a % in the explanations)
@@ -119,21 +132,44 @@ local function custom(role)
   return g.custom
 end
 G.CustomWeights = custom
+-- up to 0.9.050 changing one number saved the whole table: every saved number that is still that version's default goes,
+-- so it follows your level like the rest (once per character)
+local OLD = {
+  melee = { STR = 2.0, AGI = 1.0, STA = 0.7, INT = 0.25, AP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, EXP = 5, HP5 = 0.3, DPS = 9, ARMOR = 0.012 },
+  agile = { AGI = 2.0, STR = 1.0, STA = 0.7, AP = 0.9, FAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.6, EXP = 5, HP5 = 0.3, DPS = 8, ARMOR = 0.012 },
+  ranged = { AGI = 2.2, STA = 0.7, INT = 0.5, AP = 0.5, RAP = 0.9, CRIT = 16, HIT = 16, HASTE = 0.5, HP5 = 0.2, DPS = 1.5, RDPS = 9, ARMOR = 0.01 },
+  caster = { INT = 1.0, SPI = 0.7, STA = 0.8, SP = 1.2, SDMG = 1.2, SCHOOL = 1.0, SPEN = 0.3, CRIT = 9, HIT = 9, HASTE = 0.5, MP5 = 1.5, WDPS = 4, ARMOR = 0.005 },
+  heal = { INT = 1.0, SPI = 1.0, STA = 0.5, SP = 0.6, HEAL = 0.8, HASTE = 0.3, MP5 = 2.0, ARMOR = 0.005 },
+  tank = { STA = 1.6, AGI = 1.0, STR = 1.0, FAP = 0.3, ARMOR = 0.05, DEF = 2.0, DODGE = 14, PARRY = 13.5, BLOCKPCT = 3, BLOCK = 0.5, EXP = 4, HP5 = 0.6, HASTE = 0.1, DPS = 4 },
+}
+function G.MigrateWeights()
+  local g = learned()
+  if g.weightsV == 2 then return end
+  g.weightsV = 2
+  for role, c in pairs(custom()) do
+    if type(c) == "table" then
+      for k, v in pairs(c) do
+        local d = OLD[role] and OLD[role][k]
+        if d and type(v) == "number" and math.abs(v - d) < 1e-6 then c[k] = nil end
+      end
+      if not next(c) then g.custom[role] = nil end
+    end
+  end
+end
+Q:On("QC_READY", function() G.MigrateWeights(); G:Reset() end)
 -- the stats a role has a weight for (the settings page lists these)
 function G:RoleStats(role)
-  local out, base = {}, W[role] or W.melee
+  local out, b = {}, base(role)
   for _, k in ipairs(G.STAT_ORDER) do out[#out + 1] = k end
-  for _, k in ipairs({ "RDPS", "WDPS" }) do if base[k] then out[#out + 1] = k end end
+  for _, k in ipairs({ "RDPS", "WDPS", "ODPS" }) do if b[k] and #out < 27 then out[#out + 1] = k end end
   return out
 end
 -- the default weight of a stat for a role (0 when the role doesn't count it)
-function G.DefaultWeight(role, stat) return (W[role] or W.melee)[stat] or 0 end
+function G.DefaultWeight(role, stat) return base(role)[stat] or 0 end
 function G.SetWeight(role, stat, v)
   local all = custom()
-  if not all[role] then
-    all[role] = {}
-    for k, d in pairs(W[role] or W.melee) do all[role][k] = d end   -- start from the defaults
-  end
+  -- (only the numbers you change are kept: the rest go on following your level)
+  all[role] = type(all[role]) == "table" and all[role] or {}
   all[role][stat] = math.max(0, tonumber(v) or 0)
   G:Changed()
 end
@@ -155,28 +191,32 @@ function G:Weights(role)
   if mine then
     local w = {}
     for k, v in pairs(mine) do w[k] = v end
-    -- (a stat added after you set your own weights: its default until you change it)
-    for k, v in pairs(W[role] or W.melee) do if w[k] == nil then w[k] = v end end
+    -- (the stats you left alone: their default at your level)
+    for k, v in pairs(base(role)) do if w[k] == nil then w[k] = v end end
+    if mine.HIT and not mine.HITOVER then w.HITOVER = math.min(w.HITOVER or 0, w.HIT) end
     return w
   end
-  local base = W[role] or W.melee
+  local def = base(role)
   local w = {}
-  for k, v in pairs(base) do w[k] = v end
+  for k, v in pairs(def) do w[k] = v end
   local prio = Q.prefs.statPrio
   if type(prio) == "table" and #prio > 0 then
     local top = 0
-    for _, v in pairs(base) do if v < 5 then top = math.max(top, v) end end
+    for k, v in pairs(def) do
+      if v < 5 and k ~= "WDPS" and k ~= "RDPS" and k ~= "ODPS" and k ~= "HASTE" and k ~= "HITOVER" and not G.PCT_STATS[k] then top = math.max(top, v) end
+    end
     local inPrio = {}
     for i, k in ipairs(prio) do
       inPrio[k] = true
       local mult = ({ 1.6, 1.35, 1.15, 1.05, 1.0 })[i] or 1
       local v = w[k] or (top > 0 and top * 0.6) or 1
+      if (k == "HASTE" or k == "SPEN") and not w[k] then v = top * 0.3 end
       if G.PCT_STATS[k] then v = w[k] or 12 end
       if k == "DPS" then v = w[k] or 6 end
       w[k] = v * mult
     end
     for k, v in pairs(w) do
-      if not inPrio[k] and k ~= "DPS" and k ~= "RDPS" and k ~= "WDPS" and k ~= "ARMOR" then w[k] = v * 0.8 end
+      if not inPrio[k] and k ~= "DPS" and k ~= "RDPS" and k ~= "WDPS" and k ~= "ODPS" and k ~= "ARMOR" then w[k] = v * 0.8 end
     end
   end
   for k, f in pairs(learned().stat or {}) do if w[k] then w[k] = w[k] * f end end
@@ -286,82 +326,196 @@ function G:CanUse(it, level)
   return SLOTS[it.loc] ~= nil
 end
 
+-- ------------------------------------------------------------------ scoring
+-- An item's score = each of its stats x that stat's weight, added up. Hit and expertise only count up to what still
+-- helps you (GW.HitCap), so an item is scored knowing the hit and expertise on the gear that stays on.
+local worn = {}                   -- [slot] = { link, stats, it }; what G:Reset forgets
+local function wornIn(slot)
+  local link = GetInventoryItemLink("player", slot)
+  if not link then return nil end
+  local e = worn[slot]
+  if e and e.link == link then return e end
+  local it = itemInfo(link)
+  if not it then return nil end
+  e = { link = link, it = it, st = stats(link) }
+  worn[slot] = e
+  return e
+end
+local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
+-- hit and expertise (in %) on what you wear, without the slots that change
+local function rest(without)
+  local hit, exp = 0, 0
+  for _, s in ipairs(GEAR_SLOTS) do
+    if not (without and without[s]) then
+      local e = wornIn(s)
+      if e then hit, exp = hit + (e.st.HIT or 0), exp + (e.st.EXP or 0) end
+    end
+  end
+  return { HIT = hit, EXP = exp }
+end
+-- score of a list of { it, st, off = in the off hand }; ctx = rest(); why = a table that gets [stat] = { v, pts, w, cut }
+-- and why.light = points lost to a lighter armor type
+local function scoreOf(list, role, w, ctx, why)
+  local level, class = Q.player.level, Q.player.class
+  local hit, exp = ctx.HIT, ctx.EXP
+  local hitCap, expCap = GW.HitCap(class, role, level), GW.ExpCap(level)
+  local total = 0
+  for _, e in ipairs(list) do
+    local it, sum = e.it, 0
+    local got = {}
+    local function tally(key, v, wt, cut)
+      local pts = v * wt
+      sum = sum + pts
+      if why then got[#got + 1] = { key, v, pts, wt, cut } end
+    end
+    for k, v in pairs(e.st) do
+      if k == "DPS" then
+        local ranged = it.loc == "INVTYPE_RANGED" or it.loc == "INVTYPE_RANGEDRIGHT" or it.loc == "INVTYPE_THROWN"
+        local wand = it.class == 2 and it.sub == 19
+        if wand then tally("WDPS", v, w.WDPS or 0)
+        elseif ranged then tally("RDPS", v, w.RDPS or 0)
+        elseif e.off then tally("ODPS", v, w.ODPS or (w.DPS or 0) * 0.3)
+        else tally("DPS", v, w.DPS or 0) end
+      elseif k == "HIT" then
+        local inside = math.max(0, math.min(v, hitCap - hit))
+        hit = hit + v
+        local wt = w.HIT or 0
+        local pts = inside * wt + (v - inside) * (w.HITOVER or 0)
+        tally("HIT", v, v ~= 0 and pts / v or wt, inside < v and (w.HITOVER or 0) < wt)
+      elseif k == "EXP" then
+        local inside = math.max(0, math.min(v, expCap - exp))
+        exp = exp + v
+        tally("EXP", v, v ~= 0 and inside * (w.EXP or 0) / v or 0, inside < v and (w.EXP or 0) > 0)
+      else
+        tally(k, v, w[k] or 0)
+      end
+    end
+    -- wearing a lighter armor type than you could: small penalty (you will outgrow it)
+    local f = 1
+    if it.class == 4 and it.sub and it.sub >= 1 and it.sub <= 4 and it.loc ~= "INVTYPE_CLOAK" then
+      local m = ARMOR_MAX[class] or { 1, 1 }
+      if it.sub < (level >= 40 and m[2] or m[1]) then f = 0.9 end
+    end
+    total = total + sum * f
+    if why then
+      for _, g in ipairs(got) do
+        local r = why[g[1]] or { v = 0, pts = 0, w = g[4] }
+        r.v, r.pts, r.w, r.cut = r.v + g[2], r.pts + g[3], g[4], r.cut or g[5]
+        why[g[1]] = r
+      end
+      if f < 1 then why.light = (why.light or 0) + sum * (f - 1) end
+    end
+  end
+  return total
+end
+
 function G:Score(link, role)
   local it = itemInfo(link)
   if not it then return nil end
   role = role or G:Role()
-  local w = G:Weights(role)
-  local st = stats(it.link)
-  local score = 0
-  for k, v in pairs(st) do
-    if v and v ~= 0 then
-      if k == "DPS" then
-        local ranged = it.loc == "INVTYPE_RANGED" or it.loc == "INVTYPE_RANGEDRIGHT" or it.loc == "INVTYPE_THROWN"
-        local wand = it.class == 2 and it.sub == 19
-        score = score + v * ((wand and w.WDPS) or (ranged and w.RDPS) or w.DPS or 0)
-      else
-        score = score + v * (w[k] or 0)
-      end
-    end
-  end
-  -- wearing a lighter armor type than you could: small penalty (you will outgrow it)
-  if it.class == 4 and it.sub and it.sub >= 1 and it.sub <= 4 then
-    local m = ARMOR_MAX[Q.player.class] or { 1, 1 }
-    local best = Q.player.level >= 40 and m[2] or m[1]
-    if it.sub < best then score = score * 0.9 end
-  end
-  return score, it
+  return scoreOf({ { it = it, st = stats(it.link) } }, role, G:Weights(role), rest(SLOTS[it.loc] and { [SLOTS[it.loc][1]] = true })), it
 end
 
-local function equippedScore(slot, role)
-  local link = GetInventoryItemLink("player", slot)
-  if not link then return 0, nil end
-  return G:Score(link, role) or 0, link
+-- what everything you wear is worth together (for "your whole gear"); nil while something is still loading
+local wornTotal
+local function totalWorn(role, w)
+  if wornTotal then return wornTotal end
+  local list = {}
+  for _, s in ipairs(GEAR_SLOTS) do
+    local e = wornIn(s)
+    if not e and GetInventoryItemLink("player", s) then return nil end
+    if e then list[#list + 1] = { it = e.it, st = e.st, off = s == 17 } end
+  end
+  wornTotal = scoreOf(list, role, w, { HIT = 0, EXP = 0 })
+  return wornTotal
+end
+
+-- how an item compares with what you wear: { new, old, gain, pct, slot, replaced (link), it, role, w, empty,
+-- whyNew, whyOld (with `explain`), whole }. nil = still loading; false = not for you
+local function compare(item, level, explain)
+  local it = itemInfo(item)
+  if not it then return nil end                  -- not cached yet
+  local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
+  if id and learned().deny[id] then return false end   -- you said it's not for you
+  if not G:CanUse(it, level) then return false end
+  local slots = SLOTS[it.loc]
+  if not slots then return false end
+  local cls = Q.player.class
+  if it.loc == "INVTYPE_WEAPON" and not DUAL[cls] then slots = { 16 } end
+  if it.loc == "INVTYPE_WEAPONOFFHAND" and not DUAL[cls] then return false end
+  local role = G:Role()
+  local w = G:Weights(role)
+  local st = stats(it.link)
+  -- the ways to put it on: each { slot, the slots it empties }
+  local ways = {}
+  local mh = wornIn(16)
+  if it.loc == "INVTYPE_2HWEAPON" then
+    ways[1] = { 16, { [16] = true, [17] = true } }
+  elseif mh and mh.it.loc == "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17 or slots[2] == 17) then
+    -- a two-hander in the main hand: a one-hander, shield or off-hand item means taking it off, so it has
+    -- to beat the whole two-hander (the empty off-hand slot made every one of them a "+100%" upgrade)
+    ways[1] = { slots[1], { [16] = true, [17] = true } }
+  else
+    for _, s in ipairs(slots) do ways[#ways + 1] = { s, { [s] = true } } end
+  end
+  local best
+  for _, way in ipairs(ways) do
+    local slot, out = way[1], way[2]
+    local ctx = rest(out)
+    local oldList = {}
+    for _, s in ipairs(GEAR_SLOTS) do
+      local e = out[s] and wornIn(s)
+      if e then oldList[#oldList + 1] = { it = e.it, st = e.st, off = s == 17 } end
+      if out[s] and not e and GetInventoryItemLink("player", s) then return nil end   -- (what you wear is loading)
+    end
+    local newList = { { it = it, st = st, off = slot == 17 } }
+    local new, old = scoreOf(newList, role, w, ctx), scoreOf(oldList, role, w, ctx)
+    if not best or new - old > best.gain then
+      local r = wornIn(slot) or wornIn(16)
+      best = { new = new, old = old, gain = new - old, slot = slot, it = it, role = role, w = w, out = out,
+        replaced = #oldList > 0 and ((out[slot] and wornIn(slot) or r) or {}).link or nil, empty = #oldList == 0,
+        newList = newList, oldList = oldList, ctx = ctx }
+    end
+  end
+  if not best then return false end
+  -- (what you wear there may score nothing at all - a trinket with only a "Use:" effect: no percentage to work out)
+  best.zero = not best.empty and best.old <= 0 and best.new > 0
+  best.pct = best.old > 0 and best.gain / best.old * 100 or (best.gain > 0 and 100 or 0)
+  if explain then
+    best.whyNew, best.whyOld = {}, {}
+    scoreOf(best.newList, role, w, best.ctx, best.whyNew)
+    scoreOf(best.oldList, role, w, best.ctx, best.whyOld)
+    local all = totalWorn(role, w)
+    if all and all > 0 then best.whole = best.gain / all * 100 end
+  end
+  return best
+end
+G.Compare = compare
+
+-- (the same item: its id and its random suffix - "of the Bear" and "of the Tiger" share one id)
+local function suffixOf(link)
+  local s = tostring(link or ""):match("item:%d*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:(%-?%d*)")
+  return tonumber(s) or 0
+end
+function G.IsWorn(id, link)
+  for _, s in ipairs(GEAR_SLOTS) do
+    local e = id and wornIn(s)
+    if e and e.it.id == id and suffixOf(e.it.link) == suffixOf(link) then return true end
+  end
+  return false
 end
 
 -- Upgrade check: returns gain (score points), percent, slot, the item it replaces
 function G:Upgrade(item, level)
-  local score, it = G:Score(item)
-  if not score then return nil end            -- not cached yet
-  local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
-  if id and learned().deny[id] then return 0 end   -- you said it's not for you
-  if not G:CanUse(it, level) then return 0 end
-  local slots = SLOTS[it.loc]
-  if not slots then return 0 end
-  local cls = Q.player.class
-  if it.loc == "INVTYPE_WEAPON" and not DUAL[cls] then slots = { 16 } end
-  if it.loc == "INVTYPE_WEAPONOFFHAND" and not DUAL[cls] then return 0 end
-  local base, replaced, bestSlot
-  if it.loc == "INVTYPE_2HWEAPON" then
-    local mh = equippedScore(16)
-    local oh = equippedScore(17)
-    base, bestSlot = mh + oh, 16
-    replaced = GetInventoryItemLink("player", 16)
-  else
-    -- a two-hander in the main hand: a one-hander, shield or off-hand item means taking it off, so it has
-    -- to beat the whole two-hander (the empty off-hand slot made every one of them a "+100%" upgrade)
-    local mhLink = GetInventoryItemLink("player", 16)
-    local mhLoc = mhLink and select(9, Q.GetItemInfo(mhLink))
-    if mhLoc == "INVTYPE_2HWEAPON" and (slots[1] == 16 or slots[1] == 17 or slots[2] == 17) then
-      local mh = equippedScore(16)
-      base, replaced, bestSlot = mh, mhLink, 16
-    else
-      for _, s in ipairs(slots) do
-        local sc, l = equippedScore(s)
-        if not base or sc < base then base, replaced, bestSlot = sc, l, s end
-      end
-    end
-  end
-  base = base or 0
-  local gain = score - base
-  if gain <= 0 then return 0 end
-  local pct = base > 0 and gain / base * 100 or 100
-  return gain, pct, bestSlot, replaced, it
+  local c = compare(item, level)
+  if c == nil then return nil end                -- not cached yet
+  if not c or c.gain <= 0 then return 0 end
+  return c.gain, c.pct, c.slot, c.replaced, c.it
 end
 
 -- ------------------------------------------------------------------ quest rewards
 local qcache, qver = {}, nil
-function G:Reset() wipe(qcache) end
+function G:Reset() wipe(qcache); wipe(worn); wornTotal = nil end
 -- the quest's reward items: what the game showed (QS.Rewards: quest windows / recordings) wins over the
 -- database's item -> quest list, which only fills quests nobody has opened yet
 local function rewardItems(qid)
@@ -388,7 +542,8 @@ function G:QuestUpgrade(qid)
   for _, item in ipairs(items) do
     local gain, pct = G:Upgrade(item, lv)
     if gain == nil then pending = true
-    elseif gain > 0 and (not best or pct > best.pct) then best = { item = item, pct = pct, gain = gain } end
+    -- (the most points, not the biggest percentage: +40% on a weak ring can do less for you than +10% on a weapon)
+    elseif gain > 0 and (not best or gain > best.gain) then best = { item = item, pct = pct, gain = gain } end
   end
   if pending and not best then return nil end
   qcache[qid] = best
@@ -399,16 +554,19 @@ end
 function G:BestChoice()
   local n = GetNumQuestChoices and GetNumQuestChoices() or 0
   if n <= 1 then return n == 1 and 1 or nil end
-  local bestI, bestPct, sellI, sellV = nil, 0, 1, -1
+  local bestI, bestPct, bestGain, sellI, sellV, loading = nil, 0, 0, 1, -1, false
   for i = 1, n do
     local link = GetQuestItemLink("choice", i)
     if link then
       local gain, pct = G:Upgrade(link)
-      if gain and gain > 0 and pct > bestPct then bestI, bestPct = i, pct end
+      if gain == nil then loading = true end
+      if gain and gain > 0 and gain > bestGain then bestI, bestPct, bestGain = i, pct, gain end
       local it = itemInfo(link)
       if it and it.sell > sellV then sellI, sellV = i, it.sell end
-    end
+    else loading = true end                       -- (the game doesn't have this reward yet)
   end
+  -- (something still loading: no advice yet rather than a wrong one - Auto.lua asks again)
+  if loading then return nil, false, 0, true end
   return bestI or sellI, bestI ~= nil, bestPct
 end
 
@@ -503,38 +661,87 @@ Q:On("GET_ITEM_INFO_RECEIVED", function()
   Q.Throttle("iteminfo", 1.5, function() G:Reset(); Q:Send("QC_REPLAN") end)
 end)
 Q:On("PLAYER_LEVEL_UP", function() G:Reset() end)
+Q:On("QC_PREFS_CHANGED", function() G:Reset() end)       -- (role, stat priority, weapon types: the setup questions)
 
 -- ------------------------------------------------------------------ why this item / not for me
--- lines explaining an upgrade: how much better, which stats make it, how it fits your priority
+-- the breakdown of an item against what you wear: { rows = { { k, new, old, dv, w, pts, cut } } (most points first),
+-- light = points for a lighter armor type, c = compare()'s table }; nil = loading, false = not for you
+function G:Breakdown(item, level)
+  local c = compare(item, level, true)
+  if not c then return c end
+  local rows, seen = {}, {}
+  local function row(k)
+    if seen[k] or k == "light" then return end
+    seen[k] = true
+    local n, o = c.whyNew[k], c.whyOld[k]
+    local nv, ov, np, op = n and n.v or 0, o and o.v or 0, n and n.pts or 0, o and o.pts or 0
+    rows[#rows + 1] = { k = k, new = nv, old = ov, dv = nv - ov, w = (n or o).w, pts = np - op, newPts = np, oldPts = op,
+      cut = (n and n.cut) or (o and o.cut) }
+  end
+  for k in pairs(c.whyNew) do row(k) end
+  for k in pairs(c.whyOld) do row(k) end
+  table.sort(rows, function(a, b)
+    local x, y = math.abs(a.pts), math.abs(b.pts)
+    if x ~= y then return x > y end
+    return a.k < b.k
+  end)
+  return { rows = rows, light = (c.whyNew.light or 0) - (c.whyOld.light or 0), c = c }
+end
+-- a stat's amount as text
+function G.StatText(k, v, sign)
+  local n = (k == "DPS" or k == "RDPS" or k == "WDPS" or k == "ODPS") and ("%.1f"):format(v) or ("%g"):format(math.floor(v * 100 + 0.5) / 100)
+  return (sign and v > 0 and "+" or "") .. n .. (G.PCT_STATS[k] and "%" or "")
+end
+local function num(v) return ("%.1f"):format(v) end
+G.SOURCE_TEXT = {
+  sim = "Weights: WoWSims Forever at level 60, scaled to your level",
+  guide = "Weights: class guides for level 60, scaled to your level",
+  est = "Weights: an estimate from similar classes, scaled to your level",
+}
+function G.SourceText(role)
+  if custom(role) then return L["Weights: your own (Options > Stat weights)"] end
+  local _, src = base(role)
+  return L[G.SOURCE_TEXT[src] or G.SOURCE_TEXT.est]
+end
+-- lines explaining an upgrade: the sum behind the percentage, which stats make it, how it fits your priority
+-- (at your level, or at the item's when it's for later: the route plans upgrades for the level you'll have then)
+function G.LevelFor(item)
+  local it = itemInfo(item)
+  return math.max(Q.player.level, it and it.req or 0)
+end
 function G:Explain(item)
   local out = {}
-  local gain, pct, slot, replaced, it = G:Upgrade(item)
-  if not gain then return out end
-  if gain == 0 then
+  local b = G:Breakdown(item, G.LevelFor(item))
+  if b == nil then return out end
+  if not b or b.c.gain <= 0 then
     local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
     if id and learned().deny[id] then out[#out + 1] = L["You turned it down: "] .. learned().deny[id] end
     return out
   end
-  local rname = replaced and (Q.GetItemInfo(replaced)) or "nothing"
-  out[#out + 1] = L("%+d%% over %s", math.floor(pct + 0.5), rname)
-  local role = G:Role()
-  local w = G:Weights(role)
-  local st = stats(it.link)
-  local parts = {}
-  for k, v in pairs(st) do
-    if v and v ~= 0 and (w[k] or 0) > 0 then parts[#parts + 1] = { k = k, v = v, s = v * w[k] } end
+  local c = b.c
+  if c.empty then
+    out[#out + 1] = L("%s points for an empty slot", num(c.new))
+  elseif c.zero then
+    out[#out + 1] = L("%s points - what you wear there has no stats that count", num(c.new))
+  else
+    out[#out + 1] = L("%+d%% over %s", math.floor(c.pct + 0.5), c.replaced and Q.GetItemInfo(c.replaced) or L["nothing"])
+      .. (" (%s > %s)"):format(num(c.old), num(c.new))
   end
-  table.sort(parts, function(a, b) return a.s > b.s end)
-  local t = {}
-  for i = 1, math.min(3, #parts) do
-    local p = parts[i]
-    t[#t + 1] = ("%s %s"):format(p.k == "DPS" and ("%.1f"):format(p.v) or ("+" .. p.v .. (G.PCT_STATS[p.k] and "%" or "")), Q.L[G.STAT_NAMES[p.k] or p.k])
+  local shown, other = 0, b.light
+  for _, r in ipairs(b.rows) do
+    if math.abs(r.pts) >= 0.05 then
+      if shown < 4 then
+        shown = shown + 1
+        out[#out + 1] = ("%s %s: %+.1f"):format(G.StatText(r.k, r.dv, true), L[G.STAT_NAMES[r.k] or r.k], r.pts)
+      else other = other + r.pts end
+    end
   end
-  if #t > 0 then out[#out + 1] = L["Mostly from "] .. table.concat(t, ", ") .. " (" .. (G.ROLE_NAMES[role] or role) .. ")" end
+  if math.abs(other) >= 0.05 then out[#out + 1] = L("the rest: %+.1f", other) end
+  if c.whole then out[#out + 1] = L("All your gear together: %+.1f%%", c.whole) end
   local prio = Q.prefs.statPrio
-  if type(prio) == "table" and parts[1] then
+  if type(prio) == "table" and b.rows[1] then
     for i, k in ipairs(prio) do
-      if k == parts[1].k then out[#out + 1] = ("Matches your stat priority: %s is your #%d"):format(G.STAT_NAMES[k] or k, i) end
+      if k == b.rows[1].k then out[#out + 1] = L("Matches your stat priority: %s is your #%d", L[G.STAT_NAMES[k] or k], i) end
     end
   end
   return out
@@ -587,7 +794,7 @@ Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function
     -- (only your gear answers: the stat weights you set yourself - Options > Stat weights - stay)
     local custom = Q.char.gear and Q.char.gear.custom
     Q.char.gear = nil
-    if custom then learned(); Q.char.gear.custom = custom end
+    if custom then learned(); Q.char.gear.custom, Q.char.gear.weightsV = custom, 2 end
     G:Reset(); Q:Send("QC_REPLAN")
     Q:Print(L["gear answers forgotten"])
     return

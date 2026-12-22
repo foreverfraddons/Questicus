@@ -520,7 +520,8 @@ function LM:Leave()
   for _, e in ipairs(ELEMS) do plainApply(e) end
   if Q.Arrow and Q.Arrow.Preview then pcall(Q.Arrow.Preview, Q.Arrow, false) end
   -- the guide goes back to how it was (hidden, if you had it closed)
-  if LM.wasShown and LM.wasShown.guide == false and _G.QuesticusGuide then
+  -- (only when its setting was off: with the setting on, a missing guide stays now that it's back - T-0034)
+  if LM.wasShown and LM.wasShown.guide == false and LM.guideShown == false and _G.QuesticusGuide then
     _G.QuesticusGuide:Hide()
     Q.db.guide.shown = LM.guideShown
   end

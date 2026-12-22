@@ -204,6 +204,35 @@ function WY.ShowPaste()
   paste.eb:SetFocus()
 end
 
+-- a window with text to copy (Ctrl+C); typing doesn't change it
+local shown
+function WY.ShowText(title, text)
+  if not shown then
+    shown = T.Window("QuesticusCopyText", 520, 340, "", nil)
+    shown:SetFrameStrata("DIALOG")
+    local sf = CreateFrame("ScrollFrame", nil, shown, "UIPanelScrollFrameTemplate")
+    sf:SetPoint("TOPLEFT", 14, -34)
+    sf:SetPoint("BOTTOMRIGHT", -34, 14)
+    local eb = CreateFrame("EditBox", nil, sf)
+    eb:SetMultiLine(true)
+    eb:SetAutoFocus(true)
+    eb:SetFont(T.FONT, 11, "")
+    eb:SetWidth(460)
+    eb:SetScript("OnEscapePressed", function() shown:Hide() end)
+    eb:SetScript("OnTextChanged", function(self, user)
+      if user then self:SetText(shown.text or ""); self:HighlightText() end
+    end)
+    sf:SetScrollChild(eb)
+    shown.eb = eb
+  end
+  shown.text = text
+  shown.title:SetText(title)
+  shown.eb:SetText(text)
+  shown:Show()
+  shown.eb:SetFocus()
+  shown.eb:HighlightText()
+end
+
 SLASH_QUESTICUSWAY1 = "/qway"
 -- (/way too, unless another addon - TomTom - has it)
 if not (SlashCmdList.TOMTOM_WAY or (_G.TomTom)) then SLASH_QUESTICUSWAY2 = "/way" end
