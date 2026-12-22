@@ -679,3 +679,5 @@ Alliance: Praise - from the Veteran of the Third War by the Weathered Anchor, ba
 # Author notes (AuthorNotes.lua): Feast of Winter Veil
 The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Greatfather Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.
 The Gingerbread Cookies are cooked: buy the Recipe: Gingerbread Cookie and Holiday Spices (one per cookie) from the Smokywood Pastures vendors next to Great-father Winter, get Small Eggs (one per cookie - vultures, condors, owls and other birds drop them) and cook them at a fire.
+Casters: a few
+Casters: any

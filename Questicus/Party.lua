@@ -134,7 +134,7 @@ function S.SendRoute(force)
   if not amLeader() or not next(S.followers) then return end
   -- (your route paused: the party keeps the route it had - a pause isn't an empty route for everyone)
   local route
-  if P.Paused() then
+  if P.Paused() or (Q.Grind and Q.Grind.On()) then   -- (grind mode: the same, its stops aren't quests)
     if not (force and lastRoute) then return end
     route = lastRoute
   else
@@ -600,6 +600,7 @@ function S.Answer(yes)
     elseif canDo(r.id) then
       -- (accepting while your route is paused: you lead again - the focus can't go first in a paused route)
       if P.Paused() then P.SetPaused(false) end
+      if Q.Grind and Q.Grind.On() then Q.Grind.Stop() end
       endHelp(true)
       Q.char.focus = nil
       if Q.Tracker and Q.Tracker.Focus then Q.Tracker:Focus(r.id) else Q.char.focus = r.id; P:BuildAsync() end
@@ -607,6 +608,7 @@ function S.Answer(yes)
       Q:Print(L("Focus for %s: %s - the route goes there first.", r.who, title(r.id)))
     else
       if P.Paused() then P.SetPaused(false) end
+      if Q.Grind and Q.Grind.On() then Q.Grind.Stop() end
       endHelp(true)
       S.helpFocus = { who = r.who, id = r.id, point = r.point }
       send("FA:" .. r.id .. ":h:" .. r.who)

@@ -514,6 +514,9 @@ function menuItems(index)
       if Q.Party and Q.Party.EndHelp then Q.Party.EndHelp(true) end
       GD.focus = 1
     end)
+  elseif s.type == "task" and s.task and s.task.grind and Q.Grind then
+    add(L["Next stop"], L["On to the next mobs of the loop"], function() Q.Grind.Next() end)
+    add(L["Other places"], L["The grind window: every good place for your level"], function() Q.Grind.Show() end)
   elseif s.type == "task" and s.task and s.task.secret and Q.Secrets then
     -- (a secret's step the game can't see done - an emote, a talk, a tame: you say so)
     add(L["Done - next step"], L["This step of the secret is done: go on with the next one"], function()
@@ -545,6 +548,9 @@ function menuItems(index)
   end
   if Q.char.xmode and Q.Secrets then
     add(L["Leave secrets mode"], L["Back to your normal route"], function() Q.Secrets.Mode(nil); GD.focus = 1 end)
+  end
+  if Q.char.gmode and Q.Grind then
+    add(L["Leave grind mode"], L["Back to your normal route"], function() Q.Grind.Stop(); GD.focus = 1 end)
   end
   if next(P.prefer) or next(P.later) then
     add(L["Back to the normal order"], L["Forget \"do this next\" / \"skip for now\""], function()
@@ -883,7 +889,33 @@ local function build()
   end
   frame.sx:SetScript("OnLeave", function() GameTooltip:Hide(); GD.SecretsTint() end)
   frame.lvl = T.Text(frame.bar, 11, T.c.dim)
-  frame.lvl:SetPoint("RIGHT", frame.sx, "LEFT", -6, 0)
+  -- grind mode: the best places to kill mobs of your level (crossed swords; gold while it's on)
+  frame.gr = CreateFrame("Button", nil, frame.bar)
+  frame.gr:SetSize(20, 20)
+  frame.gr:SetPoint("RIGHT", frame.sx, "LEFT", -1, 0)
+  frame.gr:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.gr.icon = frame.gr:CreateTexture(nil, "OVERLAY")
+  frame.gr.icon:SetSize(16, 16)
+  frame.gr.icon:SetPoint("CENTER")
+  frame.gr.icon:SetTexture(Q.MEDIA .. "i_grind")
+  frame.gr.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
+  frame.gr:SetScript("OnClick", function() GameTooltip:Hide(); if Q.Grind then Q.Grind.Toggle() end end)
+  frame.gr:SetScript("OnEnter", function(self)
+    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Grind mode"], 1, 1, 1)
+    local g = Q.Grind and Q.Grind.On()
+    GameTooltip:AddLine(g and L("Grinding: %s", Q.Grind.MobNames(g)) or L["No quests, just mobs: the best places for your level, few casters, and the arrow leads you round them."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  function GD.GrindTint()
+    local b = frame and frame.gr
+    if not b or b:IsMouseOver() then return end
+    local c = Q.char.gmode ~= nil and T.c.gold or T.c.dim
+    b.icon:SetVertexColor(c[1], c[2], c[3], 1)
+  end
+  frame.gr:SetScript("OnLeave", function() GameTooltip:Hide(); GD.GrindTint() end)
+  frame.lvl:SetPoint("RIGHT", frame.gr, "LEFT", -6, 0)
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   frame.lvl:SetPoint("LEFT", frame.title, "RIGHT", 8, 0)
   frame.lvl:SetJustifyH("RIGHT")
@@ -977,6 +1009,7 @@ local function build()
   cur.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
   cur.skip:SetScript("OnClick", function()
     local s = P.steps[GD.focus]
+    if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
     -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
     s = (P.FirstInside and P.FirstInside(s)) or s
     if s and s.quests and s.quests[1] then
@@ -1265,9 +1298,10 @@ function GD:Refresh()
   -- (a narrow window: just "Secrets", the name would run under the buttons)
   if xm and (frame:GetWidth() or WIDTH) < 360 then xm = L["Secrets"] end
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
-    .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or ""))
+    .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or "") .. (Q.Grind and Q.Grind.On() and (frame:GetWidth() or WIDTH) >= 300 and Q.Color("ff9a5a", " - " .. L["Grind"]) or ""))
   if GD.PortalSpin then GD.PortalSpin() end
   if GD.SecretsTint then GD.SecretsTint() end
+  if GD.GrindTint then GD.GrindTint() end
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()
@@ -1286,8 +1320,16 @@ function GD:Refresh()
   local full = L("Level %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100)) ..
     (ttl and ("  -  " .. ttl .. " to " .. (lv + 1)) or "")
   -- narrow window: just the level and %, then only the %
-  frame.lvl:SetText(w >= 330 and full or (w >= 280 and L("Lv %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100))
-    or ("%d%%"):format(math.floor(xp / math.max(1, max) * 100))))
+  local mid, short = L("Lv %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100)), ("%d%%"):format(math.floor(xp / math.max(1, max) * 100))
+  frame.lvl:SetText(w >= 330 and full or (w >= 280 and mid or short))
+  -- (what really fits between the title and the buttons)
+  local room = frame.lvl:GetWidth()
+  if type(room) == "number" and room > 0 and frame.lvl.GetUnboundedStringWidth then
+    for _, txt in ipairs({ full, mid, short }) do
+      frame.lvl:SetText(txt)
+      if (frame.lvl:GetUnboundedStringWidth() or 0) <= room + 1 then break end
+    end
+  end
   -- (paused: says so first - it's what changes what the guide shows)
   if P.Paused() then frame.lvl:SetText(Q.Color(T.HEX.gold, L["Paused"])) end
   frame.xp:SetValue(xp / math.max(1, max))
@@ -1455,6 +1497,8 @@ function GD:Refresh()
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)
+    cur.skip.tip = s.task and s.task.grind and L["On to the next mobs of the loop"]
+      or L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
     cur.skip:Show(); cur.map:Show()
   end
   -- layout of the current box

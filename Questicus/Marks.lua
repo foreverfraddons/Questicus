@@ -104,6 +104,7 @@ function M:Kind(unit)
   if not id then return end
   -- attackable or not: some objectives are friendly NPCs (heal the Injured Deathguard)
   local dead = UnitIsDead and UnitIsDead(unit)
+  if Q.Grind and not dead and not P.Paused() and Q.Grind.IsMob(id) then return SKULL, L["Grind mode"] end
   if main[id] and not dead then return SKULL, main[id] .. L[" (current step)"] end
   if need[id] and not dead then return CROSS, need[id] end
   if givers[id] and not (UnitCanAttack and UnitCanAttack("player", unit)) then return STAR, givers[id] end

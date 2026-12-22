@@ -2632,7 +2632,7 @@ function P:DungeonMode(area, wing)
   Q.char.dwing = area and wing or nil
   -- (the dungeon the toggle turns back on: the title bar's button, the guide's portal right-click)
   if area then Q.char.lastDmode = { area = area, wing = wing } end
-  if area then Q.char.emode = nil; Q.char.xmode = nil end
+  if area then Q.char.emode = nil; Q.char.xmode = nil; Q.char.gmode = nil end
   wipe(meta)
   P:Reset()
   if QS.pool then QS:BuildPool() end
@@ -2767,6 +2767,24 @@ function P:Build()
     if P.steps ~= P.PAUSED then
       P.steps = P.PAUSED
       P:LogFirst(P.steps)
+      Q:Send("QC_PLAN_UPDATED", P.steps)
+    end
+    return P.steps
+  end
+  -- grind mode (Grind.lua): the loop round its mobs is the whole route
+  local grind = Q.Grind and Q.Grind.Steps()
+  if grind then
+    if P.co and coroutine.running() ~= P.co then P.co = nil end
+    B = nil
+    P.dset = nil
+    P.prevStep = nil
+    P.xpPerSec = Q.player.level < 60 and (Q.char.gmode.xph or 0) > 0 and Q.char.gmode.xph / 3600 or nil
+    -- (the same stops as before: nothing changed, nothing redraws)
+    local same = P.grindSteps and P.steps == P.grindSteps and #grind == #P.steps
+    for k, s in ipairs(same and grind or {}) do if P.steps[k].key ~= s.key or P.steps[k].point.x ~= s.point.x then same = false end end
+    if not same then
+      P.grindSteps = grind
+      P.steps = grind                   -- (not in the route log: every stop would push the quest steps out of it)
       Q:Send("QC_PLAN_UPDATED", P.steps)
     end
     return P.steps
@@ -2969,7 +2987,7 @@ function P:Build()
   steps = P.FoldRuns(steps)
   -- the step that just dropped off the top was done: keep it (the guide shows it, for notes)
   local old = P.steps and P.steps[1]
-  if old and old.key and old.type ~= "fly" and old.type ~= "hearth" then
+  if old and old.key and old.type ~= "fly" and old.type ~= "hearth" and not (old.task and old.task.grind) then
     local still = false
     for _, ns in ipairs(steps) do if ns.key == old.key then still = true; break end end
     if not still then P.prevStep = old end

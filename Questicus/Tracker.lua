@@ -381,7 +381,10 @@ function TR:Focus(id)
   end
   -- leading and helping a member with their focus: your own pick ends that
   if S and S.helpFocus then S.EndHelp(true) end
-  if Q.char.focus == id then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"])
+  -- (grinding: a quest you pick means quests again - also the one that was your focus before)
+  local ground = Q.Grind and Q.Grind.On() ~= nil
+  if ground then Q.Grind.Stop() end
+  if Q.char.focus == id and not ground then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"])
   -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
   else
     Q.char.focus = id; wipe(P.prefer)
@@ -501,7 +504,7 @@ function TR:Menu(id, anchor)
   if asks then
     add(S.SyncFocus() == id and "Stop focusing" or "Ask the leader to focus this", function() TR:Focus(id) end)
   else
-    add(Q.char.focus == id and "Stop focusing" or "Focus (go here first)", function() TR:Focus(id) end)
+    add(Q.char.focus == id and not (Q.Grind and Q.Grind.On()) and "Stop focusing" or "Focus (go here first)", function() TR:Focus(id) end)
   end
   local forced = Q.char.forced and Q.char.forced[id]
   if forced then add(L["Take off my route"], function() TR:Force(id, false) end)

@@ -19,6 +19,13 @@ local function routeQuests()
   return set
 end
 
+-- no quest route right now: the route is paused, or grind mode leads you round its mobs - or one of them just ended
+-- and the quest route is still being built (the old steps stand until it is)
+function CL.NoRoute()
+  return P.Paused() or (Q.Grind ~= nil and Q.Grind.On() ~= nil) or P.steps == nil or P.steps == P.PAUSED
+    or (P.grindSteps ~= nil and P.steps == P.grindSteps)
+end
+
 -- why a quest in your log can go (nil = keep it)
 function CL:QuestReason(id, inRoute)
   local e = QS.log[id]
@@ -44,6 +51,8 @@ function CL:QuestReason(id, inRoute)
   if m and m.dungeon then return L["dungeon quest - not in the route (needs a group)"], false end
   if info and info.level > Q.player.level + (Q.prefs.levelRange or 2) + 2 then return L["too high for now"], false end
   if not info then return L["not in the database - Questicus can't route it"], false end
+  -- (paused or grinding: there's no quest route, so "not in it" says nothing about the quest)
+  if CL.NoRoute() then return end
   return L["not in your route"], true
 end
 
@@ -134,7 +143,8 @@ function CL:Scan()
   local items = {}
   local need = neededItems(keep)
   local seen = {}
-  for _, b in ipairs(bagItems()) do
+  -- (no quest route: which items the quests ahead need isn't known, so none are offered)
+  for _, b in ipairs(CL.NoRoute() and {} or bagItems()) do
     local why = CL:ItemReason(b.item, need)
     if why then
       -- also keep items the quests you might keep need (re-checked on Clean up)

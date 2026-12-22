@@ -686,7 +686,7 @@ function S.ModeName(key)
 end
 function S.Mode(key)
   Q.char.xmode = key
-  if key then Q.char.dmode, Q.char.dwing, Q.char.emode = nil, nil, nil end
+  if key then Q.char.dmode, Q.char.dwing, Q.char.emode, Q.char.gmode = nil, nil, nil, nil end
   local P = Q.Planner
   if key then Q:Print(L("secrets mode: %s - the route only does that now (the Secrets button again to leave)", S.ModeName(key)))
   else Q:Print(L["secrets mode off - back to the normal route"]) end
