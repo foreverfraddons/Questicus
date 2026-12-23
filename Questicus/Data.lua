@@ -585,6 +585,21 @@ Q:Command("spots", "spots you hid with Ctrl-click (/qc spots undo shows the last
   if n == 0 then Q:Print(L["no spots hidden - Ctrl-click a map or minimap icon to hide it"]) end
 end)
 
+local function foundSpots(key)
+  local e = rawget(_G, "EverArrow")
+  local s = type(e) == "table" and e.Sightings
+  if not (s and s.New) then return {} end
+  local ok, l = pcall(s.New, key)
+  return ok and type(l) == "table" and l or {}
+end
+-- EverArrow found one (it says so itself): on the map and in the routes at once
+function D:SpotFound(key)
+  pointCache[key] = nil
+  Q.Throttle("newspawn", 3, function()
+    if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(1) end
+    if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
+  end)
+end
 function D:Points(key)
   local c = pointCache[key]
   if c then return c end
@@ -631,6 +646,13 @@ function D:Points(key)
   for _, p in ipairs(type(own) == "table" and own or {}) do
     if #c >= MAX_POINTS then break end
     if p.i and p.x then c[#c + 1] = { i = p.i, x = p.x, y = p.y, found = true } end
+  end
+  -- (an NPC your characters talked to somewhere the data hasn't got: EverArrow's Sightings.lua)
+  for _, p in ipairs(foundSpots(key)) do
+    if #c >= MAX_POINTS then break end
+    local near = false
+    for _, o in ipairs(c) do if o.i == p.i and (o.x - p.x) ^ 2 + (o.y - p.y) ^ 2 <= NEW_SPAWN * NEW_SPAWN then near = true break end end
+    if not near then c[#c + 1] = { i = p.i, x = p.x, y = p.y, found = true } end
   end
   for _, area in ipairs(DB.ind and DB.ind[key] or {}) do inDungeon[area] = true end
   local spm = DB.spm and DB.spm[key]

@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.itIT or {}
 QuesticusLocales.itIT = t
+t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "Un PNG viene escluso solo quando più personaggi non hanno trovato nessuno in quel punto. Se qualcuno lo ha visto lì, il punto resta per sempre, e se gli parli altrove quel luogo viene aggiunto come punto in più."
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "Prima di portarti via con la Pietra del Ritorno, il percorso ora ottiene la rotta di volo vicina anche se si trova nella direzione opposta."
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "Il percorso non ti manda più dai maestri di volo di Nighthaven, a Moonglade, se non sei un druido: trasportano solo druidi."
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "L'equipaggiamento con incantamento casuale mostra ora qual è il migliore per la tua specializzazione, con le statistiche. Passaci sopra per vedere gli altri, dal migliore, e quali erano in vendita all'ultima scansione della casa d'aste."

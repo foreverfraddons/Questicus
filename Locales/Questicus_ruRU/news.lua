@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.ruRU or {}
 QuesticusLocales.ruRU = t
+t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "NPC исключается, только если несколько персонажей никого не нашли на этом месте. Если его там хоть раз видели, место остаётся навсегда, а если вы поговорите с ним в другом месте, оно добавится как ещё одно."
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "Прежде чем отправить вас камнем возвращения, маршрут теперь открывает ближайшую точку полёта, даже если она в противоположной стороне."
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "Маршрут больше не ведёт вас к распорядителям полётов Ночной Гавани в Лунной поляне, если вы не друид: они возят только друидов."
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "Для вещей со случайными чарами теперь показано, какие лучше всего подходят вашей специализации, с характеристиками. Наведите курсор, чтобы увидеть остальные, начиная с лучших, и какие продавались при последнем сканировании аукциона."

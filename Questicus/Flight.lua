@@ -89,10 +89,26 @@ function F:SetKnown(id)
   F.version = F.version + 1
   F.cache = {}
 end
+-- EverArrow keeps who was seen where, and who found nobody (its Sightings.lua): one character that found nobody takes no
+-- flight master out - several have to, and nobody may ever have seen him there (user 2026-12-23: "should not be removed
+-- unless it has been marked missing by multiple characters")
+local function sightings()
+  local e = rawget(_G, "EverArrow")
+  local s = type(e) == "table" and e.Sightings
+  return s and s.Miss and s.Removed and s or nil
+end
+function F.Gone(n)
+  local s = sightings()
+  if not s or not n or F.Confirmed(n) then return false end
+  local ok, gone = pcall(s.Removed, "f" .. n.id, F.MasterPoint(n))
+  return ok and gone == true
+end
 -- one of your characters has this flight path: somebody stands there, whatever a mark says (account-wide)
 function F.Learned(id)
   if Q.db then Q.db.fpOK = Q.db.fpOK or {}; Q.db.fpOK[id] = true end
   if QuesticusCollect and type(QuesticusCollect.nofp) == "table" then QuesticusCollect.nofp[id] = nil end
+  local s = sightings()
+  if s and s.Clear then pcall(s.Clear, "f" .. id) end
   local off = Q.char.noFP
   if off and off[id] == "auto" then off[id] = nil end
 end
@@ -356,7 +372,7 @@ function F:Unknown(p, radius)
   if not (p and Q.char) then return out end
   for _, n in ipairs(load()) do
     if n.i == p.i and not F:Known(n.id) and mine(n) and not (Q.char.noFP and Q.char.noFP[n.id]) then
-      if D.Dist(p, n) <= radius then out[#out + 1] = n end
+      if D.Dist(p, n) <= radius and not F.Gone(n) then out[#out + 1] = n end
     end
   end
   return out
@@ -505,7 +521,7 @@ Q:On("UI_INFO_MESSAGE", function(_, msg)
 end)
 
 -- standing at a "get the flight path" spot for a while without learning one: nobody is there
-local waited = {}
+local waited, looked = {}, {}           -- node -> seconds beside him / of those, when it could be told
 local watch = CreateFrame("Frame")
 local acc2 = 0
 watch:SetScript("OnUpdate", function(_, el)
@@ -520,7 +536,15 @@ watch:SetScript("OnUpdate", function(_, el)
   if not (here and here.i == at.i and D.Dist(here, at) <= 25) then return end
   -- (it is certain that he's there: he's only above or below you - Orgrimmar's is on top of the tower)
   -- three minutes beside him and still not there: skipped for this session, never for good
+  -- (in a fight, away, or on another floor than his: that says nothing - no mark, only skipped after a while)
+  local sg = sightings()
+  local can = true
+  if sg and sg.CanTell and not F.Confirmed(s.node) then
+    local ok, c = pcall(sg.CanTell, here, at)
+    can = not ok or c == true
+  end
   waited[s.node.id] = (waited[s.node.id] or 0) + dt
+  if can then looked[s.node.id] = (looked[s.node.id] or 0) + dt end
   if F.Confirmed(s.node) then
     if waited[s.node.id] >= 180 then
       waited[s.node.id] = 0
@@ -529,14 +553,13 @@ watch:SetScript("OnUpdate", function(_, el)
     end
     return
   end
-  if waited[s.node.id] >= 30 then
-    Q.char.noFP = Q.char.noFP or {}
-    Q.char.noFP[s.node.id] = "auto"                 -- (true: you left it out yourself)
-    if QuesticusCollect and Q.db.collect ~= false then
-      QuesticusCollect.nofp = QuesticusCollect.nofp or {}
-      QuesticusCollect.nofp[s.node.id] = true
-    end
-    Q:Print(L["no flight master at "] .. s.node.name .. L[" - left out of routes from now on"])
+  local sure = (looked[s.node.id] or 0) >= 30
+  if sure or waited[s.node.id] >= 180 then
+    -- (this character found nobody: skipped for this session and marked - left out only once several have)
+    waited[s.node.id], looked[s.node.id] = 0, 0
+    if sg and sure then pcall(sg.Miss, "f" .. s.node.id, at) end
+    Q.Planner.later["fp" .. s.node.id] = true
+    Q:Print(L["no flight master at "] .. s.node.name .. (F.Gone(s.node) and L[" - left out of routes from now on"] or L[" - skipped for now"]))
     if Q.Planner then Q.Planner:Replan(0.2) end
   end
 end)
@@ -552,7 +575,8 @@ Q:On("QC_READY", function()
   -- (a mark of its own goes as soon as it is certain that he's there; yours stay)
   for id, why in pairs(off or {}) do
     local n = F:Node(id)
-    if n and (all or why == "auto") and F.Confirmed(n) then off[id] = nil end
+    -- (an automatic one was one character's word: it goes - EverArrow's marks of several decide now)
+    if n and (why == "auto" or all and F.Confirmed(n)) then off[id] = nil end
   end
   for id in pairs(type(seen) == "table" and seen or {}) do
     local n = F:Node(id)

@@ -2683,4 +2683,5 @@ QuesticusLocales.zhTW = {
   ["For sale: %s, %s (score %s)"] = "在售：%s，%s（評分 %s）",
   ["Auction: %s"] = "拍賣：%s",
   ["In this order the route ahead takes about %s less"] = "按這個順序，後面的路線大約少花%s",
+  [" - skipped for now"] = " - 暫時跳過",
 }

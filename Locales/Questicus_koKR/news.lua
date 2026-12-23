@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "여러 캐릭터가 그 자리에서 아무도 찾지 못했을 때만 NPC를 제외합니다. 한 번이라도 목격된 자리는 계속 유지되고, 다른 곳에서 대화하면 그곳이 위치로 추가됩니다."
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "귀환석으로 떠나기 전에, 가까운 비행 경로가 반대 방향에 있어도 이제 먼저 들릅니다."
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "드루이드가 아니면 더 이상 달의 숲 나이트헤이븐의 비행 조련사에게 안내하지 않습니다. 드루이드만 태워 줍니다."
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "무작위 마법부여 장비에 내 전문화에 가장 좋은 마법부여와 능력치가 표시됩니다. 마우스를 올리면 나머지가 좋은 순서대로, 마지막 경매장 검색 때 판매 중이던 것과 함께 나옵니다."

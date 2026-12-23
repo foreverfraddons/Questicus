@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.ptBR or {}
 QuesticusLocales.ptBR = t
+t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "Um PNJ só é deixado de fora quando vários personagens não encontraram ninguém no local. Se alguém já o viu ali, o local fica para sempre, e se você falar com ele em outro lugar, esse lugar é adicionado como mais um."
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "Antes de levar você embora com a Pedra de Regresso, a rota agora pega o ponto de voo próximo mesmo que fique na direção oposta."
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "A rota não envia mais você aos mestres de voo de Refúgio Noturno, na Clareira da Lua, se você não for druida: eles só levam druidas."
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "Equipamentos com encantamento aleatório agora mostram qual é o melhor para a sua especialização, com os atributos. Passe o mouse para ver os outros, do melhor ao pior, e quais estavam à venda na sua última leitura da casa de leilões."

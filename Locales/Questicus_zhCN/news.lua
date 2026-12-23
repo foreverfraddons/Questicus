@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "只有多个角色在该地点都没找到人时，才会略去这个NPC。只要有人在那里见过他，该地点就会一直保留；如果你在别处与他交谈，那里会作为新地点加入。"
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "用炉石离开前，路线现在会先获取附近的飞行点，即使它在相反方向。"
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "如果你不是德鲁伊，路线不再带你去月光林地永夜港的飞行管理员：他们只运送德鲁伊。"
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "带随机附魔的装备现在会显示哪种附魔最适合你的专精及其属性。鼠标指向可查看其他附魔（最好的在前），以及上次扫描拍卖行时哪些在售。"

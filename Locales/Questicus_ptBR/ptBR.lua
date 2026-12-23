@@ -2683,4 +2683,5 @@ QuesticusLocales.ptBR = {
   ["For sale: %s, %s (score %s)"] = "À venda: %s, %s (pontuação %s)",
   ["Auction: %s"] = "Leilão: %s",
   ["In this order the route ahead takes about %s less"] = "Nesta ordem, o resto da rota leva cerca de %s a menos",
+  [" - skipped for now"] = " - pulado por enquanto",
 }

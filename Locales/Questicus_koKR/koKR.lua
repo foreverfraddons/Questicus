@@ -2683,4 +2683,5 @@ QuesticusLocales.koKR = {
   ["For sale: %s, %s (score %s)"] = "판매 중: %s, %s (점수 %s)",
   ["Auction: %s"] = "경매: %s",
   ["In this order the route ahead takes about %s less"] = "이 순서로 하면 남은 경로가 약 %s 짧아집니다",
+  [" - skipped for now"] = " - 일단 건너뜁니다",
 }

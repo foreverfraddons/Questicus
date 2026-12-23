@@ -2683,4 +2683,5 @@ QuesticusLocales.zhCN = {
   ["For sale: %s, %s (score %s)"] = "在售：%s，%s（评分 %s）",
   ["Auction: %s"] = "拍卖：%s",
   ["In this order the route ahead takes about %s less"] = "按这个顺序，后面的路线大约少花%s",
+  [" - skipped for now"] = " - 暂时跳过",
 }

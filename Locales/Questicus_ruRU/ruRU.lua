@@ -2683,4 +2683,5 @@ QuesticusLocales.ruRU = {
   ["For sale: %s, %s (score %s)"] = "В продаже: %s, %s (оценка %s)",
   ["Auction: %s"] = "Аукцион: %s",
   ["In this order the route ahead takes about %s less"] = "В таком порядке оставшийся маршрут займёт примерно на %s меньше",
+  [" - skipped for now"] = " - пока пропущено",
 }
