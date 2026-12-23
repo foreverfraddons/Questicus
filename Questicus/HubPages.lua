@@ -161,6 +161,7 @@ HB.Page({ key = "route", title = "Route", icon = ICONS .. "INV_Misc_Map_01", dra
       tip = function()
         local t = { GD.StepText(s) }
         for _, l in ipairs(GD.ObjectiveLines(s)) do t[#t + 1] = l end
+        t[#t + 1] = GD.PortTip(s, i)
         t[#t + 1] = L["Click: show it on the map. Right-click: more (remove, do next ...)"]
         return t
       end })

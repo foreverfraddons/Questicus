@@ -2668,4 +2668,6 @@ QuesticusLocales.koKR = {
   ["The whole way"] = "전체 과정",
   ["Once you're done with what you're making or casting now."] = "지금 제작 중이거나 시전 중인 것이 끝나면 가능합니다.",
   ["You need this near you first: %s"] = "먼저 근처에 필요합니다: %s",
+  ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "%s행 비행 경로 없음: 골드가 있다면 거래 채널에서 마법사에게 차원문을 구입하세요.",
+  ["No flight to %s: teleport there yourself."] = "%s행 비행 경로 없음: 직접 순간이동하세요.",
 }

@@ -288,6 +288,39 @@ function GD:Target(index)
   c.s, c.ver, c.t, c.p, c.of = s, GD.tver, now, p1, of1
   return p1, s, of1
 end
+-- a step in a major city no flight you know leads to: "buy a portal" (user 2026-12-23: "if you have the gold buy a port to the
+-- respective city from a mage in trade chat"). The step you're on: from where you stand; a later one: from the step before it.
+-- A ship or flight counts for the step it takes you to.
+local TRAVEL = { boat = true, fly = true }
+local function endOf(s) return s and ((TRAVEL[s.type] or s.type == "hearth") and s.to or s.point) end
+function GD.PortTip(s, i)
+  if not (s and Q.Flight and Q.Flight.Port) or s.run or s.type == "hearth" then return nil end
+  if not i then for k, x in ipairs(P.steps or {}) do if x == s then i = k break end end end
+  local first = i == nil or i == GD.focus or i == 1
+  local now = GetTime and GetTime() or 0
+  -- (asked with every repaint: looked at again every few seconds)
+  local k = s.portTip
+  if k and k.v == Q.Flight.version and k.first == first and now - k.t < 4 then return k.text or nil end
+  local text
+  -- (in the air you're on your way already)
+  if not (first and Q.Flight.InFlight and Q.Flight:InFlight()) then
+    local here
+    if first then here = D:PlayerPos() else here = endOf(P.steps[i - 1]) end
+    local go, n = s, i
+    while go and TRAVEL[go.type] and n do n = n + 1; go = P.steps[n] end
+    local to = go and go.type ~= "hearth" and not go.run and go.point
+    -- (beside its ship already: that one is free)
+    local dock = s.type == "boat" and endOf({ point = s.point or s.from })
+    if dock and here and dock.x and dock.i == here.i and D.Dist(here, dock) < Q.Flight.PORT_FAR then here = nil end
+    local port = here and to and Q.Flight:Port(here, to)
+    if port then
+      text = port.own and L("No flight to %s: teleport there yourself.", port.name)
+        or L("No flight to %s: if you have the gold, buy a portal from a mage in trade chat.", port.name)
+    end
+  end
+  s.portTip = { v = Q.Flight.version, first = first, t = now, text = text or false }
+  return text
+end
 function GD:TargetNow(index, s)
   local here = D:PlayerPos()
   -- only objectives that aren't finished: the arrow moves on to the next one by itself
@@ -1626,6 +1659,9 @@ function GD:Refresh()
     if s.type == "turnin" and s.quests[1] and not QS.log[s.quests[1]] then
       lines = { c(dim, "  " .. L["(not in your quest log)"]) }
     end
+    -- (near the top: the rest folds away when it gets long; after the line that says what to do)
+    local port = GD.PortTip(s, GD.focus)
+    if port then table.insert(lines, (s.type == "complete" or TRAVEL[s.type]) and #lines > 0 and 2 or 1, c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, port)) end
     cur.obj:SetText(table.concat(lines, "\n"))
     -- too much text: show the first few lines, the arrow under them opens the rest (for this step)
     local fkey = s.key or (tostring(s.type) .. ":" .. tostring(s.quests and s.quests[1] or s.item or ""))

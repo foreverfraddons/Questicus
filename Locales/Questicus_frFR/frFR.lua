@@ -2668,4 +2668,6 @@ QuesticusLocales.frFR = {
   ["The whole way"] = "Tout le chemin",
   ["Once you're done with what you're making or casting now."] = "Dès que vous aurez fini ce que vous fabriquez ou lancez.",
   ["You need this near you first: %s"] = "Il vous faut d'abord ceci près de vous : %s",
+  ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "Pas de vol vers %s : si vous avez l'or, achetez un portail à un mage sur le canal Commerce.",
+  ["No flight to %s: teleport there yourself."] = "Pas de vol vers %s : téléportez-vous-y.",
 }

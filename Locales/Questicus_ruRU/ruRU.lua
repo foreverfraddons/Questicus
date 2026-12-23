@@ -2668,4 +2668,6 @@ QuesticusLocales.ruRU = {
   ["The whole way"] = "Весь путь",
   ["Once you're done with what you're making or casting now."] = "Когда закончите то, что сейчас создаёте или применяете.",
   ["You need this near you first: %s"] = "Сначала нужно это рядом: %s",
+  ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "Нет перелёта (%s): если есть золото, купите портал у мага в торговом чате.",
+  ["No flight to %s: teleport there yourself."] = "Нет перелёта (%s): телепортируйтесь туда сами.",
 }

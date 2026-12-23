@@ -281,6 +281,58 @@ function F:Cross(a, b, speed, eager)
   return best
 end
 
+-- ------------------------------------------------------------------ mage portals
+-- The cities a mage of your side opens portals to: { map, the mage's own Teleport spell, name, its flight master (Darnassus:
+-- down in Rut'theran Village), the city a free tram goes to }
+local PORTS = {
+  H = { { 1454, 3567, "Orgrimmar", 23 }, { 1458, 3563, "Undercity", 11 }, { 1456, 3566, "Thunder Bluff", 22 } },
+  A = { { 1453, 3561, "Stormwind City", 2, 6 }, { 1455, 3562, "Ironforge", 6, 2 }, { 1457, 3565, "Darnassus", 27 } },
+}
+local rects = {}
+local function inCity(map, p)
+  local r = rects[map]
+  if not r then
+    local i, x1, y1 = D:WorldPos(map, 0, 0)
+    local i2, x2, y2 = D:WorldPos(map, 1, 1)
+    if not i or i ~= i2 then return false end
+    r = { i = i, x1 = math.min(x1, x2), x2 = math.max(x1, x2), y1 = math.min(y1, y2), y2 = math.max(y1, y2) }
+    rects[map] = r
+  end
+  return p.i == r.i and p.x >= r.x1 and p.x <= r.x2 and p.y >= r.y1 and p.y <= r.y2
+end
+-- (yards on foot, or in a straight line: the zeppelin tower beside the Undercity; how far you'd walk to a flight master)
+F.PORT_FAR, F.PORT_NEAR, F.PORT_WALK = 1500, 1000, 3000
+-- does a flight master you know, not too far from here, fly to the city's? (one the data has no routes of: perhaps - so yes)
+local function connected(here, node)
+  if here.i ~= node.i or not F:Known(node.id) then return false end
+  for _, A in ipairs(F:NearestN(here, 3)) do
+    if A[1].id ~= node.id and A[2] <= F.PORT_WALK and (F:FlyTime(A[1], node) or not paths[A[1].id]) then return true end
+  end
+  return false
+end
+-- a place in a major city that is far from here and that no flight you know leads to: { map, name, own = you're a mage
+-- who can teleport there }; nil: no need of a portal
+function F:Port(here, p)
+  local f = Q.player and Q.player.faction
+  -- (inside a dungeon: its way out isn't known here)
+  if not (here and p and here.x and p.x and Q.char) or (here.i ~= 0 and here.i ~= 1) then return nil end
+  for _, c in ipairs(PORTS[f] or {}) do
+    if inCity(c[1], p) then
+      local node, tram = F:Node(c[4]), c[5] and F:Node(c[5])
+      if not node or inCity(c[1], here) or here.i == p.i and (D.Dist(here, p) < F.PORT_NEAR or D.WalkDist(here, p) < F.PORT_FAR)
+        or here.i == node.i and D.Dist(here, node) < 600 or tram and here.i == tram.i and D.Dist(here, tram) < F.PORT_FAR
+        or connected(here, node) then return nil end
+      local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(c[1])
+      local own = false
+      if Q.player.class == "MAGE" and IsPlayerSpell then
+        local ok, v = pcall(IsPlayerSpell, c[2])
+        own = ok and not Q.Secret(v) and v == true
+      end
+      return { map = c[1], name = info and type(info.name) == "string" and info.name or c[3], own = own }
+    end
+  end
+end
+
 -- unknown flight masters of your faction near a point (for "get the flight path")
 function F:Unknown(p, radius)
   local out = {}

@@ -2668,4 +2668,6 @@ QuesticusLocales.itIT = {
   ["The whole way"] = "Tutto il percorso",
   ["Once you're done with what you're making or casting now."] = "Quando avrai finito ciò che stai creando o lanciando.",
   ["You need this near you first: %s"] = "Prima ti serve questo vicino: %s",
+  ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "Nessun volo per %s: se hai l'oro, compra un portale da un mago nella chat del commercio.",
+  ["No flight to %s: teleport there yourself."] = "Nessun volo per %s: teletrasportati da solo.",
 }

@@ -164,6 +164,8 @@ local function stepData(s, title)
   data.npc = s.npc ~= "?" and s.npc or nil
   local lines = {}
   if GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
+  local port = GD.PortTip and GD.PortTip(s, GD.focus)
+  if port then table.insert(lines, 1, port) end
   data.objectives = lines
   local why = {}
   for _, w in ipairs(s.why or {}) do why[#why + 1] = plain(w) end
@@ -194,10 +196,12 @@ local function stepId(s)
 end
 -- the objectives' counts: a change re-sends the step (same spot and title - EverArrow keeps leading)
 local function objSig(s)
-  if not (s and s.type == "complete" and Q.Guide.ObjectiveLines) then return "" end
+  -- (the portal tip goes when you're there, or get the flight path)
+  local port = s and Q.Guide.PortTip and Q.Guide.PortTip(s, Q.Guide.focus) or ""
+  if not (s and s.type == "complete" and Q.Guide.ObjectiveLines) then return port end
   local ok, lines = pcall(Q.Guide.ObjectiveLines, s)
   local camp = A.CampWait(s)
-  return (ok and type(lines) == "table" and table.concat(lines, "|") or "") .. (camp and ("|" .. camp.text) or "")
+  return port .. (ok and type(lines) == "table" and table.concat(lines, "|") or "") .. (camp and ("|" .. camp.text) or "")
 end
 -- (R-4, the EverArrow chat: "ever arrow keeps turning off ... while following the leader". A moment with no target -
 -- no position, a rebuild, a step with no spot - keeps the last one handed; only A.NIL_GRACE seconds of nothing clear

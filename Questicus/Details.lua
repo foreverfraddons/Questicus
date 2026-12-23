@@ -143,6 +143,8 @@ function DT:TooltipLines(tt, s)
   for _, part in ipairs(s.inside or {}) do
     if Q.Guide and Q.Guide.StepText then tt:AddLine(Q.Guide.StepText(part.step), 0.9, 0.85, 0.7, true) end
   end
+  local port = Q.Guide and Q.Guide.PortTip and Q.Guide.PortTip(s)
+  if port then tt:AddLine(L["Tip: "] .. port, 0.95, 0.85, 0.55, true) end
   if s.why and s.why[1] then tt:AddLine(L["Why: "] .. s.why[1], 0.75, 0.7, 0.6, true) end
   -- (ForeverDB B-5: a quest of the step the database still lacks something about - with its collector on,
   -- doing it teaches it; a secret's task says so in its own why line)
@@ -224,6 +226,8 @@ local function lines(s)
     add(c(dim, L("Quest level %d  -  needs level %d%s%s", info.level, info.min,
       info.elite and "  -  elite" or "", info.dungeon and "  -  dungeon" or "")))
   end
+  local port = Q.Guide.PortTip and Q.Guide.PortTip(s)
+  if port then add(c(gold, L["Tip: "]) .. port) end
   -- why this step (and why it beats the next best one)
   if s.why and #s.why > 0 then
     add(" ")

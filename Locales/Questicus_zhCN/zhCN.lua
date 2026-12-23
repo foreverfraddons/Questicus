@@ -2668,4 +2668,6 @@ QuesticusLocales.zhCN = {
   ["The whole way"] = "整个过程",
   ["Once you're done with what you're making or casting now."] = "等你做完或施放完当前的内容之后。",
   ["You need this near you first: %s"] = "你附近需要先有：%s",
+  ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "没有飞往%s的路线：如果金币足够，可在交易频道找法师买传送门。",
+  ["No flight to %s: teleport there yourself."] = "没有飞往%s的路线：你可以自己传送过去。",
 }
