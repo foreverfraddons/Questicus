@@ -813,7 +813,7 @@ Hand things in
 Reputation
 Farm Reals
 Farm reputation
-Gear that needs a standing, and how to get there
+Any of them, step by step. The ones with gear for you first
 What to do
 Your route
 Back to your normal route
@@ -929,3 +929,7 @@ Sep %d
 Oct %d
 Nov %d
 Dec %d
+Cities
+Battlegrounds
+Goblin towns
+Other reputations

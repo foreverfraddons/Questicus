@@ -327,6 +327,8 @@ function QS.RepTurnIn(id, x)
   return true
 end
 
+-- a quest of a raid (not routed)
+function QS.OfRaid(sort) return type(sort) == "number" and (RAID[sort] or D.RAID_AREA[sort]) and true or false end
 function QS:Info(id)
   local c = QS.cache[id]
   if c ~= nil then return c or nil end

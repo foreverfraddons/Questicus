@@ -77,7 +77,7 @@ TD.CHOICES = {
   { key = "reals", title = "Farm Reals", icon = "Interface\\Icons\\INV_Misc_Coin_16", sub = function()
       return L("%d Reals so far, %d left today: rings, cloaks, belts, trinkets", Q.Farm.Have(), (Q.Farm.LeftToday()))
     end, fn = function() Q.Farm.Show("reals") end },
-  { key = "rep", title = "Farm reputation", icon = "Interface\\Icons\\INV_Misc_Ribbon_01", sub = "Gear that needs a standing, and how to get there", fn = function() Q.Farm.Show("rep") end },
+  { key = "rep", title = "Farm reputation", icon = "Interface\\Icons\\INV_Misc_Ribbon_01", sub = "Any of them, step by step. The ones with gear for you first", fn = function() Q.Farm.Show("rep") end },
   { key = "dungeon", title = "Run a dungeon", icon = "Interface\\Icons\\INV_Misc_Key_14", sub = "Bosses, loot and quests of every dungeon",
     fn = function() Q.Dungeons:Show() end },
   { key = "quests", title = "Do quests", icon = "Interface\\GossipFrame\\AvailableQuestIcon", sub = inLog, fn = function() TD.Quests() end },

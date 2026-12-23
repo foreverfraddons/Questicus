@@ -119,53 +119,99 @@ end
 
 -- ------------------------------------------------------------------ Reputation
 local WAY_ICON = { bg = ICONS .. "INV_BannerPVP_01", quests = "Interface\\GossipFrame\\AvailableQuestIcon", mobs = ICONS .. "INV_Sword_04", again = ICONS .. "INV_Misc_Note_01" }
+local STANDS = { 4, 5, 6, 7 }
 local function repPage(c, w, y, st)
   GG.Hold(true)
-  -- (asked for by name: it stays in the list, gear or not)
-  if FM.showFac then st.fac, st.asked, FM.showFac = FM.showFac, FM.showFac, nil end
-  FM.showFac = st.asked
-  local order = FM.RepList()
-  FM.showFac = nil
-  if #order == 0 then
-    GG.Hold(false)
-    c:Text(0, y, w, Q.Gear.SpecPicked() and L["Nothing for your spec."] or L["Pick your spec in the gear guide first (/qc bis)."], 13, "dim")
-    return y + 24
-  end
+  -- (asked for by name: it stays picked, gear or not)
+  if FM.showFac then st.fac, FM.showFac = FM.showFac, nil end
+  local gear, all = FM.RepList(), FM.All()
   local f = Q.char.farm
   f = f and f.kind == "rep" and f or nil
-  local cur
-  for _, b in ipairs(order) do if b.fac == (st.fac or f and f.fac) then cur = b end end
-  cur = cur or order[1]
+  -- the list: the ones with gear for you, then all of them by kind
+  local list, by = {}, {}
+  if #gear > 0 then
+    list[1] = { head = L["Gear for your spec"] }
+    for _, b in ipairs(gear) do by[b.fac] = b; list[#list + 1] = b end
+  end
+  local group
+  for _, a in ipairs(all) do
+    if not by[a.fac] then
+      if a.group ~= group then group = a.group; list[#list + 1] = { head = L[FM.GROUPS[group]] } end
+      by[a.fac] = { fac = a.fac, items = {}, top = 0, need = 7 }
+      list[#list + 1] = by[a.fac]
+    end
+  end
+  local want = st.fac or f and f.fac
+  if want and not by[want] then by[want] = { fac = want, items = {}, top = 0, need = 7 }; table.insert(list, 1, by[want]) end
+  local cur = by[want]
+  for _, b in ipairs(list) do if not cur and b.fac then cur = b end end
   local lw = 268
   local yy = y
-  for _, b in ipairs(order) do
-    local s, v = FM.Standing(b.fac)
-    c:Card(0, yy, lw, 48, { sel = b == cur, fn = function() st.fac = b.fac; HB.Refresh() end })
-    c:Text(12, yy + 7, lw - 100, FM.FacName(b.fac), 13, b == cur and "gold" or "text")
-    c:Text(lw - 10, yy + 8, 84, L[Q.Gear.STANDING[s or 3]], 12, "accent", { right = true })
-    local need = b.need >= 4 and b.need or 7
-    c:Bar(12, yy + 27, lw - 100, max(0, v or 0) / (FM.NEED[need] or 42000))
-    c:Text(lw - 10, yy + 25, 78, HB.Items(#b.items), 12, "dim", { right = true })
-    yy = yy + 52
+  if not Q.Gear.SpecPicked() then
+    c:Card(0, yy, lw, 48, { fn = function() HB.Show("gear") end, line = "accent" })
+    c:Text(12, yy + 8, lw - 24, L["Pick your spec: the reputations with gear for it come first here"], 12, "accent", { wrap = true, lines = 2 })
+    yy = yy + 56
   end
+  for _, b in ipairs(list) do
+    if b.head then
+      c:Text(2, yy + 4, lw, b.head, 12, "accent"); yy = yy + 24
+    else
+      local s, v = FM.Standing(b.fac)
+      local on = f and f.fac == b.fac
+      local items = #b.items > 0
+      c:Card(0, yy, lw, items and 48 or 40, { sel = b == cur, fn = function() st.fac = b.fac; HB.Refresh() end, tip = { FM.FacName(b.fac), on and L["You're farming it now."] or false } })
+      c:Text(12, yy + 6, lw - 106, FM.FacName(b.fac), 13, on and "good" or b == cur and "gold" or "text")
+      c:Text(lw - 10, yy + 7, 90, L[Q.Gear.STANDING[s or 3]], 12, s == 7 and "good" or "accent", { right = true })
+      c:Bar(12, yy + 26, lw - (items and 100 or 24), max(0, v or 0) / FM.NEED[7])
+      if items then c:Text(lw - 10, yy + 25, 78, HB.Items(#b.items), 12, "dim", { right = true }) end
+      yy = yy + (items and 52 or 44)
+    end
+  end
+  if not cur then GG.Hold(false); return yy end
+  -- the one you picked: how far you are, what to go for, go
   local dx, dw, ry = lw + 12, w - lw - 12, y
+  local src = FM.Sources(cur.fac)
   local s, v = FM.Standing(cur.fac)
-  c:Card(dx, ry, dw, 58)
-  c:Text(dx + 14, ry + 11, dw - 28, FM.FacName(cur.fac), 16, "gold")
-  c:Text(dx + 14, ry + 34, dw - 28, L("You: %s, %s points", L[Q.Gear.STANDING[s or 3]], FM.Num(v or 0)), 12, "dim")
-  ry = ry + 66
+  local on = f and f.fac == cur.fac
+  local goal = on and f.stand or st.goal and st.goal[cur.fac] or cur.need >= 4 and cur.need or 7
+  if (s or 3) >= goal then goal = on and goal or 7 end
+  local top = (s or 3) >= 7
+  local best = FM.BestWay(cur.fac, src)
+  c:Card(dx, ry, dw, top and 58 or 92)
+  c:Text(dx + 14, ry + 11, dw - 170, FM.FacName(cur.fac), 16, "gold")
+  c:Text(dx + 14, ry + 34, dw - 170, L("You: %s, %s points", L[Q.Gear.STANDING[s or 3]], FM.Num(v or 0)), 12, "dim")
+  if not top then
+    if on or best then
+      c:Button(dx + dw - 12, ry + 14, 0, 28, on and L["Stop"] or L["Farm it"], function()
+        if on then FM.Stop() else FM.Rep(cur.fac, goal, nil) end
+        HB.Soon()
+      end, { right = true, sel = on })
+    end
+    c:Text(dx + 14, ry + 65, 80, L["Go for"], 12, "dim")
+    local bx = dx + 14 + 80
+    for _, g in ipairs(STANDS) do
+      if g > (s or 3) then
+        bx = bx + c:Button(bx, ry + 60, 0, 22, L[Q.Gear.STANDING[g]], function()
+          st.goal = st.goal or {}; st.goal[cur.fac] = g
+          if on then FM.Rep(cur.fac, g, f.item, f.way) end
+          HB.Soon()
+        end, { sel = g == goal, tip = { L[Q.Gear.STANDING[g]], L("%s to go", FM.Num((FM.ToGo(cur.fac, g)))) } }) + 5
+      end
+    end
+  end
+  ry = ry + (top and 66 or 100)
   for _, x in ipairs(cur.items) do
-    local on = f and f.item == x.e.id
+    local mine = f and f.item == x.e.id
     local go = FM.ToGo(cur.fac, x.stand)
     local nm, icon, q, there = K.ItemLook(x.e.id)
     if not there then HB.loading = true end
-    c:Card(dx, ry, dw, 46, { item = x.e.id, sel = on, fn = function() if on then FM.Stop() else GG.Go(x.e.id) end HB.Soon() end, tip = { GG.Where(x.e.id) } })
+    c:Card(dx, ry, dw, 46, { item = x.e.id, sel = mine, fn = function() if mine then FM.Stop() else GG.Go(x.e.id) end HB.Soon() end, tip = { GG.Where(x.e.id) or false } })
     c:Icon(dx + 10, ry + 7, 32, icon, q)
     local r = dx + dw - 8
-    if not x.e.worn then r = r - c:Button(r, ry + 11, 0, 24, on and L["Stop"] or go > 0 and L["Farm rep"] or L["Lead me"], function()
-      if on then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else GG.Go(x.e.id) end
+    if not x.e.worn then r = r - c:Button(r, ry + 11, 0, 24, mine and L["Stop"] or go > 0 and L["Farm rep"] or L["Lead me"], function()
+      if mine then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else GG.Go(x.e.id) end
       HB.Soon()
-    end, { right = true, sel = on }) - 8 end
+    end, { right = true, sel = mine }) - 8 end
     c:Text(r, ry + 16, 90, x.e.worn and L["you wear it"] or x.e.pct and HB.PctText(x.e.pct) or "", 12, GREEN, { right = true })
     c:Text(dx + 52, ry + 8, r - dx - 150, nm, 13, q)
     c:Text(dx + 52, ry + 26, r - dx - 150, L[Q.Gear.STANDING[x.stand]] .. " - " .. (go > 0 and L("%s to go", FM.Num(go)) or L["you have it"]), 12, "dim")
@@ -173,23 +219,69 @@ local function repPage(c, w, y, st)
   end
   GG.Hold(false)
   -- how to raise it
-  c:Text(dx, ry + 6, dw, L["Ways to raise it"], 13, "accent"); ry = ry + 28
-  local need = cur.need >= 4 and cur.need or 7
-  local n = 0
-  for _, k in ipairs(FM.Ways(cur.fac)) do
-    n = n + 1
-    local on = f and f.fac == cur.fac and f.way == k.key
-    c:Card(dx, ry, dw, 42, { sel = on, tip = { L[k.name], k.sub } })
-    c:Icon(dx + 12, ry + 9, 24, WAY_ICON[k.key], k.key ~= "quests" and true or nil)
-    c:Text(dx + 48, ry + 6, dw - 150, L[k.name], 12, "text")
-    c:Text(dx + 48, ry + 23, dw - 150, k.sub, 12, "dim")
-    c:Button(dx + dw - 8, ry + 9, 0, 24, on and L["Stop"] or L["Do this"], function()
-      if on then FM.Stop() else FM.Rep(cur.fac, f and f.fac == cur.fac and f.stand or need, f and f.fac == cur.fac and f.item or nil, k.key) end
-      HB.Soon()
-    end, { right = true, sel = on })
-    ry = ry + 48
+  if not top then
+    c:Text(dx, ry + 6, dw, L["Ways to raise it"], 13, "accent"); ry = ry + 28
+    local n = 0
+    for _, k in ipairs(FM.Ways(cur.fac, src)) do
+      n = n + 1
+      local this = on and f.way == k.key
+      c:Card(dx, ry, dw, 42, { sel = this, tip = { L[k.name], k.sub } })
+      c:Icon(dx + 12, ry + 9, 24, WAY_ICON[k.key], k.key ~= "quests" and true or nil)
+      c:Text(dx + 48, ry + 6, dw - 150, L[k.name], 12, "text")
+      c:Text(dx + 48, ry + 23, dw - 150, k.sub, 12, "dim")
+      if not k.later then
+        c:Button(dx + dw - 8, ry + 9, 0, 24, this and L["Stop"] or L["Do this"], function()
+          if this then FM.Stop() else FM.Rep(cur.fac, goal, on and f.item or nil, k.key) end
+          HB.Soon()
+        end, { right = true, sel = this })
+      end
+      ry = ry + 48
+      if k.key == "mobs" then
+        local low = FM.Lowers(cur.fac, src)
+        if #low > 0 then
+          local _, h = c:Text(dx + 12, ry - 2, dw - 24, L("Careful: killing them lowers %s.", table.concat(low, ", ")), 12, { 1, 0.62, 0.25 }, { wrap = true })
+          ry = ry + h + 8
+        end
+      end
+    end
+    if n == 0 then c:Text(dx, ry, dw, L["Questicus doesn't know a way yet."], 12, "dim"); ry = ry + 20 end
   end
-  if n == 0 then c:Text(dx, ry, dw, L["Questicus doesn't know a way yet."], 12, "dim"); ry = ry + 20 end
+  -- what it sells
+  local goods, any = FM.Rewards(cur.fac), false
+  for g = 3, 7 do
+    local l = goods[g]
+    if l then
+      if not any then
+        any = true
+        c:Text(dx, ry + 6, dw - 150, L["What it sells"], 13, "accent")
+        local npc, spots = FM.Quarter(cur.fac)
+        if npc then
+          c:Button(dx + dw, ry + 2, 0, 22, L["Lead me there"], function()
+            local here, bp, bd = D:PlayerPos(), nil, nil
+            for _, p in ipairs(spots) do local d = here and D.Dist(here, p) or 0; if not bd or d < bd then bp, bd = p, d end end
+            if bp then GG.WayTo(bp, D:Name("c" .. npc)) end
+          end, { right = true, tip = { D:Name("c" .. npc) } })
+        end
+        ry = ry + 32
+      end
+      local per = max(1, floor((dw - 100) / 32))
+      local shown = min(#l, per * 2)
+      if shown < #l then shown = shown - 1 end
+      local rows = ceil(#l > shown and 2 or shown / per)
+      c:Card(dx, ry, dw, rows * 32 + 8)
+      c:Text(dx + 10, ry + 13, 80, L[Q.Gear.STANDING[g]], 12, (s or 3) >= g and "good" or "dim")
+      for i = 1, shown do
+        local id = l[i]
+        local _, icon, q, there = K.ItemLook(id)
+        if not there then HB.loading = true end
+        local ix, iy = dx + 94 + ((i - 1) % per) * 32, ry + 6 + floor((i - 1) / per) * 32
+        c:Card(ix - 1, iy - 1, 30, 30, { flat = true, item = id })
+        c:Icon(ix, iy, 27, icon, q)
+      end
+      if shown < #l then c:Text(dx + 94 + ((shown) % per) * 32 + 14, ry + 13 + 32, 30, "+" .. (#l - shown), 12, "dim", { center = true }) end
+      ry = ry + rows * 32 + 14
+    end
+  end
   return max(yy, ry)
 end
 
@@ -396,8 +488,8 @@ end, draw = function(c, w)
   return max(yy, my, ry)
 end })
 
-HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", when = function() return (Q.player.level or 1) >= 40 end, draw = function(c, w)
-  local y = c:Head(L["Reputation"], L["Reputations with gear for your spec. Click one to see the gear and every way to raise it."], w)
+HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", draw = function(c, w)
+  local y = c:Head(L["Reputation"], L["Pick any reputation and the route raises it. The ones with gear for your spec come first."], w)
   return repPage(c, w, y, HB.St("rep"))
 end })
 

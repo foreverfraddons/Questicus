@@ -264,27 +264,101 @@ function FM.RepText(id)
   local go = FM.ToGo(fac, stand)
   return FM.FacName(fac) .. ": " .. L[Q.Gear.STANDING[stand] or "Friendly"] .. " (" .. (go > 0 and L("%s to go", FM.Num(go)) or L["you have it"]) .. ")"
 end
--- where a reputation comes from: quests you can do once, mobs, a battleground, things handed in again and again
+-- which quests and mobs give a reputation: { quests = { id ... }, mobs = { id ... } }, looked through once
+local index, indexOf
+local function givers(fac)
+  if not index or indexOf ~= D.db then
+    index, indexOf = {}, D.db
+    local function add(f, k, id)
+      local e = index[f]
+      if not e then e = { quests = {}, mobs = {} }; index[f] = e end
+      e[k][#e[k] + 1] = id
+    end
+    for q, t in pairs(D.db.qrep or {}) do for f, n in pairs(t) do if type(f) == "number" and type(n) == "number" and n > 0 then add(f, "quests", q) end end end
+    for npc, l in pairs(D.db.krep or {}) do for _, e in ipairs(l) do if (e[2] or 0) > 0 then add(e[1], "mobs", npc) end end end
+  end
+  return index[fac] or { quests = {}, mobs = {} }
+end
+-- can the route start on a quest, or on one it waits for: in your log, or to be had now from somebody with a known spot. ok = what
+-- was looked at already
+local function giverSpot(info)
+  -- (an item starts it: in your bags, or to be had outside of a dungeon or raid)
+  if info.startItem then
+    if Q.GearGuide.Have(info.startItem) then return true end
+    for _, e in ipairs(D:ItemSources(info.startItem, 8)) do
+      for _, p in ipairs(D:Points(e.key)) do if not p.dungeon and (p.i == 0 or p.i == 1) then return true end end
+    end
+  end
+  for _, k in ipairs(info.givers or {}) do if #D:Points(k) > 0 then return true end end
+  return false
+end
+local function doable(id, ok, depth)
+  if ok[id] ~= nil then return ok[id] end
+  ok[id] = false
+  local QS = Q.Quests
+  local info = QS:Info(id)
+  if QS.log[id] then ok[id] = true; return true end
+  if not info or depth > 14 then return false end
+  if QS:Available(id) then ok[id] = giverSpot(info); return ok[id] end
+  if (info.min or 1) > (Q.player.level or 60) or QS.RepBlock(id, info.givers) then return false end
+  local x = info.x
+  for _, pre in ipairs(x[4] or {}) do
+    pre = math.abs(pre)
+    if not QS.done[pre] and not doable(pre, ok, depth + 1) then return false end
+    if not QS.done[pre] then ok[id] = true end
+  end
+  if x[3] then
+    local any = false
+    for _, pre in ipairs(x[3]) do
+      pre = math.abs(pre)
+      if QS.done[pre] then any = nil; break end
+      if doable(pre, ok, depth + 1) then any = true end
+    end
+    if any == false then ok[id] = false else ok[id] = ok[id] or any == true end
+  end
+  return ok[id]
+end
+-- a hand-in that wants more standing than you have (QS.RepBlock only knows quests the route may take)
+local function repShut(x, fac)
+  local need = x[19]
+  if type(need) == "table" and need[1] then
+    local _, v = FM.Standing(need[1])
+    if (v or 0) < (need[2] or 0) then return true end
+  end
+  return (FM.Standing(fac) or 3) < 3          -- (unfriendly: they don't talk to you)
+end
+-- where a reputation comes from: quests you can do once (now; `later` = how many more when you're higher, from level laterMin;
+-- `shut` = how many wait for something else: a higher standing, a giver nobody has found),
+-- mobs, a battleground, things handed in again and again
 function FM.Sources(fac)
-  local out = { quests = {}, mobs = {}, again = {}, bg = BG[fac], points = 0 }
+  local out = { quests = {}, mobs = {}, again = {}, bg = BG[fac], points = 0, later = 0, shut = 0 }
+  local ok = {}
   local QS = Q.Quests
   local st = FM.Standing(fac) or 3
-  for q, t in pairs(D.db.qrep or {}) do
-    local n = t[fac]
-    if type(n) == "number" and n > 0 and not QS.done[q] then
+  local lv = Q.player.level or 60
+  local from = givers(fac)
+  for _, q in ipairs(from.quests) do
+    local n = D.db.qrep[q][fac]
+    if not QS.done[q] then
       local x = D:QuestExtra(q)
       if not x or QS.RaceOK(x[1] or 0, Q.player.race, Q.player.faction) then
         local info = QS:Info(q)
-        if info and not info.repeatable then
+        if info and not info.repeatable and (info.min or 1) > lv and not QS.log[q] then
+          out.later = out.later + 1
+          out.laterMin = min(out.laterMin or 99, info.min)
+        elseif info and not info.repeatable and not doable(q, ok, 0) then out.shut = out.shut + 1
+        elseif info and not info.repeatable then
           out.quests[#out.quests + 1] = { q, n }
           out.points = out.points + n
-        elseif n >= 10 and D.db.quest[q] and x and ((tonumber(x[13]) or 0) % 2 == 1 or QS.RepTurnIn(q, x)) then out.again[#out.again + 1] = { q, n } end
+        elseif n >= 10 and D.db.quest[q] and (tonumber(D.db.quest[q][3]) or 1) <= lv and x and ((tonumber(x[13]) or 0) % 2 == 1 or QS.RepTurnIn(q, x))
+          -- (your class, your trade, enough standing, somebody to give it to)
+          and not QS.OfRaid(x[11]) and Q.HasBit(x[2], Q.player.classID) and (not x[14] or QS.HasSkill(x[14])) and not repShut(x, fac) and giverSpot({ givers = D:Givers(q) or {}, startItem = D.startItem[q] }) then out.again[#out.again + 1] = { q, n } end
       end
     end
   end
-  for npc, l in pairs(D.db.krep or {}) do
+  for _, npc in ipairs(from.mobs) do
     local rec = D.db.npc[npc]
-    for _, e in ipairs(l) do
+    for _, e in ipairs(D.db.krep[npc]) do
       -- (up to the standing the kills count to; no elites or bosses - a loop alone)
       if e[1] == fac and (e[2] or 0) > 0 and (e[3] or 7) > st and rec and (rec[5] or 0) == 0 and (rec[4] or 0) <= (Q.player.level or 60) + 2 then
         local pts = D:Points("c" .. npc)
@@ -299,13 +373,95 @@ function FM.Sources(fac)
   table.sort(out.mobs, function(a, b) local x, y = a[2] * min(a[3], 40), b[2] * min(b[3], 40); if x ~= y then return x > y end return a[1] < b[1] end)
   return out
 end
+-- the reputations its mobs cost you, by name (the first few places it would lead you to)
+function FM.Lowers(fac, src)
+  local seen, out = {}, {}
+  for i = 1, min(8, #src.mobs) do
+    for _, e in ipairs(D.db.krep[src.mobs[i][1]] or {}) do
+      if e[1] ~= fac and (e[2] or 0) < 0 and not seen[e[1]] and FM.Yours(e[1]) then seen[e[1]] = true; out[#out + 1] = FM.FacName(e[1]) end
+    end
+  end
+  table.sort(out)
+  return out
+end
+-- every reputation there is for you: { { fac, group = 1 cities / 2 battlegrounds / 3 goblin towns / 4 the rest } ... }, by group and name
+-- (not a reputation: trade specialisations, headings, leftovers and test entries of the game's list)
+local NOT = {}
+for _, f in ipairs({ 46, 67, 70, 83, 86, 169, 289, 469, 549, 550, 551, 569, 570, 571, 574, 629, 709, 789, 891, 892, 2719, 2800, 2801, 2802, 2807 }) do NOT[f] = true end
+local ONLY = { [729] = "H", [889] = "H", [510] = "H", [2798] = "H", [730] = "A", [890] = "A", [509] = "A", [2799] = "A" }
+FM.GROUPS = { "Cities", "Battlegrounds", "Goblin towns", "Other reputations" }
+-- could you have it: your side's (or everybody's)
+function FM.Yours(fac)
+  if NOT[fac] then return false end
+  local s = ONLY[fac]
+  if not s then
+    local i = D.db.rfaci and D.db.rfaci[fac]
+    s = i and (i[1] == "a" and "A" or i[1] == "h" and "H") or nil
+  end
+  return s == nil or s == side()
+end
+function FM.All()
+  local out = {}
+  for fac in pairs(D.db.rfac or {}) do
+    if type(fac) == "number" and FM.Yours(fac) then
+      local from, ok = givers(fac), BG[fac] ~= nil
+      if not ok and #from.mobs > 0 then ok = true end
+      for _, q in ipairs(ok and {} or from.quests) do
+        local x = D:QuestExtra(q)
+        if not x or Q.Quests.RaceOK(x[1] or 0, Q.player.race, Q.player.faction) then ok = true; break end
+      end
+      if not ok then local s, v = FM.Standing(fac); ok = s ~= nil and v ~= 0 end
+      if ok then
+        local p = D.db.rfaci and D.db.rfaci[fac] and D.db.rfaci[fac][2]
+        out[#out + 1] = { fac = fac, name = FM.FacName(fac), group = BG[fac] and 2 or (p == 67 or p == 469) and 1 or p == 169 and 3 or 4 }
+      end
+    end
+  end
+  table.sort(out, function(a, b) if a.group ~= b.group then return a.group < b.group end if a.name ~= b.name then return a.name < b.name end return a.fac < b.fac end)
+  return out
+end
+-- what it sells: { [standing] = { item ... } }, best first
+local goods = {}
+function FM.Rewards(fac)
+  if goods[fac] and goods.of == D.db then return goods[fac] end
+  if goods.of ~= D.db then goods = { of = D.db } end
+  local out, seen = {}, {}
+  local function add(st, id) if st >= 3 and st <= 7 and not seen[id] and D:Item(id) then seen[id] = true; out[st] = out[st] or {}; table.insert(out[st], id) end end
+  for st, l in pairs(D.db.repitem and D.db.repitem[fac] or {}) do for _, id in ipairs(l) do add(st, id) end end
+  for id, r in pairs(REP) do if r.H == fac or r.A == fac then add(r.stand, id) end end
+  for _, l in pairs(out) do table.sort(l, function(a, b) local x, y = D:Item(a)[2] or 0, D:Item(b)[2] or 0; if x ~= y then return x > y end return a < b end) end
+  goods[fac] = out
+  return out
+end
+-- its quartermaster with a spot in the world, or nil
+function FM.Quarter(fac)
+  local r = D.db.repnpc and D.db.repnpc[fac]
+  for _, npc in ipairs(r and r.q or {}) do
+    local spots = {}
+    local s = D.db.nfac and D.db.nfac[npc]
+    if s == nil or s == "AH" or s == side() then for _, q in ipairs(D:Points("c" .. npc)) do if q.i == 0 or q.i == 1 then spots[#spots + 1] = q end end end
+    if #spots > 0 then return npc, spots end
+  end
+end
+-- can you join a battleground yet? (as the game says; nil = it doesn't say)
+local BGID = { ["Alterac Valley"] = 1, ["Warsong Gulch"] = 2, ["Arathi Basin"] = 3 }
+function FM.BGOpen(map)
+  for i = 1, GetNumBattlegroundTypes and tonumber(GetNumBattlegroundTypes()) or 0 do
+    -- (by its number: the name is in the client's language)
+    local ok, name, can, _, _, id = pcall(GetBattlegroundInfo, i)
+    if ok and not Q.Secret(name) and not Q.Secret(can) and not Q.Secret(id) and (name == map or id ~= nil and id == BGID[map]) and can == false then return false end
+  end
+end
 -- the way a faction is farmed when you don't say: its battleground, else the quests that are left, else its mobs
 function FM.BestWay(fac, src)
   src = src or FM.Sources(fac)
-  if src.bg then return "bg" end
+  local shut = src.bg and FM.BGOpen(src.bg.map) == false
+  if src.bg and not shut then return "bg" end
   if #src.quests > 0 then return "quests" end
   if #src.mobs > 0 then return "mobs" end
   if #src.again > 0 then return "again" end
+  if src.later > 0 then return "quests" end
+  if shut then return "bg" end
 end
 
 -- ------------------------------------------------------------------ the mode
@@ -347,7 +503,10 @@ function FM.Reals(item)
 end
 function FM.Rep(fac, stand, item, way)
   way = way or FM.BestWay(fac)
-  if not way then Q:Print(L("%s: Questicus doesn't know where that reputation comes from yet.", FM.FacName(fac))); return end
+  if not way then
+    Q:Print(FM.Sources(fac).shut > 0 and L("%s: nothing you can do for it now - its other quests need something first.", FM.FacName(fac)) or L("%s: Questicus doesn't know where that reputation comes from yet.", FM.FacName(fac)))
+    return
+  end
   if not start({ kind = "rep", fac = fac, stand = stand or 7, item = item, way = way }) then return end
   Q:Print(L("Farming reputation: %s to %s, %s to go.", FM.FacName(fac), L[Q.Gear.STANDING[stand or 7]], FM.Num(FM.ToGo(fac, stand or 7))))
 end
@@ -356,19 +515,34 @@ local function reached(f) return FM.ToGo(f.fac, f.stand) <= 0 and select(2, FM.S
 -- the quests of a reputation farm (FM.set, read by the planner: the route does only these). None left: the next best way
 local function questSet(f)
   local set = {}
-  for _, e in ipairs(FM.Sources(f.fac).quests) do
+  f.wait = nil
+  -- (noq: the route found no way to any of them - until something about your quests changes)
+  for _, e in ipairs(f.noq and {} or FM.Sources(f.fac).quests) do
     for id in pairs((Q.Quests.log[e[1]] and { [e[1]] = true }) or P.NeedChain(e[1]) or {}) do set[id] = true end
   end
   if next(set) then return set end
   -- (all done: the next best way)
   local src = FM.Sources(f.fac)
-  f.way = src.bg and "bg" or #src.mobs > 0 and "mobs" or #src.again > 0 and "again" or nil
+  if f.noq then src.shut = src.shut + #src.quests; src.quests = {} end
+  f.way = FM.BestWay(f.fac, src)
+  if f.way == "quests" then f.wait = src.laterMin; return nil end                          -- (more of them when you're higher)
   if not f.way then
-    Q:Print(L("%s: every quest Questicus knows for it is done.", FM.FacName(f.fac)))
+    Q:Print(src.shut > 0 and L("%s: nothing you can do for it now - its other quests need something first.", FM.FacName(f.fac)) or L("%s: every quest Questicus knows for it is done.", FM.FacName(f.fac)))
     Q.char.farm = nil
   end
   return nil
 end
+-- a quest farm whose quests the planner can't lead to (an escort only a group can do, a boat you can't take ...): the next way
+Q:On("QC_PLAN_UPDATED", function()
+  local f = FM.On()
+  if not (f and f.kind == "rep" and f.way == "quests" and FM.set) then return end
+  for _, s in ipairs(P.steps or {}) do for _, id in ipairs(s.quests or {}) do if FM.set[id] then return end end end
+  if not D:PlayerPos() then return end
+  f.noq = true
+  P:Replan(0.2)
+end)
+Q:On("QC_QUESTS_CHANGED", function() local f = Q.char and Q.char.farm; if type(f) == "table" then f.noq = nil end end)
+Q:On("PLAYER_LEVEL_UP", function() local f = Q.char and Q.char.farm; if type(f) == "table" then f.noq = nil end end)
 local function nearest(points)
   local here, bp, bd = D:PlayerPos(), nil, nil
   for _, p in ipairs(points or {}) do
@@ -407,6 +581,10 @@ local function route()
   if f.kind == "rep" and f.way == "quests" and not reached(f) then
     FM.set = questSet(f)
     if FM.set then return nil end                  -- (the planner routes these quests)
+    if f.wait and FM.On() then
+      return { step("later", L("%s: its next quests start at level %d.", FM.FacName(f.fac), f.wait), FM.FacName(f.fac), nil,
+        { "  " .. L["Level up first - Stop brings your normal route back."] }, "Interface\\Icons\\INV_Misc_PocketWatch_01") }
+    end
     if not FM.On() then P:Replan(0.2); return nil end
   end
   local steps = {}
@@ -680,21 +858,33 @@ function FM.RepList()
 end
 local WAY = { bg = "Battleground", quests = "Quests", mobs = "Kill mobs", again = "Hand things in" }
 -- how to raise a reputation: { { key, name, sub }, ... }
-function FM.Ways(fac)
-  local src, out = FM.Sources(fac), {}
+function FM.Ways(fac, src)
+  local out
+  src, out = src or FM.Sources(fac), {}
   local function way(key, sub) out[#out + 1] = { key = key, name = WAY[key], sub = sub } end
-  if src.bg then way("bg", src.bg.map .. ": " .. L[src.bg.ways[1]]) end
-  if #src.quests > 0 then way("quests", L("%d quests left, %s reputation in all", #src.quests, FM.Num(src.points))) end
+  if src.bg then way("bg", src.bg.map .. ": " .. (FM.BGOpen(src.bg.map) == false and L["you can't join it yet"] or L[src.bg.ways[1]])) end
+  if #src.quests > 0 then
+    way("quests", L("%d quests left, %s reputation in all", #src.quests, FM.Num(src.points)) .. (src.later > 0 and ", " .. L("%d more from level %d", src.later, src.laterMin) or ""))
+  elseif src.later > 0 then way("quests", L("%d more from level %d", src.later, src.laterMin)); out[#out].later = true
+  elseif src.shut > 0 then way("quests", L("%d quests need something first, a higher standing for example", src.shut)); out[#out].later = true end
   if #src.mobs > 0 then way("mobs", L("%s: +%d for each", D:Name("c" .. src.mobs[1][1]), src.mobs[1][2])) end
   if #src.again > 0 then way("again", L("%s: +%d each time", Q.ProfGuide.QuestName(src.again[1][1]), src.again[1][2])) end
   return out
 end
 local function buildRep()
-  line("text", L["Reputations with gear for your spec. Click one to see the gear and every way to raise it."])
+  line("text", L["Pick any reputation and the route raises it. The ones with gear for your spec come first."])
+  local asked = FM.showFac
+  FM.showFac = nil
   local order = FM.RepList()
-  if #order == 0 then line("text", Q.Gear.SpecPicked() and L["Nothing for your spec."] or L["Pick your spec in the gear guide first (/qc bis)."]) end
+  FM.showFac = asked                             -- (the one that's open stays in its place)
+  if not Q.Gear.SpecPicked() then line("text", L["Pick your spec in the gear guide first (/qc bis)."]) end
   local f = Q.char.farm
-  for _, b in ipairs(order) do
+  local seen, n0 = {}, #order
+  for _, b in ipairs(order) do seen[b.fac] = true end
+  for _, a in ipairs(FM.All()) do if not seen[a.fac] then order[#order + 1] = { fac = a.fac, items = {}, top = 0, need = 7 } end end
+  if asked then local there; for _, b in ipairs(order) do if b.fac == asked then there = true end end if not there then order[#order + 1] = { fac = asked, items = {}, top = 0, need = 7 } end end
+  for i, b in ipairs(order) do
+    if i == n0 + 1 then line("head", L["All reputations"]) end
     local st, v = FM.Standing(b.fac)
     local open = FM.showFac == b.fac
     local r = line("row", (open and "-  " or "+  ") .. FM.FacName(b.fac), L("You: %s (%s) - %d items", L[Q.Gear.STANDING[st or 3]], FM.Num(v or 0), #b.items), "", "Interface\\Icons\\INV_Misc_Ribbon_01")
@@ -717,6 +907,8 @@ local function buildRep()
           on and L["Stop"] or L["Do this"], function() if on then FM.Stop() else FM.Rep(b.fac, f and f.fac == b.fac and f.stand or need, f and f.fac == b.fac and f.item or nil, key) end end)
       end
       if #ways == 0 then line("text", L["Questicus doesn't know a way yet."]) end
+      local low = FM.Lowers(b.fac, FM.Sources(b.fac))
+      if #low > 0 then line("text", L("Careful: killing them lowers %s.", table.concat(low, ", "))) end
     end
   end
 end

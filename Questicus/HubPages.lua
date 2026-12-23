@@ -567,7 +567,7 @@ local function dungeonCard(c, x, y, w)
   end
   return 40 + #dl * 34
 end
-HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plate16", when = function() return (Q.player.level or 1) >= 50 end,
+HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plate16", 
   enter = function() GG.picking = nil end, draw = function(c, w)
   local st = HB.St("gear")
   if GG.picking or not Q.Gear.SpecPicked() then
