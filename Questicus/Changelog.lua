@@ -6,7 +6,12 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Before the route hearths you away, it now gets the flight path close by even when it lies the other way.",
+      "The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids.",
+    },
+  },
   { v = "0.9.052",
     new = {
       "Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan.",

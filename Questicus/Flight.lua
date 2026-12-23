@@ -70,7 +70,10 @@ function F:Node(id) load(); return byId[id] end
 function F:Nodes() return load() end
 
 local FULL = { H = "Horde", A = "Alliance" }
+-- (Nighthaven's two only fly druids, to Darnassus and Thunder Bluff)
+local DRUIDS = { [62] = true, [63] = true }
 local function mine(n)
+  if DRUIDS[n.id] and Q.player.class ~= "DRUID" then return false end
   local f = n.faction
   local pf = Q.player.faction
   return not f or f == "Neutral" or f == pf or f == FULL[pf]

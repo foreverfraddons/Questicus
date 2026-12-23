@@ -1772,15 +1772,18 @@ end
 -- The next step takes you away from here (another continent, a hearth, a long walk) and there's a flight master close by you
 -- don't have yet: get that flight path first (user 2026-12-23: "it is skipping telling me to get the flight path and just
 -- hearth"). By its score alone it only won within some 200 yards. The one you're on your way to stays (first: this is step 1):
--- walking to it can bring the next step nearer, and it would flip back and forth. { an "fp" action } or nil
+-- walking to it can bring the next step nearer, and it would flip back and forth. hearths: the next step is hearthed to - from
+-- the flight master as well as from here, so the way back isn't lost (EverArrow chat, R-5). { an "fp" action } or nil
 P.FP_NEAR, P.FP_COST, P.FP_BESIDE = 600, 90, 60                 -- yards from you; seconds it may cost at most; yards
-local function beforeLeaving(st, a, first)
+local function beforeLeaving(st, a, first, hearths)
   local F = Q.Flight
-  if not (F and a.point and st.pos) or a.type == "fp" or Q.prefs.flights == false or P.Unguided() or xmodeOn() or st.inDungeon
+  if not (F and a.point and st.pos) or Q.prefs.flights == false or P.Unguided() or xmodeOn() or st.inDungeon
     or (st.pos.i ~= 0 and st.pos.i ~= 1) or (P.sync and P.sync.order) then return nil end
   -- (a quest you put first comes first)
   for _, id in ipairs(a.bundle or { a.id }) do if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return nil end end
   local far = a.point.i ~= st.pos.i
+  -- (a flight path is next itself: only one you're about to leave for good comes before it)
+  if a.type == "fp" and not (far or hearths) then return nil end
   local near = not far and D.Dist(st.pos, a.point) <= P.FP_NEAR
   local lv, best, bt = st.level, nil, nil
   for _, n in ipairs(F:Unknown(st.pos, P.FP_NEAR)) do
@@ -1788,10 +1791,10 @@ local function beforeLeaving(st, a, first)
     local to = F.MasterPoint and F.MasterPoint(n) or n
     -- (a step right beside you, nearer than he is, still goes first)
     if on and near and D.Dist(st.pos, a.point) <= P.FP_BESIDE and D.Dist(st.pos, a.point) < D.Dist(st.pos, to) then on = false end
-    if (on or not near) and not st.fp[n.id] and not P.later["fp" .. n.id] then
+    if (on or not near) and not (a.node and a.node.id == n.id) and not st.fp[n.id] and not P.later["fp" .. n.id] then
       local there = travel(st.pos, to, lv) + 8
       local cost = there
-      if not far then cost = there + travel(to, a.point, lv) - travel(st.pos, a.point, lv) end
+      if not far and not hearths then cost = there + travel(to, a.point, lv) - travel(st.pos, a.point, lv) end
       if cost <= P.FP_COST * (on and 1.5 or 1) and (on or not bt or cost < bt) then
         best, bt = { type = "fp", node = n, point = to, t = there, score = 0 }, cost
         if on then break end
@@ -2976,23 +2979,28 @@ function P:Build()
       end
     end
   end
+  -- is the next step hearthed to? 1st: how long that takes, 2nd: how long without (nil: no hearth now, or it isn't worth it)
+  local function hearthTo(a)
+    if not (hs and hsReady and elapsed >= hsReady and a.point and st.pos) or #steps >= P.MAX_STEPS - 1 or D.Dist(st.pos, hs) <= 150 then return nil end
+    -- (the next step is in the dungeon you're in: no hearth to it, see emit)
+    if a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon) and P.InWing(a.point, st.inWing) then return nil end
+    local normal = travel(st.pos, a.point, st.level)
+    local via = F.HEARTH_T + travel(hs, a.point, st.level)
+    if via < normal - 90 or (a.viaHearth and via < normal) then return via, normal end
+  end
   -- one action onto the route: the hearth, boat, flight or areas to uncover on the way there, then its step
   local function emit(a, alt)
     -- the next step is in the dungeon you're in (an NPC in there, its run): no hearth, boat or flight to it - you
     -- are there (inside, your position is the instance's, so the walk to its entrance-placed spots looks far)
     local stayIn = a.point and a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)
       and P.InWing(a.point, st.inWing)
-    if not stayIn and hs and hsReady and elapsed >= hsReady and a.point and st.pos and #steps < P.MAX_STEPS - 1
-      and D.Dist(st.pos, hs) > 150 then
-      local normal = travel(st.pos, a.point, st.level)
-      local via = F.HEARTH_T + travel(hs, a.point, st.level)
-      if via < normal - 90 or (a.viaHearth and via < normal) then
-        steps[#steps + 1] = { type = "hearth", point = st.pos, to = hs, level = st.level, quests = {}, t = F.HEARTH_T,
-          key = "hearth", why = { L("Hearthing to %s saves about %s (%s instead of %s)", hs.name or L["your inn"],
-            mins(normal - via), mins(via), mins(normal)) } }
-        st.pos = { i = hs.i, x = hs.x, y = hs.y }
-        hs = nil
-      end
+    local via, normal = hearthTo(a)
+    if via then
+      steps[#steps + 1] = { type = "hearth", point = st.pos, to = hs, level = st.level, quests = {}, t = F.HEARTH_T,
+        key = "hearth", why = { L("Hearthing to %s saves about %s (%s instead of %s)", hs.name or L["your inn"],
+          mins(normal - via), mins(via), mins(normal)) } }
+      st.pos = { i = hs.i, x = hs.x, y = hs.y }
+      hs = nil
     end
     -- another continent: get to the dock (flying if faster), take the boat / zeppelin
     local sp = speed(st.level)
@@ -3072,7 +3080,7 @@ function P:Build()
     end
     if not a then break end
     -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
-    local fp = not pinned and beforeLeaving(st, a, n == 1)
+    local fp = not pinned and beforeLeaving(st, a, n == 1, hearthTo(a) ~= nil)
     if fp then a, alt = fp, nil end
     if order then P.Order.Note(acts, st, a, alt) end
     emit(a, alt)
@@ -3104,7 +3112,7 @@ function P:Build()
       if same and x.n ~= u then same = false; a.saved = better.saved end
       if u == 1 and better.via then a.viaHearth = true end
       -- (about to leave, in this order: the flight path here first, as above - its own place further on falls away)
-      local fp = beforeLeaving(st, a, u == 1)
+      local fp = beforeLeaving(st, a, u == 1, hearthTo(a) ~= nil)
       if fp then emit(fp) end
       if not (a.type == "fp" and st.fp[a.node.id]) then
         if fp then local was = a; a = P.Order.Action(st, x); a.viaHearth, a.saved = was.viaHearth, was.saved end

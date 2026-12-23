@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "귀환석으로 떠나기 전에, 가까운 비행 경로가 반대 방향에 있어도 이제 먼저 들릅니다."
+t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "드루이드가 아니면 더 이상 달의 숲 나이트헤이븐의 비행 조련사에게 안내하지 않습니다. 드루이드만 태워 줍니다."
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "무작위 마법부여 장비에 내 전문화에 가장 좋은 마법부여와 능력치가 표시됩니다. 마우스를 올리면 나머지가 좋은 순서대로, 마지막 경매장 검색 때 판매 중이던 것과 함께 나옵니다."
 t["Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route."] = "우호적인 퀘스트 NPC, 상인, 비행 조련사가 없는 것처럼 건너뛰어지지 않습니다. 데이터베이스나 내 캐릭터 중 하나가 확인한 NPC는 경로에 계속 남습니다."
 t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "오그리마 탑 위처럼 훨씬 위나 아래에 있는 비행 조련사가 아무도 없는 것으로 여겨져 경로에서 영영 빠지는 일이 없어졌습니다. 전에 빠진 비행 조련사도 돌아왔습니다."

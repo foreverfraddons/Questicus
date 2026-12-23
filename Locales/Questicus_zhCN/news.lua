@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "用炉石离开前，路线现在会先获取附近的飞行点，即使它在相反方向。"
+t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "如果你不是德鲁伊，路线不再带你去月光林地永夜港的飞行管理员：他们只运送德鲁伊。"
 t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "带随机附魔的装备现在会显示哪种附魔最适合你的专精及其属性。鼠标指向可查看其他附魔（最好的在前），以及上次扫描拍卖行时哪些在售。"
 t["Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route."] = "友善的任务角色、商人和飞行管理员不再被当作不在场而跳过：数据库或你的任一角色确认过的人会一直保留在路线中。"
 t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "像奥格瑞玛塔顶那样位于你上方或下方很远处的飞行管理员，不会再因为看似无人而被永久排除在路线之外。之前被排除的已恢复。"
