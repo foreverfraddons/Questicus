@@ -26,6 +26,31 @@
     {
      "s": "World",
      "t": "Live with the weekly maintenance: December 22 in the Americas, December 23 in Europe."
+    },
+    {
+     "s": "Classes",
+     "t": "Blizzard expects more class changes in January."
+    }
+   ]
+  },
+  {
+   "id": "b1219",
+   "date": "2026-12-19",
+   "title": "A letter: fewer big changes ahead",
+   "kind": "release",
+   "url": "https://us.forums.blizzard.com/en/wow/t/a-letter-from-the-wow-forever-team/2455660/1",
+   "lines": [
+    {
+     "s": "World",
+     "t": "The many big changes of the past month aren't meant to stay normal: Blizzard wants them smaller and rarer from here on."
+    },
+    {
+     "s": "World",
+     "t": "The team moved fast on purpose while most players are still leveling and gearing up."
+    },
+    {
+     "s": "World",
+     "t": "Plans for new content and systems come in the new year; the letter gives no dates."
     }
    ]
   },
@@ -278,6 +303,24 @@
    ]
   },
   {
+   "id": "e1222rogue",
+   "date": "2026-12-22",
+   "title": "Rogue: Dire Maul tribute closed",
+   "kind": "nerf",
+   "state": "closed",
+   "area": 2557,
+   "c": "ROGUE",
+   "url": "https://www.wowhead.com/forever/news/another-solo-farm-bites-the-dust-rogue-dmt-nerfed-384327",
+   "intro": "Players report that Cho'Rush the Observer can't be sapped any more, so rogues can't sneak past him to King Gordok alone. Blizzard hasn't posted about it.",
+   "steps": [
+    "The run was said to bring about 100 to 150 gold an hour.",
+    "Players say hunters can still do the tribute run alone."
+   ],
+   "instead": [
+    "epick"
+   ]
+  },
+  {
    "id": "elos",
    "date": "2026-12-22",
    "title": "Blizzard and Volley need line of sight",
@@ -400,10 +443,10 @@
   },
   {
    "id": "epick",
-   "date": "2026-12-17",
+   "date": "2026-12-22",
    "title": "Rogue: pickpocket Blackrock Depths",
    "kind": "unusual",
-   "state": "works",
+   "state": "changed",
    "lv": 60,
    "gold": [
     45,
@@ -416,7 +459,8 @@
    "intro": "A round through Blackrock Depths in stealth, no fight needed.",
    "steps": [
     "Pickpocket the dwarves on the way through, without waking anyone.",
-    "Boss kills and Relic Coffers raise it: with two bosses players report 70 to 100 an hour."
+    "Boss kills and Relic Coffers raise it: with two bosses players report 70 to 100 an hour.",
+    "Since December 22 players report that Warder Stilgiss can't be sapped. Pickpocketing itself still works, as far as anyone has seen."
    ]
   },
   {
