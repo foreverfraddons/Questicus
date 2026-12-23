@@ -87,6 +87,31 @@ local function auction(item)
     if ok and type(p) == "number" and p > 0 then return p end
   end
 end
+-- when the auction house of your side was last read as a whole (EyeKneed does it when you open one); nil: not yet
+function PG.LastScan()
+  local ah = _G.EyeKneedCollect
+  ah = type(ah) == "table" and ah.ah
+  local realm, side = GetRealmName and GetRealmName(), UnitFactionGroup and UnitFactionGroup("player")
+  if Q.Secret(realm) or Q.Secret(side) then return nil end
+  local at
+  for _, h in pairs(type(ah) == "table" and ah or {}) do
+    if type(h) == "table" and type(h.scanned) == "number" and h.side == side and (h.realm == nil or realm == nil or h.realm == realm) and (not at or h.scanned > at) then at = h.scanned end
+  end
+  return at
+end
+function PG.When(t) return date and date("%Y-%m-%d %H:%M", t) or tostring(t) end
+-- (a fresh scan: every price is looked up again)
+Q:On("QC_READY", function()
+  local function fresh()
+    PG.Forget()
+    if Q.Hub and Q.Hub.Soon then Q.Hub.Soon(0.3) end
+    if Q.Hub and Q.Hub.DrawList then Q.Hub.DrawList() end
+  end
+  local E = _G.EyeKneed
+  if type(E) == "table" and E.On and E.Prices then pcall(E.On, E, "IN_PRICES", fresh) end
+  local A = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+  if A and A.RegisterForDBUpdate then pcall(A.RegisterForDBUpdate, "Questicus", function() Q.Throttle("ahfresh", 1, fresh) end) end
+end)
 local firstUse
 -- copper for one, and how it's known: "vendor", "auction", "guess"
 function PG.Price(item)

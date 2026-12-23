@@ -2670,4 +2670,10 @@ QuesticusLocales.ruRU = {
   ["You need this near you first: %s"] = "Сначала нужно это рядом: %s",
   ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "Нет перелёта (%s): если есть золото, купите портал у мага в торговом чате.",
   ["No flight to %s: teleport there yourself."] = "Нет перелёта (%s): телепортируйтесь туда сами.",
+  ["Open an auction house for the most accurate prices and options."] = "Откройте аукцион, чтобы увидеть самые точные цены и предложения.",
+  ["Last scan: %s"] = "Последнее сканирование: %s",
+  ["Total: %s"] = "Всего: %s",
+  ["as of %s"] = "на %s",
+  ["no auction house scan yet"] = "аукцион ещё не сканировался",
+  ["%d without a price"] = "без цены: %d",
 }

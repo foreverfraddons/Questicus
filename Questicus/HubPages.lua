@@ -465,7 +465,7 @@ end, draw = function(c, w)
     local yy, n = y + 38, 0
     for i, s in ipairs(P.steps or {}) do
       local u = s.upgrade
-      if u and n < 7 then
+      if u and n < 5 then
         n = n + 1
         local nm, icon, q, there = K.ItemLook(u.item)
         if not there then HB.loading = true end
@@ -477,7 +477,8 @@ end, draw = function(c, w)
       end
     end
     if n == 0 then local _, h = c:Text(dx + 12, yy, detW - 24, L["Nothing better on it right now."], 12, "dim", { wrap = true }); yy = yy + h + 8 end
-    c:Text(dx + 12, yy + 6, detW - 24, L["Click a slot: your best options for it, from quests, dungeons, crafting, vendors and the auction house."], 12, "text", { wrap = true })
+    local _, hh = c:Text(dx + 12, yy + 6, detW - 24, L["Click a slot: your best options for it, from quests, dungeons, crafting, vendors and the auction house."], 12, "text", { wrap = true })
+    HB.AuctionNote(c, dx + 12, yy + hh + 16, detW - 24)
   elseif low then
     lowH = HB.OptionPanel(c, dx, y, detW, lowSlots, pick, mh, function() st.sel = nil; HB.Refresh() end)
   elseif pick then
@@ -525,6 +526,7 @@ end, draw = function(c, w)
     local gh = HB.Gauge(c, 0, y + 9 * SH + 6, w - detW - 12, function() HB.Show("gear") end)
     y = y + max(9 * SH + 6 + gh, lowH) + 8
   else y = y + 9 * SH + 8 end
+  if not low then y = y + HB.AuctionNote(c, 0, y, w) end
   local pr = not low and GG.Progress()
   if pr and #pr.parts > 0 then
     c:Card(0, y, w, 48)
@@ -646,6 +648,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
   c:Text(0, 2, x0 - 10, L["Gearing guide"] .. ": " .. specName(), 18, "accent")
   local y = 38
   local role = GG.Role()
+  if tab ~= "ench" then y = y + HB.AuctionNote(c, 0, y - 4, w) end
   if tab == "plan" then
     local e = GG.Endgame()
     if e.loading then HB.loading = true end

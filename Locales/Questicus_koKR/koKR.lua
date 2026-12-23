@@ -2670,4 +2670,10 @@ QuesticusLocales.koKR = {
   ["You need this near you first: %s"] = "먼저 근처에 필요합니다: %s",
   ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "%s행 비행 경로 없음: 골드가 있다면 거래 채널에서 마법사에게 차원문을 구입하세요.",
   ["No flight to %s: teleport there yourself."] = "%s행 비행 경로 없음: 직접 순간이동하세요.",
+  ["Open an auction house for the most accurate prices and options."] = "가장 정확한 가격과 매물을 보려면 경매장을 여세요.",
+  ["Last scan: %s"] = "마지막 검색: %s",
+  ["Total: %s"] = "합계: %s",
+  ["as of %s"] = "%s 기준",
+  ["no auction house scan yet"] = "아직 경매장 검색 없음",
+  ["%d without a price"] = "가격 없음 %d개",
 }

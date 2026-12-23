@@ -59,6 +59,15 @@ function HB.Gauge(c, x, y, w, fn)
   return 76
 end
 
+-- prices and what's up for sale are only as new as the last look at the auction house (user 2026-12-23: "Disclaim somewhere on
+-- character/gearing guide to open auction house for most accurate prices/available options"); returns its height
+function HB.AuctionNote(c, x, y, w)
+  if not (_G.EyeKneed or _G.Auctionator) then return 0 end      -- (nobody there to look at the prices)
+  local at = Q.ProfGuide.LastScan()
+  local _, h = c:Text(x, y, w, L["Open an auction house for the most accurate prices and options."] .. (at and " " .. L("Last scan: %s", Q.ProfGuide.When(at)) or ""), 11, "dim", { wrap = true })
+  return h + 8
+end
+
 -- ------------------------------------------------------------------ level range and kinds
 -- "Level - 4 + to - 16 +"; returns its height
 local function rangeBar(c, x, y, w)
@@ -129,6 +138,7 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
   yy = yy + 22
   yy = yy + rangeBar(c, x + 10, yy, w - 20)
   yy = yy + kindBar(c, x + 10, yy) + 2
+  if (kindsOn()).a then yy = yy + HB.AuctionNote(c, x + 12, yy + 2, w - 24) end
   local l = HB.OptionList(slots)
   local st = HB.St("char")
   local n = min(#l, st.more and 40 or 10)
@@ -162,7 +172,8 @@ end
 
 -- ------------------------------------------------------------------ the Gearing guide before 60
 local function nextPage(c, w, y)
-  y = y + HB.Gauge(c, 0, y, w) + 10
+  y = y + HB.Gauge(c, 0, y, w) + 8
+  y = y + HB.AuctionNote(c, 0, y, w)
   local lw = w - 266
   local yy = y
   local function rows(title, l, loading, none, lead)
@@ -224,6 +235,7 @@ local function slotPage(c, w, y, st)
   local s0 = link and Q.Gear.WornScore(inv, GG.Role())
   c:Text(mx, my, mw - 170, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) .. (s0 and "  (" .. L("score %s", num(s0)) .. ")" or "") or L["Nothing worn there yet"]), 12, "dim")
   my = my + 24
+  if on.a then my = my + HB.AuctionNote(c, mx, my - 4, mw) end
   -- by where it comes from, each best first
   local any
   for _, k in ipairs(GV.KINDS) do

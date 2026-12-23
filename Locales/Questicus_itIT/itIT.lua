@@ -2670,4 +2670,10 @@ QuesticusLocales.itIT = {
   ["You need this near you first: %s"] = "Prima ti serve questo vicino: %s",
   ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "Nessun volo per %s: se hai l'oro, compra un portale da un mago nella chat del commercio.",
   ["No flight to %s: teleport there yourself."] = "Nessun volo per %s: teletrasportati da solo.",
+  ["Open an auction house for the most accurate prices and options."] = "Apri una casa d'aste per avere prezzi e offerte più precisi.",
+  ["Last scan: %s"] = "Ultima scansione: %s",
+  ["Total: %s"] = "Totale: %s",
+  ["as of %s"] = "al %s",
+  ["no auction house scan yet"] = "nessuna scansione",
+  ["%d without a price"] = "%d senza prezzo",
 }

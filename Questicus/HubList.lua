@@ -68,6 +68,18 @@ local function draw()
   end
   c:Finish(y)
   win.title:SetText(L("Shopping list (%d)", count()))
+  -- what the rest costs, at the prices of the last look at the auction house (EyeKneed's own sum: the same as in its window)
+  local S = shop()
+  local ok, sum, at, miss = pcall(S and S.Total or function() end)
+  local open = count() > 0 and ok and type(sum) == "number"
+  win.total:SetShown(open); win.asof:SetShown(open)
+  if open then
+    miss = tonumber(miss) or 0
+    -- (nothing on the list was up for sale: there is no price to date it by, but the scan has a date)
+    at = at or Q.ProfGuide.LastScan()
+    win.total:SetText(L("Total: %s", sum > 0 and Q.ProfGuide.Coin(sum) or "?"))
+    win.asof:SetText((type(at) == "number" and L("as of %s", Q.ProfGuide.When(at)) or L["no auction house scan yet"]) .. (miss > 0 and "  -  " .. L("%d without a price", miss) or ""))
+  end
 end
 local function place()
   local h = HB.Frame()
@@ -84,9 +96,12 @@ local function build()
   win:SetParent(HB.Frame())
   win:SetFrameStrata("HIGH")
   win.host = CreateFrame("Frame", nil, win)
-  win.host:SetPoint("TOPLEFT", 12, -34); win.host:SetPoint("BOTTOMRIGHT", -12, 66)
+  win.host:SetPoint("TOPLEFT", 12, -34); win.host:SetPoint("BOTTOMRIGHT", -12, 106)
   win.canvas = K.New(win.host, W - 24)
   win.canvas.scroll:SetAllPoints()
+  win.total = T.Text(win, 14, T.c.gold); win.total:SetPoint("BOTTOMLEFT", 14, 82)
+  win.asof = T.Text(win, 11, T.c.dim); win.asof:SetPoint("BOTTOMLEFT", 14, 67); win.asof:SetPoint("RIGHT", -12, 0)
+  win.asof:SetJustifyH("LEFT"); win.asof:SetWordWrap(false)
   local function b(text, y, fn, tip)
     local x = T.Button(win, text, W - 24, 24)
     x:SetPoint("BOTTOMLEFT", 12, y)
@@ -147,6 +162,7 @@ function HB.ShowList(before, item, name)
 end
 function HB.FlipList() if win and win:IsShown() then win:Hide() else HB.ShowList() end end
 HB.ListFrame = function() return win end
+HB.DrawList = draw
 -- a click on an item in the big window: when that puts something on the list, the list shows it
 -- (x: an option of the lists by level, GearLevel.lua - with the source it's shown with)
 function HB.Go(id, x)

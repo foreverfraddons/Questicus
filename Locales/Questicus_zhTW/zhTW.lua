@@ -2670,4 +2670,10 @@ QuesticusLocales.zhTW = {
   ["You need this near you first: %s"] = "你附近需要先有：%s",
   ["No flight to %s: if you have the gold, buy a portal from a mage in trade chat."] = "沒有飛往%s的路線：如果金幣足夠，可在交易頻道找法師買傳送門。",
   ["No flight to %s: teleport there yourself."] = "沒有飛往%s的路線：你可以自己傳送過去。",
+  ["Open an auction house for the most accurate prices and options."] = "開啟拍賣行可獲得最準確的價格和可選物品。",
+  ["Last scan: %s"] = "上次掃描：%s",
+  ["Total: %s"] = "總計：%s",
+  ["as of %s"] = "截至 %s",
+  ["no auction house scan yet"] = "尚未掃描拍賣行",
+  ["%d without a price"] = "%d 件無價格",
 }
