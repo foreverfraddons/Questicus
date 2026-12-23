@@ -397,13 +397,14 @@ local function wornIn(slot)
 end
 local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 -- is all you wear known yet? (what the game never sends doesn't hold anything up for ever)
-local unready
+local unready, gaveUp                -- (gaveUp: scores were made without knowing something you wear)
 function G.WornReady()
   for _, s in ipairs(GEAR_SLOTS) do
     if GetInventoryItemLink("player", s) and not wornIn(s) then
       local now = GetTime and GetTime() or 0
       unready = unready or now
-      return now - unready > 20
+      if now - unready > 20 then gaveUp = true return true end
+      return false
     end
   end
   unready = nil
@@ -582,11 +583,19 @@ local function compare(item, level, explain, forRole, plan, hand)
 end
 G.Compare = compare
 
+-- the hand you hold this in: 16, 17, nil
+function G.HandOf(id, link)
+  for _, s in ipairs({ 16, 17 }) do
+    local e = wornIn(s)
+    if e and e.it.id == id and (not link or G.SameSuffix(e.it.link, link)) then return s end
+  end
+end
 -- (the same item: its id and its random suffix - "of the Bear" and "of the Tiger" share one id)
 local function suffixOf(link)
   local s = tostring(link or ""):match("item:%d*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:(%-?%d*)")
   return tonumber(s) or 0
 end
+function G.SameSuffix(a, b) return suffixOf(a) == suffixOf(b) end
 function G.IsWornID(id)
   for _, s in ipairs(GEAR_SLOTS) do
     local e = wornIn(s)
@@ -615,7 +624,10 @@ local qcache, qver = {}, nil
 -- (ver: whoever keeps scores of their own - GearLevel.lua - sees that they're old)
 G.ver = 0
 -- (loaded: only that the game sent an item: scores that were complete still are - and it sends hundreds of them)
-function G:Reset(loaded) wipe(qcache); wipe(worn); wornTotal = nil; if not loaded then G.ver = G.ver + 1 end end
+function G:Reset(loaded)
+  wipe(qcache); wipe(worn); wornTotal = nil
+  if not loaded or gaveUp then G.ver, gaveUp, unready = G.ver + 1, nil, nil end
+end
 -- the quest's reward items: what the game showed (QS.Rewards: quest windows / recordings) wins over the
 -- database's item -> quest list, which only fills quests nobody has opened yet
 local function rewardItems(qid)
@@ -766,8 +778,8 @@ Q:On("QC_PREFS_CHANGED", function() G:Reset() end)       -- (role, stat priority
 -- ------------------------------------------------------------------ why this item / not for me
 -- the breakdown of an item against what you wear: { rows = { { k, new, old, dv, w, pts, cut } } (most points first),
 -- light = points for a lighter armor type, c = compare()'s table }; nil = loading, false = not for you
-function G:Breakdown(item, level, role, plan)
-  local c = compare(item, level, true, role, plan)
+function G:Breakdown(item, level, role, plan, hand)
+  local c = compare(item, level, true, role, plan, hand)
   if not c then return c end
   local rows, seen = {}, {}
   local function row(k)

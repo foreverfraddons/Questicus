@@ -270,6 +270,7 @@ HB.GetWord = getWord
 -- the same for an option of the lists by level
 function HB.OptionWord(x)
   if GV.InBags(x.id) then return L["Put it on"] end
+  if GG.Have(x.id) then return L["in your bank"] end
   if x.kind == "a" then return L["Buy"] elseif x.kind == "d" then return L["Dungeon"] elseif x.kind == "c" then return L["Materials"]
   elseif x.kind == "v" then return getWord(x.id) end
   return L["Lead me"]
@@ -754,8 +755,10 @@ local function upgrades()
               local r = out[s[3]]
               if not r then r = { list = {}, npc = {}, seen = {} }; out[s[3]] = r end
               if not r.seen[x.id] then r.seen[x.id] = true; r.list[#r.list + 1] = x.id end
-              r.npc[s[2] or 0] = r.npc[s[2] or 0] or {}
-              table.insert(r.npc[s[2] or 0], x.id)
+              -- (a weapon for either hand comes by twice)
+              local b = s[2] or 0
+              r.npc[b] = r.npc[b] or {}
+              if not r.seen[b .. ":" .. x.id] then r.seen[b .. ":" .. x.id] = true; table.insert(r.npc[b], x.id) end
             end
           end
         end

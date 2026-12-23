@@ -47,7 +47,9 @@ PG.CanMake = can
 -- the profession whose window is open (yours: not a linked one, the guild's or an NPC's)
 local open
 local function openLine()
-  if not open then return nil end
+  -- (from one profession to the next, the old one's "closed" may come after the new one's "open")
+  local f = _G.ProfessionsFrame
+  if not open and not (f and f.IsShown and f:IsShown() == true) then return nil end
   local C = C_TradeSkillUI
   for _, f in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
     if C[f] then
@@ -116,7 +118,7 @@ function PG.StepCraft(line0, st, skill, cap, have)
   if not (have[line0] and st and api()) then return nil end
   local want = min(st.to, cap) - max(skill, st.from)
   -- (a recipe that comes with the profession, and the window hasn't told us yet that you have it: a look at the window does)
-  if want > 0 and st.how == "known" and not PG.Known(st.spell) then
+  if want > 0 and skill >= st.from and st.how == "known" and not PG.Known(st.spell) then
     return openLine() ~= line0 and { kind = "open", n = want, spell = st.spell, line = line0, read = true } or nil
   end
   return PG.CraftState(st.spell, line0, want, have, { key = st.spell .. ":" .. st.to, plan = st.crafts })

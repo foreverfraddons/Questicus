@@ -120,7 +120,7 @@ end
 -- (role: another one than yours - the gear guide)
 function Y:Show(item, role)
   if not item then return end
-  local b = G:Breakdown(item, G.LevelFor(item), role, role ~= nil)
+  local b = G:Breakdown(item, G.LevelFor(item), role, role ~= nil, G.HandOf(tonumber(item) or tonumber(tostring(item):match("item:(%d+)")), type(item) == "string" and item or nil))
   if b == nil then
     -- (the game is still fetching the item: once more in a moment, not for ever)
     Y.tries = (Y.tries or 0) + 1
@@ -191,7 +191,7 @@ function Y.TipLines(link)
   local lv = Q.player.level or 1
   local later = (it.req or 0) > lv
   local role = G:Role()
-  local b = G:Breakdown(it.link, max(lv, it.req or 0), role)
+  local b = G:Breakdown(it.link, max(lv, it.req or 0), role, nil, G.HandOf(it.id, it.link))
   local worn = G.IsWorn(it.id, it.link)
   local out = {}
   if b and (b.c.new > 0 or b.c.gain ~= 0) then

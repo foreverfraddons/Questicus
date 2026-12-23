@@ -38,8 +38,8 @@ function HB.Gauge(c, x, y, w, fn)
     g.empty > 0 and L("%d slots are empty: they count as 0.", g.empty) or false,
     L("Score: what your gear's stats are worth to your spec, %s points. The best of every slot at your level together: %s.", num(g.score), num(g.best)) }
   c:Card(x, y, w, 76, { fn = fn, tip = tip })
-  c:Text(x + 14, y + 10, 200, L[g.word], 16, col)
-  c:Text(x + w - 14, y + 13, w - 232, L("Item level %.1f", g.avg) .. "  -  " .. L("Score %s of %s", num(g.score), num(g.best)), 12, "text", { right = true })
+  c:Text(x + 14, y + 11, 230, L[g.word], 15, col)
+  c:Text(x + w - 14, y + 13, w - 262, L("Item level %.1f", g.avg) .. "  -  " .. L("Score %s of %s", num(g.score), num(g.best)), 12, "text", { right = true })
   local bx, bw, by = x + 14, w - 28, y + 38
   -- (the zones faint, what you have in full)
   c:Rect(bx, by, bw, 9, { 0, 0, 0 }, 0.75)

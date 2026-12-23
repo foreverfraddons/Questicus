@@ -937,7 +937,7 @@ local function build()
     b.icon:SetVertexColor(c[1], c[2], c[3], 1)
   end
   frame.gr:SetScript("OnLeave", function() GameTooltip:Hide(); GD.GrindTint() end)
-  -- the gear guide (a breastplate), from level 55: what to wear at 60 and where it comes from
+  -- the gear guide (a breastplate): what to wear at your level, or at 60, and where it comes from
   frame.gg = CreateFrame("Button", nil, frame.bar)
   frame.gg:SetSize(20, 20)
   frame.gg:SetPoint("RIGHT", frame.gr, "LEFT", -1, 0)

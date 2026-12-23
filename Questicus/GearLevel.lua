@@ -281,6 +281,7 @@ end
 -- a click on it: "quest", "dungeon", "shop", "craft", "way" ... what was done, nil: only said where it comes from
 function GV.Go(x)
   if x.worn or GV.InBags(x.id) then return nil end
+  if GG.Have(x.id) then Q:Print(GG.Name(x.id) .. ": " .. L["in your bank"]) return "bank" end
   if x.kind == "a" then
     if GG.Shopping(x.id, 1) then return "shop" end
   elseif x.kind == "q" or x.kind == "d" or x.kind == "w" then
@@ -372,9 +373,12 @@ function GV.Dungeons(most)
             local a = src[1] == "d" and src[3]
             if a and a > 0 and D:Dungeon(a) and not seen[a] then
               seen[a] = true
-              by[a] = by[a] or { area = a, points = 0, items = {} }
-              by[a].points = by[a].points + x.gain
-              table.insert(by[a].items, x.id)
+              by[a] = by[a] or { area = a, points = 0, items = {}, got = {} }
+              -- (a weapon for either hand comes by twice: once, with what gains more)
+              local had = by[a].got[x.id]
+              if not had then table.insert(by[a].items, x.id) end
+              by[a].points = by[a].points + max(0, x.gain - (had or 0))
+              by[a].got[x.id] = max(had or 0, x.gain)
             end
           end
         end
@@ -491,6 +495,11 @@ end
 Q:On("QC_FACTION_CHANGED", function() readFor = nil end)
 
 -- (the lists are read a while after you log in, out of a fight, instead of at the first item you point at)
-Q:On("PLAYER_LOGIN", function()
-  Q.After(12, function() if GV.On() and not (InCombatLockdown and InCombatLockdown()) and Q.player and Q.player.classID then GV.Item(1) end end)
-end)
+local early
+local function read()
+  if not early or not (GV.On() and Q.player and Q.player.classID) or InCombatLockdown and InCombatLockdown() then return end
+  early = nil
+  GV.Item(1)
+end
+Q:On("PLAYER_LOGIN", function() early = true; Q.After(12, read) end)
+Q:On("PLAYER_REGEN_ENABLED", read)
