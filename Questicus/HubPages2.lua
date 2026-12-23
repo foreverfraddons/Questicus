@@ -349,39 +349,50 @@ end })
 -- ------------------------------------------------------------------ Professions
 local PROF_ICON = { [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
   [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [129] = "Spell_Holy_SealOfSacrifice" }
-local function matLine(c, x, y, w, m, line0, key)
+local function matLine(c, x, y, w, m, line0, key, o)
   local item, need = m[1], m[2]
   local have = PG.Have(item)
   local miss = max(0, need - have)
   local nm, icon, q, there = K.ItemLook(item)
   if not there then HB.loading = true end
-  local h = miss > 0 and 58 or 36
-  c:Card(x, y, w, h, { flat = true, item = item, tip = function() return PG.MatTip(m) end })
+  -- (one you make yourself - a bolt, a bar: its button first, buying and farming the rest under it)
+  local make = miss > 0 and PG.MatCraft(line0, item, miss, o.have) or nil
+  if make and make.kind == "short" then make = nil end
+  local h = miss > 0 and (make and 82 or 58) or 36
+  c:Card(x, y, w, h, { flat = not (o.lit or o.sel), sel = o.lit or o.sel, item = item, fn = o.fn, tip = function() local t = PG.MatTip(m); if o.tip then t[#t + 1] = o.tip end; return t end })
   c:Icon(x + 8, y + 5, 26, icon, q)
   c:Text(x + 44, y + 4, w - 128, nm, 12, "text")
   c:Text(x + w - 8, y + 4, 82, L("%d of %d", min(have, need), need), 12, miss == 0 and "good" or "text", { right = true })
   c:Bar(x + 44, y + 21, w - 52, need > 0 and have / need or 1)
   if miss > 0 then
-    local bx = x + 8
+    local price, how = PG.Price(item)
+    c:Text(x + w - 8, y + 34, 80, PG.Coin(price * miss) .. (how == "guess" and "?" or ""), 12, "dim", { right = true })
+    local bx, by = x + 8, y + 31
+    if make then
+      c:Button(bx, by, 0, 20, PG.CraftText(make), function()
+        PG.Craft(make, function() local _, mine = PG.Mine(); return PG.MatCraft(line0, item, max(0, need - PG.Have(item)), mine) end)
+      end, { sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", dim = make.kind == "busy", tip = PG.CraftTip(make, line0, true) })
+      by = by + 24
+    end
     -- (on EyeKneed's list already, all you still need: says so; a click shows it there)
     local onList = HB.OnList(item)
     if onList and onList >= miss then
-      c:Icon(bx + 2, y + 34, 14, "Interface\\RaidFrame\\ReadyCheck-Ready")
+      c:Icon(bx + 2, by + 3, 14, "Interface\\RaidFrame\\ReadyCheck-Ready")
       bx = bx + 20
-      bx = bx + c:Button(bx, y + 31, 0, 20, L["On the list"], function() HB.ShowList({ [item] = true }) end, { sel = true, tip = L["Click: EyeKneed's shopping list"] }) + 6
+      bx = bx + c:Button(bx, by, 0, 20, L["On the list"], function() HB.ShowList({ [item] = true }) end, { sel = true, tip = L["Click: EyeKneed's shopping list"] }) + 6
     else
-      bx = bx + c:Button(bx, y + 31, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
+      bx = bx + c:Button(bx, by, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
     end
-    if PG.FarmFor(item, miss, line0) then c:Button(bx, y + 31, 0, 20, L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] }) end
-    local price, how = PG.Price(item)
-    c:Text(x + w - 8, y + 34, 80, PG.Coin(price * miss) .. (how == "guess" and "?" or ""), 12, "dim", { right = true })
+    if PG.FarmFor(item, miss, line0) then c:Button(bx, by, 0, 20, L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] }) end
   end
   return h + 4
 end
-HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", enter = function(line0)
+HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = 190, head = 40,
+  right = function() local l = PG.line; return l ~= 182 and l ~= 186 and l ~= 393 and 236 or nil end, enter = function(line0)
   if type(line0) == "number" then PG.line = line0 end
+  if not PG.line then local mine = PG.Mine(); PG.line = mine[1] and mine[1][1] or 197 end
   PG.Forget()
-end, draw = function(c, w)
+end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   local st = HB.St("prof")
   local mine, have = PG.Mine()
   if not PG.line then PG.line = mine[1] and mine[1][1] or 197 end
@@ -397,30 +408,31 @@ end, draw = function(c, w)
     tabs[2] = { L["Cheap"], function() Q.prefs.profMethod = "cheap"; HB.Refresh() end, m == "cheap", L["The way that costs the least in materials."] }
   end
   tabs[#tabs + 1] = { L["Everything in one list"], function() PG.Show(line0, true) end, false, L["Tools, ranks, every step's materials - in a window of its own"] }
-  local x0 = c:Tabs(w, 0, tabs)
-  c:Text(0, 2, x0 - 10, L("%s to 300", L[PG.NAME[line0]]), 18, "accent")
-  local y = 38
-  local lw, rw = 190, 236
+  local x0 = top:Tabs(pw, 0, tabs)
+  top:Text(0, 2, x0 - 10, L("%s to 300", L[PG.NAME[line0]]), 18, "accent")
   -- yours first, then the others
-  local yy = y
+  local yy = 0
   local all = {}
   for _, p in ipairs(mine) do all[#all + 1] = p end
   local rest = {}
   for _, t in ipairs({ PG.CRAFTS, PG.GATHER }) do for _, l in ipairs(t) do if not have[l] then rest[#rest + 1] = { l } end end end
   if st.others or not cur then for _, p in ipairs(rest) do all[#all + 1] = p end end
   for _, p in ipairs(all) do
-    c:Card(0, yy, lw, 44, { sel = p[1] == line0, fn = function() PG.line = p[1]; HB.canvasTop(); HB.Refresh() end })
-    c:Icon(7, yy + 7, 30, ICONS .. (PROF_ICON[p[1]] or "INV_Misc_Book_09"), true)
-    c:Text(46, yy + 8, lw - 88, L[PG.NAME[p[1]]], 12, p[2] and "text" or "dim")
-    c:Text(lw - 8, yy + 8, 36, p[2] and tostring(p[2]) or "-", 12, "dim", { right = true })
-    c:Bar(46, yy + 27, lw - 56, (p[2] or 0) / 300)
+    s0:Card(0, yy, lw, 44, { sel = p[1] == line0, fn = function()
+      PG.line, st.pick, st.mat = p[1], nil, nil
+      HB.canvasTop(); if HB.Right() then HB.Right().scroll:SetVerticalScroll(0) end
+      HB.Refresh()
+    end })
+    s0:Icon(7, yy + 7, 30, ICONS .. (PROF_ICON[p[1]] or "INV_Misc_Book_09"), true)
+    s0:Text(46, yy + 8, lw - 88, L[PG.NAME[p[1]]], 12, p[2] and "text" or "dim")
+    s0:Text(lw - 8, yy + 8, 36, p[2] and tostring(p[2]) or "-", 12, "dim", { right = true })
+    s0:Bar(46, yy + 27, lw - 56, (p[2] or 0) / 300)
     yy = yy + 48
   end
-  if not st.others and cur then c:Button(0, yy, 0, 22, L["Other professions"], function() st.others = true; HB.Refresh() end); yy = yy + 28 end
+  if not st.others and cur then s0:Button(0, yy, 0, 22, L["Other professions"], function() st.others = true; HB.Refresh() end); yy = yy + 28 end
   -- the steps
-  local mx, mw = lw + 12, w - lw - rw - 24
-  if gather then mw = w - lw - 12 end
-  local my = y
+  local mx, mw = 0, w
+  local my = 0
   if not cur then local _, h = c:Text(mx, my, mw, L("You don't have %s yet - this is the way from 1.", L[PG.NAME[line0]]), 12, "dim", { wrap = true }); my = my + h + 8 end
   if cur and cap < 300 then
     local rank, need, npc, word, book, quest = PG.Rank(line0, skill, cap)
@@ -436,7 +448,7 @@ end, draw = function(c, w)
   end
   if skill >= 300 then
     c:Text(mx, my, mw, L["300 - you're done with this one."], 13, "good")
-    return max(yy, my + 24)
+    return my + 24, yy, 1
   end
   if gather then
     for _, s in ipairs(PG.GatherSteps(line0, skill)) do
@@ -458,20 +470,45 @@ end, draw = function(c, w)
       end
       my = my + 54
     end
-    return max(yy, my)
+    return my, yy
   end
   local rt = PG.RouteNow(line0, skill)
+  -- (the step you picked: by its recipe and where it ends; a skill-up later it's still the same one)
+  local pick
+  for i, s in ipairs(rt.steps) do if st.pick and st.pick == s.spell .. ":" .. s.to then pick = i end end
+  if st.pick and not pick then for i, s in ipairs(rt.steps) do if not pick and st.pick:match("^%d+") == tostring(s.spell) then pick = i end end end
+  local rightTop = function() if HB.Right() then HB.Right().scroll:SetVerticalScroll(0) end end
+  local function choose(i, s)
+    return function()
+      st.pick = pick ~= i and s.spell .. ":" .. s.to or nil
+      st.mat = nil
+      rightTop(); HB.Refresh()
+    end
+  end
+  st.usedAt = nil
   for i, s in ipairs(rt.steps) do
     local learn = not PG.Known(s.spell) and (s.how == "trainer" and L["learn it from a trainer"] or s.how == "vendor" and L("recipe: %s", PG.VendorText(s))) or nil
     local mats = {}
     for k, m in ipairs(PG.Mats(line0, s)) do if k <= 4 then mats[k] = floor(m[2] / max(1, s.crafts) + 0.99) .. " " .. D:Name("i" .. m[1]) end end
-    local h = learn and 72 or 56
-    c:Card(mx, my, mw, h, { sel = i == 1, item = s.r.m, tip = { L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r) } })
+    local h = learn and 72 or 58
+    local lit
+    if st.mat then lit = PG.Uses(line0, s, st.mat); if lit then st.usedAt = st.usedAt or my end else lit = pick == i or not pick and i == 1 end
+    c:Card(mx, my, mw, h, { sel = lit, fn = choose(i, s), tip = { PG.RecipeName(s.spell, s.r), L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r), pick == i and L["Click: back to everything you need"] or L["Click: what it takes, on top of the list on the right"] } })
     c:Icon(mx + 10, my + 10, 36, PG.IconOf(s.r.m), true)
     c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
     c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
-    c:Text(mx + 58, my + 24, mw - 68, L("%d to %d", s.from, s.to), 12, "text")
-    c:Text(mx + 58, my + 39, mw - 68, table.concat(mats, ", "), 12, "dim")
+    local bw = 0
+    local make = cur and PG.StepCraft(line0, s, skill, cap, have)
+    if make then
+      bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), function()
+        PG.Craft(make, function()
+          local mine, now = PG.Mine()
+          for _, p in ipairs(mine) do if p[1] == line0 then return PG.StepCraft(line0, s, p[2], p[3], now) end end
+        end)
+      end, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", tip = PG.CraftTip(make, line0) }) + 8
+    end
+    c:Text(mx + 58, my + 24, mw - 68 - bw, L("%d to %d", s.from, s.to), 12, "text")
+    c:Text(mx + 58, my + 39, mw - 68 - bw, table.concat(mats, ", "), 12, "dim")
     if learn then c:Text(mx + 58, my + 54, mw - 68, learn, 12, "accent") end
     my = my + h + 6
   end
@@ -483,19 +520,36 @@ end, draw = function(c, w)
   if rt.to < 300 then
     local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to), 12, "dim", { wrap = true }); my = my + h + 8
   end
-  -- everything it takes
-  local rx, ry = w - rw, y
+  -- everything it takes, in the order you use it; the step you picked on top
+  local ry = 0
   local shop = #rt.steps > 0 and PG.Shopping(line0, rt.steps) or {}
   if #shop > 0 then
-    local h = 38
-    for _, m in ipairs(shop) do h = h + (PG.Have(m[1]) < m[2] and 62 or 40) end
-    c:Card(rx, ry, rw, h)
-    c:Text(rx + 12, ry + 11, rw - 24, L["Everything you need"], 13, "accent")
-    local sy = ry + 33
-    for _, m in ipairs(shop) do sy = sy + matLine(c, rx + 3, sy, rw - 6, m, line0, "all") end
-    ry = ry + h + 8
+    r0:Text(12, 11, rw - 24, L["Everything you need"], 13, "accent")
+    ry = 33
+    local function mat(m, key, lit)
+      ry = ry + matLine(r0, 3, ry, rw - 6, m, line0, key, { have = have, lit = lit, sel = st.mat == m[1], tip = L["Click: shows the steps that use it"], fn = function()
+        st.mat = st.mat ~= m[1] and m[1] or nil
+        HB.Refresh()
+        -- (the first of them in sight)
+        if st.mat and st.usedAt then HB.ScrollTo(st.usedAt - 8) end
+      end })
+    end
+    local function head(s) r0:Text(12, ry + 4, rw - 24, L("%d to %d", s.from, s.to) .. "  " .. PG.RecipeName(s.spell, s.r), 12, "dim"); ry = ry + 22 end
+    local s = pick and rt.steps[pick]
+    if s then
+      r0:Text(12, ry + 2, rw - 24, L("For %s", PG.RecipeName(s.spell, s.r)), 12, "gold"); ry = ry + 20
+      for _, m in ipairs(PG.StepMats(line0, s)) do mat(m, s.spell .. ":" .. s.to, true) end
+      r0:Text(12, ry + 8, rw - 24, L["The whole way"], 12, "accent"); ry = ry + 28
+    end
+    local at
+    for _, m in ipairs(shop) do
+      if m.step ~= at then at = m.step; head(rt.steps[at]) end
+      mat(m, "all")
+    end
+    ry = ry + 5
+    r0:Card(0, 0, rw, ry, { under = true })
   end
-  return max(yy, my, ry)
+  return my, yy, ry
 end })
 
 -- what the search box finds: every reputation of the list, also by what it sells for you

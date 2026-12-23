@@ -43,6 +43,7 @@ GearLow.lua
 GearGuide.lua
 GearLevel.lua
 ProfGuide.lua
+ProfCraft.lua
 Farm.lua
 Today.lua
 RunData.lua

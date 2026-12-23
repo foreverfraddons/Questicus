@@ -338,14 +338,51 @@ function PG.Mats(line, st, raw, stock)
   table.sort(out, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
   return out
 end
--- everything the whole way takes, broken down, less what you carry
+-- everything the whole way takes, broken down, less what you carry: in the order you use it (.step: the first step it is for)
 function PG.Shopping(line, steps)
-  local sum, stock = {}, {}
-  for _, st in ipairs(steps) do for _, m in ipairs(PG.Mats(line, st, true, stock)) do sum[m[1]] = (sum[m[1]] or 0) + m[2] end end
+  local sum, stock, first = {}, {}, {}
+  for i, st in ipairs(steps) do for _, m in ipairs(PG.Mats(line, st, true, stock)) do sum[m[1]] = (sum[m[1]] or 0) + m[2]; first[m[1]] = first[m[1]] or i end end
   local out = {}
-  for it, n in pairs(sum) do out[#out + 1] = { it, n, have = PG.Have(it) } end
-  table.sort(out, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  for it, n in pairs(sum) do out[#out + 1] = { it, n, have = PG.Have(it), step = first[it] } end
+  table.sort(out, function(a, b)
+    if a.step ~= b.step then return a.step < b.step end
+    if a[2] ~= b[2] then return a[2] > b[2] end
+    return a[1] < b[1]
+  end)
   return out
+end
+-- what one step takes, for its list: its materials, and what the parts you still have to make are made of
+function PG.StepMats(line, st)
+  local out, seen, used = {}, {}, {}
+  local function add(m, depth)
+    if seen[m[1]] then seen[m[1]][2] = seen[m[1]][2] + m[2] else
+      seen[m[1]] = { m[1], m[2], made = m.made, part = depth > 0 or nil }
+      out[#out + 1] = seen[m[1]]
+    end
+    local r = m.made and depth < 3 and D.db.recipe[m.made]
+    -- (what you carry of it counts once, also when two things need it)
+    local take = math.min(m[2], math.max(0, PG.Have(m[1]) - (used[m[1]] or 0)))
+    used[m[1]] = (used[m[1]] or 0) + take
+    local miss = m[2] - take
+    if r and miss > 0 then
+      local crafts = math.ceil(miss / (PG.Yield and PG.Yield(m.made) or 1))
+      local list = {}
+      for it, c in pairs(r.re) do list[#list + 1] = { it, c * crafts } end
+      table.sort(list, function(a, b) return a[1] < b[1] end)
+      for _, x in ipairs(list) do
+        local mk = maker(line, x[1])
+        x.made = mk and mk ~= m.made and at(D.db.recipe[mk], mk) <= st.from and mk or nil
+        add(x, depth + 1)
+      end
+    end
+  end
+  for _, m in ipairs(PG.Mats(line, st)) do add(m, 0) end
+  return out
+end
+-- does a step use this item - itself, or in a part made for it?
+function PG.Uses(line, st, item)
+  for _, raw in ipairs({ false, true }) do for _, m in ipairs(PG.Mats(line, st, raw)) do if m[1] == item then return true end end end
+  return false
 end
 function PG.Have(item)
   local f = (C_Item and C_Item.GetItemCount) or GetItemCount
@@ -970,7 +1007,10 @@ end)
 local function again() if win and win:IsShown() then Q.Throttle("profguide", 0.5, PG.Refresh) end end
 Q:On("SKILL_LINES_CHANGED", again)
 Q:On("BAG_UPDATE_DELAYED", again)
-local function learned() wipe(makes); PG.route = nil; again() end
+local function learned()
+  wipe(makes); PG.route = nil; again()
+  if Q.Hub and Q.Hub.Shown("prof") then Q.Hub.Soon(0.1) end
+end
 Q:On("LEARNED_SPELL_IN_TAB", learned)
 Q:On("NEW_RECIPE_LEARNED", learned)
 -- the profession window knows best which recipes you have

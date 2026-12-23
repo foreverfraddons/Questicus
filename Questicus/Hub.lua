@@ -242,6 +242,7 @@ end
 HB.Frame = function() return win end
 HB.Canvas = function() return win and win.canvas end
 HB.Side = function() return win and win.side end
+HB.Right = function() return HB.right3 end
 HB.Top = function() return win and win.top end
 -- scrolls so far that y is in sight (a step in the middle of a long chain)
 function HB.ScrollTo(y) local c = win and win.canvas; if c then c:ScrollTo(max(0, y)) end end
@@ -263,17 +264,28 @@ function HB.Refresh()
   -- a list on the left with its own scrolling, or one board for all of it
   local split = not p.embed and p.split and D:Ready() and p.split or nil
   local side, top, headH = win.side, win.top, p.head or 60
+  -- (and a third one on the right, for a page that wants it: also with a scroll of its own)
+  local rw = split and p.right and p.right() or nil
+  if rw and not HB.right3 then HB.right3 = T.Kit.New(win.host, rw) end
+  local right = HB.right3
   if split and not side then
     side = T.Kit.New(win.host, 268); win.side = side
     top = T.Kit.New(win.host, win.pageW); win.top = top
   end
   if side then side:Begin(); top:Begin(); side.scroll:SetShown(split ~= nil); top.scroll:SetShown(split ~= nil) end
+  if right then right:Begin(); right.scroll:SetShown(rw ~= nil) end
   c.scroll:ClearAllPoints()
   if split then
-    local mw = win.pageW - split - 14
+    local mw = win.pageW - split - 14 - (rw and rw + 14 or 0)
     top.scroll:ClearAllPoints(); top.scroll:SetPoint("TOPLEFT"); top.scroll:SetPoint("TOPRIGHT"); top.scroll:SetHeight(headH)
     side.scroll:ClearAllPoints(); side.scroll:SetPoint("TOPLEFT", 0, -headH); side.scroll:SetPoint("BOTTOMLEFT"); side.scroll:SetWidth(split)
-    c.scroll:SetPoint("TOPLEFT", split + 14, -headH); c.scroll:SetPoint("BOTTOMRIGHT")
+    c.scroll:SetPoint("TOPLEFT", split + 14, -headH); c.scroll:SetPoint("BOTTOMRIGHT", rw and -(rw + 14) or 0, 0)
+    if rw then
+      right.scroll:ClearAllPoints(); right.scroll:SetPoint("TOPRIGHT", 0, -headH); right.scroll:SetPoint("BOTTOMRIGHT"); right.scroll:SetWidth(rw)
+      right.w, right.ox, right.oy = rw, win.pageW - rw, headH
+      right.body:SetWidth(rw)
+      if right.page ~= p.key then right.page = p.key; right.scroll:SetVerticalScroll(0) end
+    end
     side.w, c.w = split, mw
     side.body:SetWidth(split); c.body:SetWidth(mw)
     side.ox, side.oy, c.ox, c.oy, top.ox, top.oy = 0, headH, split + 14, headH, 0, 0
@@ -292,19 +304,21 @@ function HB.Refresh()
       local _, th = cv:Text(0, 4, win.pageW, D.old and L["This ForeverDB has no quest details yet. Update it on CurseForge."] or L["Questicus needs the ForeverDB addon for its quest data."], 14, "accent", { wrap = true })
       return th + 10
     end
-    local ok, h, h2
-    if split then ok, h, h2 = pcall(p.draw, c, c.w, win.pageH - headH, side, split, top, win.pageW)
+    local ok, h, h2, h3
+    if split then ok, h, h2, h3 = pcall(p.draw, c, c.w, win.pageH - headH, side, split, top, win.pageW, rw and right or nil, rw)
     else ok, h = pcall(D:Ready() and p.draw or none, c, win.pageW, win.pageH) end
     if not ok then
       if geterrorhandler then geterrorhandler()(h) end
       c:Begin()
       if split then side:Begin(); top:Begin() end
+      if right then right:Begin() end
       c:Text(0, 4, c.w, L["This page couldn't be drawn. Please report it with /bug."], 13, "bad", { wrap = true })
       h = 40
     end
     if Q.GearGuide then Q.GearGuide.Hold(false) end
     c:Finish(h or 1)
     if split then side:Finish(h2 or 1); top:Finish(1) elseif side then side:Finish(1); top:Finish(1) end
+    if right then right:Finish(rw and h3 or 1) end
   end
 end
 -- (a frame a page needs that isn't on the board - the character's model: made once, hidden with every paint)

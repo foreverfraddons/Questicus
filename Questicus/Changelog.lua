@@ -12,6 +12,7 @@ Q.Changelog = {
       "Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere.",
     },
     added = {
+      "Professions: craft buttons. One click makes as many as you still need points (the parts first, when they're missing), and the button counts again when a craft gave no point. The material list follows the order you use things in; click a step and what it takes goes to the top.",
       "Character page: click a slot for all your best options there. You choose the levels and the sources: quests, dungeons, auction house, crafted, vendors and other drops.",
       "Gearing guide for every level: below 60 it shows your next best pieces for your level and what the next levels bring, from quests, dungeons, crafting, vendors, mobs and the auction house. A bar shows how well geared you are for your level, from poorly geared to twinked out.",
       "Buy now shows you what it did: the shopping list opens beside the window, and what you just added is on top and glows for a moment.",
