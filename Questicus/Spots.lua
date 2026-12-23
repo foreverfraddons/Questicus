@@ -52,6 +52,30 @@ local function source(p)
 end
 SP.Source = source
 
+-- somebody who is always there: friendly to you, or neutral with a service or a quest. No enemy name plate is no
+-- sign of him being away - he never has one (user 2026-12-23: "a safe guard for npc that clearly will always be there")
+local givers
+function SP.Fixed(src)
+  local id = src and src:sub(1, 1) == "c" and tonumber(src:sub(2))
+  local db = D.db
+  local side = id and db and db.nfac and db.nfac[id]
+  if not side then return false end
+  if side ~= "AH" then return side == (Q.player.faction or "A") end
+  if db.nsvc and db.nsvc[id] then return true end
+  if not givers then
+    givers = {}
+    for _, t in ipairs({ db.qg or {}, db.qe or {} }) do
+      for _, l in pairs(t) do
+        for _, k in ipairs(type(l) == "table" and l or { l }) do
+          local c = tonumber(tostring(k):match("^c(%d+)$"))
+          if c then givers[c] = true end
+        end
+      end
+    end
+  end
+  return givers[id] == true
+end
+
 -- respawn seconds for a creature / object: measured here > measured by everyone (ForeverDB) > 1 minute
 -- the respawn from real timings only (yours, everyone's), nil when there are none
 local function timedOne(src)
@@ -341,7 +365,7 @@ local function farScan(here)
   local t = GetTime()
   for _, e in ipairs(entries) do
     local src = source(e.p)
-    if src and src:sub(1, 1) == "c" and e.p.i == here.i then
+    if src and src:sub(1, 1) == "c" and e.p.i == here.i and not SP.Fixed(src) then
       local k = SP.Key(e.p)
       local d = D.Dist(here, e.p)
       if d <= r and not (view[src]) then
@@ -626,6 +650,9 @@ local function tick()
     atSince = GetTime() return                           -- it's there: go get it
   end
   if SP.calib and SP.calib.key == k then return end      -- waiting for it on purpose
+  -- (always there, and this is the one spot: above or below you, or behind a wall - never "empty")
+  -- (after half a minute the step's other places get a turn, when it has any; he is looked for again soon)
+  if SP.Fixed(src) and #(D:Points(src) or {}) <= 1 and (#(SP.entries or {}) <= 1 or GetTime() - atSince < 30) then return end
   local wait = (src and src:sub(1, 1) == "o") and (looks and SCAN_O_LOOK or SCAN_O) or SCAN_C
   if GetTime() - atSince >= wait then
     SP.Cool(e.p, "empty")

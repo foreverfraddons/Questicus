@@ -82,8 +82,22 @@ function F:Known(id) return Q.char and known()[id] == true end
 function F:SetKnown(id)
   if not id or known()[id] then return end
   known()[id] = true
+  F.Learned(id)
   F.version = F.version + 1
   F.cache = {}
+end
+-- one of your characters has this flight path: somebody stands there, whatever a mark says (account-wide)
+function F.Learned(id)
+  if Q.db then Q.db.fpOK = Q.db.fpOK or {}; Q.db.fpOK[id] = true end
+  if QuesticusCollect and type(QuesticusCollect.nofp) == "table" then QuesticusCollect.nofp[id] = nil end
+  local off = Q.char.noFP
+  if off and off[id] == "auto" then off[id] = nil end
+end
+-- is it certain that he's there? (ForeverDB knows his spot, or one of your characters got the flight path)
+function F.Confirmed(n)
+  if Q.db and Q.db.fpOK and Q.db.fpOK[n.id] then return true end
+  if n.fm == nil then F.MasterPoint(n) end
+  return n.fm and true or false
 end
 
 -- the flight map is open: note every flight master you can fly to (and the one you stand at)
@@ -501,10 +515,10 @@ watch:SetScript("OnUpdate", function(_, el)
   local here = D:PlayerPos()
   local at = F.MasterPoint(s.node)
   if not (here and here.i == at.i and D.Dist(here, at) <= 25) then return end
-  -- (the database knows who stands there: he's only above or below you - Orgrimmar's is on top of the tower)
+  -- (it is certain that he's there: he's only above or below you - Orgrimmar's is on top of the tower)
   -- three minutes beside him and still not there: skipped for this session, never for good
   waited[s.node.id] = (waited[s.node.id] or 0) + dt
-  if s.node.fm then
+  if F.Confirmed(s.node) then
     if waited[s.node.id] >= 180 then
       waited[s.node.id] = 0
       Q.Planner.later["fp" .. s.node.id] = true
@@ -514,7 +528,7 @@ watch:SetScript("OnUpdate", function(_, el)
   end
   if waited[s.node.id] >= 30 then
     Q.char.noFP = Q.char.noFP or {}
-    Q.char.noFP[s.node.id] = true
+    Q.char.noFP[s.node.id] = "auto"                 -- (true: you left it out yourself)
     if QuesticusCollect and Q.db.collect ~= false then
       QuesticusCollect.nofp = QuesticusCollect.nofp or {}
       QuesticusCollect.nofp[s.node.id] = true
@@ -527,17 +541,19 @@ end)
 -- up to repo update #315 those were left out too, for good: they come back once (with any you left out yourself: nothing
 -- says which is which)
 Q:On("QC_READY", function()
-  local off, seen = Q.char and Q.char.noFP, QuesticusCollect and QuesticusCollect.nofp
-  if not Q.char or Q.char.noFPv == 1 then return end
+  if not Q.char then return end
+  local off, seen = Q.char.noFP, QuesticusCollect and QuesticusCollect.nofp
+  for id in pairs(known()) do F.Learned(id) end
+  local all = Q.char.noFPv ~= 1
   Q.char.noFPv = 1
-  if not off then return end
-  for id in pairs(off) do
+  -- (a mark of its own goes as soon as it is certain that he's there; yours stay)
+  for id, why in pairs(off or {}) do
     local n = F:Node(id)
-    if n then F.MasterPoint(n) end
-    if n and n.fm then
-      off[id] = nil
-      if type(seen) == "table" then seen[id] = nil end
-    end
+    if n and (all or why == "auto") and F.Confirmed(n) then off[id] = nil end
+  end
+  for id in pairs(type(seen) == "table" and seen or {}) do
+    local n = F:Node(id)
+    if n and F.Confirmed(n) then seen[id] = nil end
   end
 end)
 
