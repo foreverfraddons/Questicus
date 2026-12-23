@@ -1,0 +1,416 @@
+-- Questicus' big window and the side bar (user 2026-12-22, on the drawings: "I like the character page, that could be used, I
+-- like the sidebar idea, obviously we still need the tracker/ route planner, its the main part of the addon ... I like the
+-- big window idea aswell"; "all sidebar should be options the user can choose, make the ellesmere theme the main theme";
+-- "Build it all").
+--  * The window (/qc open, the guide's Open button, every guide's command): the pages on the left, the step you're on at the
+--    bottom of all of them. A page is drawn with Kit.lua: HB.Page({ key, title, icon, draw = fn(canvas, width, height) -> height }).
+--  * The side bar: every page as an icon - beside the guide, in it under its title, or under a guide without its list, on
+--    the mouse (Q.db.hub.bar = "beside" / "inside" / "hover" / "off").
+-- Q.db.hub.own = the guides open in windows of their own instead (the ones from before).
+local Q = Questicus
+local L = Q.L
+local T = Q.T
+local P = Q.Planner
+local D = Q.Data
+local HB = {}
+Q.Hub = HB
+local floor, max, min = math.floor, math.max, math.min
+
+HB.W, HB.H = 976, 612
+HB.NAV = 142
+HB.PAGES, HB.BY = {}, {}
+HB.page = "today"
+HB.state = {}                                  -- what a page remembers while you play (a tab, a chosen row)
+local win, foot
+
+function HB.Cfg()
+  local h = type(Q.db.hub) == "table" and Q.db.hub or {}
+  Q.db.hub = h
+  return h
+end
+function HB.Page(p) HB.PAGES[#HB.PAGES + 1] = p; HB.BY[p.key] = p; p.i = #HB.PAGES end
+-- (a page your level hides from the list is still there while a button or command has it open)
+function HB.List()
+  local out = {}
+  for _, p in ipairs(HB.PAGES) do if not p.when or p.when() or (HB.Shown(p.key)) then out[#out + 1] = p end end
+  table.sort(out, function(a, b) return (a.order or a.i) < (b.order or b.i) end)
+  return out
+end
+-- the state of a page: a table of its own, { tab = ..., pick = ... }
+function HB.St(key) local s = HB.state[key]; if not s then s = {}; HB.state[key] = s end return s end
+
+-- ------------------------------------------------------------------ helpers for the pages
+-- the arrow to the nearest way into a dungeon
+function HB.LeadTo(area, name)
+  local here, bp, bd = D:PlayerPos(), nil, nil
+  for _, p in ipairs(D:Entrance(area) or {}) do
+    local d = here and D.Dist(here, p) or 0
+    if not bd or d < bd then bp, bd = p, d end
+  end
+  if bp and Q.GearGuide.WayTo(bp, name) then return true end
+  Q:Print(L("%s: its entrance isn't known yet.", name or "?"))
+  return false
+end
+-- "1,640 yd" to the step you're on; nil: no spot, "far": another continent
+function HB.Distance()
+  local p, st = Q.Guide:Target()
+  if not p then return nil end
+  if st and st.run then
+    local y = Q.RunGuide.Yards(st)
+    return y and y > 0 and L("about %d yd", y) or nil
+  end
+  local d = D.Dist(D:PlayerPos(), p)
+  if d >= D.FAR then return L["another continent"] end
+  return L("%d yd", floor(d))
+end
+function HB.Spec()
+  local role = Q.Gear.SpecPicked() and L[Q.Gear.RoleName(Q.Gear:Role())]
+  local ok, cls = pcall(UnitClass, "player")
+  cls = ok and not Q.Secret(cls) and type(cls) == "string" and cls or ""
+  local n = Q.player.name
+  n = type(n) == "string" and not Q.Secret(n) and n or ""
+  return n .. (n ~= "" and ", " or "") .. (role and (role .. " ") or "") .. cls
+end
+
+-- ------------------------------------------------------------------ the window
+local function navRow(i)
+  local b = CreateFrame("Button", nil, win.nav)
+  b.sel = b:CreateTexture(nil, "BACKGROUND")
+  b.sel:SetAllPoints()
+  b.mark = b:CreateTexture(nil, "BORDER")
+  b.mark:SetPoint("TOPLEFT"); b.mark:SetPoint("BOTTOMLEFT"); b.mark:SetWidth(2)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetSize(22, 22); b.icon:SetPoint("LEFT", 9, 0)
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.text = T.Text(b, 13, T.c.text)
+  b.text:SetPoint("LEFT", 39, 0); b.text:SetPoint("RIGHT", -3, 0)
+  b.text:SetWordWrap(false)
+  b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, 0.06)
+  b:SetScript("OnClick", function(s) HB.Show(s.key) end)
+  win.rows[i] = b
+  return b
+end
+local function drawNav()
+  local list = HB.List()
+  local h = min(35, floor((HB.H - 28 - 38 - 60) / max(1, #list)))
+  local a, f = T.c.accent, T.c.bg2
+  for i, p in ipairs(list) do
+    local b = win.rows[i] or navRow(i)
+    b.key = p.key
+    b:ClearAllPoints(); b:SetPoint("TOPLEFT", 0, -8 - (i - 1) * h); b:SetPoint("RIGHT", win.nav, "RIGHT", 0, 0); b:SetHeight(h)
+    local on = p.key == HB.page
+    b.sel:SetColorTexture(f[1] + a[1] * 0.12, f[2] + a[2] * 0.1, f[3] + a[3] * 0.08, on and 1 or 0)
+    b.mark:SetColorTexture(a[1], a[2], a[3], on and 1 or 0)
+    b.icon:SetTexture(p.icon)
+    b.icon:SetAlpha(on and 1 or 0.8)
+    b.text:SetText(L[p.title])
+    local c = on and T.c.text or T.c.dim
+    b.text:SetTextColor(c[1], c[2], c[3])
+    b:Show()
+  end
+  for i = #list + 1, #win.rows do win.rows[i]:Hide() end
+  -- the endgame percentage under the pages
+  local pr = D:Ready() and (Q.player.level or 1) >= 60 and Q.GearGuide and Q.GearGuide.Progress() or nil
+  win.pct:SetShown(pr ~= nil); win.pctBar:SetShown(pr ~= nil); win.pctName:SetShown(pr ~= nil)
+  if pr then win.pct:SetText(pr.pct .. "%"); win.pctBar:SetValue(pr.total > 0 and pr.done / pr.total or 0) end
+end
+-- the step you're on, at the bottom of every page
+local function drawFoot()
+  -- (the step the arrow follows, like the guide's own)
+  local s = P.steps and (P.steps[Q.Guide.focus] or P.steps[1])
+  local idle = Q.Today and Q.Today.On()
+  local paused = P.Paused()
+  foot.skip:SetShown(s ~= nil and not paused)
+  foot.pause:SetText(paused and "Go on" or "Pause")
+  foot.pause:SetShown(paused or s ~= nil)
+  local x = HB.W - 12
+  for _, b in ipairs({ foot.route, foot.pause, foot.skip }) do
+    if b:IsShown() then
+      local w = max(56, floor((b.label:GetStringWidth() or 40) + 20))
+      b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("RIGHT", foot, "LEFT", x, 0)
+      x = x - w - 6
+    end
+  end
+  local text
+  if paused then text = L["Route paused."]
+  elseif s then text = Q.Guide.StepText(s, true)
+  elseif idle then text = L["Nothing is routed until you pick something."]
+  else text = L["No quests to route right now."] end
+  foot.now:SetText(s and not paused and L["Now"] or "")
+  local nw = s and not paused and (foot.now:GetStringWidth() or 24) + 10 or 0
+  foot.icon:SetTexture(s and Q.Guide.StepIcon(s) or (Q.MEDIA .. "i_questicus"))
+  foot.text:ClearAllPoints()
+  foot.text:SetPoint("LEFT", 36 + nw, 0)
+  foot.text:SetText(text)
+  local d = s and not paused and HB.Distance() or nil
+  foot.dist:SetText(d or "")
+  local dw = d and (foot.dist:GetStringWidth() or 60) or 0
+  local tw = foot.text.GetUnboundedStringWidth and foot.text:GetUnboundedStringWidth() or foot.text:GetStringWidth() or 200
+  local room = x - (36 + nw) - dw - 24
+  foot.text:SetWidth(max(40, min(room, tw + 2)))
+end
+local function button(parent, text, fn)
+  local b = T.Button(parent, text, 60, 22)
+  b:SetScript("OnClick", function() GameTooltip:Hide(); fn() end)
+  return b
+end
+local function build()
+  local cfg = HB.Cfg()
+  win = T.Window("QuesticusHub", HB.W, HB.H, "Questicus", cfg)
+  -- (the same layer as the world map, step details and the guides' own windows: what you open last is in front)
+  win:SetFrameStrata("MEDIUM")
+  if win.SetToplevel then win:SetToplevel(true) end
+  win:SetScale(cfg.scale or 1)
+  if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusHub") end
+  win.rows = {}
+  win.who = T.Text(win.bar, 12, T.c.dim)
+  win.who:SetPoint("RIGHT", win.close, "LEFT", -8, 0)
+  win.nav = CreateFrame("Frame", nil, win)
+  win.nav:SetPoint("TOPLEFT", 2, -26); win.nav:SetPoint("BOTTOMLEFT", 2, 38)
+  win.nav:SetWidth(HB.NAV)
+  local bg = win.nav:CreateTexture(nil, "BACKGROUND", nil, -7)
+  bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.22)
+  local ln = win.nav:CreateTexture(nil, "BORDER")
+  ln:SetTexture("Interface\\Buttons\\WHITE8x8"); ln:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(ln, T.c.line)
+  ln:SetPoint("TOPRIGHT"); ln:SetPoint("BOTTOMRIGHT"); ln:SetWidth(1)
+  win.pctName = T.Text(win.nav, 12, T.c.dim); win.pctName:SetPoint("BOTTOMLEFT", 10, 20); win.pctName:SetText(L["Endgame"])
+  win.pct = T.Text(win.nav, 12, T.c.text); win.pct:SetPoint("BOTTOMRIGHT", -10, 20)
+  win.pctBar = T.Bar(win.nav, HB.NAV - 20, 5); win.pctBar:SetPoint("BOTTOMLEFT", 10, 10)
+  -- the page
+  win.host = CreateFrame("Frame", nil, win)
+  win.host:SetPoint("TOPLEFT", HB.NAV + 18, -40); win.host:SetPoint("BOTTOMRIGHT", -18, 46)
+  win.pageW, win.pageH = HB.W - HB.NAV - 36, HB.H - 40 - 46
+  win.canvas = T.Kit.New(win.host, win.pageW)
+  win.canvas.scroll:SetAllPoints()
+  -- the bottom bar
+  foot = CreateFrame("Frame", nil, win)
+  foot:SetPoint("BOTTOMLEFT", 2, 2); foot:SetPoint("BOTTOMRIGHT", -2, 2); foot:SetHeight(36)
+  local fb = foot:CreateTexture(nil, "BACKGROUND"); fb:SetAllPoints(); fb:SetColorTexture(0, 0, 0, 0.3)
+  local fl = foot:CreateTexture(nil, "BORDER")
+  fl:SetTexture("Interface\\Buttons\\WHITE8x8"); fl:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(fl, T.c.line)
+  fl:SetPoint("TOPLEFT"); fl:SetPoint("TOPRIGHT"); fl:SetHeight(1)
+  foot.icon = foot:CreateTexture(nil, "ARTWORK"); foot.icon:SetSize(18, 18); foot.icon:SetPoint("LEFT", 10, 0)
+  foot.now = T.Text(foot, 12, T.c.dim); foot.now:SetPoint("LEFT", 36, 0)
+  foot.text = T.Text(foot, 12, T.c.text); foot.text:SetWordWrap(false)
+  foot.dist = T.Text(foot, 12, T.c.accent); foot.dist:SetPoint("LEFT", foot.text, "RIGHT", 10, 0)
+  foot.skip = button(foot, "Skip", function() if P.steps and P.steps[1] then Q.Guide.SkipStep() end HB.Soon() end)
+  foot.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
+  foot.pause = button(foot, "Pause", function() P.SetPaused(not P.Paused()); HB.Refresh() end)
+  foot.route = button(foot, "Show route", function() HB.Show("route") end)
+  local acc = 0
+  win:SetScript("OnUpdate", function(_, el)
+    acc = acc + el
+    if acc < 0.5 then return end
+    acc = 0
+    if not Q.OnTaxi() then drawFoot() end
+  end)
+  win:SetScript("OnHide", function(self)
+    GameTooltip:Hide()
+    if self:IsShown() then return end          -- (the whole interface was hidden, Alt-Z or a film: it comes back as it was)
+    local p = HB.BY[HB.page]
+    if p and p.leave then p.leave() end
+    HB.Rail()
+  end)
+end
+HB.Frame = function() return win end
+HB.Canvas = function() return win and win.canvas end
+function HB.Shown(key) return win ~= nil and win:IsShown() and (key == nil or HB.page == key) end
+
+-- draw what's shown again; a page that breaks says so instead of leaving half of it
+function HB.Refresh()
+  if not HB.Shown() then return end
+  local p = HB.BY[HB.page]
+  if not p then HB.page = "today"; p = HB.BY.today end
+  win.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
+  win.who:SetText(HB.Spec())
+  drawNav()
+  drawFoot()
+  local c = win.canvas
+  HB.loading = nil
+  c:Begin()
+  for _, x in pairs(HB.extras or {}) do x:Hide() end
+  if p.embed then
+    c:Finish(1); c.scroll:Hide()
+    p.embed(win.host)
+  else
+    c.scroll:Show()
+    local function none(cv)
+      local _, th = cv:Text(0, 4, win.pageW, D.old and L["This ForeverDB has no quest details yet. Update it on CurseForge."] or L["Questicus needs the ForeverDB addon for its quest data."], 14, "accent", { wrap = true })
+      return th + 10
+    end
+    local ok, h = pcall(D:Ready() and p.draw or none, c, win.pageW, win.pageH)
+    if not ok then
+      if geterrorhandler then geterrorhandler()(h) end
+      c:Begin()
+      c:Text(0, 4, win.pageW, L["This page couldn't be drawn. Please report it with /bug."], 13, "bad", { wrap = true })
+      h = 40
+    end
+    if Q.GearGuide then Q.GearGuide.Hold(false) end
+    c:Finish(h or 1)
+  end
+end
+-- (a frame a page needs that isn't on the board - the character's model: made once, hidden with every paint)
+function HB.Extra(key, make)
+  HB.extras = HB.extras or {}
+  local f = HB.extras[key]
+  if not f then f = make(win.canvas); HB.extras[key] = f end
+  f:Show()
+  return f
+end
+function HB.Soon(sec) if HB.Shown() then Q.Throttle("hub", sec or 0.15, HB.Refresh) end end
+
+function HB.Show(key, arg)
+  if not win then build() end
+  local was = HB.page
+  if key and HB.BY[key] then HB.page = key end
+  local old, p = HB.BY[was], HB.BY[HB.page]
+  if was ~= HB.page and old and old.leave then old.leave() end
+  if p and p.enter then p.enter(arg) end
+  if was ~= HB.page or not win:IsShown() then win.canvas.scroll:SetVerticalScroll(0) end
+  if not win:IsShown() and HB.extras and HB.extras.model then HB.extras.model.__up = nil end
+  win:Show()
+  if win.Raise then win:Raise() end
+  HB.Refresh()
+  HB.Rail()
+  return true
+end
+function HB.Hide() if win then win:Hide() end end
+-- a guide's own Show: true = the big window has taken it
+function HB.Take(key, arg)
+  if HB.Cfg().own or not HB.BY[key] then return false end
+  return HB.Show(key, arg)
+end
+function HB.Flip(key, arg)
+  if HB.Cfg().own or not HB.BY[key] then return false end
+  if HB.Shown(key) and arg == nil then HB.Hide() else HB.Show(key, arg) end
+  return true
+end
+
+-- (one tab of a page: closes the window only when it's that tab you're looking at)
+function HB.FlipTab(key, tab)
+  if HB.Shown(key) and HB.St(key).tab == tab then HB.Hide() else HB.Show(key, tab) end
+end
+
+-- ------------------------------------------------------------------ the side bar on the guide
+local rail
+function HB.Bar()
+  local v = HB.Cfg().bar
+  return (v == "inside" or v == "hover" or v == "off") and v or "beside"
+end
+-- how much room it takes inside the guide, under the title bar
+function HB.BarH() return HB.Bar() == "inside" and 32 or 0 end
+local function railButton(i)
+  local b = CreateFrame("Button", nil, rail)
+  b.edge = b:CreateTexture(nil, "BACKGROUND")
+  b.edge:SetPoint("TOPLEFT", -1, 1); b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b:SetScript("OnClick", function(s) GameTooltip:Hide(); HB.Flip2(s.key) end)
+  b:SetScript("OnEnter", function(s)
+    s.icon:SetAlpha(1)
+    if s.icon.SetDesaturation then s.icon:SetDesaturation(0) end
+    if HB.Cfg().names == false then return end
+    GameTooltip:SetOwner(s, HB.Bar() == "beside" and "ANCHOR_RIGHT" or "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L[HB.BY[s.key].title], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function(s) GameTooltip:Hide(); s:Paint() end)
+  function b:Paint()
+    local on = HB.Shown(self.key)
+    local a = T.c.accent
+    self.edge:SetColorTexture(on and a[1] or 0, on and a[2] or 0, on and a[3] or 0, 1)
+    self.icon:SetAlpha(on and 1 or 0.8)
+    if self.icon.SetDesaturation then self.icon:SetDesaturation(on and 0 or 0.45) end
+  end
+  rail.b[i] = b
+  return b
+end
+-- (the icons always open the big window's page, whatever the guides' own commands do)
+function HB.Flip2(key) if HB.Shown(key) then HB.Hide() else HB.Show(key) end end
+function HB.Rail()
+  local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
+  if not g then return end
+  local mode = HB.Bar()
+  if mode == "off" then if rail then rail:Hide() end return end
+  if not rail then
+    rail = CreateFrame("Frame", "QuesticusSideBar", g)
+    rail:EnableMouse(true)
+    rail:SetClampedToScreen(true)
+    if g.bar then g.bar:HookScript("OnDragStop", function() HB.Rail() end) end
+    rail.b = {}
+    rail.bg = T.RFill(rail, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.95 }, 6)
+    T.Skin(rail.bg, T.c.bg)
+    T.Border(rail, T.c.line, 6)
+    HB.rail = rail
+    -- (on the mouse: over the guide or the bar itself, and a moment longer)
+    local acc, away = 0, 0
+    local w = CreateFrame("Frame", nil, g)
+    w:SetScript("OnUpdate", function(_, el)
+      acc = acc + el
+      if acc < 0.1 then return end
+      if HB.Bar() == "hover" then
+        if g:IsMouseOver() or (rail:IsShown() and rail:IsMouseOver()) then away = 0; if not rail:IsShown() then rail:Show() end
+        else away = away + acc; if away > 0.6 and rail:IsShown() then rail:Hide() end end
+      end
+      acc = 0
+    end)
+  end
+  local list = HB.List()
+  local gw = g:GetWidth() or 330
+  local s, gap, pad = 26, 5, 5
+  if mode == "inside" then gap, pad = 3, 0; s = max(14, min(24, floor((gw - 16) / #list - gap)))
+  elseif mode == "hover" then gap, pad = 4, 4; s = max(14, min(24, floor((gw - 8) / #list - gap))) end
+  for i, p in ipairs(list) do
+    local b = rail.b[i] or railButton(i)
+    b.key = p.key
+    b:SetSize(s, s)
+    b.icon:SetTexture(p.icon)
+    b:ClearAllPoints()
+    if mode == "beside" then b:SetPoint("TOPLEFT", pad, -pad - (i - 1) * (s + gap)) else b:SetPoint("LEFT", pad + (i - 1) * (s + gap), 0) end
+    b:Paint()
+    b:Show()
+  end
+  for i = #list + 1, #rail.b do rail.b[i]:Hide() end
+  local long = #list * (s + gap) - gap + 2 * pad
+  rail:ClearAllPoints()
+  rail:SetFrameLevel((g:GetFrameLevel() or 1) + 5)
+  if mode == "beside" then
+    rail:SetSize(s + 2 * pad, long)
+    -- (on the left of the guide, on its right where the screen ends)
+    local x = g:GetLeft()
+    if type(x) == "number" and not Q.Secret(x) and x < s + 2 * pad + 6 then rail:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
+    else rail:SetPoint("TOPRIGHT", g, "TOPLEFT", -4, 0) end
+  elseif mode == "inside" then rail:SetSize(long, 28); rail:SetPoint("TOPLEFT", g, "TOPLEFT", 9, -30)
+  else
+    rail:SetSize(long, s + 2 * pad)
+    -- (under the guide, above it where the screen ends)
+    local b = g:GetBottom()
+    if type(b) == "number" and not Q.Secret(b) and b < s + 2 * pad + 5 then rail:SetPoint("BOTTOMLEFT", g, "TOPLEFT", 0, 3)
+    else rail:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -3) end
+  end
+  -- (in the guide: only the icons, the window itself is the panel)
+  rail.bg:SetShown(mode ~= "inside")
+  for _, e in ipairs(rail.__border or {}) do e:SetShown(mode ~= "inside") end
+  if mode == "hover" then rail:SetShown(g:IsMouseOver() or rail:IsMouseOver()) else rail:Show() end
+end
+
+-- ------------------------------------------------------------------ when to look again
+for _, e in ipairs({ "QC_PLAN_UPDATED", "QC_QUESTS_CHANGED", "QC_PREFS_CHANGED", "QC_LOOK", "QC_RUN_CHANGED", "QC_GMODE_CHANGED", "QC_DMODE_CHANGED",
+  "QC_XMODE_CHANGED", "QC_EMODE_CHANGED", "QC_GRIND_LIST", "QC_SETTINGS" }) do Q:On(e, function() HB.Soon(0.15) end) end
+-- (bags and reputation change all the time in a fight: after it)
+local later
+for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "CURRENCY_DISPLAY_UPDATE", "SKILL_LINES_CHANGED" }) do
+  Q:On(e, function()
+    if not HB.Shown() then return end
+    if InCombatLockdown and InCombatLockdown() then later = true else HB.Soon(0.5) end
+  end)
+end
+Q:On("PLAYER_REGEN_ENABLED", function() if later then later = nil; HB.Soon(0.5) end end)
+-- (a key of its own: a click must not wait for it)
+Q:On("GET_ITEM_INFO_RECEIVED", function() if HB.loading and HB.Shown() then Q.Throttle("hubload", 1, HB.Refresh) end end)
+Q:On("QC_LOOK", function() HB.Rail() end)
+Q:Command("open", "the big window: today, route, character, gear, dungeons, farming and everything else", function(arg)
+  local k = type(arg) == "string" and arg:lower():match("%a+")
+  if k and HB.BY[k] then HB.Show(k) else HB.Flip2(HB.page) end
+end)

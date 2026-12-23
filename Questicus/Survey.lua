@@ -378,11 +378,11 @@ local function pageLook(p)
   local themes = {}
   for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2] } end
   local at = row("Theme")
-  local seg = T.Segments(p, themes, function() return look().theme or "classic" end, function(v) look().theme = v; T.Apply() end, 86)
+  local seg = T.Segments(p, themes, function() return T.ThemeKey() end, function(v) look().theme = v; T.Apply() end, 76)
   seg:SetPoint("TOPLEFT", 170, at)
   w[#w + 1] = seg
   at = row("Corners")
-  seg = T.Segments(p, { { false, "Rounded" }, { true, "Square" } }, function() return look().square and true or false end,
+  seg = T.Segments(p, { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
     function(v) look().square = v; T.Apply() end, 86)
   seg:SetPoint("TOPLEFT", 170, at)
   w[#w + 1] = seg

@@ -901,6 +901,7 @@ local function head(i)
   return h
 end
 function S.Refresh()
+  if Q.Hub then Q.Hub.Soon() end
   if not (win and win:IsShown()) then return end
   local y, n, nh = 0, 0, 0
   for _, g in ipairs(S.GROUPS) do
@@ -948,7 +949,26 @@ function S.Refresh()
   win.note:SetText(on and L("Secrets mode: %s", S.ModeName(Q.char.xmode))
     or L["Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that."])
 end
+-- what the mouse says about a secret in the big window: its reward, its steps (done ones ticked)
+function S.TipLines(e, why, tip)
+  local t = { L[e.name] }
+  if e.reward then t[#t + 1] = L[e.reward] end
+  if e.desc then t[#t + 1] = L[e.desc] end
+  if why then t[#t + 1] = "|cffff8080" .. why .. "|r" end
+  local fac = UnitFactionGroup and UnitFactionGroup("player")
+  local n = 0
+  for i, s in ipairs(e.steps or {}) do
+    if not (s.f and fac and s.f ~= fac) then
+      n = n + 1
+      t[#t + 1] = (S.StepDone(e, i) and "|cff7fdc5a+|r |cff8c8c8c" or "|cffffd100" .. n .. ".|r |cffd9d9d9") .. L[s.text] .. "|r"
+    end
+  end
+  t[#t + 1] = tip
+  if not e.got then t[#t + 1] = L["Right-click: mark it done / not done (the game can't tell for this one)"] end
+  return t
+end
 function S.Show()
+  if Q.Hub and Q.Hub.Take("secrets") then return end
   local T = Q.T
   if not win then
     win = T.Window("QuesticusSecrets", 380, 520, "Secrets", nil)
@@ -978,6 +998,7 @@ function S.Show()
   S.Refresh()
 end
 function S.Toggle()
+  if Q.Hub and Q.Hub.Flip("secrets") then return end
   if win and win:IsShown() then win:Hide() else S.Show() end
 end
 Q:On("QC_QUESTS_CHANGED", function() if S.Refresh then S.Refresh() end end)

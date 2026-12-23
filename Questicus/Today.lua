@@ -135,12 +135,13 @@ local function build(frame)
 end
 TD.Frame = function() return menu end
 -- draws the menu in the guide (true) or takes it away (false); returns its height while shown
-function TD.Draw(frame, on)
+function TD.Draw(frame, on, top)
   if not on then
     if menu then menu:Hide() end
     return nil
   end
   if not menu then build(frame) end
+  menu:SetPoint("TOPLEFT", 8, -(top or 34)); menu:SetPoint("TOPRIGHT", -8, -(top or 34))
   menu.head:SetText(L["What would you like to do today?"])
   for i, c in ipairs(TD.CHOICES) do
     local r = menu.rows[i]
@@ -175,8 +176,8 @@ local function entries()
   add({ title = "Clean up quest log", icon = "Interface\\Icons\\INV_Misc_Broom_01", fn = function() Q.Cleanup:Show() end })
   add({ head = "Settings" })
   add({ title = "Options", icon = "Interface\\Icons\\INV_Misc_Gear_01", fn = function() if Q.ShowOptions then Q:ShowOptions() end end })
-  add({ title = Q.db.guide.icons == false and "Show the icons up here" or "Hide the icons up here", icon = "Interface\\Icons\\INV_Misc_Eye_01",
-    fn = function() Q.db.guide.icons = Q.db.guide.icons == false; Q.Guide:Refresh() end })
+  add({ title = Q.Guide.IconsOn() and "Hide the icons up here" or "Show the icons up here", icon = "Interface\\Icons\\INV_Misc_Eye_01",
+    fn = function() Q.db.guide.icons = not Q.Guide.IconsOn(); Q.Guide:Refresh() end })
   return out
 end
 TD.Entries = entries

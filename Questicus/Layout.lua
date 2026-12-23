@@ -277,10 +277,16 @@ local function form(win, width)
     l:SetPoint("TOPLEFT", 14, F.y - 2)
     l:SetText(L[text])
     F.y = F.y - 18
-    local s = T.Segments(win, opts, get, function(v) set(v); changed() end, w)
-    s:SetPoint("TOPLEFT", 14, F.y)
-    F.upd[#F.upd + 1] = s.Refresh
-    F.y = F.y - 30
+    -- (more than fit in a line: the rest under them)
+    local per = math.max(1, math.floor((width - 24) / ((w or 96) + 4)))
+    for i = 1, #opts, per do
+      local row = {}
+      for k = i, math.min(#opts, i + per - 1) do row[#row + 1] = opts[k] end
+      local s = T.Segments(win, row, get, function(v) set(v); changed() end, w)
+      s:SetPoint("TOPLEFT", 14, F.y)
+      F.upd[#F.upd + 1] = s.Refresh
+      F.y = F.y - (i + per <= #opts and 28 or 30)
+    end
   end
   function F.button(text, fn, tip)
     local b = T.Button(win, text, width - 28, 22)
@@ -312,9 +318,9 @@ local function lookRows(F)
   local themes, borders = {}, {}
   for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2], t[3] } end
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
-  F.seg("Theme", themes, function() return look().theme or "classic" end, function(v) look().theme = v end, 56)
+  F.seg("Theme", themes, function() return T.ThemeKey() end, function(v) look().theme = v end, 94)
   F.seg("Borders", borders, function() return look().border or "theme" end, function(v) look().border = v end, 70)
-  F.seg("Corners", { { false, "Rounded" }, { true, "Square" } }, function() return look().square and true or false end,
+  F.seg("Corners", { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
     function(v) look().square = v end, 100)
   F.slider("Transparency", 0, 0.8, 0.05, function() return 1 - (look().alpha or 1) end, function(v) look().alpha = 1 - v end)
 end
@@ -455,10 +461,11 @@ function LM:Active() return active end
 function LM:Enter()
   if active then return end
   -- Ellesmere mode: EllesmereUI's own Unlock Mode (Questicus' things are in it, with everything else)
-  if Q.Ellesmere and Q.Ellesmere.OpenUnlock and Q.Ellesmere.OpenUnlock() then return end
+  if Q.Ellesmere and Q.Ellesmere.OpenUnlock and Q.Ellesmere.OpenUnlock() then if Q.Hub then Q.Hub.Hide() end return end
   if InCombatLockdown and InCombatLockdown() then Q:Print(L["Not in combat - try the layout again after the fight."]) return end
   active = true
   LM.leaving = nil
+  if Q.Hub then Q.Hub.Hide() end
   if _G.QuesticusOptions then _G.QuesticusOptions:Hide() end
   if not panel then buildPanel() end
   for _, u in ipairs(panel.upd) do u() end

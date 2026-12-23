@@ -809,6 +809,7 @@ Q:On("QC_XMODE_CHANGED", modeChanged)
 Q:On("QC_PLAN_UPDATED", modeChanged)
 
 function DG:Show()
+  if Q.Hub and Q.Hub.Take("dungeons") then return DG:List() end
   if not list then
     list = T.Window("QuesticusDungeons", 430, 200, "Dungeons", nil)
     list:SetFrameStrata("HIGH")
@@ -1082,6 +1083,7 @@ end
 
 -- ------------------------------------------------------------------ dungeon window
 function DG:ShowDungeon(e)
+  if Q.Hub and Q.Hub.Take("dungeons", e) then return end
   if not detail then
     detail = T.Window("QuesticusDungeon", 440, 300, "Dungeon", nil)
     detail:SetFrameStrata("HIGH")

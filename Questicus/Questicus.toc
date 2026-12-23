@@ -62,6 +62,12 @@ Marks.lua
 Way.lua
 LFG.lua
 Options.lua
+Kit.lua
+Hub.lua
+HubPages.lua
+HubPages2.lua
+Feed.lua
+HubNews.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua

@@ -95,7 +95,9 @@ function GG.SrcText(s)
   local k, a, b = s[1], s[2], s[3]
   if k == "q" then
     local i = Q.Quests:Info(a)
-    return L("Quest: %s", (i and i.title) or D:Name("q" .. a))
+    local rec = D.db and D.db.quest and D.db.quest[a]
+    local n = i and i.title or D:LocalName("q" .. a) or rec and type(rec[1]) == "string" and rec[1] ~= "" and rec[1]
+    return n and L("Quest: %s", n) or L["A quest"]
   elseif k == "d" then
     local z = areaName(b)
     if a and a > 0 then return npcName(a) .. (z and (" - " .. z) or "") end
@@ -616,6 +618,9 @@ end
 function GG.Stale() stale = true end
 
 -- ------------------------------------------------------------------ the window
+GG.SLOTS, GG.SLOT_NAMES, GG.AreaName = SLOTS, SLOT_NAMES, areaName
+-- (a page of the big window compares the same items several times: worked out once while it's painted)
+function GG.Hold(on) gains = on and (gains or {}) or nil end
 local win
 local W, H = 480, 600
 local page = "plan"
@@ -733,6 +738,7 @@ local function countsText(role)
   for i = 1, math.min(5, #t) do names[i] = L[Q.Gear.STAT_NAMES[t[i][1]] or t[i][1]] end
   return table.concat(names, ", ")
 end
+GG.CountsText = countsText
 -- one row of a part of the endgame list
 local function check(done) return done and "Interface\\RaidFrame\\ReadyCheck-Ready" or nil end
 local function goalRow(key, g)
@@ -758,18 +764,21 @@ local function goalRow(key, g)
     local val = g.done and Q.Color(T.HEX.good, L["done"]) or (g.state == "log" or g.state == "started" or g.begun) and Q.Color(T.HEX.gold, L["started"]) or ""
     local r = line("row", L[s.title], L[s.text], val, check(g.done) or "Interface\\Icons\\INV_Misc_Note_02")
     r.tip = { L[s.title], L[s.text], g.done and L["done"] or id and L["Click: the route goes there first"] or s.way and L["Click: the arrow leads you there"] or s.area and L["Click: dungeon mode for it"] or nil }
-    r.fn = function()
-      if g.done then return end
-      if (g.state == "open" or g.state == "log") and id then GG.Focus(id)
-      elseif s.way then GG.WayMap(s.way[1], s.way[2] / 100, s.way[3] / 100, L[s.title])
-      elseif s.area then GG.Dungeon(s.area) end
-    end
+    r.fn = function() GG.GoStep(g) end
   elseif key == "prof" then
     local r = line("row", L[Q.ProfGuide.NAME[g.line]], g.done and "" or L["Click: the profession guide, step by step"], g.done and Q.Color(T.HEX.good, L["done"]) or (g.skill .. " / 300"),
       check(g.done) or "Interface\\Icons\\INV_Misc_Book_09")
     r.tip = { L[Q.ProfGuide.NAME[g.line]] }
     r.fn = function() Q.ProfGuide.Show(g.line) end
   end
+end
+-- a click on a quest or key of the list: its next quest, the spot, or its dungeon
+function GG.GoStep(g)
+  local s, id = g.step, g.quest
+  if g.done then return end
+  if (g.state == "open" or g.state == "log") and id then GG.Focus(id)
+  elseif s.way then GG.WayMap(s.way[1], s.way[2] / 100, s.way[3] / 100, L[s.title])
+  elseif s.area then GG.Dungeon(s.area) end
 end
 GG.ENCH_NAMES = { head = "Head", neck = "Neck", back = "Back", chest = "Chest", wrist = "Wrists", hands = "Hands", legs = "Legs", feet = "Feet",
   twohand = "Two-handed weapons", onehand = "One-handed weapons", held = "Off hand", shield = "Shield", ranged = "Ranged" }
@@ -863,11 +872,13 @@ function GG.Refresh()
 end
 function GG.Page(key)
   page = key
+  if Q.Hub then Q.Hub.St("gear").tab = key end
   GG.picking = nil
   if win then win.scroll:SetVerticalScroll(0) end
   GG.Refresh()
 end
 function GG.Show()
+  if Q.Hub and Q.Hub.Take("gear") then return end
   if not win then
     win = T.Window("QuesticusGearGuide", W, H, "Gear guide", nil)
     win.tabs = {}
@@ -907,7 +918,7 @@ function GG.Show()
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   GG.Refresh()
 end
-function GG.Toggle() if win and win:IsShown() then win:Hide() else GG.Show() end end
+function GG.Toggle() if Q.Hub and Q.Hub.Flip("gear") then return end if win and win:IsShown() then win:Hide() else GG.Show() end end
 -- items load one by one: redrawn once a second while any are missing; new gear, a new role: at once
 local function again() Q.Throttle("gearguide", 1, GG.Refresh) end
 Q:On("GET_ITEM_INFO_RECEIVED", function() if GG.loading then again() end end)

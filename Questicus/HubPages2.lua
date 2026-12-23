@@ -1,0 +1,450 @@
+-- The big window's pages, second half: Farming (Reals, reputation, mobs), Professions, Reputation, Secrets, Options. What they
+-- show comes from Farm.lua, Grind.lua, ProfGuide.lua, Secrets.lua and Options.lua.
+local Q = Questicus
+local L = Q.L
+local T = Q.T
+local D = Q.Data
+local HB = Q.Hub
+local GG = Q.GearGuide
+local FM = Q.Farm
+local GR = Q.Grind
+local PG = Q.ProfGuide
+local K = T.Kit
+local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
+local ICONS = "Interface\\Icons\\"
+local GREEN = { 0.25, 1, 0.35 }
+
+-- ------------------------------------------------------------------ Farming: Reals
+local function dungeonPic(d)
+  local e = Q.Dungeons.EntryOf(d.area)
+  if e then return HB.DungeonPic(e) end
+  local dn = D:Dungeon(d.area)
+  return (Q.Dungeons.Art(dn and dn[1] or d.title))
+end
+local function realsPage(c, w, y, st)
+  local have = FM.Have()
+  local left, all = FM.LeftToday()
+  local f = Q.char.farm
+  f = f and f.kind == "reals" and f or nil
+  GG.Hold(true)
+  local list = FM.Mine(function(id) return FM.COST[id] ~= nil end)
+  -- choosing what to buy
+  if st.pick then
+    c:Text(0, y, w - 200, L["What to buy, for your spec"], 13, "accent")
+    c:Button(w, y - 5, 0, 24, L["Back"], function() st.pick = nil; HB.Refresh() end, { right = true })
+    y = y + 28
+    local cw = floor((w - 8) / 2)
+    if #list == 0 then c:Text(0, y, w, Q.Gear.SpecPicked() and L["Nothing for your spec."] or L["Pick your spec in the gear guide first (/qc bis)."], 12, "dim") end
+    for i, e in ipairs(list) do
+      local x, yy = ((i - 1) % 2) * (cw + 8), y + floor((i - 1) / 2) * 52
+      local nm, icon, q, there = K.ItemLook(e.id)
+      if not there then HB.loading = true end
+      c:Card(x, yy, cw, 46, { item = e.id, sel = f and f.item == e.id, fn = function() st.pick, st.item = nil, e.id; FM.Reals(e.id); HB.Refresh() end, tip = { L["Click: farm it"] } })
+      c:Icon(x + 10, yy + 7, 32, icon, q)
+      c:Text(x + 52, yy + 8, cw - 112, nm, 13, q)
+      c:Text(x + 52, yy + 26, cw - 62, L("%d Reals", FM.COST[e.id]) .. " - " .. (e.worn and L["done"] or FM.DaysText(FM.COST[e.id] - have)), 12, "dim")
+      c:Text(x + cw - 10, yy + 8, 54, e.worn and L["done"] or e.pct and HB.PctText(e.pct) or "", 12, GREEN, { right = true })
+    end
+    y = y + ceil(#list / 2) * 52 + 6
+    c:Button(0, y, 0, 24, L["Just the Reals"], function() st.pick, st.item = nil, nil; FM.Reals(); HB.Refresh() end, { tip = L["No item in mind yet: every boss that's left today"] })
+    GG.Hold(false)
+    return y + 34
+  end
+  -- the item it's for
+  local item = f and f.item or not f and st.item or nil
+  if not f and not item then for _, e in ipairs(list) do if not e.worn and e.gain > 0 then item = e.id; break end end end
+  GG.Hold(false)
+  local cost = item and FM.COST[item]
+  c:Card(0, y, w, 74, { item = item })
+  local nm, icon, q = (K.ItemLook(FM.REAL)), ICONS .. "INV_Misc_Coin_16", T.c.gold
+  if item then nm, icon, q = K.ItemLook(item) end
+  c:Icon(14, y + 13, 46, icon, q)
+  c:Text(74, y + 12, w - 380, nm, 14, q)
+  c:Text(w - 226, y + 12, 160, cost and L("%d of %d Reals", have, cost) or L("You have %d", have), 14, "text", { right = true })
+  c:Bar(74, y + 34, w - 300, cost and have / cost or min(1, have / 250), 8)
+  c:Text(74, y + 49, 260, D:Name("c" .. FM.TRADER) .. ", " .. L["Booty Bay"], 12, "dim")
+  if cost then c:Text(w - 226, y + 49, 330, have >= cost and L["you have enough"] or L("%d to go, %s", cost - have, FM.DaysText(cost - have)), 12, "good", { right = true }) end
+  c:Button(w - 14, y + 11, 196, 24, f and L["Stop farming"] or have >= (cost or 1e9) and L["Lead me to him"] or L["Farm it: make it my route"], function()
+    if f then FM.Stop() elseif have >= (cost or 1e9) then
+      local p = D:Points("c" .. FM.TRADER)[1]
+      if p then GG.WayTo(p, D:Name("c" .. FM.TRADER)) else GG.WayMap(1434, 0.284, 0.758, D:Name("c" .. FM.TRADER)) end
+    else FM.Reals(item) end
+    HB.Soon()
+  end, { right = true, sel = f ~= nil })
+  c:Button(w - 14, y + 40, 196, 22, item and L["Other item"] or L["Pick an item"], function() st.pick = true; HB.Refresh() end, { right = true })
+  y = y + 84
+  -- the dungeons: the one you picked with its bosses, the others beside it
+  local done = FM.Today().done
+  local cur
+  for _, d in ipairs(FM.DUNGEONS) do if d.key == st.dg then cur = d end end
+  if not cur then for _, d in ipairs(FM.DUNGEONS) do if (FM.Left(d)) > 0 and (not cur or FM.Left(d) > FM.Left(cur)) then cur = d end end end
+  cur = cur or FM.DUNGEONS[1]
+  local lw = floor(w * 0.5)
+  local rows = ceil(#cur.bosses / 2)
+  c:Card(0, y, lw, 74 + rows * 25 + 10)
+  c:Icon(13, y + 12, 46, dungeonPic(cur), true)
+  c:Text(72, y + 14, lw - 170, FM.Title(cur), 14, "gold")
+  local open = 0
+  for _, npc in ipairs(cur.bosses) do if not done[npc] then open = open + 1 end end
+  c:Text(72, y + 35, lw - 170, L("%d of %d bosses left", open, #cur.bosses), 12, "dim")
+  c:Button(lw - 12, y + 22, 0, 24, L["Lead me"], function() HB.LeadTo(cur.area, FM.Title(cur)) end, { right = true })
+  c:Rect(1, y + 68, lw - 2, 1, "line")
+  local bw = floor((lw - 16) / 2)
+  for i, npc in ipairs(cur.bosses) do
+    local x, yy = 8 + ((i - 1) % 2) * bw, y + 74 + floor((i - 1) / 2) * 25
+    local n = FM.Gives(cur, npc)
+    c:Card(x, yy, bw - 2, 24, { flat = true, fn = function() FM.SetDone(npc, not done[npc]); HB.Refresh() end, tip = { FM.BossName(npc),
+      n == 0 and L["Nobody has reported a Real from this one yet."] or L("Reals a day: %d", n), L["Ticked off when he dies. Click to tick it yourself."] } })
+    c:Tick(x + 7, yy + 5, done[npc])
+    c:Text(x + 28, yy + 5, bw - 60, FM.BossName(npc), 12, done[npc] and "dim" or "text")
+    if n ~= 1 then c:Text(x + bw - 8, yy + 5, 24, n == 0 and "?" or "x" .. n, 12, "accent", { right = true }) end
+  end
+  local yl = y + 74 + rows * 25 + 18
+  local rx, rw, yy = lw + 12, w - lw - 12, y
+  for _, d in ipairs(FM.DUNGEONS) do
+    if d ~= cur then
+      local l, a = FM.Left(d)
+      c:Card(rx, yy, rw, 36, { fn = function() st.dg = d.key; HB.Refresh() end, right = function() HB.LeadTo(d.area, FM.Title(d)) end, tip = { FM.Title(d), L["Click: its bosses. Right-click: lead me there."] } })
+      c:Icon(rx + 6, yy + 5, 26, dungeonPic(d), true)
+      c:Text(rx + 42, yy + 11, rw - 140, FM.Title(d), 12, l > 0 and "text" or "dim")
+      c:Text(rx + rw - 10, yy + 11, 96, a == 0 and "?" or l == 0 and L["done for today"] or L("%d Reals", l), 12, l > 0 and "accent" or a == 0 and "dim" or "good", { right = true })
+      yy = yy + 40
+    end
+  end
+  y = max(yl, yy + 4)
+  local back = max(60, FM.Today().reset - ((GetServerTime and GetServerTime()) or (time and time()) or 0))
+  c:Text(0, y, w, L("%d Reals left today, %d on a full day. Bosses are ticked off when they die and are back in %s.", left, all, FM.Clock(back)), 12, "dim")
+  return y + 22
+end
+
+-- ------------------------------------------------------------------ Reputation
+local WAY_ICON = { bg = ICONS .. "INV_BannerPVP_01", quests = "Interface\\GossipFrame\\AvailableQuestIcon", mobs = ICONS .. "INV_Sword_04", again = ICONS .. "INV_Misc_Note_01" }
+local function repPage(c, w, y, st)
+  GG.Hold(true)
+  -- (asked for by name: it stays in the list, gear or not)
+  if FM.showFac then st.fac, st.asked, FM.showFac = FM.showFac, FM.showFac, nil end
+  FM.showFac = st.asked
+  local order = FM.RepList()
+  FM.showFac = nil
+  if #order == 0 then
+    GG.Hold(false)
+    c:Text(0, y, w, Q.Gear.SpecPicked() and L["Nothing for your spec."] or L["Pick your spec in the gear guide first (/qc bis)."], 13, "dim")
+    return y + 24
+  end
+  local f = Q.char.farm
+  f = f and f.kind == "rep" and f or nil
+  local cur
+  for _, b in ipairs(order) do if b.fac == (st.fac or f and f.fac) then cur = b end end
+  cur = cur or order[1]
+  local lw = 268
+  local yy = y
+  for _, b in ipairs(order) do
+    local s, v = FM.Standing(b.fac)
+    c:Card(0, yy, lw, 48, { sel = b == cur, fn = function() st.fac = b.fac; HB.Refresh() end })
+    c:Text(12, yy + 7, lw - 100, FM.FacName(b.fac), 13, b == cur and "gold" or "text")
+    c:Text(lw - 10, yy + 8, 84, L[Q.Gear.STANDING[s or 3]], 12, "accent", { right = true })
+    local need = b.need >= 4 and b.need or 7
+    c:Bar(12, yy + 27, lw - 100, max(0, v or 0) / (FM.NEED[need] or 42000))
+    c:Text(lw - 10, yy + 25, 78, HB.Items(#b.items), 12, "dim", { right = true })
+    yy = yy + 52
+  end
+  local dx, dw, ry = lw + 12, w - lw - 12, y
+  local s, v = FM.Standing(cur.fac)
+  c:Card(dx, ry, dw, 58)
+  c:Text(dx + 14, ry + 11, dw - 28, FM.FacName(cur.fac), 16, "gold")
+  c:Text(dx + 14, ry + 34, dw - 28, L("You: %s, %s points", L[Q.Gear.STANDING[s or 3]], FM.Num(v or 0)), 12, "dim")
+  ry = ry + 66
+  for _, x in ipairs(cur.items) do
+    local on = f and f.item == x.e.id
+    local go = FM.ToGo(cur.fac, x.stand)
+    local nm, icon, q, there = K.ItemLook(x.e.id)
+    if not there then HB.loading = true end
+    c:Card(dx, ry, dw, 46, { item = x.e.id, sel = on, fn = function() if on then FM.Stop() else GG.Go(x.e.id) end HB.Soon() end, tip = { GG.Where(x.e.id) } })
+    c:Icon(dx + 10, ry + 7, 32, icon, q)
+    local r = dx + dw - 8
+    if not x.e.worn then r = r - c:Button(r, ry + 11, 0, 24, on and L["Stop"] or go > 0 and L["Farm rep"] or L["Lead me"], function()
+      if on then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else GG.Go(x.e.id) end
+      HB.Soon()
+    end, { right = true, sel = on }) - 8 end
+    c:Text(r, ry + 16, 90, x.e.worn and L["you wear it"] or x.e.pct and HB.PctText(x.e.pct) or "", 12, GREEN, { right = true })
+    c:Text(dx + 52, ry + 8, r - dx - 150, nm, 13, q)
+    c:Text(dx + 52, ry + 26, r - dx - 150, L[Q.Gear.STANDING[x.stand]] .. " - " .. (go > 0 and L("%s to go", FM.Num(go)) or L["you have it"]), 12, "dim")
+    ry = ry + 52
+  end
+  GG.Hold(false)
+  -- how to raise it
+  c:Text(dx, ry + 6, dw, L["Ways to raise it"], 13, "accent"); ry = ry + 28
+  local need = cur.need >= 4 and cur.need or 7
+  local n = 0
+  for _, k in ipairs(FM.Ways(cur.fac)) do
+    n = n + 1
+    local on = f and f.fac == cur.fac and f.way == k.key
+    c:Card(dx, ry, dw, 42, { sel = on, tip = { L[k.name], k.sub } })
+    c:Icon(dx + 12, ry + 9, 24, WAY_ICON[k.key], k.key ~= "quests" and true or nil)
+    c:Text(dx + 48, ry + 6, dw - 150, L[k.name], 12, "text")
+    c:Text(dx + 48, ry + 23, dw - 150, k.sub, 12, "dim")
+    c:Button(dx + dw - 8, ry + 9, 0, 24, on and L["Stop"] or L["Do this"], function()
+      if on then FM.Stop() else FM.Rep(cur.fac, f and f.fac == cur.fac and f.stand or need, f and f.fac == cur.fac and f.item or nil, k.key) end
+      HB.Soon()
+    end, { right = true, sel = on })
+    ry = ry + 48
+  end
+  if n == 0 then c:Text(dx, ry, dw, L["Questicus doesn't know a way yet."], 12, "dim"); ry = ry + 20 end
+  return max(yy, ry)
+end
+
+-- ------------------------------------------------------------------ Farming: mobs (grind mode)
+local function mobsPage(c, w, y)
+  local set0, g = GR.Set(), GR.On()
+  local loot = set0.goal == "loot" or (Q.player.level or 1) >= 60
+  if GR.list == nil and not GR.finding then GR.Search() end
+  local x = 0
+  if (Q.player.level or 1) < 60 then x = x + c:Button(x, y, 0, 24, loot and L["Goal: loot"] or L["Goal: XP"], function() set0.goal = loot and "xp" or "loot"; GR.Search(); HB.Refresh() end,
+    { tip = L["XP: the most XP an hour. Loot: the most coin an hour - gold, what vendors pay for the drops, skins if you skin."] }) + 6 end
+  local NEXT = { avoid = "few", few = "any", any = "avoid" }
+  local WORD = { avoid = L["Casters: avoid"], few = L["Casters: a few"], any = L["Casters: any"] }
+  x = x + c:Button(x, y, 0, 24, WORD[set0.casters] or WORD.avoid, function() set0.casters = NEXT[set0.casters] or "few"; GR.Search(); HB.Refresh() end,
+    { tip = L["How many casters a place may have: avoid them, a few, or don't care."] }) + 6
+  if g then c:Button(x, y, 0, 24, L["Stop grinding"], function() GR.Stop(); HB.Refresh() end, { sel = true }) end
+  y = y + 32
+  local note
+  local list = GR.list or {}
+  if GR.finding then note = L["Looking for the best places..."]
+  elseif #list == 0 then note = L["No good place found for your level with these settings."]
+  elseif g then note = L("Grinding: %s", GR.MobNames(g)) .. (GR.Rate() and ("  -  " .. GR.Rate()) or "")
+  else note = L["Mobs of your level, packed close together, best place first. Click one and the arrow leads you round it."] end
+  local _, h = c:Text(0, y, w, note, 12, "dim", { wrap = true })
+  y = y + h + 10
+  for i, s in ipairs(list) do
+    local on = GR.Same(g, s)
+    local names = {}
+    for k = 1, min(3, #s.mobs) do names[k] = D:Name("c" .. s.mobs[k][1]) end
+    c:Card(0, y, w, 46, { sel = on, fn = function() if on then GR.Stop() else GR.Start(s) end HB.Soon() end, tip = function()
+      local t = { GR.ZoneOf(s), L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)) }
+      if s.danger > 0 then t[#t + 1] = L("Careful: %d elites, much higher mobs or enemy guards close by", s.danger) end
+      t[#t + 1] = on and L["You're grinding here - click to stop"] or L["Click: grind here"]
+      return t
+    end })
+    c:Text(12, y + 15, 20, tostring(i), 12, "dim")
+    c:Text(36, y + 8, w - 200, table.concat(names, ", "), 13, "gold")
+    c:Text(36, y + 26, w - 200, GR.ZoneOf(s) .. "  -  " .. (s.lo == s.hi and L("Level %s", s.lo) or L("Level %d-%d", s.lo, s.hi)) .. "  -  " .. L("%d%% casters", floor(s.casters * 100 + 0.5)) .. "  -  "
+      .. (s.go >= 1200 and L["far away"] or L("%d min away", max(1, floor(s.go / 60 + 0.5)))), 12, "dim")
+    c:Text(w - 14, y + 14, 150, loot and L("%s/h", GR.Coin(s.cph)) or L("%s XP/h", GR.Num(s.xph)), 14, "accent", { right = true })
+    y = y + 52
+  end
+  return y
+end
+local function clearFarm(st, t) return function() st.tab, st.pick = t, nil; HB.canvasTop(); HB.Refresh() end end
+HB.Page({ key = "farm", title = "Farming", icon = ICONS .. "INV_Misc_Coin_16", enter = function(which)
+  if which == "rep" then which = nil end
+  if which then HB.St("farm").tab = which end
+end, draw = function(c, w)
+  local st = HB.St("farm")
+  local lv = Q.player.level or 1
+  local tab = st.tab or lv >= 55 and "reals" or "mobs"
+  local tabs = {}
+  if lv >= 55 then tabs[1] = { L["Reals"], clearFarm(st, "reals"), tab == "reals" } end
+  tabs[#tabs + 1] = { L["Reputation"], function() HB.Show("rep") end }
+  tabs[#tabs + 1] = { L["Mobs"], clearFarm(st, "mobs"), tab == "mobs" }
+  c:Tabs(w, 0, tabs)
+  c:Text(0, 2, 300, L["Farming"], 18, "accent")
+  if tab == "reals" and lv >= 55 then return realsPage(c, w, 38, st) end
+  return mobsPage(c, w, 38)
+end })
+
+-- ------------------------------------------------------------------ Professions
+local PROF_ICON = { [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
+  [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [129] = "Spell_Holy_SealOfSacrifice" }
+local function matLine(c, x, y, w, m, line0, key)
+  local item, need = m[1], m[2]
+  local have = PG.Have(item)
+  local miss = max(0, need - have)
+  local nm, icon, q, there = K.ItemLook(item)
+  if not there then HB.loading = true end
+  local h = miss > 0 and 58 or 36
+  c:Card(x, y, w, h, { flat = true, item = item, tip = function() return PG.MatTip(m) end })
+  c:Icon(x + 8, y + 5, 26, icon, q)
+  c:Text(x + 44, y + 4, w - 128, nm, 12, "text")
+  c:Text(x + w - 8, y + 4, 82, L("%d of %d", min(have, need), need), 12, miss == 0 and "good" or "text", { right = true })
+  c:Bar(x + 44, y + 21, w - 52, need > 0 and have / need or 1)
+  if miss > 0 then
+    local bx = x + 8
+    bx = bx + c:Button(bx, y + 31, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
+    if PG.FarmFor(item, miss, line0) then c:Button(bx, y + 31, 0, 20, L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] }) end
+    local price, how = PG.Price(item)
+    c:Text(x + w - 8, y + 34, 80, PG.Coin(price * miss) .. (how == "guess" and "?" or ""), 12, "dim", { right = true })
+  end
+  return h + 4
+end
+HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", enter = function(line0)
+  if type(line0) == "number" then PG.line = line0 end
+  PG.Forget()
+end, draw = function(c, w)
+  local st = HB.St("prof")
+  local mine, have = PG.Mine()
+  if not PG.line then PG.line = mine[1] and mine[1][1] or 197 end
+  local line0 = PG.line
+  local cur
+  for _, p in ipairs(mine) do if p[1] == line0 then cur = p end end
+  local skill, cap = cur and cur[2] or 1, cur and cur[3] or 75
+  local gather = line0 == 182 or line0 == 186 or line0 == 393
+  local tabs = {}
+  if not gather then
+    local m = PG.Method()
+    tabs[1] = { L["Fast"], function() Q.prefs.profMethod = "fast"; HB.Refresh() end, m == "fast", L["The way with the fewest crafts."] }
+    tabs[2] = { L["Cheap"], function() Q.prefs.profMethod = "cheap"; HB.Refresh() end, m == "cheap", L["The way that costs the least in materials."] }
+  end
+  tabs[#tabs + 1] = { L["Everything in one list"], function() PG.Show(line0, true) end, false, L["Tools, ranks, every step's materials - in a window of its own"] }
+  local x0 = c:Tabs(w, 0, tabs)
+  c:Text(0, 2, x0 - 10, L("%s to 300", L[PG.NAME[line0]]), 18, "accent")
+  local y = 38
+  local lw, rw = 190, 236
+  -- yours first, then the others
+  local yy = y
+  local all = {}
+  for _, p in ipairs(mine) do all[#all + 1] = p end
+  local rest = {}
+  for _, t in ipairs({ PG.CRAFTS, PG.GATHER }) do for _, l in ipairs(t) do if not have[l] then rest[#rest + 1] = { l } end end end
+  if st.others or not cur then for _, p in ipairs(rest) do all[#all + 1] = p end end
+  for _, p in ipairs(all) do
+    c:Card(0, yy, lw, 44, { sel = p[1] == line0, fn = function() PG.line = p[1]; HB.canvasTop(); HB.Refresh() end })
+    c:Icon(7, yy + 7, 30, ICONS .. (PROF_ICON[p[1]] or "INV_Misc_Book_09"), true)
+    c:Text(46, yy + 8, lw - 88, L[PG.NAME[p[1]]], 12, p[2] and "text" or "dim")
+    c:Text(lw - 8, yy + 8, 36, p[2] and tostring(p[2]) or "-", 12, "dim", { right = true })
+    c:Bar(46, yy + 27, lw - 56, (p[2] or 0) / 300)
+    yy = yy + 48
+  end
+  if not st.others and cur then c:Button(0, yy, 0, 22, L["Other professions"], function() st.others = true; HB.Refresh() end); yy = yy + 28 end
+  -- the steps
+  local mx, mw = lw + 12, w - lw - rw - 24
+  if gather then mw = w - lw - 12 end
+  local my = y
+  if not cur then local _, h = c:Text(mx, my, mw, L("You don't have %s yet - this is the way from 1.", L[PG.NAME[line0]]), 12, "dim", { wrap = true }); my = my + h + 8 end
+  if cur and cap < 300 then
+    local rank, need, npc, word, book, quest = PG.Rank(line0, skill, cap)
+    if rank and need then
+      local ready = skill >= need[2] and (Q.player.level or 1) >= (need[3] or 0)
+      c:Card(mx, my, mw, 48, { sel = ready, fn = function() PG.GoRank(npc, quest, ready); HB.Soon() end, tip = { L("Without it your skill stops at %d.", cap) } })
+      c:Icon(mx + 10, my + 9, 30, ICONS .. "INV_Misc_Book_09", true)
+      c:Text(mx + 52, my + 8, mw - 62, L("Train %s", L[word]), 13, "gold")
+      c:Text(mx + 52, my + 26, mw - 62, ready and L("Now: %s", book and D:Name("i" .. book) or quest and L("Quest: %s", PG.QuestName(quest)) or npc and PG.NpcName(npc) or L["a trainer"])
+        or L("From skill %d and level %d - before your skill reaches %d", need[2], max(1, need[3] or 1), cap), 12, ready and "good" or "dim")
+      my = my + 54
+    end
+  end
+  if skill >= 300 then
+    c:Text(mx, my, mw, L["300 - you're done with this one."], 13, "good")
+    return max(yy, my + 24)
+  end
+  if gather then
+    for _, s in ipairs(PG.GatherSteps(line0, skill)) do
+      c:Card(mx, my, mw, 48, { fn = not s.nodes and function() HB.Show("farm", "mobs") end or nil })
+      if s.nodes then
+        local names, zones = {}, {}
+        for k, e in ipairs(s.nodes) do names[k] = D:Name("o" .. e.id) end
+        for k = 1, min(4, #s.zones) do local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(s.zones[k][1]); zones[#zones + 1] = info and info.name or nil end
+        c:Icon(mx + 10, my + 9, 30, PG.IconOf(s.nodes[1].item), true)
+        c:Text(mx + 52, my + 8, mw - 160, s.from .. " - " .. s.to .. "  " .. table.concat(names, ", "), 13, "gold")
+        c:Text(mx + 52, my + 26, mw - 160, table.concat(zones, ", "), 12, "dim")
+        c:Button(mx + mw - 10, my + 12, 0, 24, L["Farm route"], function()
+          for _, e in ipairs(s.nodes) do PG.FarmMat(e.item, 0, line0) end
+        end, { right = true, tip = L["Puts these on EyeKneed's farm list, with a route"] })
+      else
+        c:Icon(mx + 10, my + 9, 30, ICONS .. "INV_Misc_Pelt_Wolf_01", true)
+        c:Text(mx + 52, my + 8, mw - 62, s.from .. " - " .. s.to .. "  " .. L("Beasts of level %d-%d", s.low, s.high), 13, "gold")
+        c:Text(mx + 52, my + 26, mw - 62, L["Skin what you kill - grind mode finds you a place"], 12, "dim")
+      end
+      my = my + 54
+    end
+    return max(yy, my)
+  end
+  local rt = PG.RouteNow(line0, skill)
+  for i, s in ipairs(rt.steps) do
+    local learn = not PG.Known(s.spell) and (s.how == "trainer" and L["learn it from a trainer"] or s.how == "vendor" and L("recipe: %s", PG.VendorText(s))) or nil
+    local mats = {}
+    for k, m in ipairs(PG.Mats(line0, s)) do if k <= 4 then mats[k] = floor(m[2] / max(1, s.crafts) + 0.99) .. " " .. D:Name("i" .. m[1]) end end
+    local h = learn and 72 or 56
+    c:Card(mx, my, mw, h, { sel = i == 1, item = s.r.m, tip = { L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r) } })
+    c:Icon(mx + 10, my + 10, 36, PG.IconOf(s.r.m), true)
+    c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
+    c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
+    c:Text(mx + 58, my + 24, mw - 68, L("%d to %d", s.from, s.to), 12, "text")
+    c:Text(mx + 58, my + 39, mw - 68, table.concat(mats, ", "), 12, "dim")
+    if learn then c:Text(mx + 58, my + 54, mw - 68, learn, 12, "accent") end
+    my = my + h + 6
+  end
+  if #rt.steps > 0 then
+    local _, h = c:Text(mx, my + 2, mw, L("About %d crafts, parts included, and about %s if you bought every material and recipe. Skill-ups are luck: the numbers are averages.", rt.all, PG.Coin(rt.money))
+      .. (rt.guess > 0.3 and " " .. L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."] or ""), 12, "dim", { wrap = true })
+    my = my + h + 10
+  end
+  if rt.to < 300 then
+    local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to), 12, "dim", { wrap = true }); my = my + h + 8
+  end
+  -- everything it takes
+  local rx, ry = w - rw, y
+  local shop = #rt.steps > 0 and PG.Shopping(line0, rt.steps) or {}
+  if #shop > 0 then
+    local h = 38
+    for _, m in ipairs(shop) do h = h + (PG.Have(m[1]) < m[2] and 62 or 40) end
+    c:Card(rx, ry, rw, h)
+    c:Text(rx + 12, ry + 11, rw - 24, L["Everything you need"], 13, "accent")
+    local sy = ry + 33
+    for _, m in ipairs(shop) do sy = sy + matLine(c, rx + 3, sy, rw - 6, m, line0, "all") end
+    ry = ry + h + 8
+  end
+  return max(yy, my, ry)
+end })
+
+HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", when = function() return (Q.player.level or 1) >= 40 end, draw = function(c, w)
+  local y = c:Head(L["Reputation"], L["Reputations with gear for your spec. Click one to see the gear and every way to raise it."], w)
+  return repPage(c, w, y, HB.St("rep"))
+end })
+
+-- ------------------------------------------------------------------ Secrets
+HB.Page({ key = "secrets", title = "Secrets", icon = ICONS .. "INV_Misc_Book_11", draw = function(c, w)
+  local S = Q.Secrets
+  local xm = Q.char.xmode
+  local tabs = {}
+  if xm and xm ~= "all" then tabs[1] = { L["Leave secrets mode"], function() S.Mode(nil); HB.Soon() end } end
+  tabs[#tabs + 1] = { xm == "all" and L["Leave secrets mode"] or L["Route all secrets"], function() S.Mode(xm ~= "all" and "all" or nil); HB.Soon() end, xm == "all" }
+  c:Tabs(w, 0, tabs)
+  local y = c:Head(L["Secrets"], xm and L("Secrets mode: %s", S.ModeName(xm)) or L["Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that."], w)
+  local cw = floor((w - 8) / 2)
+  for _, g in ipairs(S.GROUPS) do
+    local list = {}
+    for _, e in ipairs(S.LIST) do
+      local grp = e.solved == false and "unsolved" or e.group or "gear"
+      if grp == g[1] then list[#list + 1] = e end
+    end
+    if #list > 0 then
+      c:Text(0, y + 4, w, L[g[2]], 13, "accent"); y = y + 26
+      for i, e in ipairs(list) do
+        local x, yy = ((i - 1) % 2) * (cw + 8), y + floor((i - 1) / 2) * 48
+        local ok, why = S.Can(e)
+        local on = xm == e.key
+        c:Card(x, yy, cw, 43, { sel = on, tip = function() return S.TipLines(e, not ok and why or nil, on and L["Secrets mode is on for this one - click to leave it"] or ok and L["Click: the route does only this secret"] or L["Can't be routed for you right now"]) end,
+          fn = function() if on then S.Mode(nil) elseif ok then S.Mode(e.key) end HB.Soon() end,
+          right = not e.got and function() S.MarkDone(e.key, not (Q.char.secretDone and Q.char.secretDone[e.key])); HB.Soon() end or nil })
+        c:Icon(x + 9, yy + 7, 28, S.Icon(e), true, { grey = not ok })
+        c:Text(x + 48, yy + 7, cw - 56, L[e.name], 12, on and "gold" or ok and "text" or "dim")
+        c:Text(x + 48, yy + 24, cw - 56, (e.reward and L[e.reward] or "") .. (why and "  -  " .. why or ""), 12, "dim")
+      end
+      y = y + ceil(#list / 2) * 48 + 6
+    end
+  end
+  return y
+end })
+
+-- ------------------------------------------------------------------ Options: the options window, inside this one
+HB.Page({ key = "options", title = "Options", icon = ICONS .. "INV_Misc_Gear_01", order = 99, embed = function(host)
+  local f = Q.OptionsFrame()
+  T.Embed(f, host)
+  f:Show()
+  f:UpdateMeta()
+end, leave = function() local f = Q.OptionsFrame(true); if f then f.byHub = true; f:Hide(); f.byHub = false end end })
+Q:On("QC_READY", function()
+  -- (your class' own picture for the character page)
+  local cls = Q.player and Q.player.class
+  if type(cls) == "string" and cls ~= "" and HB.BY.char then HB.BY.char.icon = ICONS .. "ClassIcon_" .. cls end
+end)

@@ -43,6 +43,9 @@ local function theme(t)
   return out
 end
 T.THEMES = {
+  -- (user 2026-12-22: "make the ellesmere theme the main theme ... and the classic questicus can stay")
+  { "ellesmere", "EllesmereUI", "Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.",
+    theme({ bg = "131210", bg2 = "1d1e20", line = "3a3632", accent = "e0a87f", gold = "f0c060", text = "ffffff", dim = "a6a6a6", good = "40ff59", head1 = "0c0b0a", head2 = "070707" }), square = true },
   { "classic", "Classic", "Questicus' warm look - or Command Center's colours when it's installed." },
   { "midnight", "Midnight", nil, theme({ bg = "0c121d", bg2 = "141d2e", line = "2f4a6b", accent = "6cc5ff", gold = "9ed0ff", text = "e6eefc", dim = "8ea3bf", head1 = "1b2a42", head2 = "0e1522" }) },
   { "forest", "Forest", nil, theme({ bg = "0e1810", bg2 = "16241a", line = "3d5c3a", accent = "d9c36a", gold = "d9c36a", text = "e8f0dc", dim = "9db08f", head1 = "22381f", head2 = "101b11" }) },
@@ -60,6 +63,16 @@ T.SEE_THROUGH = { QuesticusGuide = true, QuesticusTracker = true, QuesticusBosse
   QuesticusDetails = true, QuesticusDungeons = true, QuesticusDungeon = true }
 local skinned, allSets, bars = setmetatable({}, { __mode = "k" }), {}, {}
 local ccColors
+T.CLASSIC = BASE
+T.MAIN = "ellesmere"
+function T.ThemeKey() return T.Look().theme or T.MAIN end
+-- square corners: what you picked, else what the theme has
+function T.Square()
+  local look = T.Look()
+  if look.square ~= nil then return look.square and true or false end
+  for _, t in ipairs(T.THEMES) do if t[1] == T.ThemeKey() then return t.square == true end end
+  return false
+end
 function T.Look()
   local db = Q.db
   if not db then return {} end
@@ -86,7 +99,7 @@ function T.Apply()
   local src = {}
   for k, v in pairs(BASE) do src[k] = v end
   local th
-  for _, t in ipairs(T.THEMES) do if t[1] == look.theme then th = t[4] end end
+  for _, t in ipairs(T.THEMES) do if t[1] == T.ThemeKey() then th = t[4] end end
   -- Ellesmere mode: EllesmereUI's look (its accent colour, flat dark panels, its font, square corners)
   local em = Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()
   if em then th = Q.Ellesmere.Colors() end
@@ -106,7 +119,7 @@ function T.Apply()
     c[4] = v[4] or (BASE[k] and BASE[k][4]) or nil
     T.c[k] = c
   end
-  if not look.theme or look.theme == "classic" then
+  if T.ThemeKey() == "classic" then
     -- (Highlights picked alone carry on into the titles, like the classic look has them equal)
     if look.colors and look.colors.accent and not look.colors.gold then
       local a = look.colors.accent
@@ -150,7 +163,7 @@ function T.Apply()
     end
   end
   -- corners: rounded (as drawn) or nearly square (always square in Ellesmere mode, as its panels are)
-  local square = look.square or em
+  local square = T.Square() or em
   for _, s in ipairs(allSets) do
     local want = square and math.min(2, s.r0) or s.r0
     if s.r ~= want then s.r = want; pcall(s.Layout, s) end
@@ -250,7 +263,7 @@ local function slices(f, file, layer, sub, radius, inset, noCenter)
     end
   end
   s.r0 = s.r
-  if T.Look().square or (Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) then s.r = math.min(2, s.r0) end
+  if T.Square() or (Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) then s.r = math.min(2, s.r0) end
   allSets[#allSets + 1] = s
   s:Layout()
   if f.HookScript then f:HookScript("OnSizeChanged", function() s:Layout() end) end
@@ -308,6 +321,7 @@ end
 function T.Window(name, w, h, title, store)
   local f = CreateFrame("Frame", name, UIParent)
   f:SetSize(w, h)
+  f.w0, f.h0, f.host = w, h, false
   f:SetFrameStrata("MEDIUM")
   f:SetClampedToScreen(true)
   f:EnableMouse(true)
@@ -328,6 +342,7 @@ function T.Window(name, w, h, title, store)
   local outer = CreateFrame("Frame", nil, f)
   outer:SetPoint("TOPLEFT", -1, 1); outer:SetPoint("BOTTOMRIGHT", 1, -1)
   slices(outer, "redge1", "BORDER", 6, 9, 0, true):SetVertexColor(0, 0, 0, 1)
+  f.outer = outer
   local bar = CreateFrame("Frame", nil, f)
   bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(24)
   -- header band: rounded top row + gradient body
@@ -388,6 +403,30 @@ function T.Window(name, w, h, title, store)
     f:SetPoint("CENTER")
   end
   return f
+end
+
+-- a window put inside another one (host): without its own title bar, frame and shadow; host nil = a window again
+function T.Embed(f, host)
+  host = host or false
+  if f.host == host then return end
+  f.host = host
+  local on = host ~= false
+  for _, p in ipairs({ f.shadow, f.outer, f.bar }) do p:SetShown(not on) end
+  f.bg:SetShown(not on)
+  for _, b in ipairs(f.__border or {}) do b:SetShown(not on) end
+  f:SetParent(on and host or UIParent)
+  f:SetClampedToScreen(not on)
+  f:ClearAllPoints()
+  if on then
+    f:SetFrameStrata(host:GetFrameStrata() or "HIGH")
+    f:SetFrameLevel((host:GetFrameLevel() or 1) + 2)
+    f:SetPoint("TOPLEFT", host, "TOPLEFT", -10, 32)
+    f:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 10, -8)
+  else
+    f:SetFrameStrata("DIALOG")
+    f:SetSize(f.w0 or 640, f.h0 or 520)
+    f:SetPoint("CENTER")
+  end
 end
 
 function T.Button(parent, text, w, h)

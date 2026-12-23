@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Economy and Blue notes pages: ways to make gold, many with what players report, and whether a hotfix closed them; your own auction prices and what's worth crafting (with EyeKneed or Auctionator); and Blizzard's posts about WoW: Forever in short, with the lines for your class on top.",
+      "A big window with everything in it: today, route, your character, gear, dungeons, farming, reputation, professions, secrets and options. Open it with the Open button on the guide, the new side bar or /qc open. The side bar goes beside the guide, inside it, on the mouse or away (Options > Look). Questicus has a new look, too: the classic one is there under Theme, and the small icons in the title bar make room for the side bar.",
       "Step by step through dungeons: once you're inside, the guide leads you with EverArrow from boss to boss - and to the doors, gongs and levers in between, your quest spots, pick-ups and hand-ins, then out again. Each boss shows which quests it counts for, upgrades it can drop and tips. Right-click a step for another wing, every boss or only what you need, and EverArrow's dungeon map. Off in Options > Dungeons or with /qc run. In WoW: Forever's own dungeons it's the list of bosses until their spots are known.",
       "A Menu button next to the Questicus name: every mode, every window and the settings in one list. The icons at the top can be turned off, one by one or all at once (Options > General).",
       "Farm Reals and reputation: click an item in the gear guide and the route becomes its farm. At the top: the item, how much is missing and how many days it takes. Reals come with a checklist of every boss that starts over each day (/qc reals, /qc rep).",

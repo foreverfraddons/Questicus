@@ -664,6 +664,24 @@ local function newRow(parent)
   return r
 end
 
+-- Skip on the step you're on (the guide's button and the big window's)
+function GD.SkipStep()
+  local s = P.steps[GD.focus]
+  if s and s.run and Q.RunGuide then Q.RunGuide.Next(s); return end
+  if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
+  if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
+  -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
+  s = (P.FirstInside and P.FirstInside(s)) or s
+  if s and s.quests and s.quests[1] then
+    for _, id in ipairs(s.quests) do Q.char.skipped[id] = true end
+    GD.focus = 1
+    P:SkipQuest(s.quests[1])
+  elseif s and s.item then
+    P.vendorUps = nil
+    P:Build()
+  end
+end
+
 local function build()
   local g = Q.db.guide
   frame = T.Window("QuesticusGuide", g.w or WIDTH, g.h or 200, "Questicus", g)
@@ -943,7 +961,7 @@ local function build()
     -- show icons at the top or not, since they will now be available via the menu")
     local g0, prev, sig = Q.db.guide, frame.close, {}
     local off = type(g0.iconOff) == "table" and g0.iconOff or {}
-    for i, e in ipairs(GD.ICONS) do sig[i] = (g0.icons ~= false and not off[e[1]] and (e[1] ~= "gg" or Q.player.level >= 55)) and "1" or "0" end
+    for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]] and (e[1] ~= "gg" or Q.player.level >= 55)) and "1" or "0" end
     local key = table.concat(sig)
     if key == GD.iconKey then return end
     GD.iconKey = key
@@ -1076,22 +1094,7 @@ local function build()
   cur.upBtn:Hide()
   cur.skip = T.Button(cur, L["Skip"], 46, 18)
   cur.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
-  cur.skip:SetScript("OnClick", function()
-    local s = P.steps[GD.focus]
-    if s and s.run and Q.RunGuide then Q.RunGuide.Next(s); return end
-    if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
-    if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
-    -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
-    s = (P.FirstInside and P.FirstInside(s)) or s
-    if s and s.quests and s.quests[1] then
-      for _, id in ipairs(s.quests) do Q.char.skipped[id] = true end
-      GD.focus = 1
-      P:SkipQuest(s.quests[1])
-    elseif s and s.item then
-      P.vendorUps = nil
-      P:Build()
-    end
-  end)
+  cur.skip:SetScript("OnClick", function() GD.SkipStep() end)
   cur.map = T.Button(cur, L["Map"], 46, 18)
   -- a dungeon run: the game's group finder (LFG.lua lays a secure button over this one)
   cur.lfg = T.Button(cur, L["Group finder"], 84, 18)
@@ -1266,9 +1269,11 @@ local function build()
   frame.foot = T.Text(frame, 10, T.c.dim)
   frame.foot:SetPoint("BOTTOMLEFT", 10, 9)
   frame.foot:SetWordWrap(false)
-  frame.opt = T.Button(frame, L["Options"], 64, 18)
+  -- (user 2026-12-22: the big window - its Options page has the settings; without it: the options)
+  frame.opt = T.Button(frame, L["Open"], 64, 18)
+  frame.opt.tip = "The big window: today, your route, character, gear, dungeons, farming, professions, secrets and the options"
   frame.opt:SetPoint("BOTTOMRIGHT", -20, 6)
-  frame.opt:SetScript("OnClick", function() if Q.ShowOptions then Q:ShowOptions() end end)
+  frame.opt:SetScript("OnClick", function() GameTooltip:Hide(); if Q.Hub then Q.Hub.Flip2(Q.Hub.page) else Q:ShowOptions() end end)
   frame.list = T.Button(frame, L["Hide list"], 70, 18)
   frame.list:SetPoint("RIGHT", frame.opt, "LEFT", -4, 0)
   frame.list.tip = L["Hide or show the route list below the current step"]
@@ -1367,6 +1372,15 @@ function GD:RefreshDistance()
 end
 
 -- the icons in the title bar, from the right: { key, name }
+-- (off by themselves while the side bar has the same things; your own choice goes first)
+function GD.IconsOn()
+  local v = Q.db.guide.icons
+  if v ~= nil then return v and true or false end
+  return Q.Hub == nil or Q.Hub.Bar() == "off"
+end
+local function barH() return Q.Hub and Q.Hub.BarH() or 0 end
+-- the route list hidden: by you, or by the side bar that only shows the step
+local function noList() return Q.db.guide.hideList or (Q.Hub ~= nil and Q.Hub.Bar() == "hover") end
 GD.ICONS = { { "clean", "Clean up quest log" }, { "dng", "Dungeons" }, { "zn", "Zones" }, { "ev", "Events" }, { "sx", "Secrets" }, { "gr", "Grind mode" }, { "gg", "Gear guide" } }
 -- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
 -- route until you choose something. true = the menu is drawn, nothing else to draw
@@ -1378,17 +1392,19 @@ function GD.Endgame(w)
     frame.lvl:SetText(p and (w >= 400 and L("Endgame %d%%", p.pct) or p.pct .. "%") or "")
     frame.xp:SetValue(p and p.total > 0 and p.done / p.total or 0)
   end
-  local h = TD and TD.Draw(frame, on)
+  local h = TD and TD.Draw(frame, on, 34 + barH())
   cur:SetShown(not on)
-  frame.scroll:SetShown(not on and not Q.db.guide.hideList)
+  frame.scroll:SetShown(not on and not noList())
   frame.prev:SetShown(not on)
-  frame.list:SetShown(not on)
+  frame.list:SetShown(not on and not (Q.Hub and Q.Hub.Bar() == "hover"))
   frame.pause:SetShown(not on)
+  frame.pause:SetPoint("RIGHT", frame.list:IsShown() and frame.list or frame.opt, "LEFT", -4, 0)
   GD.menuH = h
   -- the strip of a farm: above the step
   local s = not on and Q.Farm and Q.Farm.Strip() or nil
   frame.strip:SetShown(s ~= nil)
-  GD.top = s and 78 or 34
+  GD.top = (s and 78 or 34) + barH()
+  frame.strip:SetPoint("TOPLEFT", 8, -34 - barH()); frame.strip:SetPoint("TOPRIGHT", -8, -34 - barH())
   cur:SetPoint("TOPLEFT", 8, -GD.top)
   if s then
     frame.strip.item = s.item
@@ -1443,6 +1459,7 @@ function GD:Refresh()
       or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
   end
   if GD.EventIcon then GD.EventIcon() end
+  if Q.Hub then Q.Hub.Rail() end
   local steps = P.steps or {}
   local lv = Q.player.level
   local xp, max = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 1
@@ -1665,7 +1682,7 @@ function GD:Refresh()
   -- the route list: every step after the current one when the window was sized by hand (it
   -- scrolls), otherwise the next few (More) and the window grows to fit
   local g = Q.db.guide
-  local hide = g.hideList
+  local hide = noList()
   local n = hide and 0 or (g.h and #steps or (g.next or 3))
   local shown = 0
   for i = 1, n do
@@ -1742,6 +1759,8 @@ function GD:Refresh()
   end
   frame.foot:SetText(foot)
   GD:Layout()
+  -- (again: under or above the guide goes by its new height)
+  if Q.Hub and Q.Hub.Bar() == "hover" then Q.Hub.Rail() end
   GD:RefreshDistance()
   Q:Send("QC_TARGET_CHANGED")
 end
@@ -1753,7 +1772,7 @@ function GD:Layout()
   if GD.menuH then
     if frame.sizing ~= true then
       frame:SetWidth(g.w or WIDTH)
-      frame:SetHeight(34 + GD.menuH + 30)
+      frame:SetHeight(34 + barH() + GD.menuH + 30)
     end
     return
   end
@@ -1762,7 +1781,7 @@ function GD:Layout()
   frame.next:SetHeight(math.max(1, shown * 20))
   if frame.sizing ~= true then
     frame:SetWidth(g.w or WIDTH)
-    if g.hideList then
+    if noList() then
       frame:SetHeight(fixed)
     elseif g.h then
       frame:SetHeight(math.max(g.h, fixed + 12 + math.min(shown, 1) * 20))
@@ -1770,7 +1789,7 @@ function GD:Layout()
       frame:SetHeight(fixed + shown * 20)
     end
   end
-  frame.scroll:SetShown(not g.hideList)
+  frame.scroll:SetShown(not noList())
   -- the list's area: what the window has left under the step box (at least one row)
   local room = (frame:GetHeight() or 0) - ((GD.top or 34) + (cur:GetHeight() or 60) + 20) - 30
   frame.scroll:SetHeight(math.max(20, math.floor(room / 20) * 20))

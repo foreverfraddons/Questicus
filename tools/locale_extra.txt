@@ -872,3 +872,60 @@ Ring of Law
 The Seven
 If he isn't there: he comes when the six serpent statues have been used in the right order.
 Kill the six trolls on the balconies: the way to Jammal'an opens
+Today
+Route
+Character
+Gearing guide
+Professions
+Enchants
+Beside the guide
+Every page of the big window as an icon, in a column next to the guide.
+Inside the guide
+The icons in a row under the guide's title.
+Icons on mouse-over
+Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden.
+EllesmereUI
+Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.
+Economy
+Blue notes
+Hotfix
+Class changes
+Items
+Release
+Known issue
+Classes
+Dungeons and raids
+Quests and items
+World
+Hotfixes
+Nerf
+Economy news
+Class farm
+Skip run
+Unusual way
+works
+better now
+changed
+closed
+prices fall
+Nerfs and hotfixes
+Class farms
+Skip runs
+Unusual ways
+Fits me
+Best now
+Posts
+Crafting
+Auction house
+Jan %d
+Feb %d
+Mar %d
+Apr %d
+May %d
+Jun %d
+Jul %d
+Aug %d
+Sep %d
+Oct %d
+Nov %d
+Dec %d

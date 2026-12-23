@@ -681,6 +681,39 @@ local function matRow(m, indent, line0, key)
   end)
   return missing
 end
+-- (the big window's page: the same buttons)
+PG.Coin, PG.IconOf = coin, iconOf
+function PG.BuyTip(item)
+  local _, how = PG.Price(item)
+  return how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
+end
+function PG.BuyMat(item, n, key) say(PG.Buy(item, n, key), item, n) end
+function PG.FarmMat(item, n, line0)
+  local ok
+  for _, e in ipairs(n > 0 and PG.FarmFor(item, n, line0) or { { item, n } }) do ok = PG.Farm(e[1], e[2]) or ok end
+  if ok then if _G.EyeKneed.Farm.Open then pcall(_G.EyeKneed.Farm.Open) end else say(nil, item, n) end
+end
+function PG.MatTip(m)
+  local _, how = PG.Price(m[1])
+  return { how == "vendor" and L("Sold by %s", D:Name("c" .. (select(2, PG.Vendor(m[1])) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
+    or L["Price: a guess - no auction price seen yet"], m.made and L["You make these yourself with the same profession."] or nil }
+end
+-- to the next rank: its quest, or its trainer / the vendor of its book
+function PG.GoRank(npc, quest, ready)
+  if quest then if ready and Q.GearGuide then Q.GearGuide.Focus(quest) end return end
+  local here, bp, bd = D:PlayerPos(), nil, nil
+  for _, p in ipairs(npc and D:Points("c" .. npc) or {}) do local d = D.Dist(here, p); if not bd or d < bd then bp, bd = p, d end end
+  if bp and Q.GearGuide then Q.GearGuide.WayTo(bp, D:Name("c" .. npc)) end
+end
+-- the way to 300 from this skill, worked out once for a skill and a method
+function PG.RouteNow(line0, skill)
+  local key = line0 .. ":" .. skill .. ":" .. PG.Method()
+  if not (PG.route and PG.route.key == key) then
+    local steps, money, to, all, guess = PG.Route(line0, skill, 300, PG.Method())
+    PG.route = { key = key, steps = steps, money = money, to = to, all = all, guess = guess }
+  end
+  return PG.route
+end
 local function stepRow(line0, i, st)
   local r = st.r
   local learn = st.how == "trainer" and L["learn it from a trainer"] or st.how == "vendor" and L("recipe: %s", PG.VendorText(st)) or nil
@@ -763,12 +796,7 @@ function PG.Build()
         or npc and PG.NpcName(npc) or L["a trainer"]))
         or L("From skill %d and level %d - before your skill reaches %d", need[2], math.max(1, need[3] or 1), max), "", "Interface\\Icons\\INV_Misc_Book_09")
       r.tip = { L("Without it your skill stops at %d.", max), npc and L["Click: the arrow leads you there"] or quest and L["Click: the route goes there first"] or nil }
-      r.fn = function()
-        if quest then if ready and Q.GearGuide then Q.GearGuide.Focus(quest) end return end
-        local here, bp, bd = D:PlayerPos(), nil, nil
-        for _, p in ipairs(npc and D:Points("c" .. npc) or {}) do local d = D.Dist(here, p); if not bd or d < bd then bp, bd = p, d end end
-        if bp and Q.GearGuide then Q.GearGuide.WayTo(bp, D:Name("c" .. npc)) end
-      end
+      r.fn = function() PG.GoRank(npc, quest, ready) end
     end
   end
   if skill >= 300 then
@@ -801,12 +829,7 @@ function PG.Build()
       end
     end
   else
-    local key = line0 .. ":" .. skill .. ":" .. PG.Method()
-    if not (PG.route and PG.route.key == key) then
-      local steps, money, to, all, guess = PG.Route(line0, skill, 300, PG.Method())
-      PG.route = { key = key, steps = steps, money = money, to = to, all = all, guess = guess }
-    end
-    local rt = PG.route
+    local rt = PG.RouteNow(line0, skill)
     line("text", PG.Method() == "fast" and L["Fast: the fewest crafts to 300."] or L["Cheap: the least money for materials."])
     if #rt.steps > 0 then line("text", L("About %d crafts, parts included, and about %s if you bought every material and recipe. Skill-ups are luck: the numbers are averages.", rt.all, coin(rt.money))) end
     if rt.guess > 0.3 and #rt.steps > 0 then line("text", L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."]) end
@@ -867,8 +890,10 @@ function PG.Next()
   if win then win.scroll:SetVerticalScroll(0) end
   PG.Refresh()
 end
-function PG.Show(which)
+-- (own: the window with everything in one list, also when the big window has the guides)
+function PG.Show(which, own)
   if which then PG.line = which end
+  if not own and Q.Hub and Q.Hub.Take("prof", which) then return end
   if not win then
     win = T.Window("QuesticusProfGuide", W, H, "Profession guide", nil)
     win.prof = T.Button(win, "", 150, 22)
@@ -910,7 +935,7 @@ function PG.Show(which)
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   PG.Refresh()
 end
-function PG.Toggle() if win and win:IsShown() then win:Hide() else PG.Show() end end
+function PG.Toggle() if Q.Hub and Q.Hub.Flip("prof") then return end if win and win:IsShown() then win:Hide() else PG.Show() end end
 -- a button on the game's profession window: this guide, for the profession that's open
 local tab
 Q:On("TRADE_SKILL_SHOW", function()

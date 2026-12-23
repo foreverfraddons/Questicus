@@ -639,6 +639,7 @@ local NEXT = { avoid = "few", few = "any", any = "avoid" }
 local function sameSpot(g, s)
   return g ~= nil and g.i == s.i and g.cx == s.x and g.cy == s.y
 end
+GR.Same, GR.ZoneOf, GR.Coin = sameSpot, zoneOf, coin
 local function row(i)
   local r = rows[i]
   if r then return r end
@@ -723,9 +724,10 @@ end
 function GR.Search()
   GR.finding = true
   GR.Refresh()
-  GR.FindAsync(function(list) GR.list, GR.finding = list, nil; GR.Refresh() end)
+  GR.FindAsync(function(list) GR.list, GR.finding = list, nil; GR.Refresh(); Q:Send("QC_GRIND_LIST") end)
 end
 function GR.Show()
+  if Q.Hub and Q.Hub.Take("farm", "mobs") then return end
   if not win then
     win = T.Window("QuesticusGrind", 420, 76 + ROWS * (ROW_H + 2) + 40, "Grind mode", nil)
     win.note = T.Text(win, 11, T.c.dim)
@@ -756,7 +758,9 @@ function GR.Show()
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   GR.Search()
 end
-function GR.Toggle() if win and win:IsShown() then win:Hide() else GR.Show() end end
+function GR.Toggle()
+  if Q.Hub and not Q.Hub.Cfg().own then Q.Hub.FlipTab("farm", "mobs"); return end
+  if win and win:IsShown() then win:Hide() else GR.Show() end end
 Q:On("QC_PLAN_UPDATED", function() GR.Refresh() end)
 Q:On("PLAYER_LEVEL_UP", function() Q.After(3, function() if win and win:IsShown() then GR.Search() end end) end)
 Q:Command("grind", "grind mode: the best places to kill mobs of your level, round and round (/qc grind stop ends it)", function(arg)

@@ -398,6 +398,7 @@ local function inside()
   return e and e.area
 end
 local function clock(sec) return sec >= 3600 and L("%dh %dm", floor(sec / 3600), floor(sec % 3600 / 60)) or L("%d min", max(1, floor(sec / 60))) end
+FM.Clock = clock
 -- the route of a farm: steps as tasks (Planner's Build); nil = no farm, or its quests are the route
 local function route()
   local f = FM.On()
@@ -663,9 +664,8 @@ local function buildReals()
     end
   end
 end
-local WAY = { bg = "Battleground", quests = "Quests", mobs = "Kill mobs", again = "Hand things in" }
-local function buildRep()
-  line("text", L["Reputations with gear for your spec. Click one to see the gear and every way to raise it."])
+-- the reputations with gear for your spec: { fac, items = { { e, stand } }, top = the biggest gain, need = standing }, best first
+function FM.RepList()
   local by, order = {}, {}
   for _, e in ipairs(mine(function(id) return FM.RepOf(id) ~= nil end)) do
     local fac, stand = FM.RepOf(e.id)
@@ -676,6 +676,22 @@ local function buildRep()
   end
   if FM.showFac and not by[FM.showFac] then by[FM.showFac] = { fac = FM.showFac, items = {}, top = 1e9, need = 7 }; order[#order + 1] = by[FM.showFac] end
   table.sort(order, function(a, b) if a.top ~= b.top then return a.top > b.top end return a.fac < b.fac end)
+  return order
+end
+local WAY = { bg = "Battleground", quests = "Quests", mobs = "Kill mobs", again = "Hand things in" }
+-- how to raise a reputation: { { key, name, sub }, ... }
+function FM.Ways(fac)
+  local src, out = FM.Sources(fac), {}
+  local function way(key, sub) out[#out + 1] = { key = key, name = WAY[key], sub = sub } end
+  if src.bg then way("bg", src.bg.map .. ": " .. L[src.bg.ways[1]]) end
+  if #src.quests > 0 then way("quests", L("%d quests left, %s reputation in all", #src.quests, FM.Num(src.points))) end
+  if #src.mobs > 0 then way("mobs", L("%s: +%d for each", D:Name("c" .. src.mobs[1][1]), src.mobs[1][2])) end
+  if #src.again > 0 then way("again", L("%s: +%d each time", Q.ProfGuide.QuestName(src.again[1][1]), src.again[1][2])) end
+  return out
+end
+local function buildRep()
+  line("text", L["Reputations with gear for your spec. Click one to see the gear and every way to raise it."])
+  local order = FM.RepList()
   if #order == 0 then line("text", Q.Gear.SpecPicked() and L["Nothing for your spec."] or L["Pick your spec in the gear guide first (/qc bis)."]) end
   local f = Q.char.farm
   for _, b in ipairs(order) do
@@ -691,23 +707,21 @@ local function buildRep()
           not x.e.worn and (on and L["Stop"] or L["Farm rep"]) or nil, function() if on then FM.Stop() else FM.Rep(b.fac, x.stand, x.e.id) end end)
         i.item = x.e.id
       end
-      local src = FM.Sources(b.fac)
       line("head", L["Ways to raise it"])
       local need = b.need >= 4 and b.need or 7
-      local function way(key, sub)
+      local ways = FM.Ways(b.fac)
+      for _, k in ipairs(ways) do
+        local key, sub = k.key, k.sub
         local on = f and f.kind == "rep" and f.fac == b.fac and f.way == key
         line("row", L[WAY[key]], sub, "", key == "bg" and "Interface\\Icons\\INV_BannerPVP_01" or key == "quests" and "Interface\\GossipFrame\\AvailableQuestIcon" or key == "mobs" and "Interface\\Icons\\INV_Sword_04" or "Interface\\Icons\\INV_Misc_Note_01",
           on and L["Stop"] or L["Do this"], function() if on then FM.Stop() else FM.Rep(b.fac, f and f.fac == b.fac and f.stand or need, f and f.fac == b.fac and f.item or nil, key) end end)
       end
-      if src.bg then way("bg", src.bg.map .. ": " .. L[src.bg.ways[1]]) end
-      if #src.quests > 0 then way("quests", L("%d quests left, %s reputation in all", #src.quests, FM.Num(src.points))) end
-      if #src.mobs > 0 then way("mobs", L("%s: +%d for each", D:Name("c" .. src.mobs[1][1]), src.mobs[1][2])) end
-      if #src.again > 0 then way("again", L("%s: +%d each time", Q.ProfGuide.QuestName(src.again[1][1]), src.again[1][2])) end
-      if not FM.BestWay(b.fac, src) then line("text", L["Questicus doesn't know a way yet."]) end
+      if #ways == 0 then line("text", L["Questicus doesn't know a way yet."]) end
     end
   end
 end
 function FM.Refresh()
+  if Q.Hub then Q.Hub.Soon() end
   if not (win and win:IsShown()) then return end
   nRow, y = 0, 0
   if page == "reals" then buildReals() else buildRep() end
@@ -718,6 +732,7 @@ end
 function FM.Show(which, fac)
   if which then page = which end
   if fac then FM.showFac = fac end
+  if Q.Hub and Q.Hub.Take(page == "rep" and "rep" or "farm", page) then return end
   if not win then
     win = T.Window("QuesticusFarm", W, H, "Farming", nil)
     win.tabs = {}
@@ -742,7 +757,13 @@ function FM.Show(which, fac)
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   FM.Refresh()
 end
-function FM.Toggle(which) if win and win:IsShown() and (not which or which == page) then win:Hide() else FM.Show(which) end end
+function FM.Toggle(which)
+  if Q.Hub and not Q.Hub.Cfg().own then
+    page = which or page
+    if page == "rep" then Q.Hub.Flip("rep") else Q.Hub.FlipTab("farm", "reals") end
+    return
+  end
+  if win and win:IsShown() and (not which or which == page) then win:Hide() else FM.Show(which) end end
 for _, ev in ipairs({ "UPDATE_FACTION", "BAG_UPDATE_DELAYED", "CURRENCY_DISPLAY_UPDATE", "GET_ITEM_INFO_RECEIVED", "PLAYER_EQUIPMENT_CHANGED", "QC_PREFS_CHANGED" }) do
   Q:On(ev, function()
     if win and win:IsShown() then Q.Throttle("farmwin", 1, FM.Refresh) end

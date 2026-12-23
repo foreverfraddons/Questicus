@@ -386,6 +386,53 @@ local function build()
     refresh[#refresh + 1] = sl.Refresh
     pg.y = pg.y - 30
   end
+  -- pictures to choose from, three in a row: opts = { { value, name, tip, paint(card) }, ... }
+  local function cards(pg, opts, get, set, h)
+    local cw = 138
+    local list = {}
+    local function mark() for i, b in ipairs(list) do b.rn = 0; opts[i][4](b); b:SetSelected(get() == b.value) end end
+    for i, o in ipairs(opts) do
+      idx(pg, o[2], o[3], pg.y - math.floor((i - 1) / 3) * (h + 6))
+      local b = CreateFrame("Button", nil, pg)
+      b:SetSize(cw, h)
+      b:SetPoint("TOPLEFT", 8 + ((i - 1) % 3) * (cw + 6), pg.y - math.floor((i - 1) / 3) * (h + 6))
+      b.value, b.rects, b.rn = o[1], {}, 0
+      b.bg = T.RFill(b, { 0, 0, 0, 1 })
+      b.edge = T.Border(b, { 0, 0, 0, 1 })
+      b.label = T.Text(b, 12, T.c.text)
+      b.label:SetPoint("BOTTOMLEFT", 8, 6); b.label:SetPoint("BOTTOMRIGHT", -4, 6)
+      b.label:SetWordWrap(false)
+      b.label:SetText(L[o[2]])
+      function b:SetSelected(on)
+        self.on = on
+        local a, f, l = T.c.accent, T.c.bg2, T.c.line
+        self.bg:SetVertexColor(f[1] + (on and a[1] * 0.14 or 0), f[2] + (on and a[2] * 0.12 or 0), f[3] + (on and a[3] * 0.1 or 0), 1)
+        self.edge:SetVertexColor(on and a[1] or l[1], on and a[2] or l[2], on and a[3] or l[3], 1)
+      end
+      b:SetScript("OnEnter", function(s)
+        s.edge:SetVertexColor(T.c.text[1], T.c.text[2], T.c.text[3], 0.8)
+        if o[3] then GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(L[o[3]], 1, 1, 1, 1, true); GameTooltip:Show() end
+      end)
+      b:SetScript("OnLeave", function(s) GameTooltip:Hide(); s:SetSelected(s.on) end)
+      b:SetScript("OnClick", function() set(o[1]); mark(); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end)
+      list[i] = b
+    end
+    refresh[#refresh + 1] = mark
+    mark()
+    pg.y = pg.y - math.ceil(#opts / 3) * (h + 6) - 4
+  end
+  -- a little window drawn on a card: rect(x, y, w, h, colour)
+  local function rect(b, x, y, w, h, c, a)
+    -- (painted again with every look: the same pieces)
+    b.rn = b.rn + 1
+    local t = b.rects[b.rn] or b:CreateTexture(nil, "ARTWORK")
+    b.rects[b.rn] = t
+    t:SetTexture("Interface\\Buttons\\WHITE8x8")
+    t:SetVertexColor(c[1], c[2], c[3], a or 1)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", x, -y); t:SetSize(w, h)
+    return t
+  end
   local function note(pg, text, lines)
     local n = T.Text(pg, 11, T.c.dim)
     n:SetPoint("TOPLEFT", 8, pg.y)
@@ -405,7 +452,7 @@ local function build()
     if v then Q:ShowGuide() elseif Q.Guide.Frame() then Q.Guide.Frame():Hide() end
   end)
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
-  check(p, "Show icons at the top", function() return db.guide.icons ~= false end, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
+  check(p, "Show icons at the top", Q.Guide.IconsOn, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
     "The Menu button next to the name has all of it too.")
   for _, e in ipairs(Q.Guide.ICONS) do
     check(p, L("Icon: %s", L[e[2]]), function() return not (type(db.guide.iconOff) == "table" and db.guide.iconOff[e[1]]) end, function(v)
@@ -454,11 +501,45 @@ local function build()
       end, 110)
   end
   local themes, borders = {}, {}
-  for i, t in ipairs(T.THEMES) do themes[i] = { t[1], t[2], t[3] } end
+  for i, t in ipairs(T.THEMES) do
+    local k = t[4] or T.CLASSIC
+    themes[i] = { t[1], t[2], t[3], function(b)
+      rect(b, 7, 7, 124, 34, { 0, 0, 0 }); rect(b, 8, 8, 122, 32, k.bg); rect(b, 8, 8, 122, 7, k.head1)
+      rect(b, 12, 10, 30, 2, k.accent); rect(b, 14, 20, 84, 3, k.gold); rect(b, 14, 27, 104, 2, k.text, 0.8); rect(b, 14, 33, 66, 2, k.dim)
+    end }
+  end
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
-  choice(p, "Theme", themes, function() return look().theme or "classic" end, function(v) look().theme = v; applyLook() end, 66, 96)
+  group(p, "Theme")
+  cards(p, themes, T.ThemeKey, function(v) look().theme = v; look().square = nil; applyLook() end, 62)
+  local HB = Q.Hub
+  group(p, "Side bar")
+  local function mock(kind) return function(b)
+    local a, d, g = T.c.accent, T.c.dim, T.c.gold
+    if kind == "beside" then for k = 0, 4 do rect(b, 10, 8 + k * 7, 5, 5, k == 1 and a or d, 0.9) end
+    else for k = 0, 7 do rect(b, 22 + k * 8, kind == "inside" and 10 or 35, 5, 5, k == 2 and a or d, 0.9) end end
+    local y0 = kind == "inside" and 19 or 9
+    rect(b, 22, y0, 86, 3, g); rect(b, 22, y0 + 7, 96, 2, T.c.text, 0.8)
+    if kind ~= "hover" then rect(b, 22, y0 + 13, 70, 2, d) rect(b, 22, y0 + 18, 82, 2, d) end
+  end end
+  cards(p, { { "beside", "Beside the guide", "Every page of the big window as an icon, in a column next to the guide.", mock("beside") },
+    { "inside", "Inside the guide", "The icons in a row under the guide's title.", mock("inside") },
+    { "hover", "Icons on mouse-over", "Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden.", mock("hover") } },
+    HB.Bar, function(v) HB.Cfg().bar, HB.Cfg().barWas = v, v; Q.Guide:Refresh() end, 62)
+  check(p, "Show the side bar", function() return HB.Bar() ~= "off" end, function(v) HB.Cfg().bar = not v and "off" or HB.Cfg().barWas; Q.Guide:Refresh(); applyLook() end)
+  check(p, "Names on the mouse", function() return HB.Cfg().names ~= false end, function(v) HB.Cfg().names = v end, "The side bar's icons say what they are.")
+  group(p, "The big window")
+  slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)
+    HB.Cfg().scale = v
+    -- (not while the slider in it is held: the window would run away under the mouse)
+    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then f:SetScale(HB.Cfg().scale or 1) end end)
+  end)
+  check(p, "Each guide in a window of its own", function() return HB.Cfg().own == true end, function(v) HB.Cfg().own = v or nil end,
+    "The gear guide, professions, farming, dungeons, secrets and the options open as separate windows, the way they did before the big window.")
+  check(p, "Tell me about new blue notes", function() return HB.Cfg().noBlue ~= true end, function(v) HB.Cfg().noBlue = not v or nil end,
+    "A line on the Today page when Blizzard has posted something new about WoW: Forever.")
+  group(p, "Borders and corners")
   choice(p, "Borders", borders, function() return look().border or "theme" end, function(v) look().border = v; applyLook() end, 64)
-  choice(p, "Corners", { { false, "Rounded" }, { true, "Square" } }, function() return look().square and true or false end,
+  choice(p, "Corners", { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
     function(v) look().square = v; applyLook() end, 80)
   slider(p, "Transparency", 0, 0.8, 0.05, function() return 1 - (look().alpha or 1) end, function(v) look().alpha = 1 - v; T.Apply() end)
   note(p, "Transparency is for the windows you look through while playing: the guide, the quest tracker, bosses, collectibles.", 2)
@@ -495,9 +576,9 @@ local function build()
     { "Reset colours", 120, function() look().colors = nil; applyLook() end, "Back to the theme's own colours." },
     { "Reset the look", 120, function()
       local lk = look()
-      lk.theme, lk.border, lk.square, lk.alpha, lk.colors = "classic", "theme", false, 1, nil
+      lk.theme, lk.border, lk.square, lk.alpha, lk.colors = nil, "theme", nil, 1, nil
       applyLook()
-    end, "Classic theme, themed borders, rounded corners, no transparency, no colours of your own." },
+    end, "The main theme with its own borders and corners, no transparency, no colours of your own." },
     { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." },
   })
 
@@ -955,6 +1036,11 @@ local function build()
   news:SetScript("OnClick", function() Q.News:Show(nil) end)
 
   frame:SetScript("OnShow", function() for _, f in ipairs(refresh) do f() end end)
+  -- (inside the big window: a button here that closes the options closes that one too)
+  frame.byHub = false
+  frame:SetScript("OnHide", function(self)
+    if self.host and not self.byHub and not self:IsShown() and Q.Hub and Q.Hub.Shown("options") then Q.Hub.Hide() end
+  end)
   Q:On("QC_LOOK", function()
     if not frame:IsShown() then return end
     show(frame.page or 1)
@@ -984,9 +1070,17 @@ function Q.MapSettings()
   Q:Print(L["Questicus Maps isn't running"])
 end
 
+-- the options' frame, built if it isn't there yet (peek: only if it is)
+function Q.OptionsFrame(peek)
+  if not frame and not peek then build(); frame:Hide() end
+  return frame
+end
 function Q:ShowOptions(pageTitle)
   if not frame then build() end
   if pageTitle and frame.ShowPage then frame.ShowPage(pageTitle) end
+  if Q.Hub and Q.Hub.Take("options") then return end
+  if Q.Hub and Q.Hub.Shown("options") then Q.Hub.Hide() end      -- (windows of their own, chosen a moment ago in the big one)
+  T.Embed(frame, nil)
   frame:Show()
   frame:UpdateMeta()
 end
