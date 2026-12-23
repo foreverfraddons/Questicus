@@ -70,6 +70,8 @@ Options.lua
 Kit.lua
 RunWindow.lua
 Hub.lua
+Tuck.lua
+MapBar.lua
 HubPages.lua
 HubGear.lua
 HubSearch.lua

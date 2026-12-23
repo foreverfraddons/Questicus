@@ -448,8 +448,7 @@ local function build()
   local p = page("General", "The guide window, the arrow and where to start over.")
   group(p, "Guide window")
   check(p, "Show the guide window", function() return db.guide.shown end, function(v)
-    db.guide.shown = v
-    if v then Q:ShowGuide() elseif Q.Guide.Frame() then Q.Guide.Frame():Hide() end
+    if v then Q:ShowGuide() else Q:HideGuide() end
   end)
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
   check(p, "Show icons at the top", Q.Guide.IconsOn, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
@@ -465,7 +464,39 @@ local function build()
     db.guide.scale = v
     local f = Q.Guide.Frame()
     if f then f:SetScale(v) end
+    Q.Tuck.Soon()
   end)
+  -- tucked away instead of closed (Tuck.lua)
+  local TK = Q.Tuck
+  group(p, "Tuck the guide away")
+  note(p, "The - at the top of the guide makes it small; a click on that brings it back.", 1)
+  local styles = {}
+  for i, s in ipairs(TK.STYLES) do styles[i] = { s[1], s[2], s[3] } end
+  choice(p, "Into", styles, TK.Picked, TK.SetStyle, 84, 88)
+  choice(p, "The x", { { "tuck", "Tucks it away" }, { "close", "Closes it" } }, function() return TK.XTucks() and "tuck" or "close" end,
+    function(v) TK.Cfg().x = v end, 126, 90)
+  do
+    idx(p, "Key", L["Tuck the guide away / bring it back"])
+    local f = CreateFrame("Frame", nil, p)
+    f:SetSize(440, 26); f:SetPoint("TOPLEFT", 8, p.y)
+    local l = T.Text(f, 12); l:SetPoint("LEFT"); l:SetText(L["Key"])
+    local b = T.Button(f, "Set key", 126, 24); b:SetPoint("LEFT", 90, 0)
+    b.tip, b.catching = "Tuck the guide away / bring it back", false
+    local say = T.Text(f, 11, T.c.dim); say:SetPoint("LEFT", b, "RIGHT", 8, 0); say:SetWidth(210); say:SetWordWrap(true)
+    local function key() b:SetText(TK.Key() or "Set key") end
+    b:SetScript("OnClick", function() TK.CatchKey(b, function(t) say:SetText(t or ""); key() end) end)
+    b:SetScript("OnHide", function() if b.catching then b.catching() end end)
+    key()
+    refresh[#refresh + 1] = key
+    p.y = p.y - 32
+  end
+  check(p, "Quick look with the mouse over it", function() return TK.Cfg().look ~= false end, function(v) TK.Cfg().look = v end,
+    "The step you're on and the next three, without bringing the guide back.")
+  check(p, "Quick look when the step changes, for 5 seconds", function() return TK.Cfg().peek ~= false end, function(v) TK.Cfg().peek = v end)
+  for _, a in ipairs({ { "fight", "Tuck away by itself in a fight", "It comes back when the fight is over. The boss window stays." },
+    { "map", "Tuck away by itself while the map is open" }, { "city", "Tuck away by itself in cities and inns" } }) do
+    check(p, a[2], function() return TK.Cfg().auto[a[1]] == true end, function(v) TK.Cfg().auto[a[1]] = v or nil; TK.Check(v and a[1] or nil) end, a[3])
+  end
   group(p, "Arrow")
   note(p, "EverArrow (it comes with Questicus) shows the way: the arrow, the heads up, the line on the map and the marker in the world.", 2)
   buttons(p, { { "EverArrow settings", 150, function() frame:Hide(); Q.Arrow.Settings() end, "The arrow, the heads up and the marker in the world (also /everarrow)." } })
@@ -650,6 +681,8 @@ local function build()
   -- 4. Map
   p = page("Map & minimap", "What Questicus draws on the world map and the minimap.")
   group(p, "World map")
+  check(p, "Questicus bar on the map", function() return Q.MapBar.On() end, function(v) Q.MapBar.Set(v) end,
+    "Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages.")
   check(p, "Show the route on the map", function() return db.pins.world end, function(v) db.pins.world = v; Q.Pins:RefreshWorld() end)
   check(p, "Quest objectives (like Questie)", function() return db.pins.objectives ~= false end,
     function(v) db.pins.objectives = v; Q.Pins:RefreshWorld() end,

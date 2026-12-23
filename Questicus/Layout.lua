@@ -466,6 +466,7 @@ function LM:Enter()
     local f = _G.QuesticusGuide
     LM.wasShown.guide = f and f:IsShown() or false
     LM.guideShown = Q.db.guide.shown
+    LM.tucked = Q.Tuck.On() and not Q.Tuck.ByItself()
     pcall(Q.ShowGuide, Q)
   end
   if Q.Arrow and Q.Arrow.Preview then pcall(Q.Arrow.Preview, Q.Arrow, true) end
@@ -524,6 +525,9 @@ function LM:Leave()
   if Q.Tracker and Q.Tracker.Refresh then pcall(Q.Tracker.Refresh, Q.Tracker) end
   if panel then panel:SetScript("OnUpdate", nil); panel:Hide() end
   active, LM.leaving = false, nil
+  -- (it was tucked away: again)
+  if LM.tucked then Q.Tuck.Tuck() end
+  LM.tucked = nil
 end
 function LM:Reset()
   for _, e in ipairs(ELEMS) do

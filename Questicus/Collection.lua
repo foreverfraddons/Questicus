@@ -82,6 +82,7 @@ Q:On("PLAYER_LEVEL_UP", function(lv) CM:Log("l", tonumber(safe(lv)) or 0) end)
 local function hideGuiding()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if g then g:Hide() end
+  if Q.Tuck then Q.Tuck.Paint() end               -- (tucked away: that goes too)
   if Q.Arrow and Q.Arrow.Update then pcall(Q.Arrow.Update, Q.Arrow) end
   if Q.Pins then
     if Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end

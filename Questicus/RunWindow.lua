@@ -269,6 +269,7 @@ local function popup(anchor, items)
   pop:SetScale(min(1.5, (Q.db.guide.scale or 1)))
   pop:Show()
 end
+RW.Popup = popup
 function RW.SizeItems()
   local out = {}
   for i, s in ipairs(RW.SIZES) do out[i] = { L[s[2]], nil, function() RW.SetSize(s[1]) end, sel = RW.Size() == s[1] } end
@@ -281,7 +282,8 @@ function RW.MenuItems()
   out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() Q.Runs:NewRun() end }
   out[#out + 1] = { L["Past runs"], L["Your runs: completion time, gold, XP, loot (and who got it) and the averages"], RW.Past }
   if not RG.On() then out[#out + 1] = { L["Back to my route"], nil, RG.Leave } end
-  out[#out + 1] = { L["Close"], nil, function() local f = Q.Guide.Frame(); if f then f:Hide() end end }
+  out[#out + 1] = { L["Tuck away"], nil, function() Q.Tuck.Tuck() end }
+  out[#out + 1] = { L["Close"], nil, function() Q:HideGuide() end }
   return out
 end
 function RW.Past() if Q.Hub then Q.Hub.Show("dungeons", "runs") end end
@@ -568,7 +570,7 @@ local function make(frame)
   host:SetScript("OnDragStop", stop)
   host:SetScript("OnMouseUp", function(s, btn) if btn == "RightButton" then popup(s, RW.MenuItems()) end end)
   -- (closed by you: it isn't only there for the run any more)
-  host:SetScript("OnHide", function() if not Q.loggingOut and UIParent:IsShown() and not frame:IsShown() and Q.char then Q.char.runLent = nil end end)
+  host:SetScript("OnHide", function() if not Q.Guide.tucking and not Q.loggingOut and UIParent:IsShown() and not frame:IsShown() and Q.char then Q.char.runLent = nil end end)
   canvas = T.Kit.New(host, 330)
   canvas.scroll:SetAllPoints(host)
   -- (a drag that starts on the board moves the window too)
@@ -628,9 +630,11 @@ local function paint(c, w)
   -- the title line
   c:Rect(2, 2, w - 4, 24, "head1", T.alpha or 1, true)
   c:Rect(2, 26, w - 4, 1, "line", 1)
-  c:Card(w - 24, 5, 18, 18, { flat = true, fn = function() local f = Q.Guide.Frame(); if f then f:Hide() end end, tip = { L["Close"] } })
+  c:Card(w - 24, 5, 18, 18, { flat = true, fn = Q.Guide.Close, tip = { Q.Tuck.XTucks() and L["Tuck away"] or L["Close"] } })
   c:Icon(w - 20, 9, 10, Q.MEDIA .. "i_close", nil, { color = "dim" })
-  local x = w - 30 - sizeButton(c, w - 30, 4) - 8
+  c:Card(w - 44, 5, 18, 18, { flat = true, fn = function() Q.Tuck.Tuck() end, tip = { L["Tuck away"] } })
+  c:Rect(w - 40, 15, 10, 2, "dim", 1)
+  local x = w - 50 - sizeButton(c, w - 50, 4) - 8
   c:Text(x, 8, 60, countText(), 12, "dim", { right = true })
   c:Text(11, 7, x - 74, RW.name or "", 13, "accent")
   local y = 27 + (Q.Hub and Q.Hub.BarH() or 0)
@@ -813,8 +817,7 @@ function RW.Enter(inst)
     Q.char.runLent = true                       -- (kept over a /reload inside)
   elseif not inst and Q.char.runLent then
     Q.char.runLent = nil
-    local f = Q.Guide.Frame and Q.Guide.Frame()
-    if f then f:Hide() end
+    Q:HideGuide()
   end
 end
 

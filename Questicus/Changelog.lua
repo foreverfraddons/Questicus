@@ -8,6 +8,9 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     new = {
+      "Questicus on the world map: a bar along the bottom shows the step you're on and how far it is, with Skip, Pause, the list of steps and a button for every Questicus page. The arrow at its end folds it away; Options > Map & minimap turns it off.",
+      "More in Options > General: a key that tucks the guide away and brings it back, whether the x tucks or closes, and tucking away by itself in a fight, while the map is open, or in cities and inns.",
+      "Tuck the guide away instead of closing it: the - at its top (and the x) turns it into something small, and one click brings it back. Choose an edge tab, one line, a round button, or your route on top of the quest tracker. Put the mouse over it for a quick look at the next steps.",
       "The dungeon steps work with EverArrow's dungeon map: \"Map\" shows a boss in the middle of it, \"Lead me here\" or a click on a step sends the arrow there first, and a boss you pick on the map is the one in the window.",
       "Bosses that only come when you do something say so: what to break, ring or use, which items somebody has to bring, where they come from, and who in your group has them. 13 summoned bosses were added, such as Urok Doomhowl, Theldren, Postmaster Malown and Solakar Flamewreath.",
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",

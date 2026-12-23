@@ -109,8 +109,7 @@ pages.General = function(parent, y)
   local w, db = W(), Q.db
   y = y - row(w.SectionHeader, w, parent, L["Guide"], y)
   y = y - row(w.Toggle, w, parent, L["Show the guide window"], y, function() return db.guide.shown end, function(v)
-    db.guide.shown = v
-    if v then Q:ShowGuide() elseif Q.Guide.Frame() then Q.Guide.Frame():Hide() end
+    if v then Q:ShowGuide() else Q:HideGuide() end
   end)
   y = y - row(w.WideButton, w, parent, L["Rebuild route"], y, function() Q.Planner:Build() end)
   if EM.HasTracker() then
@@ -217,13 +216,14 @@ local function register()
       if not EM.On() then return end
       if active then
         local f = rawget(_G, "QuesticusGuide")
-        EM.guideWas = { f and f:IsShown() or false, Q.db.guide.shown }
+        EM.guideWas = { f and f:IsShown() or false, Q.db.guide.shown, Q.Tuck.On() and not Q.Tuck.ByItself() }
         pcall(Q.ShowGuide, Q)
         if Q.Arrow and Q.Arrow.Preview then pcall(Q.Arrow.Preview, Q.Arrow, true) end
       else
         if Q.Arrow and Q.Arrow.Preview then pcall(Q.Arrow.Preview, Q.Arrow, false) end
         local was, f = EM.guideWas, rawget(_G, "QuesticusGuide")
         if was and not was[1] and was[2] == false and f then f:Hide(); Q.db.guide.shown = was[2] end
+        if was and was[3] then Q.Tuck.Tuck() end
         EM.guideWas = nil
       end
     end)

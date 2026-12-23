@@ -20,8 +20,7 @@ local function register()
     available = function() return true end,
     isOn = function() local f = Q.Guide.Frame(); return f and f:IsShown() or false end,
     set = function(on)
-      Q.db.guide.shown = on and true or false    -- (the setting says what you chose, wherever you chose it)
-      if on then Q:ShowGuide() else local f = Q.Guide.Frame(); if f then f:Hide() end end
+      if on then Q:ShowGuide() else Q:HideGuide() end    -- (the setting says what you chose, wherever you chose it)
     end,
   }) and true or false
 end
@@ -56,6 +55,7 @@ local function openMap()
     local function toggle(id, label, get, set)
       pcall(OM.RegisterMenuToggle, owner, { id = id, label = label, icon = icon, section = "Questicus", get = get, set = function(v) set(v); PN:RefreshWorld() end })
     end
+    toggle("bar", "Questicus bar", function() return Q.MapBar.On() end, function(v) Q.MapBar.Set(v) end)
     toggle("route", "Route and steps", function() return Q.db.pins.world ~= false end, function(v) Q.db.pins.world = v end)
     toggle("objectives", "Quest objectives", function() return Q.db.pins.objectives ~= false end, function(v) Q.db.pins.objectives = v end)
     toggle("givers", "Quests you can pick up", function() return Q.db.pins.others == true end, function(v) Q.db.pins.others = v end)

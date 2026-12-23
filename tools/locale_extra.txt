@@ -264,7 +264,6 @@ My colour
 # layout mode (Layout.lua ELEMS: labels and notes)
 Guide
 Arrow
-Quest tracker
 Pop-ups
 Boss tracker
 # stat weights (Gear.lua G.STAT_NAMES)
@@ -1004,3 +1003,17 @@ He joins the fight against the Dreadsteed.
 Small
 Normal
 Large
+Quest tracker
+Edge tab
+One line
+Round button
+A small tab at the side of the screen. Drag it along the edge, or to the other side.
+Rolls up where it stands: the step and how far it is.
+A round button you can put anywhere. The ring is your farm, or your level.
+Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab.
+Tuck away by itself in a fight
+Tuck away by itself while the map is open
+Tuck away by itself in cities and inns
+It comes back when the fight is over. The boss window stays.
+Questicus bar
+Tracker

@@ -720,6 +720,25 @@ function GD.SkipStep()
   end
 end
 
+-- the map where a step is (nil: the one you're on)
+function GD.ShowOnMap(index)
+  -- (inside a dungeon: EverArrow's map of it)
+  local st = P.steps and P.steps[index or GD.focus]
+  if st and st.run and Q.RunGuide and Q.RunGuide.Map() then return end
+  local p = GD:Target(index)
+  if not p then return end
+  local m = D:MapPos(p)
+  if m and WorldMapFrame then
+    if not WorldMapFrame:IsShown() then ToggleWorldMap() end
+    WorldMapFrame:SetMapID(m)
+  end
+end
+-- the x: tucks the guide away, or closes it (Options > General)
+function GD.Close()
+  if Q.Tuck and Q.Tuck.XTucks() and Q.Tuck.Tuck() then return end
+  Q:HideGuide()
+end
+
 local function build()
   local g = Q.db.guide
   frame = T.Window("QuesticusGuide", g.w or WIDTH, g.h or 200, "Questicus", g)
@@ -732,10 +751,39 @@ local function build()
   end)
   frame:SetScale(g.scale or 1)
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
+  -- tuck it away (Tuck.lua): the "-" next to the x, and the x itself unless you want it to close
+  frame.tuck = CreateFrame("Button", nil, frame.bar)
+  frame.tuck:SetSize(20, 20)
+  frame.tuck:SetPoint("RIGHT", frame.close, "LEFT", -1, 0)
+  frame.tuck:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.tuck.icon = frame.tuck:CreateTexture(nil, "OVERLAY")
+  frame.tuck.icon:SetSize(10, 2)
+  frame.tuck.icon:SetPoint("CENTER", 0, -3)
+  frame.tuck.icon:SetTexture("Interface\\Buttons\\WHITE8x8")
+  frame.tuck.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
+  frame.tuck:SetScript("OnClick", function() GameTooltip:Hide(); Q.Tuck.Tuck() end)
+  frame.tuck:SetScript("OnEnter", function(self)
+    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L["Tuck away"], 1, 1, 1)
+    GameTooltip:AddLine(L["The guide makes way for something small. A click on that brings it back. How it looks: Options > General."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  frame.tuck:SetScript("OnLeave", function(self)
+    self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
+    GameTooltip:Hide()
+  end)
+  frame.close:SetScript("OnClick", function() GameTooltip:Hide(); GD.Close() end)
+  frame.close:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(Q.Tuck.XTucks() and L["Tuck away"] or L["Close"], 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  frame.close:HookScript("OnLeave", function() GameTooltip:Hide() end)
   -- broom: clean up the quest log (quests not in the route, leftover quest items)
   frame.clean = CreateFrame("Button", nil, frame.bar)
   frame.clean:SetSize(20, 20)
-  frame.clean:SetPoint("RIGHT", frame.close, "LEFT", -1, 0)
+  frame.clean:SetPoint("RIGHT", frame.tuck, "LEFT", -1, 0)
   frame.clean:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.clean.icon = frame.clean:CreateTexture(nil, "OVERLAY")
   frame.clean.icon:SetSize(15, 15)
@@ -997,7 +1045,7 @@ local function build()
   function GD.GearButton()
     -- the icons you want up here, next to each other (Options > General; user 2026-12-22: "in settings have toggles to
     -- show icons at the top or not, since they will now be available via the menu")
-    local g0, prev, sig = Q.db.guide, frame.close, {}
+    local g0, prev, sig = Q.db.guide, frame.tuck, {}
     local off = type(g0.iconOff) == "table" and g0.iconOff or {}
     for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]]) and "1" or "0" end
     local key = table.concat(sig)
@@ -1175,18 +1223,7 @@ local function build()
   cur.fold:Hide()
   -- (the map at the objective; EverArrow has already put its pin there)
   cur.map.tip = L["Open the map where this objective is"]
-  cur.map:SetScript("OnClick", function()
-    -- (inside a dungeon: EverArrow's map of it)
-    local st = P.steps and P.steps[GD.focus]
-    if st and st.run and Q.RunGuide and Q.RunGuide.Map() then return end
-    local p = GD:Target()
-    if not p then return end
-    local m = D:MapPos(p)
-    if m and WorldMapFrame then
-      if not WorldMapFrame:IsShown() then ToggleWorldMap() end
-      WorldMapFrame:SetMapID(m)
-    end
-  end)
+  cur.map:SetScript("OnClick", function() GD.ShowOnMap() end)
 
   -- the route list scrolls (mouse wheel) inside whatever room the window has
   local sc = CreateFrame("ScrollFrame", nil, frame)
@@ -1353,7 +1390,7 @@ local function build()
   -- remember "closed" only when the player closed it: not while the whole UI is hidden
   -- (Alt+Z, cinematics, screenshots) and not while logging out or reloading
   frame:SetScript("OnHide", function()
-    if Q.loggingOut or not UIParent:IsShown() then return end
+    if GD.tucking or Q.loggingOut or not UIParent:IsShown() then return end
     -- (closed by you: the X, a command, a setting, Command Center's dock - all of those run through Questicus' or
     -- Command Center's code. Hidden by another addon's code: the setting stays on and the guide comes back, T-0034)
     local who = debugstack and tostring(debugstack(2, 8, 0)) or ""
@@ -1367,7 +1404,7 @@ local function build()
     GD.hiddenBy = who:gsub("\n", " < "):sub(1, 400)
     Q.After(0.5, function() GD.Guard() end)
   end)
-  frame:SetScript("OnShow", function() g.shown = true end)
+  frame:SetScript("OnShow", function() g.shown = true; if Q.Tuck then Q.Tuck.Gone() end end)
   local acc = 0
   frame:SetScript("OnUpdate", function(_, el)
     acc = acc + el
@@ -1487,7 +1524,7 @@ function GD:Refresh()
   local tw, icons = frame.title:GetStringWidth() or 0, 0
   for _, e in ipairs(GD.ICONS) do if frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
   if dm or em or xm or (Q.Grind and Q.Grind.On()) then
-    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 1) * 21 + 35 > (frame:GetWidth() or WIDTH) then
+    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 2) * 21 + 35 > (frame:GetWidth() or WIDTH) then
       frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
     end
   end
@@ -1869,7 +1906,7 @@ end
 -- and who hid it is noted in QuesticusDB.uiDebug.guideHide (the last 5). At most 3 times in 5 minutes
 local back = {}
 function GD.Guard()
-  if not frame or frame:IsShown() or not Q.db.guide.shown or not Q.char.surveyDone then return end
+  if not frame or frame:IsShown() or not Q.db.guide.shown or not Q.char.surveyDone or Q.Tuck.On() then return end
   if not UIParent:IsShown() or (Q.CollectOnly and Q.CollectOnly()) then return end
   local t = GetTime and GetTime() or 0
   for i = #back, 1, -1 do if t - back[i] > 300 then table.remove(back, i) end end
@@ -1910,25 +1947,35 @@ function Q:ShowGuide()
     frame.__fromDock = nil
   end
   frame:Show()
+  Q.Tuck.Gone()
   checkPlace()
   GD:Refresh()
 end
+-- closed, also when it was only tucked away
+function Q:HideGuide()
+  Q.db.guide.shown = false
+  if frame and frame:IsShown() then frame:Hide() end
+  Q.db.guide.shown = false
+  Q.Tuck.Gone()
+end
 function Q:ToggleGuide()
   if frame and frame:IsShown() then
-    Q.db.guide.shown = false
-    frame:Hide()
+    Q:HideGuide()
   else
     Q.db.guide.shown = true
     Q:ShowGuide()
   end
 end
 GD.Frame = function() return frame end
+GD.Make = function() if not frame then build() end return frame end
 GD.Card = function() return cur end
 
 Q:On("QC_PLAN_UPDATED", function()
   GD.focus = 1
   if Q.db.guide.shown and Q.char.surveyDone then
-    if not frame then build(); frame:Show() else GD.Guard() end
+    if Q.db.guide.tucked and not Q.Tuck.On() then Q.Tuck.Tuck()        -- (tucked away before the setup questions)
+    elseif Q.Tuck.On() then GD.Make()
+    elseif not frame then build(); frame:Show() else GD.Guard() end
     checkPlace()
   end
   GD:Refresh()
@@ -1936,7 +1983,7 @@ end)
 Q:On("QC_QUESTS_CHANGED", function() GD:Refresh() end)
 Q:On("PLAYER_XP_UPDATE", function() GD:Refresh() end)
 Q:On("QC_READY", function()
-  if Q.db.guide.shown and Q.char.surveyDone then Q:ShowGuide() end
+  if Q.db.guide.shown and Q.char.surveyDone then if Q.db.guide.tucked then Q.Tuck.Tuck() else Q:ShowGuide() end end
 end)
 Q:Command("guide", "show / hide the guide", function() Q:ToggleGuide() end)
 Q:Command("guidesize", "put the guide window back to its automatic size", function() GD:ResetSize() end)

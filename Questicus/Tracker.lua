@@ -117,9 +117,9 @@ TR.rowData = {}
 function TR:Refresh()
   local c = cfg()
   if not frame then return end
-  if not c.on or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); return end
+  if not c.on or (Q.CollectOnly and Q.CollectOnly()) then frame:Hide(); if Q.Tuck then Q.Tuck.Soon() end return end
   -- Ellesmere mode with EllesmereUI's quest tracker: that one shows your quests (Ellesmere.lua)
-  if Q.Ellesmere and Q.Ellesmere.UseTheirTracker() then frame:Hide(); return end
+  if Q.Ellesmere and Q.Ellesmere.UseTheirTracker() then frame:Hide(); if Q.Tuck then Q.Tuck.Soon() end return end
   frame:Show()
   if not TR.sizing then frame:SetWidth(c.width) end
   if not (Q.Layout and Q.Layout:Active()) then frame:SetScale(c.scale or 1) end
@@ -149,7 +149,8 @@ function TR:Refresh()
     list = a
     for _, q in ipairs(b) do list[#list + 1] = q end
   end
-  local n, y = 0, 0
+  -- (the guide tucked away in here: your route first)
+  local n, y = 0, Q.Tuck and Q.Tuck.DrawTracker(body) or 0
   local fs = c.font
   local band = false
   local bandTop, bandBottom
@@ -279,6 +280,7 @@ function TR:Refresh()
   else h = math.min(c.maxHeight, 30 + y + 6) end
   TR:AnchorScroll(c.collapsed)
   frame.scroll:SetShown(not c.collapsed)
+  frame.back:SetShown(c.collapsed and Q.Tuck ~= nil and Q.Tuck.InTracker() or false)
   frame.grip:SetShown(not c.collapsed and not c.locked)
   frame.collapse.t:SetTexture(c.collapsed and "Interface\\Buttons\\Arrow-Down-Up" or "Interface\\Buttons\\Arrow-Up-Up")
   if not TR.sizing and not TR.moving then
@@ -765,6 +767,9 @@ function TR:Build()
     if not any then for id in pairs(QS.log) do Q.char.trackCollapsed[id] = true end end
     TR:Refresh()
   end, frame.add)
+  -- (folded with the guide tucked away in it: the way back)
+  frame.back = tbtn(Q.MEDIA .. "icon", "Bring the guide back", function() GameTooltip:Hide(); Q:ShowGuide() end, frame.fold)
+  frame.back:Hide()
   local sc = CreateFrame("ScrollFrame", nil, frame)
   sc:SetPoint("TOPLEFT", 6, -28)
   sc:SetPoint("BOTTOMRIGHT", -6, 6)
