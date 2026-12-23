@@ -970,3 +970,14 @@ Take me to an auction house
 EyeKneed leads you to the quickest one to reach. Its list opens there by itself.
 Open it in EyeKneed
 Change how many you want, tick things off, search the auction house.
+Poorly geared
+Undergeared
+Average gear
+Well geared
+Very well geared
+Twinked out
+Quests
+Dungeons
+Crafted
+Vendors and reputation
+Other drops

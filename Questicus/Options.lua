@@ -640,8 +640,8 @@ local function build()
     { "off", "Don't bother", "The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone." } },
     function() return Q.prefs.gear or "route" end,
     function(v) Q.prefs.gear = v; Q:Send("QC_PREFS_CHANGED") end, 100)
-  check(p, "Show how much better on item tooltips", function() return Q.GearWhy.TipOn() end, function(v) Q.prefs.gearTip = v end,
-    "One line on gear: how much better or worse than what you wear. Hold Shift for the stats behind it. Off by itself while another gear addon does this.")
+  check(p, "Show scores on item tooltips", function() return Q.GearWhy.TipOn() end, function(v) Q.prefs.gearTip = v end,
+    "On gear: its score for your spec, the gain over what you wear, its place among the options for that slot, and your other specs. Hold Shift for the stats behind it.")
   group(p, "Group")
   check(p, "Ask to follow the party leader's route", function() return Q.prefs.partySync ~= false end,
     function(v) Q.prefs.partySync = v; if not v and Q.Party and Q.Planner.sync then Q.Party.Stop() end end,

@@ -110,6 +110,10 @@ local function dualWield()
   return loc == "INVTYPE_WEAPON" or loc == "INVTYPE_WEAPONOFFHAND"
 end
 G.DualWield = dualWield
+-- a score or a gain as text: 34.7, 512; +8.6 with sign
+function G.Num(v, sign)
+  return (sign and (v >= 0 and "+" or "-") or v < 0 and "-" or "") .. (math.abs(v) >= 100 and "%d" or "%.1f"):format(math.abs(v) >= 100 and math.floor(math.abs(v) + 0.5) or math.abs(v))
+end
 -- the default weights of a role for you, now; and where they come from ("sim", "run", "est")
 local function base(role)
   local pl = Q.player or {}
@@ -346,8 +350,8 @@ function G:RepOK(id)
   return reaction - 1 >= need
 end
 
--- can this character use the item (at `level`)?
-function G:CanUse(it, level, plan)
+-- can this character use the item (at `level`)? bare: by class and level alone, whatever you ticked or turned down
+function G:CanUse(it, level, plan, bare)
   local cls = Q.player.class
   level = level or Q.player.level
   if not it.loc or it.loc == "" or it.loc == "INVTYPE_BODY" or it.loc == "INVTYPE_TABARD" or it.loc == "INVTYPE_BAG" then
@@ -356,8 +360,8 @@ function G:CanUse(it, level, plan)
   if (it.req or 0) > level then return false end
   if not plan and not G:RepOK(it.id) then return false end
   local lg = learned()
-  if it.class == 4 and it.sub and lg.armor[it.sub] then return false end      -- "wrong armor type for me"
-  if it.class == 2 and it.sub then
+  if not bare and it.class == 4 and it.sub and lg.armor[it.sub] then return false end      -- "wrong armor type for me"
+  if not bare and it.class == 2 and it.sub then
     if lg.weapon[it.sub] then return false end                                 -- "wrong weapon type for me"
     local allowed = Q.prefs.weapons                                            -- survey: weapon types you use
     if type(allowed) == "table" and next(allowed) and not allowed[it.sub] then return false end
@@ -392,6 +396,19 @@ local function wornIn(slot)
   return e
 end
 local GEAR_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
+-- is all you wear known yet? (what the game never sends doesn't hold anything up for ever)
+local unready
+function G.WornReady()
+  for _, s in ipairs(GEAR_SLOTS) do
+    if GetInventoryItemLink("player", s) and not wornIn(s) then
+      local now = GetTime and GetTime() or 0
+      unready = unready or now
+      return now - unready > 20
+    end
+  end
+  unready = nil
+  return true
+end
 -- hit and expertise (in %) on what you wear, without the slots that change
 local function rest(without)
   local hit, exp = 0, 0
@@ -466,9 +483,19 @@ function G:Score(link, role)
   return scoreOf({ { it = it, st = stats(it.link) } }, role, G:Weights(role), rest(SLOTS[it.loc] and { [SLOTS[it.loc][1]] = true })), it
 end
 
+-- what you wear in a slot, as it counts there (a weapon in the off hand counts less); nil: nothing there or loading
+function G.WornScore(inv, role)
+  local e = wornIn(inv)
+  if not e then return nil end
+  role = role or G:Role()
+  return scoreOf({ { it = e.it, st = e.st, off = inv == 17 } }, role, G:Weights(role), rest({ [inv] = true }))
+end
+
 -- what everything you wear is worth together (for "your whole gear"); nil while something is still loading
 local wornTotal
-local function totalWorn(role, w)
+local totalWorn
+function G.TotalWorn(...) return totalWorn(...) end
+function totalWorn(role, w)
   if wornTotal and wornTotal[role] then return wornTotal[role] end
   local list = {}
   for _, s in ipairs(GEAR_SLOTS) do
@@ -485,8 +512,12 @@ end
 -- whyNew, whyOld (with `explain`), whole }. nil = still loading; false = not for you
 -- forRole: another role than yours (the gear guide's button); plan: something to work towards - also what still needs a
 -- standing with a faction, or what you turned down
-local function compare(item, level, explain, forRole, plan)
-  local it = itemInfo(item)
+-- item: an id or link, or { it, st } - an item with its stats known already (GearLevel.lua)
+-- hand: only for this hand (16 or 17)
+local function compare(item, level, explain, forRole, plan, hand)
+  local known = type(item) == "table" and item or nil
+  local it
+  if known then it, item = known.it, known.it.id else it = itemInfo(item) end
   if not it then return nil end                  -- not cached yet
   local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
   if id and learned().deny[id] and not plan then return false end   -- you said it's not for you
@@ -496,9 +527,15 @@ local function compare(item, level, explain, forRole, plan)
   local cls = Q.player.class
   if it.loc == "INVTYPE_WEAPON" and not DUAL[cls] then slots = { 16 } end
   if it.loc == "INVTYPE_WEAPONOFFHAND" and not DUAL[cls] then return false end
+  if hand and slots[1] == 16 or hand and slots[1] == 17 then
+    local fits
+    for _, s in ipairs(slots) do fits = fits or s == hand end
+    if not fits then return false end
+    slots = { hand }
+  end
   local role = forRole or G:Role()
   local w = G:Weights(role)
-  local st = stats(it.link)
+  local st = known and known.st or stats(it.link)
   -- the ways to put it on: each { slot, the slots it empties }
   local ways = {}
   local mh = wornIn(16)
@@ -575,7 +612,10 @@ end
 
 -- ------------------------------------------------------------------ quest rewards
 local qcache, qver = {}, nil
-function G:Reset() wipe(qcache); wipe(worn); wornTotal = nil end
+-- (ver: whoever keeps scores of their own - GearLevel.lua - sees that they're old)
+G.ver = 0
+-- (loaded: only that the game sent an item: scores that were complete still are - and it sends hundreds of them)
+function G:Reset(loaded) wipe(qcache); wipe(worn); wornTotal = nil; if not loaded then G.ver = G.ver + 1 end end
 -- the quest's reward items: what the game showed (QS.Rewards: quest windows / recordings) wins over the
 -- database's item -> quest list, which only fills quests nobody has opened yet
 local function rewardItems(qid)
@@ -627,7 +667,7 @@ function G:BestChoice()
   end
   -- (something still loading: no advice yet rather than a wrong one - Auto.lua asks again)
   if loading then return nil, false, 0, true end
-  return bestI or sellI, bestI ~= nil, bestPct
+  return bestI or sellI, bestI ~= nil, bestPct, false, bestI and bestGain or nil
 end
 
 -- what class training at a level costs (copper): what your class trainer listed last time, else
@@ -705,7 +745,7 @@ function G:VendorUpgrades(level, near, radius)
           local blocked = row and (row.u == false or row.c ~= nil)
           if gain and gain > 0 and pct >= 5 and it and not plain and not blocked
             and money - G.BuyPrice(item, npc, it) >= keep then
-            out[#out + 1] = { item = item, npc = npc, pct = pct, point = p }
+            out[#out + 1] = { item = item, npc = npc, pct = pct, gain = gain, point = p }
           end
           break
         end
@@ -718,7 +758,7 @@ end
 
 Q:On("PLAYER_EQUIPMENT_CHANGED", function() G:Reset(); Q.Throttle("replan", 1, function() Q:Send("QC_REPLAN") end) end)
 Q:On("GET_ITEM_INFO_RECEIVED", function()
-  Q.Throttle("iteminfo", 1.5, function() G:Reset(); Q:Send("QC_REPLAN") end)
+  Q.Throttle("iteminfo", 1.5, function() G:Reset(true); Q:Send("QC_REPLAN") end)
 end)
 Q:On("PLAYER_LEVEL_UP", function() G:Reset() end)
 Q:On("QC_PREFS_CHANGED", function() G:Reset() end)       -- (role, stat priority, weapon types: the setup questions)
@@ -753,6 +793,8 @@ function G.StatText(k, v, sign)
   return (sign and v > 0 and "+" or "") .. n .. (G.PCT_STATS[k] and "%" or "")
 end
 local function num(v) return ("%.1f"):format(v) end
+-- a gain as text: "+8.6 points"
+function G.Points(v) return L("%s points", G.Num(v or 0, true)) end
 G.SOURCE_TEXT = {
   sim = "Weights: WoWSims Forever at level 60, scaled to your level",
   guide = "Weights: class guides for level 60, scaled to your level",
@@ -784,7 +826,7 @@ function G:Explain(item)
   elseif c.zero then
     out[#out + 1] = L("%s points - what you wear there has no stats that count", num(c.new))
   else
-    out[#out + 1] = L("%+d%% over %s", math.floor(c.pct + 0.5), c.replaced and Q.GetItemInfo(c.replaced) or L["nothing"])
+    out[#out + 1] = L("%s over %s", G.Points(c.gain), c.replaced and Q.GetItemInfo(c.replaced) or L["nothing"])
       .. (" (%s > %s)"):format(num(c.old), num(c.new))
   end
   local shown, other = 0, b.light
@@ -797,7 +839,6 @@ function G:Explain(item)
     end
   end
   if math.abs(other) >= 0.05 then out[#out + 1] = L("the rest: %+.1f", other) end
-  if c.whole then out[#out + 1] = L("All your gear together: %+.1f%%", c.whole) end
   local prio = G.StatPrio(G:Role())
   if prio and b.rows[1] then
     for i, k in ipairs(prio) do

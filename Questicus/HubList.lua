@@ -148,9 +148,11 @@ end
 function HB.FlipList() if win and win:IsShown() then win:Hide() else HB.ShowList() end end
 HB.ListFrame = function() return win end
 -- a click on an item in the big window: when that puts something on the list, the list shows it
-function HB.Go(id)
+-- (x: an option of the lists by level, GearLevel.lua - with the source it's shown with)
+function HB.Go(id, x)
   local before = HB.ListNow()
-  local what = Q.GearGuide.Go(id)
+  local what
+  if x then what = Q.GearLevel.Go(x) else what = Q.GearGuide.Go(id) end
   if what == "shop" then HB.ShowList(before, id)
   elseif what == "craft" then
     local mats

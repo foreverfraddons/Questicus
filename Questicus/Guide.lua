@@ -78,7 +78,7 @@ function GD.StepText(s, short)
   elseif s.type == "turnin" then
     return short and L("Turn in %s", c(gold, s.title)) or L("Turn in %s to %s", c(gold, s.title), c(white, s.npc))
   elseif s.type == "buy" then
-    return L("Buy %s from %s", itemText(s.item), c(white, s.npc)) .. c(good, (" +%d%%"):format(math.floor(s.pct or 0)))
+    return L("Buy %s from %s", itemText(s.item), c(white, s.npc)) .. c(good, "  " .. Q.Gear.Points(s.gain))
   elseif s.type == "fly" then
     return short and L("Fly to %s", c(gold, s.to.name)) or L("Fly to %s from %s", c(gold, s.to.name), c(white, s.from.name))
   elseif s.type == "hearth" then
@@ -952,7 +952,7 @@ local function build()
     self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L["Gear guide"], 1, 1, 1)
-    GameTooltip:AddLine(L["What to wear at level 60 for your spec, how much better it is than yours, and a click to get it."], 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine(Q.GearLevel.On() and L["Your next best pieces, slot by slot"] or L["What to wear at level 60 for your spec, how much better it is than yours, and a click to get it."], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   frame.gg:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1) end)
@@ -961,7 +961,7 @@ local function build()
     -- show icons at the top or not, since they will now be available via the menu")
     local g0, prev, sig = Q.db.guide, frame.close, {}
     local off = type(g0.iconOff) == "table" and g0.iconOff or {}
-    for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]] and (e[1] ~= "gg" or Q.player.level >= 55)) and "1" or "0" end
+    for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]]) and "1" or "0" end
     local key = table.concat(sig)
     if key == GD.iconKey then return end
     GD.iconKey = key
@@ -1649,7 +1649,7 @@ function GD:Refresh()
     cur.more:SetShown(long)
     cur.more.t:SetTexture(unfolded and "Interface\\Buttons\\Arrow-Up-Up" or "Interface\\Buttons\\Arrow-Down-Up")
     local up = s.upgrade
-    cur.up:SetText(up and (L["Upgrade: "] .. itemText(up.item) .. (" +%d%%"):format(math.floor(up.pct))) or "")
+    cur.up:SetText(up and (L["Upgrade: "] .. itemText(up.item) .. "  " .. Q.Gear.Points(up.gain)) or "")
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)

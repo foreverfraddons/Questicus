@@ -39,7 +39,9 @@ Popup.lua
 Grind.lua
 GearWhy.lua
 GearList.lua
+GearLow.lua
 GearGuide.lua
+GearLevel.lua
 ProfGuide.lua
 Farm.lua
 Today.lua
@@ -65,6 +67,8 @@ Options.lua
 Kit.lua
 Hub.lua
 HubPages.lua
+HubGear.lua
+HubSearch.lua
 HubPages2.lua
 Feed.lua
 HubNews.lua

@@ -41,12 +41,12 @@ local function itemLine(id)
   local rec = D:Item(id)
   icon = icon or (rec and rec[8]) or (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or 134400
   local txt = link or c(T.HEX.gold, "[" .. (name or D:Name("i" .. id)) .. "]")
-  local gain, pct = nil, nil
+  local gain
   if G then
-    local ok, g1, p1 = pcall(G.Upgrade, G, id)
-    if ok then gain, pct = g1, p1 end
+    local ok, g1 = pcall(G.Upgrade, G, id)
+    if ok then gain = g1 end
   end
-  local tag = (gain and gain > 0 and pct) and c(T.HEX.good, L(" upgrade +%d%%", math.floor(pct))) or ""
+  local tag = (gain and gain > 0) and c(T.HEX.good, "  " .. G.Points(gain)) or ""
   return "|T" .. icon .. ":14|t " .. txt .. tag
 end
 local function factionName(id)

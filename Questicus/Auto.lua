@@ -254,12 +254,12 @@ Q:On("QUEST_COMPLETE", function()
   local function pick()
     -- (closed, or another quest, while a reward was loading)
     if tries > 0 and (not rewardOpen or (GetQuestID and GetQuestID() or 0) ~= quest or not Q.prefs.autoReward or paused()) then return end
-    local i, isUpgrade, pct, loading = G:BestChoice()
+    local i, isUpgrade, _, loading, gain = G:BestChoice()
     -- (the game is still fetching a reward or something you wear: ask again a few times, then it's yours to choose)
     if loading and tries < 6 then tries = tries + 1; Q.After(0.4, pick); return end
     if not i then return end
     -- never handed in on its own: you confirm the pick (or choose another in the quest window)
-    Q.ConfirmReward(i, isUpgrade, pct)
+    Q.ConfirmReward(i, isUpgrade, gain)
   end
   pick()
 end)
@@ -269,7 +269,7 @@ Q:On("QUEST_FINISHED", function() rewardOpen = false end)
 -- A small card beside the quest window: the reward Questicus would pick, why, and two buttons.
 -- "Take it" hands the quest in with it; "I'll choose" leaves the quest window to you.
 local confirm
-function Q.ConfirmReward(i, isUpgrade, pct)
+function Q.ConfirmReward(i, isUpgrade, gain)
   local T = Q.T
   if not confirm then
     confirm = T.Window("QuesticusRewardConfirm", 300, 118, "Quest reward", nil)
@@ -308,7 +308,7 @@ function Q.ConfirmReward(i, isUpgrade, pct)
   local link = GetQuestItemLink("choice", i)
   confirm.item.tex:SetTexture(tex or 134400)
   confirm.text:SetText((link or name or L["This reward"]) .. "\n" ..
-    (isUpgrade and Q.Color("40ff40", L("An upgrade (+%d%%)", math.floor(pct or 0)))
+    (isUpgrade and Q.Color("40ff40", L("An upgrade: %s", Q.Gear.Points(gain)))
       or Q.Color("c0c0c0", L["No upgrade among the rewards - this one sells for the most"])))
   confirm:ClearAllPoints()
   if QuestFrame and QuestFrame:IsShown() then

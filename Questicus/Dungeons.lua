@@ -494,7 +494,7 @@ DG.LFG = {
   ["Blackrock Spire"] = "BlackrockSpire", ["Lower Blackrock Spire"] = "BlackrockSpire", ["Upper Blackrock Spire"] = "BlackrockSpire",
   ["Dire Maul"] = "DireMaul", ["Scholomance"] = "Scholomance", ["Stratholme"] = "Stratholme",
 }
-DG.CASTLE = "Interface\\Icons\\INV_Misc_Key_14"
+DG.CASTLE = Q.MEDIA .. "p_portal"
 local journal
 local function journalArt()
   if journal then return journal end

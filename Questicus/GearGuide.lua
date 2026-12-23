@@ -47,7 +47,8 @@ function GG.Item(id)
       end
     end
   end
-  return items[id]
+  -- (else one of the lists for the levels before)
+  return items[id] or Q.GearLevel and Q.GearLevel.Item(id)
 end
 local function listKey(role) return Q.player.class .. ":" .. role end
 -- { { id, named by guides }, ... } of a slot and page, for your side, best first
@@ -148,14 +149,18 @@ function GG.Where(id)
 end
 
 -- ------------------------------------------------------------------ how much better, now
--- worn: true; the gain in points and %; nil while the game loads it; false: nothing gained / can't be compared
+-- worn: true; the gain in points and %, empty slot, the item's score; nil while the game loads it; false: nothing gained / can't be compared
 -- (kept while a page is built: the Plan asks for the same items three times. An item the game never sends stops
 -- counting as "loading" after a few tries)
 local gains, asked = nil, {}
 function GG.Gain(id)
-  if gains and gains[id] then return unpack(gains[id], 1, 3) end
-  local a, b, c0
-  if Q.Gear.IsWornID(id) then a = "worn"
+  if gains and gains[id] then return unpack(gains[id], 1, 4) end
+  local a, b, c0, pts
+  local GV = Q.GearLevel
+  local x = GV and GV.On() and GV.Of(id, GG.Role())
+  if x then
+    a, b, c0, pts = x.worn and "worn" or x.gain > 0 and x.gain or false, x.old > 0 and x.gain / x.old * 100 or 100, x.empty, x.score
+  elseif Q.Gear.IsWornID(id) then a = "worn"
   else
     local c = Q.Gear.Compare(id, 60, false, GG.Role(), true)
     if c == nil then
@@ -163,9 +168,10 @@ function GG.Gain(id)
       if asked[id] > 12 then a = false end
     elseif not c or c.gain <= 0 then a = false
     else a, b, c0 = c.gain, c.pct, c.empty or c.zero end
+    if c then pts = c.new end
   end
-  if gains then gains[id] = { a, b, c0 } end
-  return a, b, c0
+  if gains then gains[id] = { a, b, c0, pts } end
+  return a, b, c0, pts
 end
 -- what you wear in the game's slot: item id, link, equip location (nil: nothing)
 local function wornAt(inv)
@@ -721,11 +727,11 @@ local function itemRow(id, star, showSlot)
   if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
   local rec = D:Item(id)
   q = q or (rec and rec[2]) or 3
-  local g, pct, empty = GG.Gain(id)
+  local g = GG.Gain(id)
   local val = ""
   if g == "worn" then val = Q.Color(T.HEX.good, L["you wear it"])
   elseif g == nil then val = "..."
-  elseif g then val = "|cff7fdc5a" .. (empty and L["new"] or ("+%.0f%%"):format(math.min(999, pct))) .. "|r" end
+  elseif g then val = "|cff7fdc5a" .. Q.Gear.Num(g, true) .. "|r" end
   local r = line("row", ("|cff%s%s|r%s"):format(QUAL[q] or "ffffff", name or GG.Name(id), star and "  |cffffd100*|r" or ""),
     (showSlot and (L[SLOT_NAMES[showSlot]] .. "  -  ") or "") .. GG.Where(id), val, C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or "Interface\\Icons\\INV_Misc_QuestionMark")
   r.item, r.star = id, star
@@ -828,7 +834,7 @@ function GG.Build()
     for _, d in ipairs(dl) do
       local names = {}
       for k = 1, math.min(3, #d.items) do names[k] = GG.Name(d.items[k]) end
-      local r = line("row", areaName(d.area) or "?", L("%d upgrades: %s", #d.items, table.concat(names, ", ")), "", "Interface\\Icons\\INV_Misc_Key_14")
+      local r = line("row", areaName(d.area) or "?", L("%d upgrades: %s", #d.items, table.concat(names, ", ")), "", Q.MEDIA .. "p_portal")
       r.tip = { areaName(d.area) or "?" }
       for _, id in ipairs(d.items) do r.tip[#r.tip + 1] = GG.Name(id) .. " - " .. GG.Where(id) end
       r.tip[#r.tip + 1] = L["Click: dungeon mode for it"]
@@ -884,7 +890,8 @@ function GG.Page(key)
   GG.Refresh()
 end
 function GG.Show()
-  if Q.Hub and Q.Hub.Take("gear") then return end
+  -- (before 60 the guide is the big window's page, also with the guides in windows of their own: those hold the lists for 60)
+  if Q.Hub and (Q.Hub.Take("gear") or Q.GearLevel.On() and Q.Hub.BY.gear and (Q.Hub.Show("gear") or true)) then return end
   if not win then
     win = T.Window("QuesticusGearGuide", W, H, "Gear guide", nil)
     win.tabs = {}
@@ -924,7 +931,11 @@ function GG.Show()
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   GG.Refresh()
 end
-function GG.Toggle() if Q.Hub and Q.Hub.Flip("gear") then return end if win and win:IsShown() then win:Hide() else GG.Show() end end
+function GG.Toggle()
+  if Q.Hub and Q.Hub.Flip("gear") then return end
+  if Q.Hub and Q.GearLevel.On() and Q.Hub.Shown("gear") then Q.Hub.Hide() return end
+  if win and win:IsShown() then win:Hide() else GG.Show() end
+end
 -- items load one by one: redrawn once a second while any are missing; new gear, a new role: at once
 local function again() Q.Throttle("gearguide", 1, GG.Refresh) end
 Q:On("GET_ITEM_INFO_RECEIVED", function() if GG.loading then again() end end)

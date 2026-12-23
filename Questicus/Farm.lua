@@ -785,7 +785,7 @@ local function line(kind, name, sub, val, icon, button, fn)
   return r
 end
 local function iconOf(id) return C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or "Interface\\Icons\\INV_Misc_QuestionMark" end
--- items of your spec's lists (before raids and PvP) that `want` picks: { id, gain, pct, worn }, biggest gain first
+-- items of your spec's lists (before raids and PvP) that `want` picks: { id, gain, worn }, biggest gain first
 local function mine(want)
   local GG, out, seen = Q.GearGuide, {}, {}
   if not Q.Gear.SpecPicked() then return out end
@@ -795,8 +795,8 @@ local function mine(want)
       for _, e in ipairs(GG.List(role, slot, pg)) do
         if not seen[e[1]] and want(e[1]) then
           seen[e[1]] = true
-          local g, pct = GG.Gain(e[1])
-          out[#out + 1] = { id = e[1], gain = type(g) == "number" and g or 0, pct = type(g) == "number" and pct or nil, worn = g == "worn" }
+          local g = GG.Gain(e[1])
+          out[#out + 1] = { id = e[1], gain = type(g) == "number" and g or 0, worn = g == "worn" }
         end
       end
     end
@@ -805,7 +805,7 @@ local function mine(want)
   return out
 end
 FM.Mine = mine
-local function value(e) return e.worn and Q.Color(T.HEX.good, L["you wear it"]) or e.pct and ("|cff7fdc5a+%.0f%%|r"):format(min(999, e.pct)) or "" end
+local function value(e) return e.worn and Q.Color(T.HEX.good, L["you wear it"]) or e.gain > 0 and ("|cff7fdc5a%s|r"):format(Q.Gear.Num(e.gain, true)) or "" end
 local function buildReals()
   local have = FM.Have()
   local left, all = FM.LeftToday()

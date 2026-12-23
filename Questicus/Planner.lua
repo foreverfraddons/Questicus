@@ -2102,7 +2102,7 @@ local function bestAction(st, cands)
     for _, u in ipairs(P.vendorUps) do
       if not st.bought[u.item] and D.Dist(st.pos, u.point) <= 260 then
         local t = travel(st.pos, u.point, lv) + 10
-        offer({ type = "buy", item = u.item, npc = u.npc, point = u.point, pct = u.pct, t = t },
+        offer({ type = "buy", item = u.item, npc = u.npc, point = u.point, pct = u.pct, gain = u.gain, t = t },
           u.pct / 25 * QS.QuestXP(lv, lv) / t)
       end
     end
@@ -2338,7 +2338,7 @@ local function reasons(a, alt, st)
     if P.keptTogether and P.keptTogether[a.id] then why[#why + 1] = L["Low value alone, but done together with quests in the same area"] end
     if P.keepWhy[a.id] then why[#why + 1] = P.keepWhy[a.id] end
   elseif a.type == "buy" then
-    why[#why + 1] = L("%d%% better than what you wear, on the way", math.floor(a.pct or 0))
+    why[#why + 1] = L("%s against what you wear, on the way", Q.Gear.Points(a.gain))
   elseif a.type == "explore" then
     why[#why + 1] = a.onTheWay and L["Completionist: right on your way to the next step - uncovering it now saves walking back for it"]
       or L["Completionist: an area of the map you haven't explored yet - exploration XP and the zone's Explorer achievement"]
@@ -2426,7 +2426,7 @@ local function makeStep(a, st, alt)
       end
     end
   elseif a.type == "buy" then
-    s.item, s.npc, s.pct = a.item, D:Name("c" .. a.npc), a.pct
+    s.item, s.npc, s.pct, s.gain = a.item, D:Name("c" .. a.npc), a.pct, a.gain
   elseif a.type == "fp" then
     s.node, s.npc = a.node, a.node.name
     s.key = "fp:" .. a.node.id

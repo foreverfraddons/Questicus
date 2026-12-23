@@ -670,7 +670,7 @@ local function make(s, way, first)
       local up = worth(s.nid).up
       for i = 1, min(3, #up) do
         local name, link = Q.GetItemInfo(up[i].item)
-        add(L("Can drop %s", link or c(GOLD, "[" .. (name or D:Name("i" .. up[i].item)) .. "]")) .. c(GOOD, (" +%d%%"):format(floor(up[i].pct))))
+        add(L("Can drop %s", link or c(GOLD, "[" .. (name or D:Name("i" .. up[i].item)) .. "]")) .. c(GOOD, "  " .. Q.Gear.Points(up[i].gain)))
       end
     end
     if not s.x and first then add(c(DIM, L["No spot known in here yet: you'll come across this one on the way."])) end

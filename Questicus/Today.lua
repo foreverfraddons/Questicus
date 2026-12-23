@@ -61,7 +61,8 @@ function TD.Quests()
 end
 
 local function best()
-  local p = Q.GearGuide and Q.GearGuide.Progress()
+  local p = Q.GearGuide and not Q.GearLevel.On() and Q.GearGuide.Progress()
+  if Q.GearLevel.On() then return Q.Gear.SpecPicked() and L["Your next best pieces, slot by slot"] or L["Pick your spec: the best gear for your level, slot by slot"] end
   if not p then return L["Pick your spec and get your list: gear, enchants, quests and keys"] end
   return L("Endgame: %d%% - %d of %d done", p.pct, p.done, p.total)
 end
@@ -72,13 +73,13 @@ local function inLog()
 end
 TD.CHOICES = {
   { key = "gear", title = "Gear up", icon = "Interface\\Icons\\INV_Chest_Plate16", sub = best, fn = function() Q.GearGuide.Page("plan"); Q.GearGuide.Show() end },
-  { key = "grind", title = "Farm or grind", icon = "Interface\\Icons\\INV_Misc_Coin_02", sub = "Mobs for gold, cloth and skins: the best loops",
+  { key = "grind", title = "Farm or grind", icon = Q.MEDIA .. "p_farm", sub = "Mobs for gold, cloth and skins: the best loops",
     fn = function() Q.Grind.Show() end },
   { key = "reals", title = "Farm Reals", icon = "Interface\\Icons\\INV_Misc_Coin_16", sub = function()
       return L("%d Reals so far, %d left today: rings, cloaks, belts, trinkets", Q.Farm.Have(), (Q.Farm.LeftToday()))
     end, fn = function() Q.Farm.Show("reals") end },
   { key = "rep", title = "Farm reputation", icon = "Interface\\Icons\\INV_Misc_Ribbon_01", sub = "Any of them, step by step. The ones with gear for you first", fn = function() Q.Farm.Show("rep") end },
-  { key = "dungeon", title = "Run a dungeon", icon = "Interface\\Icons\\INV_Misc_Key_14", sub = "Bosses, loot and quests of every dungeon",
+  { key = "dungeon", title = "Run a dungeon", icon = Q.MEDIA .. "p_portal", sub = "Bosses, loot and quests of every dungeon",
     fn = function() Q.Dungeons:Show() end },
   { key = "quests", title = "Do quests", icon = "Interface\\GossipFrame\\AvailableQuestIcon", sub = inLog, fn = function() TD.Quests() end },
   { key = "prof", title = "Level a profession", icon = "Interface\\Icons\\Trade_BlackSmithing", sub = "Step by step to 300, fast or cheap",
@@ -162,7 +163,7 @@ local function entries()
     if c.key == "quests" then
       if TD.Level() then add({ title = c.title, icon = c.icon, fn = c.fn, on = Q.char.today == "quests" and not busy() })
       elseif busy() then add({ title = "Back to your normal route", icon = c.icon, fn = TD.Menu }) end
-    elseif not ((c.key == "gear" or c.key == "reals") and lv < 55) then
+    elseif not (c.key == "reals" and lv < 55) then
       local on = c.key == "grind" and Q.char.gmode or c.key == "dungeon" and Q.char.dmode or c.key == "secrets" and Q.char.xmode
         or Q.char.farm and Q.char.farm.kind == c.key
       add({ title = c.title, icon = c.icon, fn = c.fn, on = on and true or nil })

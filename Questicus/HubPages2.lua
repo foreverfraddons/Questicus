@@ -43,7 +43,7 @@ local function realsPage(c, w, y, st)
       c:Icon(x + 10, yy + 7, 32, icon, q)
       c:Text(x + 52, yy + 8, cw - 112, nm, 13, q)
       c:Text(x + 52, yy + 26, cw - 62, L("%d Reals", FM.COST[e.id]) .. " - " .. (e.worn and L["done"] or FM.DaysText(FM.COST[e.id] - have)), 12, "dim")
-      c:Text(x + cw - 10, yy + 8, 54, e.worn and L["done"] or e.pct and HB.PctText(e.pct) or "", 12, GREEN, { right = true })
+      c:Text(x + cw - 10, yy + 8, 54, e.worn and L["done"] or e.gain > 0 and Q.Gear.Num(e.gain, true) or "", 12, GREEN, { right = true })
     end
     y = y + ceil(#list / 2) * 52 + 6
     c:Button(0, y, 0, 24, L["Just the Reals"], function() st.pick, st.item = nil, nil; FM.Reals(); HB.Refresh() end, { tip = L["No item in mind yet: every boss that's left today"] })
@@ -145,6 +145,7 @@ local function repPage(c, w, y, st, s0, lw)
   local want = st.fac or f and f.fac
   if want and not by[want] then by[want] = { fac = want, items = {}, top = 0, need = 7 }; table.insert(list, 1, by[want]) end
   local cur = by[want]
+  FM.found = list
   for _, b in ipairs(list) do if not cur and b.fac then cur = b end end
   local yy = 0
   if not Q.Gear.SpecPicked() then
@@ -159,6 +160,7 @@ local function repPage(c, w, y, st, s0, lw)
       local s, v = FM.Standing(b.fac)
       local on = f and f.fac == b.fac
       local items = #b.items > 0
+      if b == cur then st.at = yy end
       s0:Card(0, yy, lw, items and 48 or 40, { sel = b == cur, fn = function() st.fac = b.fac; HB.canvasTop(); HB.Refresh() end, tip = { FM.FacName(b.fac), on and L["You're farming it now."] or false } })
       s0:Text(12, yy + 6, lw - 106, FM.FacName(b.fac), 13, on and "good" or b == cur and "gold" or "text")
       s0:Text(lw - 10, yy + 7, 90, L[Q.Gear.STANDING[s or 3]], 12, s == 7 and "good" or "accent", { right = true })
@@ -212,7 +214,7 @@ local function repPage(c, w, y, st, s0, lw)
       if mine then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else HB.Go(x.e.id) end
       HB.Soon()
     end, { right = true, sel = mine }) - 8 end
-    c:Text(r, ry + 16, 90, x.e.worn and L["you wear it"] or x.e.pct and HB.PctText(x.e.pct) or "", 12, GREEN, { right = true })
+    c:Text(r, ry + 16, 90, x.e.worn and L["you wear it"] or x.e.gain > 0 and Q.Gear.Num(x.e.gain, true) or "", 12, GREEN, { right = true })
     c:Text(dx + 52, ry + 8, r - dx - 150, nm, 13, q)
     c:Text(dx + 52, ry + 26, r - dx - 150, L[Q.Gear.STANDING[x.stand]] .. " - " .. (go > 0 and L("%s to go", FM.Num(go)) or L["you have it"]), 12, "dim")
     ry = ry + 52
@@ -327,7 +329,7 @@ local function mobsPage(c, w, y)
   return y
 end
 local function clearFarm(st, t) return function() st.tab, st.pick = t, nil; HB.canvasTop(); HB.Refresh() end end
-HB.Page({ key = "farm", title = "Farming", icon = ICONS .. "INV_Misc_Coin_16", enter = function(which)
+HB.Page({ key = "farm", title = "Farming", icon = Q.MEDIA .. "p_farm", enter = function(which)
   if which == "rep" then which = nil end
   if which then HB.St("farm").tab = which end
 end, draw = function(c, w)
@@ -496,7 +498,29 @@ end, draw = function(c, w)
   return max(yy, my, ry)
 end })
 
-HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", split = 268, head = 52, draw = function(c, w, _, s, sw, top)
+-- what the search box finds: every reputation of the list, also by what it sells for you
+local function repFinds()
+  local out = {}
+  local group
+  for _, b in ipairs(FM.found or {}) do
+    if b.head then group = b.head
+    else
+      local s = FM.Standing(b.fac)
+      local e = { fac = b.fac, name = FM.FacName(b.fac), right = L[Q.Gear.STANDING[s or 3]], sub = #b.items > 0 and L["Gear for your spec"] .. ": " .. HB.Items(#b.items) or group, more = { group } }
+      for _, x in ipairs(b.items) do e.more[#e.more + 1] = GG.Name(x.e.id) end
+      out[#out + 1] = e
+    end
+  end
+  return out
+end
+HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", split = 268, head = 88, leave = function() HB.Find.Hide() end, draw = function(c, w, _, s, sw, top)
+  HB.Find.Box({ key = "rep", x = 0, y = 52, w = sw - 6, hint = L["Search reputations"], none = L["No reputation by that name"], list = repFinds, pick = function(e)
+    local st = HB.St("rep")
+    st.fac = e.fac
+    HB.canvasTop(); HB.Refresh()
+    -- (the list goes along: what you picked is in sight)
+    if HB.Side() and st.at then HB.Side():ScrollTo(st.at - 60) end
+  end })
   top:Head(L["Reputation"], L["Pick any reputation and the route raises it. The ones with gear for your spec come first."], HB.W - HB.NAV - 36)
   return repPage(c, w, 0, HB.St("rep"), s, sw)
 end })

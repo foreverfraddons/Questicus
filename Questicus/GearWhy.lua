@@ -1,4 +1,4 @@
--- Questicus "Why this gear": where an upgrade's percentage comes from, stat by stat, and the line on item tooltips.
+-- Questicus "Why this gear": where an item's score comes from, stat by stat, and the lines on item tooltips.
 -- User (2026-12-22): "Break down reasoning of stat weight and why it shows the perctage its better".
 local Q = Questicus
 local L = Q.L
@@ -8,28 +8,27 @@ local GW = Q.GearWeights
 local Y = {}
 Q.GearWhy = Y
 
+local abs, max = math.abs, math.max
 local function p1(v) return ("%.1f"):format(v) end
 local function signed(v) return ("%+.1f"):format(v) end
-local function pctText(v) return ("%+d%%"):format(v >= 0 and math.floor(v + 0.5) or math.ceil(v - 0.5)) end
 local GOOD, BAD = "7fdc7f", "ff8080"
 local function hue(v, text) return Q.Color(v >= 0 and GOOD or BAD, text) end
 
--- the sentences under the table: how the percentage is worked out, and what was left out of it
+-- the sentences under the table: how the score is worked out, and what was left out of it
 function Y.Lines(b)
   local c, out = b.c, {}
   local role = c.role
   local lv = Q.player.level
   out[#out + 1] = L["Every stat is worth some points to your class, role and level. Amount x worth = points; the points added up are the item's score."]
   if c.empty then
-    out[#out + 1] = L("Nothing is in that slot now, so all %s points are new (shown as +100%%).", p1(c.new))
+    out[#out + 1] = L("Nothing is in that slot now, so all %s points are new.", p1(c.new))
   elseif c.zero then
-    out[#out + 1] = L("What you wear there has no stats that count, so all %s points are new (shown as +100%%).", p1(c.new))
+    out[#out + 1] = L("What you wear there has no stats that count, so all %s points are new.", p1(c.new))
   elseif c.old > 0 then
-    out[#out + 1] = L("(%s - %s) / %s = %s against what it replaces.", p1(c.new), p1(c.old), p1(c.old), pctText(c.pct))
+    out[#out + 1] = L("%s - %s = %s points against what it replaces.", p1(c.new), p1(c.old), signed(c.gain))
   end
-  if c.whole then
-    out[#out + 1] = L("Everything you wear together changes by %+.1f%% - a big percentage on one weak item can be a small step overall.", c.whole)
-  end
+  local all = G.TotalWorn(role, c.w)
+  if all then out[#out + 1] = L("Everything you wear together: %s points, with this %s.", p1(all), p1(all + c.gain)) end
   for _, r in ipairs(b.rows) do
     if r.cut and r.k == "HIT" and GW.HitCap(Q.player.class, role, lv) > 0 then
       out[#out + 1] = L("Hit from gear counts in full up to %d%% at your level; more than that counts little or nothing.", GW.HitCap(Q.player.class, role, lv))
@@ -136,7 +135,7 @@ function Y:Show(item, role)
   win.item.icon:SetTexture((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(c.it.id)) or 134400)
   win.item.name:SetText(c.it.link or c.it.name)
   win.item.vs:SetText(c.empty and L["the slot is empty"] or L("instead of %s", Y.Replaced(c)))
-  win.item.pct:SetText(hue(c.gain, c.empty and "+100%" or pctText(c.pct)))
+  win.item.pct:SetText(hue(c.gain, signed(c.gain)))
   fill(win.head, L["Stat"], L["New"], L["Worn"], L["Change"], L["Worth each"], L["Points"])
   local n = 0
   local restPts = b.light
@@ -165,43 +164,71 @@ function Y:Show(item, role)
 end
 
 -- ------------------------------------------------------------------ item tooltips
--- one line with the percentage; Shift: the stats behind it. Off by itself when another gear addon already writes one
--- there (two different numbers would only confuse), until you choose
-local OTHERS = { "ForeverLevelingBiS", "Pawn", "OneGear", "SimGearForever", "PoleSimGear", "StatPriority", "ForeverGear" }
-function Y.TipOn()
-  local v = Q.prefs and Q.prefs.gearTip
-  if v ~= nil then return v and true or false end
-  if Y.other == nil then
-    local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-    Y.other = false
-    for _, a in ipairs(OTHERS) do if loaded and loaded(a) then Y.other = true end end
-  end
-  return not Y.other
-end
+-- the item's score for your spec, what it gains, where it stands among the options for its slot, and your other specs (user
+-- 2026-12-23: "help users find there upgrades easier when hovering items by displaying the scoring"); Shift: the stats behind it
+function Y.TipOn() return not (Q.prefs and Q.prefs.gearTip == false) end
 local EQUIP = { [2] = true, [4] = true }
+local PAGES = { { "pre", "Before raids" }, { "raid", "Raids" }, { "pvp", "PvP" } }
+-- where it stands: "#3 of the options at your level, best 39.9"; at 60: its place in the lists
+local function place(it, slot, score, role)
+  local GV, GG = Q.GearLevel, Q.GearGuide
+  if not slot then return nil end
+  if GV.On() then
+    local n, top = GV.Rank(slot, score, role, it.id)
+    if top <= 0 then return nil end
+    return n == 1 and L("Best for %s at your level", L[GG.SLOT_NAMES[slot]]) or L("#%d for %s at your level", n, L[GG.SLOT_NAMES[slot]]), n > 1 and L("best %s", G.Num(top)) or ""
+  end
+  for _, p in ipairs(PAGES) do
+    for i, e in ipairs(GG.List(role, slot, p[1]) or {}) do
+      if e[1] == it.id then return L("#%d for %s", i, L[GG.SLOT_NAMES[slot]]), L[p[2]] end
+    end
+  end
+end
+-- lines for an item: text, or { left, right }
 function Y.TipLines(link)
   local it = G.ItemInfo(link)
   if not (it and EQUIP[it.class]) then return nil end
-  local b = G:Breakdown(it.link)
-  if not b then return nil end
-  local c = b.c
-  -- (an item you're wearing: nothing to compare)
-  if G.IsWorn(it.id, it.link) then return nil end
+  local lv = Q.player.level or 1
+  local later = (it.req or 0) > lv
+  local role = G:Role()
+  local b = G:Breakdown(it.link, max(lv, it.req or 0), role)
+  local worn = G.IsWorn(it.id, it.link)
   local out = {}
-  if c.empty then out[1] = L("Questicus: %s points for an empty slot", p1(c.new))
-  elseif math.abs(c.pct) < 0.5 then out[1] = L["Questicus: about the same as what you wear"]
-  else out[1] = L("Questicus: %s", hue(c.gain, pctText(c.pct))) end
-  if IsShiftKeyDown and IsShiftKeyDown() then
+  if b and (b.c.new > 0 or b.c.gain ~= 0) then
+    local c = b.c
+    out[1] = { L("Questicus score: %s", L[G.RoleName(role)]), G.Num(c.new) }
+    if worn then out[2] = { "  " .. L["You wear it"], "" }
+    elseif c.empty then out[2] = { "  " .. L["Nothing worn there yet"], hue(1, G.Num(c.new, true)) }
+    elseif abs(c.gain) < 0.05 then out[2] = { "  " .. L["As good as what you wear"], "0" }
+    else out[2] = { "  " .. L("You wear: %s", G.Num(c.old)), hue(c.gain, G.Num(c.gain, true)) } end
+    if later then out[#out + 1] = { "  " .. Q.Color("ffb060", L("For you from level %d", it.req)), "" } end
+    local l, r = place(it, c.slot == 17 and "offhand" or Q.GearLevel.SlotOf(it.loc), c.new, role)
+    if l and not later then out[#out + 1] = { "  " .. l, r } end
+  end
+  -- your other specs, when it gains something for them
+  if not worn then
     local n = 0
-    for _, r in ipairs(b.rows) do
-      if n < 6 and math.abs(r.pts) >= 0.05 then
-        n = n + 1
-        out[#out + 1] = ("  %s %s x %.2f = %s"):format(G.StatText(r.k, r.dv, true), L[G.STAT_NAMES[r.k] or r.k], r.w, hue(r.pts, signed(r.pts)))
+    for _, o in ipairs(G.ROLES[Q.player.class] or {}) do
+      if o ~= role and n < 2 then
+        local c = G.Compare(it.link, max(lv, it.req or 0), false, o)
+        if c and c.gain > 0.05 then
+          n = n + 1
+          out[#out + 1] = { (#out == 0 and L("Questicus score: %s", L[G.RoleName(o)]) or "  " .. L[G.RoleName(o)]) .. " " .. G.Num(c.new), hue(c.gain, G.Num(c.gain, true)) }
+        end
       end
     end
-    out[#out + 1] = "  " .. L("Score %s, worn %s", p1(c.new), p1(c.old))
-  elseif not c.empty then
-    out[1] = out[1] .. "  " .. Q.Color("909090", L["(Shift: why)"])
+  end
+  if #out == 0 then return nil end
+  if b and not worn then
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      local n = 0
+      for _, r in ipairs(b.rows) do
+        if n < 6 and abs(r.pts) >= 0.05 then
+          n = n + 1
+          out[#out + 1] = { ("  %s %s x %.2f"):format(G.StatText(r.k, r.dv, true), L[G.STAT_NAMES[r.k] or r.k], r.w), hue(r.pts, signed(r.pts)) }
+        end
+      end
+    else out[#out + 1] = Q.Color("909090", "  " .. L["Shift: which stats make the difference"]) end
   end
   return out
 end
@@ -214,12 +241,14 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
       local link = data and data.hyperlink
       if link == nil and tip.GetItem then link = select(2, tip:GetItem()) end
       if link == nil or Q.Secret(link) then return end
-      for _, l in ipairs(Y.TipLines(link) or {}) do tip:AddLine(l, 0.82, 0.76, 0.6) end
+      for _, l in ipairs(Y.TipLines(link) or {}) do
+        if type(l) == "table" then tip:AddDoubleLine(l[1], l[2], 0.82, 0.76, 0.6, 1, 1, 1) else tip:AddLine(l, 0.82, 0.76, 0.6) end
+      end
     end)
   end)
 end
 
-Q:Command("why", "where an upgrade's percentage comes from: /qc why [item link]", function(arg)
+Q:Command("why", "where an item's score comes from: /qc why [item link]", function(arg)
   local link = arg and arg:match("|c.-|h%[.-%]|h|r") or arg and arg:match("item:[%-%d:]+")
   if not link then
     for _, s in ipairs(Q.Planner.steps or {}) do
