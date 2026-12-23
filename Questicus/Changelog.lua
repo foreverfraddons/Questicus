@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.052",
     new = {
       "Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan.",
     },
