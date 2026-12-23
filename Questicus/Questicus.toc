@@ -24,6 +24,7 @@ Events.lua
 Weights.lua
 Gear.lua
 Planner.lua
+Order.lua
 Books.lua
 Collectibles.lua
 Survey.lua

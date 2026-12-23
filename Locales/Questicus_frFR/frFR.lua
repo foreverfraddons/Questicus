@@ -2682,4 +2682,5 @@ QuesticusLocales.frFR = {
   ["None of them was for sale at the last auction house scan."] = "Aucun n'était en vente lors de la dernière analyse de l'hôtel des ventes.",
   ["For sale: %s, %s (score %s)"] = "En vente : %s, %s (score %s)",
   ["Auction: %s"] = "Enchères : %s",
+  ["In this order the route ahead takes about %s less"] = "Dans cet ordre, la suite de l'itinéraire prend environ %s de moins",
 }

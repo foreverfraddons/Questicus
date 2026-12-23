@@ -2682,4 +2682,5 @@ QuesticusLocales.zhTW = {
   ["None of them was for sale at the last auction house scan."] = "上次掃描拍賣行時均無在售。",
   ["For sale: %s, %s (score %s)"] = "在售：%s，%s（評分 %s）",
   ["Auction: %s"] = "拍賣：%s",
+  ["In this order the route ahead takes about %s less"] = "按這個順序，後面的路線大約少花%s",
 }

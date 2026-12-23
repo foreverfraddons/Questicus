@@ -2682,4 +2682,5 @@ QuesticusLocales.koKR = {
   ["None of them was for sale at the last auction house scan."] = "마지막 경매장 검색 때 판매 중인 것이 없었습니다.",
   ["For sale: %s, %s (score %s)"] = "판매 중: %s, %s (점수 %s)",
   ["Auction: %s"] = "경매: %s",
+  ["In this order the route ahead takes about %s less"] = "이 순서로 하면 남은 경로가 약 %s 짧아집니다",
 }

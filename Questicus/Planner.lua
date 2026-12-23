@@ -2218,6 +2218,9 @@ local function apply(st, a)
   end
 end
 
+-- (for Order.lua: the order of the whole route)
+P.sim = { state = newState, apply = apply, travel = travel, nearestIn = nearestIn, meta = questMeta, speed = speed, focus = focusQ, syncing = P.Syncing }
+
 -- ------------------------------------------------------------------ steps
 -- quests that start from an item: only when it is in your bags
 -- what's in your bags (item id -> true), refreshed when the bags change: a table lookup instead of
@@ -2388,6 +2391,7 @@ local function reasons(a, alt, st)
     if mine then why[#why + 1] = L("Your focus - %s accepted it and comes along to help", P.sync.leader or "?")
     elseif syncIdx(a) then why[#why + 1] = L("Next on %s's route", P.sync.leader or "?")
     elseif a.slotted then why[#why + 1] = L("Yours only - on the way of %s's route, so %s waits for you here", P.sync.leader or "?", P.sync.leader or "?") end
+  elseif a.saved and a.saved >= 30 then why[#why + 1] = L("In this order the route ahead takes about %s less", mins(a.saved))
   elseif alt and alt.score and a.score and a.score > 0 then
     local x = a.score / math.max(1e-6, alt.score)
     why[#why + 1] = L("Next best was to %s: %s", short(alt) or "?",
@@ -2972,33 +2976,8 @@ function P:Build()
       end
     end
   end
-  for n = 1, P.MAX_STEPS do
-    maybeYield()
-    -- (not while a first pin - a party member's focus you help with - is still to come: it goes first)
-    local firstDue = false
-    for _, pin in ipairs(pins) do
-      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then firstDue = true end
-    end
-    if #pins > 0 and not firstDue then dropPins() end
-    P.stick = (n == 1)
-    st.hs = (hs and hsReady and elapsed >= hsReady) and hs or nil
-    local a, alt = bestAction(st, cands)
-    st.hs = nil
-    P.stick = false
-    -- (a pin with first = true - a party member's focus you help with: step 1 wherever it is, with the
-    -- boat / flight steps there like any other step)
-    local pinned
-    for _, pin in ipairs(pins) do
-      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then
-        pin.used, pinned = true, true
-        a, alt = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }, nil
-        break
-      end
-    end
-    if not a then break end
-    -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
-    local fp = not pinned and beforeLeaving(st, a, n == 1)
-    if fp then a, alt = fp, nil end
+  -- one action onto the route: the hearth, boat, flight or areas to uncover on the way there, then its step
+  local function emit(a, alt)
     -- the next step is in the dungeon you're in (an NPC in there, its run): no hearth, boat or flight to it - you
     -- are there (inside, your position is the instance's, so the walk to its entrance-placed spots looks far)
     local stayIn = a.point and a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)
@@ -3061,6 +3040,42 @@ function P:Build()
     steps[#steps + 1] = makeStep(a, st, alt)
     for k = #steps, 1, -1 do if steps[k].counted then break end; elapsed = elapsed + (steps[k].t or 0); steps[k].counted = true end
     apply(st, a)
+  end
+  -- (not while following a leader - the order is theirs - nor with a pinned first step)
+  local acts, order = {}, nil
+  if P.Order and not P.Syncing() then
+    order = { hs = hs, ups = P.vendorUps }
+    for _, pin in ipairs(pins) do if pin.first then order = nil end end
+  end
+  for n = 1, P.MAX_STEPS do
+    maybeYield()
+    -- (not while a first pin - a party member's focus you help with - is still to come: it goes first)
+    local firstDue = false
+    for _, pin in ipairs(pins) do
+      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then firstDue = true end
+    end
+    if #pins > 0 and not firstDue then dropPins() end
+    P.stick = (n == 1)
+    st.hs = (hs and hsReady and elapsed >= hsReady) and hs or nil
+    local a, alt = bestAction(st, cands)
+    st.hs = nil
+    P.stick = false
+    -- (a pin with first = true - a party member's focus you help with: step 1 wherever it is, with the
+    -- boat / flight steps there like any other step)
+    local pinned
+    for _, pin in ipairs(pins) do
+      if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then
+        pin.used, pinned = true, true
+        a, alt = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }, nil
+        break
+      end
+    end
+    if not a then break end
+    -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
+    local fp = not pinned and beforeLeaving(st, a, n == 1)
+    if fp then a, alt = fp, nil end
+    if order then P.Order.Note(acts, st, a, alt) end
+    emit(a, alt)
     if a.type == "turnin" or st.level ~= lastLevel then
       cands = withFocus(P.Unguided() and {} or effCut(candidates(st), st), st)   -- new quests unlocked / new level window
       lastLevel = st.level
@@ -3069,6 +3084,31 @@ function P:Build()
         local id = cands[i]
         -- (a secret with several versions: taking one rules out the others)
         if st.log[id] or (Q.Secrets and Q.Secrets.QUESTS[id] and not Q.Secrets.Gate(id, st)) then table.remove(cands, i) end
+      end
+    end
+  end
+  -- the whole route's order (Order.lua): picked one by one, each step is the best from where the one before leaves you -
+  -- together they can walk the same way twice. The same things in the order that costs the least walking.
+  local better = order and P.Order.Best(acts, order.hs)
+  if better then
+    st, steps = newState(), {}
+    hs, elapsed = order.hs, 0
+    P.vendorUps = order.ups
+    for _, pin in ipairs(pins) do pin.used = nil end
+    -- ("next best was ..." only holds while it's still the order it was picked in)
+    local same = true
+    for u, x in ipairs(better) do
+      if #steps >= P.MAX_STEPS + 20 then break end
+      if #pins > 0 then dropPins() end
+      local a = P.Order.Action(st, x)
+      if same and x.n ~= u then same = false; a.saved = better.saved end
+      if u == 1 and better.via then a.viaHearth = true end
+      -- (about to leave, in this order: the flight path here first, as above - its own place further on falls away)
+      local fp = beforeLeaving(st, a, u == 1)
+      if fp then emit(fp) end
+      if not (a.type == "fp" and st.fp[a.node.id]) then
+        if fp then local was = a; a = P.Order.Action(st, x); a.viaHearth, a.saved = was.viaHearth, was.saved end
+        emit(a, same and x.alt or nil)
       end
     end
   end
