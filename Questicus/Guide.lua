@@ -1462,6 +1462,12 @@ function GD:Refresh()
     Q:Send("QC_TARGET_CHANGED")
     return
   end
+  -- (inside a dungeon this window is the run's: bosses, clock, loot and the next steps - RunWindow.lua)
+  if Q.RunWindow and Q.RunWindow.Draw() then
+    if GD.focus > #(P.steps or {}) then GD.focus = 1 end
+    Q:Send("QC_TARGET_CHANGED")
+    return
+  end
   if frame.prev then
     local ps = P.prevStep
     frame.prev.text:SetText(ps and (Q.Color(T.HEX.good, L["Last step: "]) .. GD.StepText(ps, true)) or "")
@@ -1808,7 +1814,7 @@ end
 
 -- window size: automatic (fits the current step + the next few) unless resized by hand
 function GD:Layout()
-  if not frame then return end
+  if not frame or Q.RunWindow and Q.RunWindow.shown then return end
   local g = Q.db.guide
   if GD.menuH then
     if frame.sizing ~= true then

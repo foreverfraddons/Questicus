@@ -162,13 +162,13 @@ local function arrowDead(name)
   local ok, dead = pcall(function() return e.Dungeon.IsDead(name) end)
   return ok and dead == true
 end
-local function killed(name)
+local function killed(name, enc)
   local n = state()
   local a = area()
   if a and Q.Bosses and Q.Bosses:Killed(a, name) then n.seen[name] = n.seen[name] or now(); n.old[name] = nil; return true end
   -- (Runs starts its record anew when the copy number changes, in the middle of a run too: what was dead stays dead)
   if n.seen[name] then return true end
-  if not arrowDead(name) then n.old[name] = nil; return false end
+  if not (arrowDead(name) or enc and arrowDead(enc)) then n.old[name] = nil; return false end
   return not n.old[name]
 end
 -- the tick taken off by hand (the boss tracker): he's alive again, whatever EverArrow has
@@ -178,14 +178,39 @@ function RG.Untick(name)
   for b in pairs(n.seen) do if b:lower() == k then n.seen[b] = nil end end
   n.old[name] = true
 end
-local function npcOf(name, spec)
+local function npcOf(name, spec, inst)
   if spec.npc then return spec.npc end
+  inst = inst or RG.inst
   local e = ea()
-  for _, b in ipairs(e and type(e.DBOSSES) == "table" and e.DBOSSES[RG.inst] or {}) do if b[1] == name and b[2] ~= 0 then return b[2] end end
+  for _, b in ipairs(e and type(e.DBOSSES) == "table" and e.DBOSSES[inst] or {}) do if b[1] == name and b[2] ~= 0 then return b[2] end end
   -- (the one of that name that stands in here)
   local ids = D:NPCByName(name) or {}
-  for _, id in ipairs(ids) do if spots("c" .. id)[1] then return id end end
+  for _, id in ipairs(ids) do for _, g in ipairs(D.db.spw and D.db.spw["c" .. id] or {}) do if g[1] == inst then return id end end end
   return ids[1]
+end
+-- the bosses of a dungeon (or of one of its wings) in walking order, wherever you are: { { name, nid, extra = not in every run }, ... }, the name
+-- of the last one when the dungeon is too big to clear; nil without a script
+function RG.Bosses(area, wing)
+  local inst
+  for i, a in pairs(D.INSTANCE_AREA) do if a == area and RG.PLAN[i] then inst = i end end
+  if not inst then return nil end
+  local out, have, last = {}, {}, nil
+  for _, part in ipairs(RG.PLAN[inst]) do
+    if wing == nil or part[1] == wing then
+      for k = 2, #part do
+        local spec = part[k]
+        if type(spec) == "string" then spec = { spec } end
+        if spec[1] and not have[spec[1]] and not (spec.faction and spec.faction ~= Q.player.faction) then
+          have[spec[1]] = true
+          local extra = (spec.rare or spec.need or spec.quest or spec.class) and true or nil
+          out[#out + 1] = { name = spec[1], nid = npcOf(spec[1], spec, inst), extra = extra, spec = spec }
+          if part.big and not extra then last = spec[1] end
+        end
+      end
+    end
+  end
+  if #out == 0 then return nil end
+  return out, last
 end
 local function place(spec, nid, name)
   if spec.at then return { x = spec.at[1], y = spec.at[2], key = nid and "c" .. nid or nil } end
@@ -451,13 +476,151 @@ function RG.Part()
   return l[best], best
 end
 
+-- ------------------------------------------------------------------ bosses that only come under a condition (user 2026-12-23:
+-- "some require special condition to do/be summoned, like quests, or specific items, that should be worked in aswell")
+local UNITS = { "party1", "party2", "party3", "party4" }
+local function short(n) return type(n) == "string" and not Q.Secret(n) and (n:match("^[^%s%-]+") or n) or nil end
+-- what the others in your group have told (Questicus to Questicus): name -> { [item] = n }
+RG.mates = {}
+local function units()
+  local out = {}
+  for _, u in ipairs(UNITS) do if UnitExists and UnitExists(u) then out[#out + 1] = u end end
+  return out
+end
+-- who is on a quest: "you", a member's name, or nil; the second: false when the game doesn't tell about somebody
+local function onQuest(id)
+  if QS.log[id] then return "you", true end
+  local f, sure = C_QuestLog and C_QuestLog.IsUnitOnQuest, true
+  for _, u in ipairs(units()) do
+    local ok, on = false, nil
+    if f then ok, on = pcall(f, u, id) end
+    if not ok or Q.Secret(on) or on == nil then sure = false
+    elseif on == true or on == 1 then return short(UnitName(u)) or "?", true end
+  end
+  return nil, sure
+end
+local function classHere(list)
+  for _, k in ipairs(list) do if k == Q.player.class then return true end end
+  for _, u in ipairs(units()) do
+    local ok, _, cls = pcall(UnitClass, u)
+    if ok and not Q.Secret(cls) then for _, k in ipairs(list) do if k == cls then return true end end end
+  end
+  return false
+end
+-- one of the things a boss needs: { ids, n = how many, have, who = "you" / a member / nil, ok }
+local function bring(need)
+  local ids = type(need.item) == "table" and need.item or { need.item }
+  local want, who, all = need.n or 1, nil, 0
+  local S = Q.Party
+  -- (one of several: each kind counts once, whoever has it - three times the same key opens one postbox)
+  for _, id in ipairs(ids) do
+    local n = P.ItemCount(id)
+    if n > 0 then who = "you" end
+    for name, l in pairs(RG.mates) do
+      if (l[id] or 0) > 0 and (not (S and S.InGroup) or S.InGroup(name)) then n = n + l[id]; who = who or name end
+    end
+    all = all + (#ids > 1 and min(1, n) or min(want, n))
+  end
+  return { need = need, ids = ids, id = ids[1], n = want, have = min(all, want), who = who, ok = all >= want }
+end
+-- a boss's condition -> { state = "ok" / "missing" / "no" (never for this group), needs = { ... }, quest = { id, who, sure } }
+function RG.Check(spec)
+  local r = { state = "ok", needs = {} }
+  if spec.faction and spec.faction ~= Q.player.faction or spec.class and not classHere(spec.class) then r.state = "no"; return r end
+  if spec.quest then
+    local who, sure = onQuest(spec.quest)
+    r.quest = { id = spec.quest, who = who, sure = sure }
+    if not who then r.state = "missing" end
+  end
+  for i, n in ipairs(spec.need or {}) do
+    r.needs[i] = bring(n)
+    if not r.needs[i].ok then r.state = "missing" end
+  end
+  -- (called: what called him may be used up - a dungeon's own notes, so only for its own bosses)
+  local n = (spec.need or spec.quest) and RG.inst and Q.char and RG.Mine(spec) and state()
+  if n then
+    n.met = n.met or {}
+    local id = "call:" .. spec[1]
+    local begun = n.ev[id] or n.count and (n.count[id] or 0) > 0
+    if r.state == "ok" then
+      if r.needs[1] then n.met[spec[1]] = r.needs[1].who or "you" end
+    else
+      local m = n.met[spec[1]]
+      local S = Q.Party
+      -- (somebody's who left the group: gone with him, unless he has used it)
+      if begun or m and (m == "you" or not (S and S.InGroup) or S.InGroup(m)) then r.state, r.needs, r.quest, r.used = "ok", {}, nil, true end
+    end
+  end
+  return r
+end
+-- one of the bosses of the dungeon you're in
+function RG.Mine(spec)
+  for _, part in ipairs(RG.PLAN[RG.inst] or {}) do for _, b in ipairs(part) do if b == spec then return true end end end
+  return false
+end
+-- where one of the things comes from: { name, chance, quest, x, y, key, boss } (x, y: in here)
+function RG.Source(need)
+  local q = need.quest
+  if type(q) == "table" then q = q[Q.player.class] or select(2, next(q)) end
+  local key, chance = need.k, nil
+  local id = type(need.item) == "table" and need.item[1] or need.item
+  if q and not key then
+    local r = D.db.quest[q]
+    return { quest = q, name = r and D:Quest(q)[1] or nil }
+  end
+  for _, s in ipairs(D:ItemSources(id) or {}) do
+    if not key or s.key == key then key, chance = s.key, s.chance; break end
+  end
+  if not key then return {} end
+  local p = RG.inst and spots(key)[1]
+  local out = { name = D:Name(key), key = key, chance = key:sub(1, 1) == "c" and (chance or 0) > 0 and chance or nil, x = p and p.x, y = p and p.y }
+  if RG.inst then for _, b in ipairs((RG.Part()).stops) do if b.kind == "boss" and b.key == key then out.boss = b.name end end end
+  return out
+end
+-- what you have of the things this dungeon's bosses need, told to the group; "J" asks the others
+local toldSig, askLater
+local function tell(force)
+  local S = Q.Party
+  if not (RG.inst and S and S.Send and RG.PLAN[RG.inst]) then return end
+  local out, seen, any = {}, {}, false
+  for _, part in ipairs(RG.PLAN[RG.inst]) do
+    for _, b in ipairs(part) do
+      for _, n in ipairs(type(b) == "table" and b.need or {}) do
+        any = true
+        for _, id in ipairs(type(n.item) == "table" and n.item or { n.item }) do
+          local c = not seen[id] and P.ItemCount(id) or 0
+          seen[id] = true
+          if c > 0 then out[#out + 1] = id .. "x" .. min(c, 99) end
+        end
+      end
+    end
+  end
+  local sig = table.concat(out, ",")
+  if not any or not force and sig == toldSig then return any end
+  -- (the game takes no messages in a fight: said again after it)
+  toldSig = S.Send("I:" .. sig) and sig or nil
+  return any
+end
+local function askOthers() local S = Q.Party; askLater = RG.inst ~= nil and S ~= nil and S.Send ~= nil and not S.Send("J") or nil end
+RG.Tell = tell
+function RG.OnParty(who, text)
+  if type(who) ~= "string" then return end
+  -- (however often they ask: one answer in 8 seconds)
+  if text == "J" then
+    local t = GetTime and GetTime() or 0
+    Q.Throttle("runanswer", max(0.5 + (random and random() or 0.5), 8 - (t - (RG.answered or -99))), function() RG.answered = GetTime and GetTime() or 0; tell(true) end)
+    return
+  end
+  local l = {}
+  for id, n in text:sub(3):gmatch("(%d+)x(%d+)") do l[tonumber(id)] = min(tonumber(n), 99) end
+  RG.mates[who] = next(l) and l or nil
+  if RG.inst then Q.Throttle("runguide", 0.3, function() if RG.On() then P:Build() end; if Q.RunWindow then Q.RunWindow.Soon() end end) end
+end
+
 -- ------------------------------------------------------------------ the stops left, in order
 local function condition(spec)
-  if spec.quest and not QS.log[spec.quest] then return false end
-  if spec.item and P.ItemCount(spec.item) < 1 then return false end
   if spec.without and P.ItemCount(spec.without) > 0 then return false end
-  if spec.faction and spec.faction ~= Q.player.faction then return false end
-  return true
+  return RG.Check(spec).state == "ok"
 end
 local function spread(list)
   local n, x, y = #list, 0, 0
@@ -516,8 +679,9 @@ function RG.Left()
   local bosses = {}
   for _, b in ipairs(part.stops) do
     if b.kind == "boss" then
-      b.qs, b.dead = {}, killed(b.name)
-      if condition(b.spec) and not b.spec.rare then all = all + 1; if b.dead then dead = dead + 1 end end
+      b.qs, b.dead = {}, killed(b.name, b.spec.enc)
+      -- (one who was called: what called him is used up)
+      if not b.spec.rare and (b.dead or condition(b.spec)) then all = all + 1; if b.dead then dead = dead + 1 end end
       if b.dead and not b.spec.rare and not b.spec.free then far = max(far, b.order) end
       if b.nid then bosses["c" .. b.nid] = b end
       if b.spec.k and b.spec.k:sub(1, 1) == "c" and not bosses[b.spec.k] and b.name == "Sneed" then bosses[b.spec.k] = b end
@@ -581,7 +745,8 @@ function RG.Left()
   end
   -- the bosses: every one, or those you need
   local every, seq, passed = RG.Every(part), {}, {}
-  local function needed(b) return #b.qs > 0 or (b.nid ~= nil and (reals(b.nid) > 0 or #worth(b.nid).up > 0)) end
+  -- (somebody brought what calls him: for that)
+  local function needed(b) return #b.qs > 0 or b.spec.need ~= nil or (b.nid ~= nil and (reals(b.nid) > 0 or #worth(b.nid).up > 0)) end
   local want, any = {}, false
   for _, b in ipairs(part.stops) do
     if b.kind == "boss" and not b.dead and condition(b.spec) and not s.skip[b.id] then
@@ -611,6 +776,25 @@ function RG.Left()
   for _, b in ipairs(passed) do insert(seq, b, at) end
   table.sort(extra, function(a, b) if (a.last or false) ~= (b.last or false) then return not a.last end return a.id < b.id end)
   for _, q in ipairs(extra) do if not s.skip[q.id] then insert(seq, q, at) end end
+  -- what calls him: a stop of its own, right before him
+  local k = 1
+  while seq[k] do
+    local b = seq[k]
+    local id = b.kind == "boss" and b.spec.step and "call:" .. b.name
+    if id and not s.ev[id] then
+      table.insert(seq, k, { kind = "event", id = "e:" .. id, text = b.spec.call, x = b.x, y = b.y, key = b.spec.k or b.key, call = b, n = b.spec.n,
+        spec = { id = id, do_ = b.spec.call, talk = b.spec.talk } })
+      k = k + 1
+    end
+    k = k + 1
+  end
+  -- a thing you asked to be led to: until it's in your bags
+  for item in pairs(s.get or {}) do
+    local src = not s.ev["get:" .. item] and P.ItemCount(item) < 1 and RG.Source({ item = item, k = s.get[item] }) or nil
+    if src and src.x then
+      insert(seq, { kind = "event", id = "e:get:" .. item, get = item, text = "", x = src.x, y = src.y, key = src.key, spec = { id = "get:" .. item } }, at)
+    end
+  end
   -- no boss left: what was to be done on the way is what's left
   local bossLeft = false
   for _, b in ipairs(seq) do if b.kind == "boss" then bossLeft = true end end
@@ -663,6 +847,8 @@ local function make(s, way, first)
     tex = SKULL
     if s.spec.rare then text = text .. c(DIM, " " .. L["(rare: may not be there)"]) end
     for _, q in ipairs(s.qs) do ids[#ids + 1] = q.id; add(QMARK .. q.text) end
+    if s.spec.call and not s.spec.step then add(c(T.HEX.accent, L["Comes when you do this: "]) .. c(DIM, L[s.spec.call])) end
+    if s.spec.after then add(c(DIM, L("Comes when %s dies", s.spec.after))) end
     if s.spec.tip then add(c(T.HEX.accent, L["Tip: "]) .. c(DIM, L[s.spec.tip])) end
     local r = reals(s.nid)
     if r > 0 then add(c(GOOD, L("Reals today: %d", r))) end
@@ -674,9 +860,15 @@ local function make(s, way, first)
       end
     end
     if not s.x and first then add(c(DIM, L["No spot known in here yet: you'll come across this one on the way."])) end
+  elseif s.get then
+    local name = Q.GetItemInfo(s.get) or D:Name("i" .. s.get)
+    text, short, tex = L("Get %s", c(GOLD, name)), L("Get %s", name), HAND
+    add(c(DIM, L["Ticked off when it's in your bags."]))
   elseif s.kind == "event" then
     text, short, tex = c(GOLD, L[s.text]), L[s.text], HAND
-    add(c(DIM, s.spec.talk and L["Ticked off when you talk to him."] or L["Press Done when it's done."]))
+    if s.call then add(L("Then %s comes", c("ff9a5a", bossName(s.call)))) end
+    if s.n then add(c(DIM, L("%d of %d done: press Done each time.", state().count and state().count[s.spec.id] or 0, s.n)))
+    else add(c(DIM, s.spec.talk and L["Ticked off when you talk to him."] or L["Press Done when it's done."])) end
   elseif s.kind == "turnin" then
     text = L("Turn in %s to %s", c(GOLD, title(s.qid)), c(WHITE, D:Name(s.key)))
     short, tex = L("Turn in %s", title(s.qid)), Q.Guide.ICON.turnin
@@ -783,6 +975,12 @@ function RG.Next(s)
   local notes, stop = state(), s.stop
   if stop.kind == "leave" then RG.Leave(); return end
   if stop.kind == "event" then
+    -- (more than once: the kegs, the postboxes)
+    if stop.n then
+      notes.count = notes.count or {}
+      notes.count[stop.spec.id] = (notes.count[stop.spec.id] or 0) + 1
+      if notes.count[stop.spec.id] < stop.n then again(); return end
+    end
     notes.ev[stop.spec.id] = true
     if stop.x then notes.at = { x = stop.x, y = stop.y } end
     lastFirst = nil
@@ -801,7 +999,7 @@ function RG.Leave()
 end
 function RG.SetPart(i) state().part = i; state().at = nil; lastFirst = nil; again() end
 function RG.SetEvery(v) Q.char.runEvery = v; again() end
-function RG.BringBack() local s = state(); wipe(s.skip); wipe(s.ev); again() end
+function RG.BringBack() local s = state(); wipe(s.skip); wipe(s.ev); s.count, s.get = nil, nil; again() end
 -- a new run (the boss tracker's button, the game's reset message): nothing is done yet. What EverArrow still has as dead is
 -- the run before
 function RG.NewRun()
@@ -821,6 +1019,124 @@ function RG.Map()
   if DM and type(DM.Show) == "function" then return (pcall(DM.Show)) end
   return false
 end
+-- ------------------------------------------------------------------ EverArrow's map and arrow (user 2026-12-23: "Dungeon steps should interact with
+-- the everarrow dungeon maps when possible, to further assist users")
+local function same(a, b) return a and b and a.x and b.x and math.abs(a.x - b.x) < 3 and math.abs(a.y - b.y) < 3 end
+-- where the arrow leads by hand (picked here or on EverArrow's map): { kind, name, x, y, title }
+function RG.Picked()
+  local e = ea()
+  local ok, p = pcall(function() return e.Dungeon.Picked() end)
+  return ok and type(p) == "table" and p or nil
+end
+-- can the arrow be sent to a spot by hand?
+function RG.CanPick() local e = ea(); return RG.inst ~= nil and e ~= nil and type(e.Dungeon.Pick) == "function" and type(e.Dungeon.Picked) == "function" end
+function RG.IsPicked(p) local k = RG.Picked(); return k ~= nil and (p.name ~= nil and k.name == p.name or same(k, p)) end
+-- the arrow to a boss / a step / a spot; there already: back to the run's order. p = { name or stop, x, y, key, title }
+function RG.PickSpot(p)
+  if not (RG.CanPick() and p) then return false end
+  local DG = ea().Dungeon
+  local ok
+  if RG.IsPicked(p) then ok = pcall(DG.Pick, nil)
+  elseif not p.x then return false
+  elseif p.name then ok = pcall(DG.Pick, { kind = "boss", name = p.name, x = p.x, y = p.y, title = p.title or p.name })
+  else ok = pcall(DG.Pick, { kind = "stop", stop = p.stop, key = p.key, x = p.x, y = p.y, title = p.title }) end
+  local DM = ea().DungeonMap
+  if DM and DM.Draw then pcall(DM.Draw) end
+  return ok
+end
+function RG.PickOfStep(s)
+  local b = s and s.stop
+  if not b then return nil end
+  if b.kind == "boss" then return { name = b.name, x = b.x, y = b.y, title = s.task.short } end
+  return b.x and { stop = b.kind, key = b.key, x = b.x, y = b.y, title = s.task.short } or nil
+end
+-- is EverArrow's dungeon map open?
+function RG.MapOpen()
+  local e = ea()
+  local ok, f = pcall(function() return e.DungeonMap.Frame() end)
+  return ok and type(f) == "table" and f.IsVisible and f:IsVisible() and true or false
+end
+-- the map with a boss (or a spot) in its middle, his window on it; quiet = only if it's open anyway
+function RG.MapAt(p, quiet)
+  local e = ea()
+  local DM = e and e.DungeonMap
+  if not DM or quiet and not RG.MapOpen() then return false end
+  if type(DM.Focus) == "function" then return (pcall(DM.Focus, { name = p.name, x = p.x, y = p.y, title = p.title })) end
+  if not quiet and not RG.Map() then return false end
+  -- (no Focus in this EverArrow: what a click in its own list of bosses does)
+  return (pcall(function()
+    local V = DM.Main()
+    if not (V and p.x) then return end
+    V.follow, V.cx, V.cy = false, p.x, p.y
+    V.s = min(V.s or 1, 1)
+    DM.Draw()
+    if not p.name then return end
+    for _, list in ipairs({ e.Dungeon.Bosses and e.Dungeon.Bosses() or {}, e.Dungeon.Rares and e.Dungeon.Rares() or {} }) do
+      for _, b in ipairs(list) do if b.name == p.name then DM.ShowBoss(b, 0, 0, V); return end end
+    end
+  end))
+end
+-- led to a thing a boss needs: a stop of the run (numbered on the map) until you have it
+function RG.Fetch(need)
+  local src = RG.Source(need)
+  if not (src and src.x) then return false end
+  local item = type(need.item) == "table" and need.item[1] or need.item
+  -- (led there already: not any more)
+  if not src.boss and (RG.IsPicked(src) or state().get and state().get[item]) then
+    if RG.IsPicked(src) then RG.PickSpot(src) end
+    if state().get then state().get[item] = nil end
+    if RG.On() then again() end
+    return true
+  end
+  if src.boss then return RG.PickSpot({ name = src.boss, x = src.x, y = src.y }) end
+  local n = state()
+  n.get = n.get or {}
+  n.get[item] = src.key
+  n.ev["get:" .. item] = nil
+  if not RG.On() then return RG.PickSpot({ stop = "event", key = src.key, x = src.x, y = src.y, title = src.name }) end
+  again()
+  if not RG.IsPicked(src) then RG.PickSpot({ stop = "event", key = src.key, x = src.x, y = src.y, title = L("Get %s", D:Name("i" .. item)) }) end
+  return true
+end
+
+-- ------------------------------------------------------------------ the bosses for the boss window
+-- { list = { { b = stop, name, state, chk, t }, ... }, seq, part, dead, all, next = entry }: in walking order. state: "dead" / "next" / "todo" /
+-- "skipped" (left out, or passed by) / "off" (nothing for you on him) / "missing" (his condition isn't met)
+function RG.Board()
+  if not (RG.inst and Q.char and D:Ready()) then return nil end
+  local seq, _, part, _, dead, all = RG.Left()
+  local notes, a = state(), (area())
+  local at, far, nxt = {}, 0, nil
+  for i, s in ipairs(seq) do if s.kind == "boss" then at[s] = i; nxt = nxt or s end end
+  for _, b in ipairs(part.stops) do if b.kind == "boss" and b.dead and not b.spec.rare and not b.spec.free then far = max(far, b.order) end end
+  local out = { list = {}, seq = seq, part = part, dead = dead, all = all }
+  for _, b in ipairs(part.stops) do
+    if b.kind == "boss" then
+      local chk = RG.Check(b.spec)
+      local st
+      if b.dead then st = "dead"
+      elseif chk.state == "no" or b.spec.rare and b.order < far then st = nil
+      elseif chk.state == "missing" then st = "missing"
+      elseif notes.skip[b.id] then st = "skipped"
+      elseif b == nxt then st = "next"
+      elseif not at[b] then st = "off"
+      elseif b.order < far and not b.spec.free then st = "skipped"
+      else st = "todo" end
+      if st then
+        local e = { b = b, name = bossName(b), state = st, chk = chk, t = b.dead and a and Q.Bosses and Q.Bosses:KillTime(a, b.name) or nil }
+        if b.spec.fights then e.name = L[b.name] end
+        out.list[#out.list + 1] = e
+        if st == "next" then out.next = e end
+      end
+    end
+  end
+  return out
+end
+RG.Worth = worth
+RG.Room = room
+RG.DungeonName = function() return dungeonName() end
+RG.Reals = reals
+
 function RG.MenuItems(s, add)
   local stop = s.stop
   if stop.kind == "event" then add(L["Done"], L["This is done: go on with the next step"], function() RG.Next(s) end)
@@ -837,7 +1153,7 @@ function RG.MenuItems(s, add)
     add(L["Every boss"], L["The whole dungeon, boss after boss"], function() RG.SetEvery(true) end)
   end
   local n = state()
-  if next(n.skip) or next(n.ev) then add(L["Bring back what I skipped"], L["Everything you skipped or pressed Done on in this run"], RG.BringBack) end
+  if next(n.skip) or next(n.ev) or n.get and next(n.get) then add(L["Bring back what I skipped"], L["Everything you skipped or pressed Done on in this run"], RG.BringBack) end
   add(L["Leave the run guide"], L["Back to your normal route. It's back in your next run, or with /qc run."], RG.Leave)
 end
 
@@ -849,6 +1165,11 @@ local function look()
   if inst ~= RG.inst or not inst and P.runSteps and P.steps == P.runSteps then
     RG.inst = inst
     RG.tries, lastFirst, questMemo = 0, nil, nil
+    wipe(RG.mates); toldSig = nil
+    -- (who has what the bosses in here need)
+    if inst and RG.PLAN[inst] then Q.After(4, function()
+      if RG.inst == inst and tell(true) then askOthers() end
+    end) end
     wipe(spotCache); wipe(partCache); wipe(worthCache); wipe(queue); wipe(asked); wipe(lens)
     worker = nil
     if not (Q.char and Q.char.surveyDone) then return end
@@ -869,7 +1190,10 @@ local function look()
     end
     Q.Guide.focus = 1
     if inst then soon(0.1) else P:BuildAsync() end
-    Q.After(0.5, function() Q.Guide:Refresh() end)
+    Q.After(0.5, function()
+      if Q.RunWindow then Q.RunWindow.Enter(RG.inst) end
+      Q.Guide:Refresh()
+    end)
   end
   RG.walkedIn = nil
 end
@@ -895,7 +1219,26 @@ end)
 Q:On("QC_QUESTS_CHANGED", function() wipe(RG.retried); questMemo = nil; replan() end)
 Q:On("QC_PREFS_CHANGED", function() wipe(worthCache); replan() end)
 Q:On("PLAYER_EQUIPMENT_CHANGED", function() wipe(worthCache); RG.tries = 0; replan() end)
-Q:On("PLAYER_REGEN_ENABLED", function() if RG.inst then kick() end end)
+Q:On("PLAYER_REGEN_ENABLED", function()
+  if not RG.inst then return end
+  kick()
+  Q.After(1, function() if RG.inst and D:Ready() and Q.char then tell(); if askLater then askOthers() end end end)
+end)
+-- (something a boss needs came into your bags, or left them; a member joined or left)
+local needSig
+Q:On("BAG_UPDATE_DELAYED", function()
+  if not (RG.inst and D:Ready() and RG.PLAN[RG.inst]) then return end
+  Q.Throttle("runneeds", 1, function()
+    if not (RG.inst and Q.char and D:Ready()) then return end
+    local t = { RG.inst }
+    for item in pairs(state().get or {}) do t[#t + 1] = item .. "=" .. P.ItemCount(item) end
+    for _, b in ipairs((RG.Part()).stops) do if b.spec.need then t[#t + 1] = b.name .. RG.Check(b.spec).state end end
+    local sig = table.concat(t, ",")
+    if sig ~= needSig then needSig = sig; replan(); if Q.RunWindow then Q.RunWindow.Soon() end end
+    tell()
+  end)
+end)
+Q:On("GROUP_ROSTER_UPDATE", function() if RG.inst then Q.Throttle("runroster", 1, function() replan(); if Q.RunWindow then Q.RunWindow.Soon() end end) end end)
 local function boss(name)
   -- (noted with the guide off too: the next run is told by it)
   if not (RG.inst and Q.char and Q.char.runNotes and D:Ready()) then return end
@@ -903,7 +1246,7 @@ local function boss(name)
     -- (his name in the player's language: matched to the one the parts use)
     for _, p in ipairs(parts()) do
       for _, b in ipairs(p.stops) do
-        if b.kind == "boss" and (b.name == name or b.nid and D:LocalName("c" .. b.nid) == name) then
+        if b.kind == "boss" and (b.name == name or b.spec.enc == name or b.nid and D:LocalName("c" .. b.nid) == name) then
           local n = state()
           n.last, n.old[b.name], n.seen[b.name] = b.name, nil, now()
         end
@@ -925,7 +1268,12 @@ Q:On("ENCOUNTER_START", function(id, name)
   local n, cur = state(), Q.Runs:Current()
   for _, p in ipairs(parts()) do
     for _, b in ipairs(p.stops) do
-      if b.kind == "boss" and (b.name == name or b.nid and D:LocalName("c" .. b.nid) == name) and killed(b.name) then
+      -- (he's here: what calls him is done)
+      if b.kind == "boss" and b.spec.step and not n.ev["call:" .. b.name] and (b.name == name or b.spec.enc == name or b.nid and D:LocalName("c" .. b.nid) == name) then
+        n.ev["call:" .. b.name] = true
+        soon()
+      end
+      if b.kind == "boss" and (b.name == name or b.spec.enc == name or b.nid and D:LocalName("c" .. b.nid) == name) and killed(b.name, b.spec.enc) then
         local k = cur and cur.kills[b.name:lower()]
         if not (k and k.how == "hand") and n.seen[b.name] and now() - n.seen[b.name] > RG.AGAIN then Q.Runs:NewRun(); return end
       end

@@ -7,7 +7,13 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    new = {
+      "The dungeon steps work with EverArrow's dungeon map: \"Map\" shows a boss in the middle of it, \"Lead me here\" or a click on a step sends the arrow there first, and a boss you pick on the map is the one in the window.",
+      "Bosses that only come when you do something say so: what to break, ring or use, which items somebody has to bring, where they come from, and who in your group has them. 13 summoned bosses were added, such as Urok Doomhowl, Theldren, Postmaster Malown and Solakar Flamewreath.",
+      "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
+    },
     changed = {
+      "Everything about a boss is now in the big window's Dungeons page: loot, quest items, recipes, the fight and your runs. \"Before you go in\" lists what to bring, which quests to have, and who is called inside.",
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {

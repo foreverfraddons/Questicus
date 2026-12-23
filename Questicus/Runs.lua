@@ -67,7 +67,9 @@ function R:Begin(e)
   cur = { area = e.area, wing = e.wing, name = e.title or e.name, start = t, seen = t, xp = 0, money = 0, kills = {}, loot = {},
     level = Q.player.level, bosses = 0 }
   local list = Q.Bosses and Q.Bosses:List(e)
-  cur.bosses = list and #list or 0
+  -- (those not in every run - rare, or only when somebody brings something - don't count)
+  for _, b in ipairs(list or {}) do if not b.extra then cur.bosses = cur.bosses + 1 end end
+  cur.last = list and list.last and list.last:lower() or nil
   Q.char.runCur = cur
   changed()
   return cur
@@ -115,6 +117,24 @@ function R:BossFor(e, name, nid, encounter)
     end
   end
 end
+-- a fight with several bosses in it (their encounter has a name of its own): all of them
+function R:BossesFor(e, name, nid, encounter)
+  local enc = QuesticusCollect and QuesticusCollect.benc
+  local n = type(name) == "string" and norm(name) or nil
+  local known = encounter and enc and type(enc[encounter]) == "string" and norm(enc[encounter]) or nil
+  local out, en = {}, nil
+  for _, b in ipairs(e and (n or known) and Q.Bosses and Q.Bosses:List(e) or {}) do
+    if b.enc and (norm(b.enc) == n or norm(b.enc) == known) then out[#out + 1] = b; en = b.enc end
+  end
+  if #out > 0 then return out, en end
+  local b = R:BossFor(e, name, nid, encounter)
+  -- (his fight in another language, or noted by an older version as only him: the others in it too)
+  if b and b.enc and encounter then
+    for _, x in ipairs(Q.Bosses:List(e)) do if x.enc == b.enc then out[#out + 1] = x end end
+    return out, b.enc
+  end
+  return { b }
+end
 -- a boss died: tick it off with its time
 function R:Kill(name, how)
   local cur = R:Current()
@@ -124,9 +144,11 @@ function R:Kill(name, how)
     cur.kills[k] = { t = now() - cur.start, how = how }
     cur.seen = now()
     cur.lastBoss = { k = k, t = now() }
-    local done = 0
-    for _ in pairs(cur.kills) do done = done + 1 end
-    if cur.bosses > 0 and done >= cur.bosses and not cur.done then cur.done = now() - cur.start end
+    local done, extra = 0, {}
+    for _, b in ipairs(inside and Q.Bosses and Q.Bosses:List(inside) or {}) do if b.extra then extra[b.name:lower()] = true end end
+    for n in pairs(cur.kills) do if not extra[n] then done = done + 1 end end
+    -- (one too big to clear: over with its last boss)
+    if cur.bosses > 0 and (done >= cur.bosses or cur.last == k) and not cur.done then cur.done = now() - cur.start end
     changed()
   end
 end
@@ -147,14 +169,16 @@ local function onDeath(name, nid, how, encounter)
     inside = e
     R:Begin(e)
   end
-  local b = R:BossFor(inside, name, nid, encounter)
-  if not b then return end
+  local list, en = R:BossesFor(inside, name, nid, encounter)
+  if not list[1] then return end
   if encounter and type(name) == "string" and QuesticusCollect and Q.db.collect ~= false then
     QuesticusCollect.benc = QuesticusCollect.benc or {}
-    QuesticusCollect.benc[encounter] = b.name                -- this encounter is that boss, from now on
+    QuesticusCollect.benc[encounter] = en or list[1].name    -- this encounter is that boss (or fight), from now on
   end
-  if b.name ~= name then Q:Send("QC_BOSS_DIED", b.name, nil, how) end   -- (an encounter by its own name: the boss it stands for)
-  R:Kill(b.name, how)
+  for _, b in ipairs(list) do
+    if b.name ~= name then Q:Send("QC_BOSS_DIED", b.name, nil, how) end   -- (an encounter by its own name: the boss it stands for)
+    R:Kill(b.name, how)
+  end
 end
 
 -- ------------------------------------------------------------------ loot (the loot chat lines)
@@ -201,7 +225,13 @@ local function onLoot(text)
   -- which boss it came from: the corpse being looted, else the boss killed in the last few minutes
   local boss = R.lootFrom
   if not boss and cur.lastBoss and now() - (cur.lastBoss.t or 0) < 180 then boss = cur.lastBoss.k end
-  cur.loot[#cur.loot + 1] = { id = id, link = link, who = who, n = n, t = now() - cur.start, boss = boss }
+  local l = { id = id, link = link, who = who, n = n, t = now() - cur.start, boss = boss }
+  -- (yours and better than what you wear at that moment: "what you got" at the end of the run)
+  if Q.UnitName and who == Q.UnitName("player") and Q.Gear and Q.Gear.Upgrade then
+    local ok, gain = pcall(Q.Gear.Upgrade, Q.Gear, link)
+    if ok and type(gain) == "number" and gain > 0 then l.up = true end
+  end
+  cur.loot[#cur.loot + 1] = l
   cur.seen = now()
   changed()
 end

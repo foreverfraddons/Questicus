@@ -59,7 +59,7 @@ T.ROLES = {
   { "accent", "Accent" }, { "gold", "Titles" }, { "text", "Text" }, { "dim", "Soft text" },
 }
 -- windows the transparency applies to (things you look through while playing); the rest stay solid
-T.SEE_THROUGH = { QuesticusGuide = true, QuesticusTracker = true, QuesticusBosses = true, QuesticusCollectibles = true,
+T.SEE_THROUGH = { QuesticusGuide = true, QuesticusTracker = true, QuesticusCollectibles = true,
   QuesticusDetails = true, QuesticusDungeons = true, QuesticusDungeon = true }
 local skinned, allSets, bars = setmetatable({}, { __mode = "k" }), {}, {}
 local ccColors

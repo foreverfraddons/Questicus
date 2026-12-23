@@ -877,21 +877,228 @@ local function runsPage(c, w, y)
   end
   return y
 end
+-- one boss: everything he drops, the fight, your runs (user 2026-12-23: "build the whole boss breakdown, quests items recipes etc etc into the big
+-- display window so its not a seperate pop out")
+local function lootBox(c, x, y, w, title, list, note, sub)
+  c:Text(x + 11, y + 9, w - 130, title, 13, "accent")
+  if note then c:Text(x + w - 11, y + 10, 118, note, 12, "dim", { right = true }) end
+  local yy = y + 30
+  for _, it in ipairs(list) do
+    local name, icon, q, there = K.ItemLook(it.id)
+    if not there then HB.loading = true end
+    c:Rect(x + 6, yy, w - 12, 1, "line", 0.5)
+    c:Card(x + 3, yy + 1, w - 6, 38, { flat = true, item = it.id, fn = function() if Q.GearWhy then Q.GearWhy:Show(it.id, GG.Role()) end end,
+      tip = it.cat == "boss" and { L["Click: why it's better, stat by stat"] } or nil })
+    c:Icon(x + 11, yy + 6, 28, icon, q)
+    local g = (it.cat == "boss" or it.cat == "world") and GG.Gain(it.id) or nil
+    local tw = w - 48 - (type(g) == "number" and g > 0 and 104 or g == "worn" and 104 or 58)
+    c:Text(x + 48, yy + 5, tw, name, 12, q)
+    c:Text(x + 48, yy + 21, tw, sub and sub(it) or Q.Bosses.ItemSub(it.id), 11, "dim")
+    if type(g) == "number" and g > 0 then c:Text(x + w - 56, yy + 13, 50, gainText(g), 12, GREEN, { right = true })
+    elseif g == "worn" then c:Text(x + w - 56, yy + 13, 50, L["worn"], 12, "dim", { right = true }) end
+    c:Text(x + w - 11, yy + 13, 44, Q.Bosses.Percent(it.chance), 12, "text", { right = true })
+    yy = yy + 40
+  end
+  c:Card(x, y, w, yy - y + 3, { under = true })
+  return yy + 11
+end
+local function bossPage(c, w, y, e, b, ups)
+  local BT, RW, RG, R, st = Q.Bosses, Q.RunWindow, Q.RunGuide, Q.Runs, HB.St("dungeons")
+  local lw = 236
+  local yy = y
+  for _, x in ipairs(BT:List(e)) do
+    local dead = BT:Killed(e.area, x.name)
+    local on = x.name == b.name
+    c:Card(0, yy, lw, 46, { sel = on, fn = function() st.boss = x.name; HB.canvasTop(); HB.Refresh() end })
+    c:Face(8, yy + 6, 34, x, { dead = dead, ring = on and "accent" or "line", back = "bg2" })
+    c:Text(52, yy + 8, lw - 60, BT:Name(x), 12, dead and "dim" or on and "gold" or "text")
+    local n = ups and x.nid and ups.npc[x.nid] and #ups.npc[x.nid] or 0
+    c:Text(52, yy + 25, lw - 60, n == 1 and L["1 upgrade"] or n > 1 and L("%d upgrades", n) or x.extra and L["not in every run"] or "", 12, n > 0 and GREEN or "dim")
+    yy = yy + 50
+  end
+  local x, cw = lw + 12, w - lw - 12
+  local ry = y
+  c:Card(x, ry, cw, 82)
+  c:Face(x + 13, ry + 13, 56, b, { ring = "gold", back = "bg2" })
+  c:Text(x + 84, ry + 20, cw - 250, BT:Name(b), 17, "gold")
+  c:Text(x + 84, ry + 44, cw - 250, BT:Rank(b), 12, "dim")
+  local cur = R:Current()
+  if cur and cur.area == e.area and not cur.ended then
+    local dead = BT:Killed(e.area, b.name)
+    c:Button(x + cw - 12, ry + 14, 140, 24, dead and L["Not killed"] or L["Mark as killed"], function() BT:SetKilled(e.area, b.name, not dead); HB.Soon(0.05) end, { right = true })
+  end
+  if Q.Author and Q.Author:IsAuthor() then c:Button(x + cw - 12, ry + 44, 140, 24, L["Edit fight notes"], function() Q.Author:Edit("boss:" .. b.name:lower(), b.name .. " - fight notes") end, { right = true }) end
+  ry = ry + 90
+  if b.spec then
+    local chk = RG.Check(b.spec)
+    if chk.state ~= "no" then
+      local h = RW.Condition(c, x, ry, cw, { b = b, chk = chk, state = chk.state == "missing" and "missing" or "todo" }, true)
+      if h > 0 then ry = ry + h + 8 end
+    end
+    if b.spec.tip then
+      local _, h = c:Text(x + 4, ry, cw - 8, L[b.spec.tip], 12, "dim", { wrap = true })
+      ry = ry + h + 10
+    end
+  end
+  local cat = { boss = {}, quest = {}, recipe = {}, world = {} }
+  for _, it in ipairs(BT:Loot(b)) do table.insert(cat[it.cat], it) end
+  -- (what is better for you and below blue: it's there too)
+  local has = {}
+  for _, it in ipairs(cat.boss) do has[it.id] = true end
+  for _, id in ipairs(ups and b.nid and ups.npc[b.nid] or {}) do
+    if not has[id] then
+      for k, it in ipairs(cat.world) do if it.id == id then table.remove(cat.world, k); break end end
+      local ch
+      for _, d in ipairs(BT.NpcDrops(b.nid)) do if d[1] == id then ch = d[2] end end
+      table.insert(cat.boss, 1, { id = id, chance = ch, cat = "boss" })
+    end
+  end
+  while #cat.world > 12 do table.remove(cat.world) end
+  -- (recipes that drop all over the world and hardly ever here: left out)
+  for k = #cat.recipe, 1, -1 do if (cat.recipe[k].chance or 0) < 0.002 then table.remove(cat.recipe, k) end end
+  local a = floor((cw - 12) * 0.56)
+  local x2, w2 = x + a + 12, cw - a - 12
+  local ly = ry
+  if #cat.boss > 0 then ly = lootBox(c, x, ly, a, L["Loot"], cat.boss, L["better for you"])
+  else c:Text(x + 4, ly + 4, a - 8, L["No loot known yet."], 12, "dim"); ly = ly + 28 end
+  if #cat.quest > 0 then
+    ly = lootBox(c, x, ly, a, #cat.quest == 1 and L["Quest item"] or L["Quest items"], cat.quest, nil, function(it)
+      return it.quest and (it.part and L("A part of what %s needs", RW.Title(it.quest)) or L("For %s", RW.Title(it.quest))) or BT.ItemSub(it.id)
+    end)
+  end
+  if #cat.world > 0 then ly = lootBox(c, x, ly, a, L["World drops"], cat.world) end
+  -- the fight
+  local lines = BT:Fight(b)
+  c:Text(x2 + 11, ry + 9, w2 - 22, L["The fight"], 13, "accent")
+  local _, h = c:Text(x2 + 11, ry + 31, w2 - 22, #lines > 0 and table.concat(lines, "\n") or L["No fight notes yet."], 12, "dim", { wrap = true })
+  c:Card(x2, ry, w2, h + 42, { under = true })
+  ry = ry + h + 50
+  if #cat.recipe > 0 then ry = lootBox(c, x2, ry, w2, L["Recipes"], cat.recipe) end
+  -- your runs of it
+  local mine, best = {}, nil
+  for _, r in ipairs(R.store()) do
+    if r.area == e.area and (r.wing or false) == (e.wing or false) then
+      if #mine < 4 then mine[#mine + 1] = r end
+      if r.done and (not best or r.done < best) then best = r.done end
+    end
+  end
+  if #mine > 0 then
+    c:Text(x2 + 11, ry + 9, w2 - 120, L["Your runs"], 13, "accent")
+    if best then c:Text(x2 + w2 - 11, ry + 10, 110, L("best %s", R.Clock(best)), 12, "dim", { right = true }) end
+    local by = ry + 31
+    for _, r in ipairs(mine) do
+      c:Card(x2 + 3, by, w2 - 6, 20, { flat = true, fn = function() R:ShowRun(r) end, tip = { date and r.start and date("%Y-%m-%d %H:%M", r.start) or "?", L["Click: its bosses and loot"] } })
+      c:Text(x2 + 11, by + 3, 60, date and r.start and date("%m-%d", r.start) or "", 12, "dim")
+      c:Text(x2 + 62, by + 3, 60, r.done and R.Clock(r.done) or "-", 12, "text")
+      c:Text(x2 + 118, by + 3, 70, R.Money(r.money), 12, "gold")
+      c:Text(x2 + w2 - 11, by + 3, w2 - 200, (BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp or 0) or tostring(r.xp or 0)) .. " XP", 12, "text", { right = true })
+      by = by + 20
+    end
+    c:Card(x2, ry, w2, by - ry + 6, { under = true })
+    ry = by + 14
+  end
+  return max(yy, ly, ry)
+end
+-- before you go in: what to bring, which quests to have, who is called in there
+local function before(c, x, y, w, e, bosses)
+  local RG, RW, DG = Q.RunGuide, Q.RunWindow, Q.Dungeons
+  local cols = {}
+  local take, seen, call, have = {}, {}, {}, 0
+  for _, b in ipairs(bosses) do
+    local spec = b.spec
+    local chk = spec and RG.Check(spec)
+    if chk and chk.state ~= "no" then
+      local nm = Q.Bosses:Name(b)
+      for _, n in ipairs(chk.needs) do
+        -- (one that is found in there is nothing to bring)
+        local from = spec.need and n.need.k
+        if seen[n.id] then seen[n.id].t = seen[n.id].t .. ", " .. nm
+        elseif not from or n.ok then
+          local r = RW.Need(n)
+          local t = { icon = r.icon, q = r.q, name = r.name, t = nm, ok = n.ok, say = r.ok and r.have or L["nobody has it"], item = n.id, from = r.from, bring = true }
+          seen[n.id] = t; take[#take + 1] = t
+        end
+      end
+      if spec.call and #chk.needs == 0 and not spec.quest then call[#call + 1] = { face = b, name = nm, t = L[spec.call], blue = true } end
+    end
+  end
+  local qs, n = {}, 0
+  for _, id in ipairs(e.quests) do
+    local s = DG:QuestState(id, Q.player.level or 1)
+    if s == "log" or s == "can" then
+      n = n + 1
+      if s == "log" then have = have + 1 end
+      local i = QS:Info(id)
+      qs[#qs + 1] = { icon = s == "log" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon", plain = true, name = i and i.title or "?", ok = s == "log",
+        say = s ~= "log" and L["pick it up"] or "", quest = s == "can" and id or nil, t = i and i.givers and i.givers[1] and D:Name(i.givers[1]) or "" }
+    end
+  end
+  table.sort(qs, function(a, b) if a.ok ~= b.ok then return not a.ok end return a.name < b.name end)
+  if #take > 0 then cols[#cols + 1] = { L["Bring with you"], "", take } end
+  if #qs > 0 then cols[#cols + 1] = { L["Quests first"], L("%d of %d", have, n), qs } end
+  if #call > 0 then cols[#cols + 1] = { L["Called inside"], "", call } end
+  if #take == 0 and #call == 0 then return y end
+  c:Text(x + 2, y, w, L["Before you go in"], 13, "accent"); y = y + 22
+  local gap = 8
+  local cw = floor((w - gap * (#cols - 1)) / #cols)
+  local bottom = y
+  for i, col in ipairs(cols) do
+    local cx = x + (i - 1) * (cw + gap)
+    local nw = col[2] ~= "" and 56 or 0
+    c:Text(cx + 9, y + 8, cw - nw - 20, col[1], 12, "gold")
+    if nw > 0 then c:Text(cx + cw - 9, y + 8, nw, col[2], 11, "dim", { right = true }) end
+    local yy = y + 28
+    for k = 1, min(#col[3], 5) do
+      local r = col[3][k]
+      c:Rect(cx + 6, yy, cw - 12, 1, "line", 0.5)
+      c:Card(cx + 3, yy + 1, cw - 6, 36, { flat = true, item = r.item, tip = { not r.item and r.name or r.from or false, r.t, r.quest and L["Click: the route goes there first"] or nil },
+        fn = r.quest and function() GG.Focus(r.quest); HB.Soon() end or r.face and function() Q.Bosses:ShowBoss(e, r.face) end or nil })
+      if r.face then c:Face(cx + 9, yy + 6, 26, r.face, { back = "bg2", ring = "line" })
+      elseif r.plain then c:Icon(cx + 12, yy + 10, 17, r.icon)
+      else c:Icon(cx + 9, yy + 6, 26, r.icon, r.q) end
+      if not r.blue then c:Icon(cx + cw - 22, yy + 12, 13, r.ok and "Interface\\RaidFrame\\ReadyCheck-Ready" or "Interface\\RaidFrame\\ReadyCheck-NotReady") end
+      local tw = cw - 42 - (r.blue and 8 or 26)
+      c:Text(cx + 41, yy + 5, tw, r.name, 12, "text")
+      c:Text(cx + 41, yy + 20, tw, (r.say and r.say ~= "" and r.say .. ". " or "") .. r.t, 11, "dim")
+      yy = yy + 37
+    end
+    if #col[3] > 5 then c:Text(cx + 9, yy + 4, cw - 18, L("and %d more", #col[3] - 5), 11, "dim"); yy = yy + 20 end
+    c.beforeCards = c.beforeCards or {}
+    c.beforeCards[i] = { cx, cw }
+    bottom = max(bottom, yy + 4)
+  end
+  for i = 1, #cols do c:Card(c.beforeCards[i][1], y, c.beforeCards[i][2], bottom - y, { under = true }) end
+  return bottom + 12
+end
 HB.Page({ key = "dungeons", title = "Dungeons", icon = Q.MEDIA .. "p_portal", enter = function(e)
   local st = HB.St("dungeons")
-  if type(e) == "table" then st.pick = { area = e.area, wing = e.wing }; if st.tab == "runs" then st.tab = nil end; st.jump = true end
+  if e == "runs" then st.tab, st.boss = "runs", nil
+  elseif type(e) == "table" then
+    st.boss = e.boss
+    st.pick = { area = e.area, wing = e.wing }; if st.tab == "runs" then st.tab = nil end; st.jump = true end
 end, draw = function(c, w)
   local DG, st = Q.Dungeons, HB.St("dungeons")
   local tab = st.tab or "you"
   local function to(t) return function() st.tab = t; HB.canvasTop(); HB.Refresh() end end
-  c:Tabs(w, 0, { { L["For you"], to("you"), tab == "you" }, { L["All"], to("all"), tab == "all" }, { L["Your runs"], to("runs"), tab == "runs" } })
-  c:Text(0, 2, 300, L["Dungeons"], 18, "accent")
+  local one = st.boss and st.pick and DG.EntryOf(st.pick.area, st.pick.wing) or nil
+  local boss
+  for _, b in ipairs(one and Q.Bosses:List(one) or {}) do if b.name == st.boss then boss = b end end
+  if not boss then st.boss = nil end
+  if boss then
+    c:Tabs(w, 0, { { L["All dungeons"], function() st.boss = nil; HB.canvasTop(); HB.Refresh() end }, { L["Lead me there"], function() HB.LeadTo(one.area, DG.Title(one)) end } })
+  else c:Tabs(w, 0, { { L["For you"], to("you"), tab == "you" }, { L["All"], to("all"), tab == "all" }, { L["Your runs"], to("runs"), tab == "runs" } }) end
+  c:Text(0, 2, w - 280, boss and DG.Title(one) or L["Dungeons"], 18, "accent")
   local y = 38
-  if tab == "runs" then return runsPage(c, w, y) end
+  if tab == "runs" and not st.boss then return runsPage(c, w, y) end
   local lv = Q.player.level or 1
   GG.Hold(true)
   local ups, loading = upgrades()
   if loading then HB.loading = true end
+  if boss then
+    local h = bossPage(c, w, y, one, boss, ups[one.area])
+    GG.Hold(false)
+    return h
+  end
   local list = {}
   for i, e in ipairs(DG:List()) do
     local open, inlog = 0, 0
@@ -958,6 +1165,7 @@ end, draw = function(c, w)
   local bosses = bossesOf(e)
   local today = {}
   for _, d in ipairs(Q.Farm.DUNGEONS) do if d.area == e.area then for _, npc in ipairs(d.bosses) do today[npc] = Q.Farm.Today().done[npc] and true or nil end end end
+  ry = before(c, dx, ry, dw, e, bosses)
   local _, rest = wingUps(u, e)
   local none = #bosses == 0
   if none then c:Text(dx, ry, dw, L["Its bosses aren't known yet: they're written down when you fight them."], 12, "dim", { wrap = true }); ry = ry + 26 end
@@ -987,9 +1195,9 @@ end, draw = function(c, w)
     end
     for i, b in ipairs(bosses) do
       local dead = BT:Killed(e.area, b.name) or b.nid and today[b.nid] or false
-      local nm = b.nid and D.db.npc[b.nid] and D:Name("c" .. b.nid) or b.name
+      local nm = Q.Bosses:Name(b)
       c:Card(dx + 3, by, 202, 24, { flat = true, fn = function() BT:ShowBoss(e, b) end, right = function() BT:SetKilled(e.area, b.name, not BT:Killed(e.area, b.name)); HB.Soon() end,
-        tip = { nm, L["Click: loot, stats and fight - right-click: tick off / undo"] } })
+        tip = { nm, b.extra and L["Not in every run: rare, or he only comes when somebody brings something."] or false, L["Click: loot, stats and fight - right-click: tick off / undo"] } })
       c:Tick(dx + 10, by + 5, dead)
       c:Text(dx + 31, by + 5, 172, nm, 12, dead and "dim" or "text")
       drops(u and b.nid and u.npc[b.nid] or {}, by)

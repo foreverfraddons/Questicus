@@ -68,6 +68,7 @@ Way.lua
 LFG.lua
 Options.lua
 Kit.lua
+RunWindow.lua
 Hub.lua
 HubPages.lua
 HubGear.lua

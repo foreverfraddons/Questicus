@@ -768,11 +768,11 @@ local function build()
     function(v) db.marks.plates = v; Q.Marks:RefreshPlates() end, "An X over mobs your quests need, a star over quest givers.")
 
   -- 5. Dungeons
-  p = page("Dungeons", "The boss tracker that opens inside a dungeon.")
-  check(p, "Boss tracker in dungeons", function() return db.bossTracker ~= false end,
-    function(v) db.bossTracker = v end, "Boss portraits, fights and loot, ticked off as you kill them. Also when the route's dungeon step comes up.")
-  check(p, "Low profile (just the names)", function() return db.bossLow == true end,
-    function(v) db.bossLow = v; if Q.Bosses then Q.Bosses:Refresh() end end, "A plain list of the bosses, ticked off as you kill them. Click a name for its loot.")
+  p = page("Dungeons", "The boss window: what the guide's window turns into inside a dungeon.")
+  check(p, "Boss window in dungeons", function() return db.bossTracker ~= false end,
+    function(v) db.bossTracker = v; Q.Guide:Refresh() end, "Inside a dungeon the guide shows the run: time, gold and XP, the bosses with their loot, what makes them come, and the next steps.")
+  choice(p, "Its size", { { "small", "Small", "One line: time, gold, XP and the next bosses. Click a head for his loot." }, { "normal", "Normal", "The boss you're on with his loot, and the next steps." },
+    { "large", "Large", "Every boss with his loot." } }, function() return Q.RunWindow.Size() end, function(v) Q.RunWindow.SetSize(v) end, 72)
   check(p, "Step by step through dungeons", function() return Q.prefs.runGuide ~= false end,
     function(v) if v then Q.prefs.runGuide = nil else Q.prefs.runGuide = false end; Q:Send("QC_PREFS_CHANGED") end, "Inside a dungeon the route is the run itself: bosses, doors, quest spots, then the way out. EverArrow leads you and shows it on its map.")
   buttons(p, { { "Run history", 110, function() SlashCmdList.QUESTICUS("runs") end, "Every dungeon run: time, gold, XP and loot (also /qc runs)." } })

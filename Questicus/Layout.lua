@@ -38,10 +38,6 @@ local ELEMS = {
     store = function() return Q.db.popups end,
     size = function() return 300, 56 end, frame = function() return _G.QuesticusPopupAnchor end,
     note = "Quest item and objective pop-ups show here, one under the other." },
-  { key = "bosses", label = "Boss tracker", point = "CENTER", x = 0, y = 0,
-    store = function() Q.db.bossWin = Q.db.bossWin or {}; return Q.db.bossWin end,
-    size = frameSize("QuesticusBosses", 300, 120), frame = function() return _G.QuesticusBosses end,
-    note = "Opens by itself inside a dungeon." },
 }
 LM.ELEMS = ELEMS
 local BY = {}
@@ -359,13 +355,6 @@ BUILD.popups = function()
   F.check("Show pop-ups", function() return p.on end, function(v) p.on = v end)
   F.check("Sound", function() return p.sound end, function(v) p.sound = v end)
   F.button("Reset the spot", function() p.at = nil; LM:Replace() end)
-  F.done()
-  return w
-end
-BUILD.bosses = function()
-  local w, F = optWindow("bosses", "Boss tracker", 300)
-  F.note("Opens by itself inside a dungeon.", 1)
-  F.button("Reset the spot", function() Q.db.bossWin = Q.db.bossWin or {}; Q.db.bossWin.at = nil; LM:Replace() end)
   F.done()
   return w
 end

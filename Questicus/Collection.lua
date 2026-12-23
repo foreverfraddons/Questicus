@@ -113,12 +113,6 @@ function CM.ApplyAll()
   if Q.Marks then try(Q.Marks.RefreshPlates, Q.Marks) end
   if Q.Tracker then try(Q.Tracker.ApplyBlizzard, Q.Tracker); try(Q.Tracker.Refresh, Q.Tracker) end
   if Q.QuestItem then try(Q.QuestItem.Refresh, Q.QuestItem) end
-  if on then
-    for _, n in ipairs({ "QuesticusBosses", "QuesticusBoss" }) do
-      local f = _G[n]
-      if f and f.Hide then f:Hide() end
-    end
-  end
 end
 
 -- how much has been collected

@@ -2,6 +2,10 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The dungeon steps work with EverArrow's dungeon map: \"Map\" shows a boss in the middle of it, \"Lead me here\" or a click on a step sends the arrow there first, and a boss you pick on the map is the one in the window."] = "地城步驟現在與 EverArrow 的地城地圖配合：“地圖”會以該首領為中心顯示，“帶我去這裡”或點擊某個步驟會讓箭頭先指向那裡，在地圖上選擇的首領也會顯示在視窗中。"
+t["Bosses that only come when you do something say so: what to break, ring or use, which items somebody has to bring, where they come from, and who in your group has them. 13 summoned bosses were added, such as Urok Doomhowl, Theldren, Postmaster Malown and Solakar Flamewreath."] = "需要做某些事才會出現的首領現在會說明：要打碎、敲響或使用什麼，需要有人帶來哪些物品、從哪裡獲得，以及隊伍中誰有。新增 13 個召喚首領，例如 Urok Doomhowl、Theldren、Postmaster Malown 和 Solakar Flamewreath。"
+t["Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss."] = "在地城內，向導視窗現在就是首領視窗：本次的時間、金幣和經驗，所有首領的頭像（已擊殺的打勾），當前首領的掉落以及接下來的步驟。首領條和單獨的首領彈窗已移除。“大小”按鈕可切換為一行、普通或所有首領列表。"
+t["Everything about a boss is now in the big window's Dungeons page: loot, quest items, recipes, the fight and your runs. \"Before you go in\" lists what to bring, which quests to have, and who is called inside."] = "關於首領的一切現在都在大視窗的地城頁面：掉落、任務物品、配方、戰鬥說明和你的記錄。“進入之前”列出需要携帶什麼、需要哪些任務以及哪些首領在裡面召喚。"
 t["An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot."] = "只有多個角色在該地點都沒找到人時，才會略去這個NPC。只要有人在那裡見過他，該地點就會一直保留；如果你在別處與他交談，那裡會作為新地點加入。"
 t["Before the route hearths you away, it now gets the flight path close by even when it lies the other way."] = "用爐石離開前，路線現在會先獲取附近的飛行點，即使它在相反方向。"
 t["The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids."] = "如果你不是德鲁伊，路線不再帶你去月光林地永夜港的飛行管理員：他們只運送德鲁伊。"

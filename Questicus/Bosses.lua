@@ -1,6 +1,6 @@
--- Questicus boss tracker: when you're in a dungeon (or the route's dungeon step is up), a bar of
--- boss portraits pops up. Click a boss for its stats, how the fight works and what it drops (with
--- drop chances); bosses get ticked off as you kill them. Right-click a portrait to tick / untick.
+-- Questicus' bosses: which ones a dungeon has, their pictures, how the fight works, what they drop (with drop chances)
+-- and which are dead in this run. Shown by the boss window (RunWindow.lua: the guide's window inside a dungeon) and the
+-- big window's Dungeons page.
 -- Sources: the game's Adventure Guide (bosses, portraits, abilities, loot), ForeverDB (levels, drop
 -- chances, named elites) and bosses this account has fought (recorded, for WoW Forever's new
 -- dungeons until the data has them). The author can add fight notes ("boss:<name>").
@@ -12,15 +12,6 @@ Q.Bosses = BT
 
 local GOLD, DIM = T.HEX.gold, T.HEX.dim
 local function c(hex, s) return Q.Color(hex, s) end
--- texture coordinates on a portrait: WoW Forever forbids SetTexCoord on a masked texture - the round mask
--- comes off for it and goes back on
-local function iconCoord(s, ...)
-  local mk = s.mask
-  if mk and s.icon.RemoveMaskTexture then pcall(s.icon.RemoveMaskTexture, s.icon, mk) end
-  s.icon:SetTexCoord(...)
-  if mk and s.icon.AddMaskTexture then pcall(s.icon.AddMaskTexture, s.icon, mk) end
-end
-local QUALITY = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80" }
 
 -- ------------------------------------------------------------------ Adventure Guide
 local ej = {}
@@ -145,7 +136,27 @@ local function recorded(dname)
   local r = QuesticusCollect and QuesticusCollect.dboss and QuesticusCollect.dboss[dname]
   return r or {}
 end
+local list
+-- the bosses of a dungeon: those the run guide knows, in walking order, then the others the game or the database has
 function BT:List(e)
+  local l = list(e)
+  local plan, last = nil, nil
+  if Q.RunGuide and Q.RunGuide.Bosses then plan, last = Q.RunGuide.Bosses(e.area, e.wing) end
+  if not plan then return l end
+  local by, used, out = {}, {}, { last = last }
+  for _, b in ipairs(l) do by[b.name:lower()] = b; if b.nid then by[b.nid] = by[b.nid] or b end end
+  for i, p in ipairs(plan) do
+    -- (two in one fight: the game has it under both their names)
+    p.enc = p.spec.enc
+    if p.enc and by[p.enc:lower()] then used[by[p.enc:lower()]] = true end
+    local b = by[p.name:lower()] or p.nid and by[p.nid]
+    if b then used[b] = true; for k, v in pairs(b) do if p[k] == nil then p[k] = v end end end
+    out[i] = p
+  end
+  for _, b in ipairs(l) do if not used[b] then b.extra = true; out[#out + 1] = b end end
+  return out
+end
+function list(e)
   local out, byName = {}, {}
   local names = Q.Dungeons and Q.Dungeons.BossNames and Q.Dungeons.BossNames(e)
   local function add(b)
@@ -238,8 +249,10 @@ function BT:KillTime(area, name)
 end
 function BT:SetKilled(area, name, v)
   if Q.Runs then
-    local shown = BT.shownE
-    if not runFor(area) and shown and shown.area == area then Q.Runs:Begin(shown) end
+    local here = BT:Current()
+    if not runFor(area) and here and here.area == area then Q.Runs:Begin(here) end
+    -- (another dungeon's, in the big window: there is no run of it to tick him off in)
+    if not runFor(area) then return end
     if v then Q.Runs:Kill(name, "hand") else Q.Runs:Unkill(name) end
   else
     local r = run(area)
@@ -250,10 +263,7 @@ function BT:SetKilled(area, name, v)
   BT:Refresh()
 end
 
--- ------------------------------------------------------------------ windows
-local bar, card
-local slots = {}
-BT.slots = slots
+-- ------------------------------------------------------------------ pictures, loot, the fight (drawn by RunWindow.lua and the big window's Dungeons page)
 -- a creature's face as a still picture: its model, zoomed on the face, frozen on the first frame of
 -- standing (not moving about)
 function BT.Still(m, nid)
@@ -264,375 +274,46 @@ function BT.Still(m, nid)
   if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
   if m.SetPaused then pcall(m.SetPaused, m, true) end
 end
-
-local SLOT_W, SLOT_H, PIC = 64, 86, 50   -- a boss: its round picture, its name under it (two lines)
-local function slot(i)
-  local s = slots[i]
-  if s then return s end
-  s = CreateFrame("Button", nil, bar)
-  s:SetSize(SLOT_W, SLOT_H)
-  if s.RegisterForClicks then s:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-  s.bg = T.RFill(s, { T.c.bg[1] * 0.6, T.c.bg[2] * 0.6, T.c.bg[3] * 0.6, 1 }, 6)
-  s.icon = s:CreateTexture(nil, "ARTWORK")
-  s.icon:SetPoint("TOP", 0, -5)
-  s.icon:SetSize(PIC, PIC)
-  -- round portraits, all the same shape whatever they come from
-  if s.CreateMaskTexture then
-    local mk = s:CreateMaskTexture()
-    mk:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mk:SetAllPoints(s.icon)
-    if s.icon.AddMaskTexture then s.icon:AddMaskTexture(mk) end
-    s.mask = mk
+-- The picture: the creature's own portrait (its model, like the target frame's), else the Adventure Guide's picture, else a skull.
+-- f = { model, icon, nid }; the same creature isn't loaded again
+local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+function BT.Face(f, b)
+  local nid = b and b.nid
+  if not nid and b and b.name then local ids = D:NPCByName(b.name); nid = ids and ids[1] end
+  local key = nid or b and (b.icon or b.display) or false
+  if f.face == key and f.shown then return end
+  f.face, f.nid, f.shown = key, nid, true
+  local function flat()
+    f.model:Hide(); f.icon:Show()
+    f.icon:SetTexCoord(0, 1, 0, 1)
+    if b and b.icon then f.icon:SetTexture(b.icon); f.icon:SetTexCoord(0.2, 0.8, 0, 1)
+    elseif b and b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then pcall(SetPortraitTextureFromCreatureDisplayID, f.icon, b.display)
+    else f.icon:SetTexture(SKULL) end
   end
-  s.ring = s:CreateTexture(nil, "OVERLAY")
-  s.ring:SetTexture(Q.MEDIA .. "ring_thin")
-  s.ring:SetPoint("CENTER", s.icon, "CENTER")
-  s.ring:SetSize(PIC + 4, PIC + 4)
-  s.ring:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 0.9)
-  s.model = CreateFrame("PlayerModel", nil, s)
-  s.model:SetPoint("TOP", 0, -5)
-  s.model:SetSize(PIC, PIC)
-  -- a model set while it wasn't drawn yet stays empty: set it again when it shows
-  s.model:SetScript("OnShow", function(m)
-    local nid = BT.modelNid and BT.modelNid[m]
-    if nid then BT.Still(m, nid) end
+  if not (nid and f.model.SetCreature) then flat(); return end
+  f.icon:Hide(); f.model:Show()
+  BT.Still(f.model, nid)
+  -- no model came (the game doesn't have that creature to hand): a flat picture instead
+  Q.After(0.8, function()
+    if f.face ~= key or not f.model:IsVisible() or not f.model.GetModelFileID then return end
+    local ok, fid = pcall(f.model.GetModelFileID, f.model)
+    if ok and (Q.Secret(fid) or fid and fid ~= 0) then return end
+    flat()
   end)
-  -- (the model loads a moment later: frozen again once it's there)
-  pcall(s.model.SetScript, s.model, "OnModelLoaded", function(m)
-    if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
-    if m.SetPaused then pcall(m.SetPaused, m, true) end
-  end)
-  -- the tick sits on its own layer above the portrait (a 3D portrait would cover a plain texture)
-  s.top = CreateFrame("Frame", nil, s)
-  s.top:SetAllPoints(s)
-  s.top:SetFrameLevel(s.model:GetFrameLevel() + 5)
-  s.check = s.top:CreateTexture(nil, "OVERLAY")
-  s.check:SetSize(30, 30)
-  s.check:SetPoint("CENTER", s.icon, "CENTER", 0, 0)
-  s.check:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
-  -- the name under the picture, never over it: up to two lines, shortened past that
-  s.name = T.Text(s, 9, T.c.text)
-  s.name:SetPoint("TOP", s.icon, "BOTTOM", 0, -4)
-  s.name:SetWidth(SLOT_W - 4)
-  s.name:SetHeight(24)
-  s.name:SetJustifyH("CENTER")
-  s.name:SetJustifyV("TOP")
-  if s.name.SetWordWrap then s.name:SetWordWrap(true) end
-  if s.name.SetMaxLines then s.name:SetMaxLines(2) end
-  s:SetScript("OnClick", function(self, btn)
-    if not self.b then return end
-    if btn == "RightButton" then BT:SetKilled(bar.e.area, self.b.name, not BT:Killed(bar.e.area, self.b.name))
-    else BT:ShowBoss(bar.e, self.b) end
-  end)
-  s:SetScript("OnEnter", function(self)
-    if not self.b then return end
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(self.b.name, 1, 1, 1)
-    local area = bar and bar.e and bar.e.area
-    if area and BT:Killed(area, self.b.name) then
-      local kt = BT:KillTime(area, self.b.name)
-      GameTooltip:AddLine(L["Killed"] .. (kt and Q.Runs and (" at " .. Q.Runs.Clock(kt)) or ""), 0.5, 0.86, 0.35)
-      local got = Q.Runs and Q.Runs.LootOf and Q.Runs:LootOf(self.b.name) or {}
-      if #got == 0 then
-        GameTooltip:AddLine(L["No loot recorded from it"], 0.6, 0.6, 0.6)
-      else
-        for _, l in ipairs(got) do
-          GameTooltip:AddDoubleLine((l.link or ("item " .. tostring(l.id))) .. ((l.n or 1) > 1 and (" x" .. l.n) or ""),
-            tostring(l.who or "?"), 1, 1, 1, 0.8, 0.8, 0.8)
-        end
-      end
-    end
-    GameTooltip:AddLine(L["Click: stats, fight and loot - right-click: tick off / undo"], 0.7, 0.7, 0.7, true)
-    GameTooltip:Show()
-  end)
-  s:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  slots[i] = s
-  return s
 end
 
--- The picture: the creature's own portrait (from its look, like the target frame's), else the
--- Adventure Guide's picture - unless it's the guide's stand-in skull, which bosses without a picture
--- of their own all share - else its 3D model, else a skull.
-local DEAD_SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
-local function portrait(s, b, shared, dead)
-  s.model:Hide()
-  s.icon:Show()
-  iconCoord(s, 0, 1, 0, 1)
-  if dead then                                  -- killed this run: a skull (the tick goes over it)
-    s.icon:SetTexture(DEAD_SKULL)
-    return
-  end
-  local ownIcon = b.icon and not (shared and shared[b.icon])
-  if not b.nid then                             -- (the list was made before the database was there)
-    local ids = D:NPCByName(b.name)
-    b.nid = ids and ids[1]
-  end
-  if b.nid and s.model.SetCreature then
-    s.icon:Hide()
-    BT.modelNid = BT.modelNid or {}
-    BT.modelNid[s.model] = b.nid
-    s.model:Show()
-    BT.Still(s.model, b.nid)
-    -- no model came (the game doesn't have that creature to hand): a flat picture instead
-    Q.After(0.8, function()
-      if s.b ~= b or not s.model:IsShown() or not s.model.GetModelFileID then return end
-      local okF, fid = pcall(s.model.GetModelFileID, s.model)
-      if okF and fid and fid ~= 0 then return end
-      s.model:Hide(); s.icon:Show()
-      if ownIcon then
-        s.icon:SetTexture(b.icon); iconCoord(s, 0.2, 0.8, 0, 1)
-      elseif b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then
-        pcall(SetPortraitTextureFromCreatureDisplayID, s.icon, b.display)
-      end
-    end)
-  elseif ownIcon then
-    s.icon:SetTexture(b.icon)
-    iconCoord(s, 0.2, 0.8, 0, 1)        -- Adventure Guide portraits are wide: the middle
-  elseif b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then
-    pcall(SetPortraitTextureFromCreatureDisplayID, s.icon, b.display)
-  else
-    s.icon:SetTexture(DEAD_SKULL)
-  end
+-- a window always comes up on top of everything else (other addons' windows included)
+function BT.Front(f)
+  if not f then return end
+  f:SetFrameStrata("DIALOG")
+  if f.SetToplevel then f:SetToplevel(true) end
+  if f.SetClampedToScreen then f:SetClampedToScreen(true) end
+  f:Show()
+  if f.Raise then f:Raise() end
 end
 
--- is the window (partly) past the edge of the real screen? (WorldFrame is the screen; UIParent can be scaled past it)
-function BT.OffScreen(f)
-  local W = WorldFrame
-  if not (f and f.GetLeft and W and W.GetWidth) then return false end
-  local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-  if not (l and r and t and b) then return false end
-  local fs, ws = f:GetEffectiveScale() or 1, W:GetEffectiveScale() or 1
-  local sw, sh = (W:GetWidth() or 0) * ws, (W:GetHeight() or 0) * ws
-  if sw <= 0 or sh <= 0 then return false end
-  local slack = 20
-  return l * fs < -slack or b * fs < -slack or r * fs > sw + slack or t * fs > sh + slack
-end
-function BT:Show(e, manual)
-  if not e then return end
-  if not bar then
-    Q.db.bossWin = Q.db.bossWin or {}
-    bar = T.Window("QuesticusBosses", 300, 120, "Bosses", Q.db.bossWin)
-    bar:SetFrameStrata("MEDIUM")
-    bar.count = T.Text(bar.bar, 11, T.c.dim)
-    bar.count:SetPoint("RIGHT", bar.close, "LEFT", -6, 0)
-    bar.reset = T.Button(bar, L["New run"], 70, 18)
-    bar.reset:SetPoint("BOTTOMRIGHT", -8, 6)
-    bar.reset.tip = L["Start a new run (the current one goes into the history)"]
-    bar.reset:SetScript("OnClick", function()
-      Q.char.bossRun = nil
-      if Q.Runs then Q.Runs:NewRun() end
-      BT:Refresh()
-    end)
-    -- history of runs (averages, loot, times)
-    bar.hist = T.Button(bar, L["History"], 70, 18)
-    bar.hist:SetPoint("RIGHT", bar.reset, "LEFT", -6, 0)
-    bar.hist.tip = L["Your runs: completion time, gold, XP, loot (and who got it) and the averages"]
-    bar.hist:SetScript("OnClick", function() if Q.Runs then Q.Runs:ShowHistory(bar.e and bar.e.area) end end)
-    -- this run: time, gold and XP
-    bar.stats = T.Text(bar, 11, T.c.text)
-    bar.stats:SetPoint("BOTTOMLEFT", 10, 9)
-    bar.stats:SetPoint("RIGHT", bar.hist, "LEFT", -6, 0)
-    bar.stats:SetJustifyH("LEFT")
-    bar.stats:SetWordWrap(false)
-    local acc = 0
-    bar:HookScript("OnUpdate", function(_, el)
-      acc = acc + (el or 0)
-      if acc < 1 then return end
-      acc = 0
-      BT:Stats()
-    end)
-    bar.none = T.Text(bar, 11, T.c.dim)
-    bar.none:SetPoint("TOPLEFT", 12, -34)
-    bar.none:SetPoint("RIGHT", -12, 0)
-    -- low profile: a plain text list instead of portraits
-    bar.mode = CreateFrame("Button", nil, bar.bar)
-    bar.mode:SetSize(18, 18)
-    bar.mode:SetPoint("RIGHT", bar.count, "LEFT", -6, 0)
-    bar.mode.t = bar.mode:CreateTexture(nil, "OVERLAY")
-    bar.mode.t:SetAllPoints()
-    bar.mode.t:SetTexture("Interface\\Buttons\\UI-GuildButton-PublicNote-Up")
-    bar.mode:SetScript("OnClick", function() Q.db.bossLow = not Q.db.bossLow; BT:Refresh() end)
-    bar.mode:SetScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-      GameTooltip:AddLine(Q.db.bossLow and L["Show portraits"] or L["Low profile: just a list of names"], 1, 1, 1)
-      GameTooltip:Show()
-    end)
-    bar.mode:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- the title stops before the count and the buttons (cut with ... when the window is narrow)
-    bar.title:SetPoint("RIGHT", bar.mode, "LEFT", -6, 0)
-    bar.title:SetJustifyH("LEFT")
-    bar.title:SetWordWrap(false)
-  end
-  local wasShown = bar:IsShown()
-  bar.e = e
-  BT.shownE = e
-  -- (a dungeon you opened yourself - the Dungeons window's Bosses button - stays until you close it or walk into a
-  -- dungeon: the route's dungeon step popping up must not swap it back, user: "Bosses buttons not working in
-  -- dungeon mode")
-  bar.manual = manual and true or false
-  bar.list = BT:List(e)
-  BT.Front(bar)
-  BT:Refresh()
-  -- (opened from the Dungeons window's Bosses button: right under that window, where you clicked - the saved
-  -- spot can be off screen (a corner of a UI scaled past the screen), so "Bosses" seemed to do nothing. Dragging
-  -- it saves a spot as before)
-  -- (already open where you put it: left there)
-  if type(manual) == "table" and manual.GetBottom and bar.ClearAllPoints and (not wasShown or BT.OffScreen(bar)) then
-    bar:ClearAllPoints()
-    local below = (manual:GetBottom() or 0) > (bar:GetHeight() or 120) + 20
-    if below then bar:SetPoint("TOPLEFT", manual, "BOTTOMLEFT", 0, -8)
-    else bar:SetPoint("BOTTOMLEFT", manual, "TOPLEFT", 0, 8) end
-  elseif BT.OffScreen(bar) then
-    -- (opened any other way - entering a dungeon, /qc bosses - at a saved spot past the screen's edge: the middle
-    -- of the screen, and that spot forgotten)
-    if Q.db.bossWin then Q.db.bossWin.at = nil end
-    bar:ClearAllPoints()
-    bar:SetPoint("CENTER", UIParent, "CENTER", 0, -120)
-  end
-  -- portraits (3D models, the Adventure Guide's pictures) aren't ready on the frame they're first set:
-  -- draw again once the window is on screen
-  local function again() if bar.e == e and bar:IsShown() then bar.list = BT:List(e); BT:Refresh() end end
-  Q.After(0.05, again)
-  Q.After(0.6, again)
-  return bar.list
-end
-
--- low profile rows: the names, ticked off as you kill them; click one for its loot
-local lrows = {}
-BT.lrows = lrows
-BT.lrowBoss = {}
-local function lrow(i)
-  local r = lrows[i]
-  if r then return r end
-  r = CreateFrame("Button", nil, bar)
-  r:SetHeight(18)
-  if r.RegisterForClicks then r:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-  r.box = r:CreateTexture(nil, "ARTWORK")
-  r.box:SetSize(14, 14)
-  r.box:SetPoint("LEFT", 2, 0)
-  r.box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-  r.tick = r:CreateTexture(nil, "OVERLAY")
-  r.tick:SetSize(16, 16)
-  r.tick:SetPoint("CENTER", r.box, "CENTER", 1, 0)
-  r.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-  r.time = T.Text(r, 10, T.c.dim)
-  r.time:SetPoint("RIGHT", -2, 0)
-  r.name = T.Text(r, 12, T.c.text)
-  r.name:SetPoint("LEFT", r.box, "RIGHT", 6, 0)
-  r.name:SetPoint("RIGHT", -40, 0)
-  r.name:SetJustifyH("LEFT")
-  r.name:SetWordWrap(false)
-  r:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
-  local hl = r:GetHighlightTexture()
-  if hl then hl:SetVertexColor(1, 1, 1, 0.06) end
-  r:SetScript("OnClick", function(self, btn)
-    local b = BT.lrowBoss[self]
-    if not b then return end
-    if btn == "RightButton" then BT:SetKilled(bar.e.area, b.name, not BT:Killed(bar.e.area, b.name))
-    else BT:ShowBoss(bar.e, b) end
-  end)
-  r:SetScript("OnEnter", function(self)
-    local b = BT.lrowBoss[self]
-    if not b then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(b.name, 1, 1, 1)
-    GameTooltip:AddLine(L["Click: loot, stats and fight - right-click: tick off / undo"], 0.7, 0.7, 0.7, true)
-    GameTooltip:Show()
-  end)
-  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  lrows[i] = r
-  return r
-end
-
--- the run's line at the bottom: time (stops at the last boss), gold and XP made inside
-function BT:Stats()
-  if not (bar and bar.stats) then return end
-  local cur = Q.Runs and Q.Runs:Current()
-  if cur and bar.e and cur.area == bar.e.area and cur.wing == bar.e.wing and not cur.ended then
-    bar.stats:SetText((cur.done and c(T.HEX.good, L["Cleared "]) or "") .. Q.Runs:Summary(cur))
-  else
-    local av = Q.Runs and bar.e and Q.Runs:Averages(bar.e.area, bar.e.wing)
-    bar.stats:SetText(av and c(DIM, L("avg %s  %s  %d XP", av.time and Q.Runs.Clock(av.time) or "-", Q.Runs.Money(av.gold), math.floor(av.xp))) or "")
-  end
-end
-Q:On("QC_RUN_CHANGED", function() if bar and bar:IsShown() then BT:Refresh() end end)
-
-function BT:Refresh()
-  if not (bar and bar:IsShown() and bar.e) then return end
-  BT:Stats()
-  local e, list = bar.e, bar.list or {}
-  bar.title:SetText(Q.Color(T.HEX.accent, L["Bosses"]) .. Q.Color(DIM, " - " .. (e.title or e.name)))
-  if Q.db.bossLow then
-    for _, s in ipairs(slots) do s:Hide() end
-    local done, nextShown = 0, false
-    for i, b in ipairs(list) do
-      local r = lrow(i)
-      BT.lrowBoss[r] = b
-      local dead = BT:Killed(e.area, b.name)
-      if dead then done = done + 1 end
-      r.tick:SetShown(dead)
-      local kt = dead and BT:KillTime(e.area, b.name)
-      r.time:SetText(kt and Q.Runs.Clock(kt) or "")
-      if dead then r.name:SetText(c(DIM, b.name))
-      elseif not nextShown then nextShown = true; r.name:SetText(c(GOLD, b.name))   -- the next one to kill
-      else r.name:SetText(b.name) end
-      r:ClearAllPoints()
-      r:SetPoint("TOPLEFT", 10, -30 - (i - 1) * 19)
-      r:SetPoint("RIGHT", bar, "RIGHT", -10, 0)
-      r:Show()
-    end
-    for i = #list + 1, #lrows do lrows[i]:Hide() end
-    bar.count:SetText(#list > 0 and (done .. "/" .. #list) or "")
-    bar.none:SetText(#list == 0 and "No boss data for this dungeon yet." or "")
-    local w = 200
-    for _, r in ipairs(lrows) do
-      if r:IsShown() and r.name.GetStringWidth then w = math.max(w, (r.name:GetStringWidth() or 0) + 84) end
-    end
-    bar:SetWidth(math.min(360, math.max(290, w)))
-    bar:SetHeight(30 + math.max(1, #list) * 19 + 34)
-    return
-  end
-  for _, r in ipairs(lrows) do r:Hide() end
-  local done, per = 0, 6
-  -- an Adventure Guide picture two bosses share is its stand-in, not theirs
-  local seen, shared = {}, {}
-  for _, b in ipairs(list) do
-    if b.icon then
-      if seen[b.icon] then shared[b.icon] = true end
-      seen[b.icon] = true
-    end
-  end
-  for i, b in ipairs(list) do
-    local s = slot(i)
-    s.b = b
-    local dead = BT:Killed(e.area, b.name)
-    if dead then done = done + 1 end
-    portrait(s, b, shared, dead)
-    s.icon:SetDesaturated(false)
-    s.model:SetAlpha(1)
-    s.check:SetShown(dead)
-    s.name:SetText(dead and c(DIM, b.name) or b.name)
-    local col, row = (i - 1) % per, math.floor((i - 1) / per)
-    s:ClearAllPoints()
-    s:SetPoint("TOPLEFT", 8 + col * (SLOT_W + 2), -30 - row * (SLOT_H + 2))
-    s:Show()
-  end
-  for i = #list + 1, #slots do slots[i]:Hide() end
-  bar.count:SetText(#list > 0 and (done .. "/" .. #list) or "")
-  bar.none:SetText(#list == 0 and "No boss data for this dungeon yet - bosses you fight here are added as you meet them." or "")
-  local rows = math.max(1, math.ceil(#list / per))
-  bar:SetWidth(math.max(300, 16 + math.min(#list, per) * (SLOT_W + 2)))
-  bar:SetHeight(30 + rows * (SLOT_H + 2) + 30)
-end
-
--- one boss: header (portrait, name, level), stats and fight, then its loot as item rows
-local function itemLink(id, q)
-  local _, link = Q.GetItemInfo(id)
-  if type(link) == "string" and link:find("|Hitem:") then return link end
-  local name = Q.GetItemInfo(id) or D:Name("i" .. id)
-  return ("|cff%s|Hitem:%d::::::::::::|h[%s]|h|r"):format(QUALITY[q] or "ffffff", id, name)
-end
-local function itemSub(id)
+-- the kind of an item: "Head, Plate"
+function BT.ItemSub(id)
   if not (C_Item and C_Item.GetItemInfoInstant) then return "" end
   local ok, _, itype, sub, loc = pcall(C_Item.GetItemInfoInstant, id)
   if not ok then return "" end
@@ -643,157 +324,56 @@ local function itemSub(id)
   end
   return slot or sub or itype or ""
 end
-local lootRows = {}
-BT.tabs = {}
-local LOOT_ROWS = 4
--- a window always comes up on top of everything else (other addons' windows included)
-function BT.Front(f)
-  if not f then return end
-  f:SetFrameStrata("DIALOG")
-  if f.SetToplevel then f:SetToplevel(true) end
-  if f.SetClampedToScreen then f:SetClampedToScreen(true) end
-  f:Show()
-  if f.Raise then f:Raise() end
-end
-BT.lootRows = lootRows
-local function lootRow(i)
-  local r = lootRows[i]
-  if r then return r end
-  r = CreateFrame("Button", nil, card)
-  r:SetHeight(40)
-  if r.RegisterForClicks then r:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-  r.bg = T.RFill(r, { T.c.bg[1] * 0.55, T.c.bg[2] * 0.55, T.c.bg[3] * 0.55, 1 }, 4)
-  T.Border(r, T.c.line, 4)
-  r.icon = r:CreateTexture(nil, "ARTWORK")
-  r.icon:SetSize(32, 32)
-  r.icon:SetPoint("LEFT", 5, 0)
-  r.name = T.Text(r, 12, T.c.text)
-  r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, -2)
-  r.name:SetPoint("RIGHT", -52, 0)
-  r.name:SetWordWrap(false)
-  r.sub = T.Text(r, 10, T.c.dim)
-  r.sub:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 8, 2)
-  r.pct = T.Text(r, 12, T.c.text)
-  r.pct:SetPoint("RIGHT", -8, 0)
-  r:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
-  local hl = r:GetHighlightTexture()
-  if hl then hl:SetVertexColor(1, 1, 1, 0.05) end
-  -- hovering: the game's full item tooltip, the same as clicking the item in game
-  r:SetScript("OnEnter", function(self)
-    if not self.id then return end
-    BT.hoverRow = self
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local ok = GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, self.id)
-    if not ok then pcall(GameTooltip.SetHyperlink, GameTooltip, self.link) end
-    GameTooltip:Show()
+-- what a boss drops, sorted into: "boss" (his own, blue or better), "quest", "recipe", "world" (blue or better, drops anywhere)
+-- -> { { id, chance, q, cat, quest = id, part = put together with others for it }, ... }, best quality first
+function BT:Loot(b)
+  local items, seen = {}, {}
+  local function sort(id, chance)
+    if seen[id] then return end
+    local rec = D:Item(id)
+    local q, class = rec and rec[2], rec and rec[5]
+    if not q and C_Item and C_Item.GetItemQualityByID then q = C_Item.GetItemQualityByID(id) end
+    local qs = questsFor(id)
+    local cat
+    local mine = false
+    for _, x in ipairs(qs or {}) do if QS.log[x[1]] then mine = true end end
+    -- (cloth, potions and gear that some quest somewhere wants: only a quest item while you're on that quest)
+    if class == 9 then cat = "recipe"
+    elseif class == 12 or mine or qs and class ~= 2 and class ~= 4 and dropSources(id) <= 10 then cat = "quest"
+    elseif q and q >= 3 then cat = (chance == nil or dropSources(id) <= 4 or chance >= 0.03) and "boss" or "world" end
+    if not cat then return end
+    seen[id] = true
+    -- (of several quests: the one you're on)
+    local quest = qs and qs[1]
+    for _, x in ipairs(qs or {}) do if QS.log[x[1]] then quest = x; break end end
+    items[#items + 1] = { id = id, chance = chance, q = q or (cat == "boss" and 3 or 1), cat = cat, quest = cat == "quest" and quest and quest[1] or nil,
+      part = quest and quest[2] == "part" or nil }
+  end
+  for _, d in ipairs(b.nid and npcDrops(b.nid) or {}) do sort(d[1], d[2]) end
+  for _, id in ipairs(b.loot or {}) do sort(id, nil) end
+  table.sort(items, function(x, y)
+    if (x.q or 0) ~= (y.q or 0) then return (x.q or 0) > (y.q or 0) end
+    if (x.chance or -1) ~= (y.chance or -1) then return (x.chance or -1) > (y.chance or -1) end
+    return x.id < y.id
   end)
-  r:SetScript("OnLeave", function() BT.hoverRow = nil; GameTooltip:Hide() end)
-  r:SetScript("OnClick", function(self)
-    if not self.link then return end
-    -- the game's own handling: Shift = put the link in chat, Ctrl = dressing room
-    if HandleModifiedItemClick and HandleModifiedItemClick(self.link) then return end
-    if IsShiftKeyDown and IsShiftKeyDown() then
-      if ChatEdit_InsertLink then ChatEdit_InsertLink(self.link)
-      elseif ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(self.link) end
-      return
-    end
-    -- plain click: the game's item window, like clicking a link in chat
-    local href = self.link:match("|H(.-)|h")
-    if SetItemRef and href then pcall(SetItemRef, href, self.link, "LeftButton") end
-  end)
-  lootRows[i] = r
-  return r
+  return items
 end
-
-function BT:ShowBoss(e, b)
-  if not card then
-    card = T.Window("QuesticusBoss", 400, 300, "", nil)
-    card:SetFrameStrata("HIGH")
-    -- header: round portrait with a level badge, the boss's name
-    card.pic = CreateFrame("Frame", nil, card)
-    card.pic:SetSize(64, 64)
-    card.pic:SetPoint("TOPLEFT", 14, -30)
-    card.ring = card.pic:CreateTexture(nil, "BACKGROUND")
-    card.ring:SetPoint("TOPLEFT", -3, 3); card.ring:SetPoint("BOTTOMRIGHT", 3, -3)
-    card.ring:SetTexture(Q.MEDIA .. "disc")
-    card.ring:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
-    card.face = card.pic:CreateTexture(nil, "ARTWORK")
-    card.face:SetAllPoints()
-    if card.face.SetMask then pcall(card.face.SetMask, card.face, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
-    card.model = CreateFrame("PlayerModel", nil, card.pic)
-    card.model:SetAllPoints()
-    card.badge = CreateFrame("Frame", nil, card.pic)
-    card.badge:SetSize(26, 26)
-    card.badge:SetPoint("BOTTOMLEFT", -6, -6)
-    card.badge:SetFrameLevel(card.pic:GetFrameLevel() + 5)
-    local bdisc = card.badge:CreateTexture(nil, "ARTWORK")
-    bdisc:SetAllPoints(); bdisc:SetTexture(Q.MEDIA .. "disc"); bdisc:SetVertexColor(0.08, 0.06, 0.04, 1)
-    local bring = card.badge:CreateTexture(nil, "OVERLAY")
-    bring:SetAllPoints(); bring:SetTexture(Q.MEDIA .. "ring"); bring:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
-    card.lvl = T.Text(card.badge, 11, T.c.text)
-    card.lvl:SetPoint("CENTER", 0, 0)
-    card.name = T.Text(card, 16, T.c.text)
-    card.name:SetPoint("LEFT", card.pic, "RIGHT", 14, 6)
-    card.name:SetPoint("RIGHT", -14, 0)
-    card.rank = T.Text(card, 11, T.c.dim)
-    card.rank:SetPoint("TOPLEFT", card.name, "BOTTOMLEFT", 0, -3)
-    card.text = T.Text(card, 11, T.c.text)
-    card.text:SetPoint("TOPLEFT", 14, -104)
-    card.text:SetPoint("RIGHT", -14, 0)
-    card.text:SetJustifyH("LEFT")
-    card.text:SetSpacing(2)
-    card.lootHead = T.Text(card, 12, T.c.gold)
-    card.sb = CreateFrame("Frame", nil, card)
-    card.sb:SetWidth(6)
-    T.RFill(card.sb, { T.c.bg[1] * 0.5, T.c.bg[2] * 0.5, T.c.bg[3] * 0.5, 1 }, 3)
-    card.thumb = card.sb:CreateTexture(nil, "OVERLAY")
-    card.thumb:SetWidth(6)
-    card.thumb:SetTexture("Interface\\Buttons\\WHITE8x8")
-    card.thumb:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 0.8)
-    card.pos = T.Text(card, 10, T.c.dim)
-    if card.EnableMouseWheel then card:EnableMouseWheel(true) end
-    card:SetScript("OnMouseWheel", function(_, d) BT:ScrollLoot(d) end)
-    card.edit = T.Button(card, L["Edit fight notes"], 120, 20)
-    card.edit:SetPoint("BOTTOMRIGHT", -12, 10)
-    card.kill = T.Button(card, L["Killed"], 80, 20)
-    card.kill:SetPoint("RIGHT", card.edit, "LEFT", -8, 0)
-  end
-  if bar and bar:IsShown() and card.ClearAllPoints then
-    card:ClearAllPoints()
-    card:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -6)
-  end
-  card.title:SetText(Q.Color(DIM, e.title or e.name))
-  -- header
-  local n = b.nid and D:NPC(b.nid)
-  local lo, hi = n and n[3], n and n[4]
-  local rank = n and n[5]
-  local ranks = { [1] = "Elite", [2] = "Rare elite", [3] = "Boss", [4] = "Rare" }
-  local lvl = hi or lo or b.lvl
-  card.name:SetText(b.name)
-  card.rank:SetText((rank and ranks[rank] or "") .. ((n and n[2]) and ("  <" .. n[2] .. ">") or ""))
-  card.lvl:SetText(lvl and tostring(lvl) or "?")
-  card.model:Hide(); card.face:Show()
-
-  -- (the same still picture as in the tracker: its model first)
-  if b.nid and card.model.SetCreature then
-    card.face:Hide(); card.model:Show()
-    BT.Still(card.model, b.nid)
-  elseif b.display and SetPortraitTextureFromCreatureDisplayID then
-    pcall(SetPortraitTextureFromCreatureDisplayID, card.face, b.display)
-  elseif b.icon then
-    card.face:SetTexture(b.icon)          -- (masked round: no tex coords allowed)
-  else
-    card.face:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_8")
-  end
-  -- stats and the fight
+function BT.Percent(chance)
+  if not chance or chance <= 0 then return "?" end
+  return chance >= 0.1 and ("%d%%"):format(math.floor(chance * 100 + 0.5)) or ("%.1f%%"):format(chance * 100)
+end
+-- his name in your language; a row of fights by the name of the event, not of one of them
+function BT:Name(b)
+  if b.spec and b.spec.fights then return L[b.name] end
+  return b.nid and D.db.npc and D.db.npc[b.nid] and D:Name("c" .. b.nid) or b.name
+end
+-- level, health, what the guide says, the abilities and the author's notes of a boss, as lines
+function BT:Fight(b)
   local out = {}
   local function add(s) out[#out + 1] = s end
-  if lo and hi and lo ~= hi then add(c(DIM, L["Level "]) .. lo .. "-" .. hi) end
   local hp = b.hp or (QuesticusCollect and QuesticusCollect.bhp and b.nid and QuesticusCollect.bhp[b.nid])
   if hp then add(c(DIM, L["Health: "]) .. hp) end
   if b.desc and b.desc ~= "" then add(c(DIM, b.desc:sub(1, 240))) end
-  if #out > 0 then add(" ") end
-  add(c(GOLD, L["The fight"]))
   local note = Q.Author and Q.Author.BossNote and Q.Author:BossNote(b.name)
   if note then add(c(T.HEX.white, note)) end
   for i, a in ipairs(b.abilities or {}) do
@@ -801,168 +381,30 @@ function BT:ShowBoss(e, b)
     local pad = a.depth and a.depth > 1 and "    - " or "- "
     add(pad .. c(T.HEX.white, a.title) .. ((a.text and a.text ~= "") and c(DIM, ": " .. a.text:sub(1, 160)) or ""))
   end
-  if not note and #(b.abilities or {}) == 0 then add(c(DIM, L["No fight notes yet."])) end
-  card.text:SetText(table.concat(out, "\n"))
-  local h = (card.text.GetStringHeight and card.text:GetStringHeight()) or 0
-  if type(h) ~= "number" or h < #out * 9 then h = #out * 15 end
-  -- loot: blue (rare) and better only, as item rows
-  local items, seen = {}, {}
-  local function quality(id)
-    local rec = D:Item(id)
-    local q = rec and rec[2]
-    if not q and C_Item and C_Item.GetItemQualityByID then q = C_Item.GetItemQualityByID(id) end
-    return q
-  end
-  -- sorted into: the boss's own loot (blue+), quest items, recipes, world drops (blue+ that drop anywhere)
-  local function sort(id, chance)
-    if seen[id] then return end
-    local rec = D:Item(id)
-    local q, class = quality(id), rec and rec[5]
-    local qs = questsFor(id)
-    local cat
-    if class == 9 then cat = "recipe"
-    elseif qs or class == 12 then cat = "quest"
-    elseif q and q >= 3 then
-      cat = (chance == nil or dropSources(id) <= 4 or chance >= 0.03) and "boss" or "world"
-    end
-    if cat then
-      seen[id] = true
-      local sub
-      if cat == "quest" and qs then
-        local qi = QS:Info(qs[1][1])
-        local title = (qi and qi.title) or (D:Quest(qs[1][1]) or {})[1] or L["a quest"]
-        if qs[1][2] == "part" then
-          local x = D:QuestExtra(qs[1][1]) or {}
-          local other = {}
-          for _, it in ipairs(x[21] or {}) do if it ~= id then other[#other + 1] = "[" .. iname(it) .. "]" end end
-          sub = L["Put together"] .. (#other > 0 and (" with " .. table.concat(other, " + ")) or "") .. " for " .. title
-        else
-          sub = "For " .. title
-        end
-      end
-      items[#items + 1] = { id = id, chance = chance, q = q or (cat == "boss" and 3 or 1), cat = cat, sub = sub }
-    end
-  end
-  for _, d in ipairs(b.nid and npcDrops(b.nid) or {}) do sort(d[1], d[2]) end
-  for _, id in ipairs(b.loot or {}) do sort(id, nil) end
-  table.sort(items, function(x, y)
-    if (x.q or 0) ~= (y.q or 0) then return (x.q or 0) > (y.q or 0) end
-    return (x.chance or -1) > (y.chance or -1)
-  end)
-  local y = 104 + h + 10
-  card.lootHead:ClearAllPoints()
-  card.lootHead:SetPoint("TOPLEFT", 14, -y)
-  card.lootHead:SetText(#items > 0 and L["Loot"] or L["Loot: nothing blue or better known yet"])
-  y = y + 20
-  if card.b ~= b then card.lootOff = 0; BT.lootCat = nil end
-  -- category tabs
-  local cats = { { "boss", "Boss loot" }, { "quest", "Quest items" }, { "recipe", "Recipes" }, { "world", "World drops" } }
-  local count = {}
-  for _, it in ipairs(items) do count[it.cat] = (count[it.cat] or 0) + 1 end
-  if not BT.lootCat or not count[BT.lootCat] then
-    BT.lootCat = nil
-    for _, ct in ipairs(cats) do if count[ct[1]] and not BT.lootCat then BT.lootCat = ct[1] end end
-  end
-  local tabs = BT.tabs
-  local x = 54
-  for k, ct in ipairs(cats) do
-    local tb = tabs[k]
-    if not tb then
-      tb = T.Button(card, "", 84, 18)
-      tabs[k] = tb
-    end
-    local n = count[ct[1]] or 0
-    tb:SetText((BT.lootCat == ct[1] and "|cffffffff" or "") .. ct[2] .. " " .. n .. (BT.lootCat == ct[1] and "|r" or ""))
-    tb:SetWidth(ct[2]:len() * 6 + 26)
-    tb:ClearAllPoints()
-    tb:SetPoint("TOPLEFT", x, -(y - 20))
-    x = x + ct[2]:len() * 6 + 30
-    tb:SetShown(n > 0)
-    if n == 0 then x = x - (ct[2]:len() * 6 + 30) end
-    tb:SetScript("OnClick", function() BT.lootCat = ct[1]; card.lootOff = 0; BT:ShowBoss(card.e, card.b) end)
-  end
-  local shownItems = {}
-  for _, it in ipairs(items) do if it.cat == BT.lootCat then shownItems[#shownItems + 1] = it end end
-  y = y + 4
-  card.lootHead:SetText(#items > 0 and L["Loot"] or L["Loot: nothing known yet"])
-  items = shownItems
-  card.items, card.lootY = items, y
-  BT:DrawLoot()
-  y = y + math.min(#items, LOOT_ROWS) * 44 + (#items > LOOT_ROWS and 16 or 0)
-  card:SetHeight(math.min(820, y + 40))
-  local author = Q.Author and Q.Author:IsAuthor()
-  card.edit:SetShown(author == true)
-  card.edit:SetScript("OnClick", function() Q.Author:Edit("boss:" .. b.name:lower(), b.name .. " - fight notes") end)
-  local dead = BT:Killed(e.area, b.name)
-  card.kill:SetText(dead and L["Not killed"] or L["Killed"])
-  card.kill:SetScript("OnClick", function() BT:SetKilled(e.area, b.name, not BT:Killed(e.area, b.name)); BT:ShowBoss(e, b) end)
-  card.b, card.e = b, e
-  BT.Front(card)
-  return out, items
+  return out, note ~= nil or #(b.abilities or {}) > 0
+end
+local RANKS = { [1] = "Elite", [2] = "Rare elite", [3] = "Boss", [4] = "Rare" }
+function BT:Rank(b)
+  local n = b.nid and D:NPC(b.nid)
+  local lo, hi, rank = n and n[3], n and n[4], n and n[5]
+  local lv = lo and hi and lo ~= hi and lo .. "-" .. hi or hi or lo or b.lvl
+  local t = {}
+  if lv then t[1] = L("Level %s", lv) end
+  if rank and RANKS[rank] then t[#t + 1] = L[RANKS[rank]] end
+  return table.concat(t, ", ") .. (n and n[2] and "  <" .. n[2] .. ">" or "")
 end
 
--- the loot list: 4 rows at a time, the mouse wheel scrolls
-function BT:DrawLoot()
-  local items, off, y = card.items or {}, card.lootOff or 0, card.lootY or 0
-  for k = 1, LOOT_ROWS do
-    local it = items[off + k]
-    local r = lootRow(k)
-    if not it then r:Hide() else
-    r.link = itemLink(it.id, it.q)
-    r.id = it.id
-    local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(it.id)) or select(10, Q.GetItemInfo(it.id)) or 134400
-    r.icon:SetTexture(icon)
-    local name = Q.GetItemInfo(it.id) or D:Name("i" .. it.id)
-    r.name:SetText(c(QUALITY[it.q] or "ffffff", name))
-    r.sub:SetText(it.sub or itemSub(it.id))
-    r.pct:SetText(it.chance and it.chance > 0 and (it.chance >= 0.1 and ("%d%%"):format(math.floor(it.chance * 100 + 0.5))
-      or ("%.1f%%"):format(it.chance * 100)) or c(DIM, "?"))
-    r:ClearAllPoints()
-    r:SetPoint("TOPLEFT", 12, -(y + (k - 1) * 44))
-    r:SetPoint("RIGHT", -24, 0)
-    r:Show()
-    end
-  end
-  for i = LOOT_ROWS + 1, #lootRows do lootRows[i]:Hide() end
-  -- scroll bar on the right + "5-8 of 11"
-  local more = #items > LOOT_ROWS
-  card.sb:SetShown(more)
-  card.pos:SetShown(more)
-  if more then
-    local h = LOOT_ROWS * 44 - 4
-    card.sb:ClearAllPoints()
-    card.sb:SetPoint("TOPRIGHT", -10, -y)
-    card.sb:SetHeight(h)
-    local frac, size = off / (#items - LOOT_ROWS), LOOT_ROWS / #items
-    card.thumb:SetHeight(math.max(14, h * size))
-    card.thumb:ClearAllPoints()
-    card.thumb:SetPoint("TOP", card.sb, "TOP", 0, -(h - math.max(14, h * size)) * frac)
-    card.pos:ClearAllPoints()
-    card.pos:SetPoint("TOPRIGHT", -12, -(y + LOOT_ROWS * 44))
-    card.pos:SetText(L("%d-%d of %d - scroll for more", off + 1, math.min(#items, off + LOOT_ROWS), #items))
-  end
+-- a dungeon's bosses, one boss: in the big window's Dungeons page (they were windows of their own; user 2026-12-23)
+function BT:Show(e)
+  if e and Q.Hub then Q.Hub.Show("dungeons", { area = e.area, wing = e.wing }) end
 end
-function BT:ScrollLoot(delta)
-  if not (card and card.items) then return end
-  local max = math.max(0, #card.items - LOOT_ROWS)
-  card.lootOff = math.max(0, math.min(max, (card.lootOff or 0) - delta))
-  BT:DrawLoot()
+function BT:ShowBoss(e, b)
+  if e and b and Q.Hub then Q.Hub.Show("dungeons", { area = e.area, wing = e.wing, boss = b.name }) end
 end
-
--- item details arrive from the server a moment later: refresh names / icons / an open tooltip
-Q:On("GET_ITEM_INFO_RECEIVED", function(id)
-  if not (card and card:IsShown() and card.items) then return end
-  for _, it in ipairs(card.items) do
-    if it.id == id then
-      Q.Throttle("bosscard", 0.2, function()
-        if card:IsShown() and card.b and card.e then BT:ShowBoss(card.e, card.b) end
-        local r = BT.hoverRow
-        if r and r:IsShown() and r:IsMouseOver() and r:GetScript("OnEnter") then r:GetScript("OnEnter")(r) end
-      end)
-      return
-    end
-  end
-end)
+function BT:Refresh()
+  if Q.RunWindow then Q.RunWindow.Soon(0.05) end
+  if Q.Hub then Q.Hub.Soon(0.1) end
+end
 
 -- ------------------------------------------------------------------ where am I
 local function dungeonByName(name)
@@ -1001,7 +443,7 @@ local function sawWing(unit)
   local kind, id = Q.ParseGUID(Q.UnitGUID(unit))
   if (kind == "Creature" or kind == "Vehicle") and id and Q.Dungeons.SawNPC(mapID, id) then
     Q.After(0.2, function()
-      if BT.Auto then BT.Auto() end
+      BT:Refresh()
       if Q.Runs and Q.Runs.Refresh then Q.Runs.Refresh() end      -- (the run is that wing's too)
     end)
   end
@@ -1045,7 +487,7 @@ local function bossUnits()
       end
     end
   end
-  if bar and bar:IsShown() and bar.e == e then bar.list = BT:List(e); BT:Refresh() end
+  BT:Refresh()
 end
 Q:On("INSTANCE_ENCOUNTER_ENGAGE_UNIT", bossUnits)
 Q:On("ENCOUNTER_START", function(_, name)
@@ -1056,33 +498,9 @@ end)
 -- boss kills (boss events, deaths, corpses) are recorded by the run log (Runs.lua)
 -- (no combat log: WoW Forever forbids addons from registering COMBAT_LOG_EVENT_UNFILTERED)
 
--- pop up inside a dungeon, and when the route's dungeon step comes up
-local lastAuto
-local function auto()
-  if Q.db.bossTracker == false or (Q.CollectOnly and Q.CollectOnly()) then return end
-  local e = BT:Current()
-  if not e and bar and bar:IsShown() and bar.manual then return end
-  if not e then
-    local s = P.steps and P.steps[1]
-    local m = s and s.type == "complete" and s.quests and P.Meta(s.quests[1])
-    if m and m.dungeon and Q.Dungeons then
-      local d = D:Dungeon(m.dungeon)
-      e = (m.wing and Q.Dungeons.EntryOf(m.dungeon, m.wing)) or (d and dungeonByName(d[1]))
-    end
-  end
-  if e and lastAuto ~= entryKey(e) then
-    lastAuto = entryKey(e)
-    BT:Show(e)
-  elseif not e then
-    lastAuto = nil
-  end
-end
-BT.Auto = auto
-Q:On("PLAYER_ENTERING_WORLD", function() Q.After(2, auto) end)
-Q:On("ZONE_CHANGED_NEW_AREA", function() Q.After(1, auto) end)
-Q:On("QC_PLAN_UPDATED", auto)
-
-Q:Command("bosses", "the boss tracker for the dungeon you're in (or the route's dungeon)", function()
+Q:Command("bosses", "the bosses of the dungeon you're in (or the route's dungeon)", function()
+  -- (inside: the guide window is the boss window)
+  if Q.RunWindow and Q.RunWindow.Bring() then return end
   local e = BT:Current()
   if not e and Q.char.dmode and Q.Dungeons then
     for _, x in ipairs(Q.Dungeons:List()) do

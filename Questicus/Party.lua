@@ -320,6 +320,9 @@ function S.OnMessage(prefix, text, ch, sender)
     S.followers[who] = nil
     if S.extras[who] then S.extras[who] = nil; P:Replan(0.5) end
     if S.helpFocus and S.helpFocus.who == who then S.EndHelp(false) end
+  elseif text == "J" or text:sub(1, 2) == "I:" then
+    -- what somebody has of the things a dungeon's bosses need (Run.lua)
+    if Q.RunGuide then Q.RunGuide.OnParty(who, text) end
   elseif text:sub(1, 1) == "F" and text:match("^F%u?:%d") then
     S.OnFocusMessage(who, text)
   elseif text:sub(1, 2) == "X:" then

@@ -404,7 +404,8 @@ function HB.Rail()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if not g then return end
   local mode = HB.Bar()
-  if mode == "off" then if rail then rail:Hide() end return end
+  -- (the boss window as one line has no room for it)
+  if mode == "off" or mode == "inside" and Q.RunWindow and Q.RunWindow.Small() then if rail then rail:Hide() end return end
   if not rail then
     rail = CreateFrame("Frame", "QuesticusSideBar", g)
     rail:EnableMouse(true)
@@ -446,7 +447,7 @@ function HB.Rail()
   for i = #list + 1, #rail.b do rail.b[i]:Hide() end
   local long = #list * (s + gap) - gap + 2 * pad
   rail:ClearAllPoints()
-  rail:SetFrameLevel((g:GetFrameLevel() or 1) + 5)
+  rail:SetFrameLevel((g:GetFrameLevel() or 1) + (mode == "inside" and Q.RunWindow and Q.RunWindow.shown and 40 or 5))
   if mode == "beside" then
     rail:SetSize(s + 2 * pad, long)
     -- (on the left of the guide, on its right where the screen ends)

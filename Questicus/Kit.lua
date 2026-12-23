@@ -261,6 +261,69 @@ function K:Switch(x, y, on, fn)
   self:Card(x, y, 32, 16, { fn = fn, fill = on and { T.c.accent[1] * 0.75, T.c.accent[2] * 0.75, T.c.accent[3] * 0.75 } or "bg", line = "line" })
   self:Rect(on and x + 18 or x + 3, y + 3, 11, 10, on and "text" or "dim", 1)
 end
+-- a creature's face, round; b = { nid, icon, display, name }; o = { dead, ring = colour, back = colour behind it, mark = colour of a dot at its foot,
+-- lock = that dot is a lock, fn, right, tip }
+function K:Face(x, y, s, b, o)
+  o = o or {}
+  local f = self:Take("face", function(c)
+    local f = CreateFrame("Button", nil, c.body)
+    f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetPoint("TOPLEFT", 1, -1); f.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.model = CreateFrame("PlayerModel", nil, f)
+    f.model:SetPoint("TOPLEFT", 1, -1); f.model:SetPoint("BOTTOMRIGHT", -1, 1)
+    f.model:EnableMouse(false)
+    -- (a model set while it wasn't drawn yet stays empty; one that loads a moment later is frozen then)
+    f.model:SetScript("OnShow", function(m) if f.nid then Q.Bosses.Still(m, f.nid) end end)
+    pcall(f.model.SetScript, f.model, "OnModelLoaded", function(m)
+      if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
+      if m.SetPaused then pcall(m.SetPaused, m, true) end
+    end)
+    -- (above the model: it would cover plain textures)
+    f.top = CreateFrame("Frame", nil, f)
+    f.top:SetAllPoints()
+    f.top:EnableMouse(false)
+    f.hole = f.top:CreateTexture(nil, "BACKGROUND")
+    f.hole:SetAllPoints(); f.hole:SetTexture(Q.MEDIA .. "hole")
+    f.ring = f.top:CreateTexture(nil, "BORDER")
+    f.ring:SetPoint("TOPLEFT", -1, 1); f.ring:SetPoint("BOTTOMRIGHT", 1, -1); f.ring:SetTexture(Q.MEDIA .. "ring_thin")
+    f.dot = f.top:CreateTexture(nil, "ARTWORK")
+    f.dot:SetTexture(Q.MEDIA .. "disc")
+    f.lock = f.top:CreateTexture(nil, "OVERLAY")
+    f:SetScript("OnClick", click)
+    f:SetScript("OnEnter", tipOn)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return f
+  end)
+  f.o = o
+  f:SetFrameLevel(self.lv + 9)
+  f.model:SetFrameLevel(self.lv + 10)
+  f.top:SetFrameLevel(self.lv + 12)
+  f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  f:SetSize(s, s)
+  Q.Bosses.Face(f, b)
+  local a = o.dead and 0.35 or 1
+  f.model:SetAlpha(a); f.icon:SetAlpha(a)
+  if f.icon.SetDesaturated then f.icon:SetDesaturated(o.dead and true or false) end
+  local k = col(o.back or "bg")
+  f.hole:SetVertexColor(k[1], k[2], k[3], 1)
+  k = col(o.ring or "line")
+  f.ring:SetVertexColor(k[1], k[2], k[3], 1)
+  local d = max(9, floor(s * 0.34))
+  f.dot:SetShown(o.mark ~= nil); f.lock:SetShown(o.mark ~= nil or o.dead == true)
+  f.lock:ClearAllPoints(); f.dot:ClearAllPoints()
+  f.dot:SetPoint("BOTTOMRIGHT", 2, -2); f.dot:SetSize(d, d)
+  if o.dead then
+    f.lock:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready"); f.lock:SetSize(d + 4, d + 4); f.lock:SetPoint("BOTTOMRIGHT", 3, -3)
+  elseif o.mark then
+    k = col(o.mark)
+    f.dot:SetVertexColor(k[1], k[2], k[3], 1)
+    f.lock:SetTexture(o.lock and "Interface\\PetBattles\\PetBattle-LockIcon" or Q.MEDIA .. "wp_diamond"); f.lock:SetSize(d - 2, d - 2); f.lock:SetPoint("CENTER", f.dot, "CENTER")
+  end
+  local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil
+  f:EnableMouse(on)
+  return f
+end
 -- the picture of an item, its name coloured by quality; asks the game for it when it isn't loaded
 function K.ItemLook(id)
   local name, _, q = Q.GetItemInfo(id)
