@@ -24,7 +24,7 @@ Q.Changelog = {
     },
     changed = {
       "Gear guide for level 60 (the breastplate on the guide from level 55, or /qc bis), for your spec: a to-do list of gear, best enchants, quests, keys, professions and raid gear, with everything you have ticked off and a percentage for your whole endgame. Every item shows how much better it is than yours and where it comes from, and a click leads you to it. Lists for before raids, from the raids and PvP; items class guides pick too have a star.",
-      "New stat weights for every spec - 30 of them, each with numbers of its own - following your level: from the WoWSims Forever simulator and class guides at level 60, with Stamina, Spirit and wands counting more while you level alone. Pick your spec in Options > Stat weights or the gear guide: healers no longer get casters' gear, and fire, frost or shadow damage only counts for the specs that cast it. Hit and expertise only count up to what helps you, and an off-hand weapon counts as one.",
+      "New stat weights for every spec - 30 of them, each with numbers of its own - following your level: from the WoWSims Forever simulator at level 60 (only Restoration Druids go by estimates, it can't play them yet), with Stamina, Spirit and wands counting more while you level alone. Pick your spec in Options > Stat weights or the gear guide: healers no longer get casters' gear, and fire, frost or shadow damage only counts for the specs that cast it. Hit and expertise only count up to what helps you, and an off-hand weapon counts as one.",
     },
   },
   { v = "0.9.051",

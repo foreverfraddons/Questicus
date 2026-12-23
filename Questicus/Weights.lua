@@ -7,9 +7,14 @@
 -- Where the numbers come from (level 60):
 --   sim   = WoWSims Forever's published weights (github.com/wowsims/forever, MIT - see THIRD-PARTY.md), read
 --           2026-12-22; their Strength / Agility / Intellect include Blessing of Kings, taken out here (/ 1.1)
---   guide = published class guides (timesaver.gg, December 2026)
---   est   = no published numbers: worked out from the closest class that has them
--- (single numbers a source leaves out are estimates too: a mage's and warlock's haste, a hunter's mana per 5. The hunter's
+--   run   = no published weights: Questicus' own run of that simulator (2026-12-22, commit 0265655, its class setups and gear
+--           sets, 20,000 fights of 3 minutes; mages with Frostfire, Fireball ... each on its own, warlocks per demon build).
+--           The same run comes within a fifth of the published numbers for Elemental Shamans. Frost's hit is the guides' (its
+--           gear sets are at the cap). Healers are rough: 4,000 fights of 45 s and of 2 min and the middle of the two,
+--           since what mana is worth depends on how long you heal; the simulator has no gear for Restoration Shamans, so
+--           they wore a set and talents put together by hand
+--   est   = the simulator can't play it yet (Restoration Druid): worked out from the closest class that has numbers
+-- (single numbers a source leaves out are estimates too: a wand's damage for casters, a hunter's mana per 5. The hunter's
 -- ranged damage per second also holds the simulator's worth of a harder single shot)
 -- Below 60 there is no simulator. Two things change, and both are how the guides and other gear addons do it too:
 --   * 1% hit, crit, expertise, haste ... is worth a share of the damage you do, and that grows with your level: its
@@ -64,9 +69,11 @@ GW.AT60 = {
   PALADIN = {
     ret = { src = "sim", STR = 2.2, AGI = 1.75, INT = 1.35, AP = 1, SP = 1.95, SDMG = 1.95, HOLY = 1.6, CRIT = 38, HIT = 77,
       HITOVER = 5, EXP = 54, HASTE = 3.5, DPS = 14.1, STA = 0.25, ARMOR = 0.01 },
-    prot = { src = "est", STA = 1.15, STR = 0.57, AGI = 0.55, AP = 0.27, SP = 0.6, SDMG = 0.6, HOLY = 0.6, ARMOR = 0.08, DEF = 0.5,
-      DODGE = 3.4, PARRY = 4, BLOCKPCT = 1, BLOCK = 0.8, EXP = 14, HIT = 5, HITOVER = 0, CRIT = 4, INT = 0.1, DPS = 1.4, HP5 = 0.1 },
-    holy = { src = "est", HEAL = 1, SP = 1, INT = 0.5, SPI = 0.1, MP5 = 0.8, CRIT = 10, STA = 0.25, ARMOR = 0.002 },
+    -- (staying alive as for the Protection Warrior: armor and block came out the same in our run, avoidance higher. Threat from our run, spell power
+    -- above all, but not all of it: counted in full, gear without any defense would win)
+    prot = { src = "run", STA = 1.15, STR = 0.59, AGI = 0.55, AP = 0.27, SP = 1, SDMG = 1, HOLY = 1, ARMOR = 0.08, DEF = 0.5,
+      DODGE = 3.4, PARRY = 4, BLOCKPCT = 1, BLOCK = 0.8, EXP = 20, HIT = 10, HITOVER = 0, CRIT = 6.5, HASTE = 0.3, INT = 0.1, DPS = 2.6, HP5 = 0.1 },
+    holy = { src = "run", HEAL = 1, SP = 1, INT = 2.3, SPI = 0.5, MP5 = 2.2, CRIT = 19, HASTE = 0.6, STA = 0.25, ARMOR = 0.002 },
   },
   HUNTER = {
     -- (one set of numbers for everyone who shoots from range: the simulator uses it for its Beast Mastery, Marksmanship and
@@ -95,22 +102,23 @@ GW.AT60 = {
       HITOVER = 5, EXP = 50, HASTE = 2.5, DPS = 14.4, STA = 0.25, ARMOR = 0.01 },
     ele = { src = "sim", SP = 1, SDMG = 1, NATURE = 0.7, FIRE = 0.3, INT = 0.2, SPI = 0.02, HIT = 12, HITOVER = 0, CRIT = 8.5, HASTE = 1.2,
       MP5 = 0.1, STA = 0.25, ARMOR = 0.002 },
-    resto = { src = "guide", HEAL = 1, SP = 1, INT = 0.5, SPI = 0.3, MP5 = 0.8, CRIT = 10, STA = 0.25, ARMOR = 0.002 },
+    resto = { src = "run", HEAL = 1, SP = 1, INT = 0.35, SPI = 0.15, MP5 = 0.5, CRIT = 5.7, HASTE = 1.0, STA = 0.25, ARMOR = 0.002 },
   },
   MAGE = {
-    arcane = { src = "guide", SP = 1, SDMG = 1, ARCANE = 1, INT = 0.6, SPI = 0.3, HIT = 12, HITOVER = 0, CRIT = 9, HASTE = 0.8, MP5 = 1, WDPS = 2,
+    arcane = { src = "run", SP = 1, SDMG = 1, ARCANE = 0.9, FIRE = 0.1, INT = 0.9, SPI = 0.29, HIT = 15, HITOVER = 0, CRIT = 11, HASTE = 0, MP5 = 0.36, WDPS = 2,
       STA = 0.25, ARMOR = 0.002 },
-    fire = { src = "guide", SP = 1, SDMG = 1, FIRE = 1, INT = 0.35, SPI = 0.15, HIT = 12, HITOVER = 0, CRIT = 11, HASTE = 0.7, MP5 = 0.6, WDPS = 2,
+    -- (haste: worth nothing with Fireball, .7 with Frostfire Bolt)
+    fire = { src = "run", SP = 1, SDMG = 1, FIRE = 0.9, ARCANE = 0.1, INT = 0.5, SPI = 0.2, HIT = 16, HITOVER = 0, CRIT = 13, HASTE = 0.2, MP5 = 0.4, WDPS = 2,
       STA = 0.25, ARMOR = 0.002 },
-    frost = { src = "guide", SP = 1, SDMG = 1, FROST = 1, INT = 0.35, SPI = 0.2, HIT = 12, HITOVER = 0, CRIT = 9, HASTE = 0.9, MP5 = 0.7, WDPS = 2,
+    frost = { src = "run", SP = 1, SDMG = 1, FROST = 1, INT = 0.43, SPI = 0.2, HIT = 12, HITOVER = 0, CRIT = 9.5, HASTE = 1.05, MP5 = 0.6, WDPS = 2,
       STA = 0.25, ARMOR = 0.002 },
   },
   WARLOCK = {
-    aff = { src = "est", SP = 1, SDMG = 1, SHADOW = 1, INT = 0.3, SPI = 0.1, HIT = 12, HITOVER = 0, CRIT = 7, HASTE = 0.5, MP5 = 0.4, WDPS = 1,
+    aff = { src = "run", SP = 1, SDMG = 1, SHADOW = 1, INT = 0.22, SPI = 0.01, HIT = 6.3, HITOVER = 0, CRIT = 10.8, HASTE = 0.4, MP5 = 0.1, WDPS = 1,
       STA = 0.35, ARMOR = 0.002 },
-    demo = { src = "est", SP = 1, SDMG = 1, SHADOW = 0.5, FIRE = 0.5, INT = 0.3, SPI = 0.1, HIT = 12, HITOVER = 0, CRIT = 9, HASTE = 0.6, MP5 = 0.4, WDPS = 1,
+    demo = { src = "run", SP = 1, SDMG = 1, SHADOW = 0.6, FIRE = 0.4, INT = 0.36, SPI = 0.08, HIT = 13, HITOVER = 0, CRIT = 11, HASTE = 0.8, MP5 = 0.3, WDPS = 1,
       STA = 0.4, ARMOR = 0.002 },
-    destro = { src = "est", SP = 1, SDMG = 1, SHADOW = 0.6, FIRE = 0.4, INT = 0.3, SPI = 0.1, HIT = 12, HITOVER = 0, CRIT = 11, HASTE = 0.7, MP5 = 0.4, WDPS = 1,
+    destro = { src = "run", SP = 1, SDMG = 1, SHADOW = 0.3, FIRE = 0.7, INT = 0.35, SPI = 0.14, HIT = 11, HITOVER = 0, CRIT = 10, HASTE = 0.65, MP5 = 0.35, WDPS = 1,
       STA = 0.3, ARMOR = 0.002 },
   },
   DRUID = {

@@ -110,7 +110,7 @@ local function dualWield()
   return loc == "INVTYPE_WEAPON" or loc == "INVTYPE_WEAPONOFFHAND"
 end
 G.DualWield = dualWield
--- the default weights of a role for you, now; and where they come from ("sim", "guide", "est")
+-- the default weights of a role for you, now; and where they come from ("sim", "run", "est")
 local function base(role)
   local pl = Q.player or {}
   local w, src = GW.For(pl.class, role, pl.level, dualWield())

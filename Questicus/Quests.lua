@@ -838,6 +838,13 @@ function QS.RepBlock(id, keys)
   end
 end
 
+-- the item a quest starts with is in your bags or bank
+local function gotStart(id)
+  local it = D.startItem and D.startItem[id]
+  if not (it and C_Item and C_Item.GetItemCount) then return false end
+  local ok, n = pcall(C_Item.GetItemCount, it, true)
+  return ok and type(n) == "number" and not Q.Secret(n) and n > 0
+end
 function QS:Available(id, st)
   local info = QS:Info(id)
   if not info then return false end
@@ -850,12 +857,7 @@ function QS:Available(id, st)
   if level < info.min then return false end
   for _, q in ipairs(info.opens or {}) do
     -- (it's yours, or begun, or the book that starts it is in your bags; or you did the other quest that gives the book)
-    if done[q] or log[q] then return false end
-    local it = D.startItem[q]
-    if it and C_Item and C_Item.GetItemCount then
-      local ok, n = pcall(C_Item.GetItemCount, it, true)
-      if ok and type(n) == "number" and not Q.Secret(n) and n > 0 then return false end
-    end
+    if done[q] or log[q] or gotStart(q) then return false end
     for _, o in ipairs((D:QuestExtra(q) or {})[3] or {}) do o = math.abs(o); if o ~= id and QS.Opens(o) and (done[o] or log[o]) then return false end end
   end
   if QS.RepBlock(id, info.givers) then return false end
@@ -882,7 +884,12 @@ function QS:Available(id, st)
   end
   if x[3] then
     local any = QS.RealAny(id, x)
-    if any and not anyOf(any, done, log) then return false end
+    if any and not anyOf(any, done, log) then
+      -- (a repeatable quest that gives a book: the game may not list it as done - the book in your bags says it is)
+      local gave = false
+      for _, pre in ipairs(any) do if QS.Opens(math.abs(pre)) then gave = true end end
+      if not (gave and gotStart(id)) then return false end
+    end
   end
   if x[4] then
     for _, pre in ipairs(x[4]) do
