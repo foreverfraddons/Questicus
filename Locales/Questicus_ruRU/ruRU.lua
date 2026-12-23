@@ -2676,4 +2676,10 @@ QuesticusLocales.ruRU = {
   ["as of %s"] = "на %s",
   ["no auction house scan yet"] = "аукцион ещё не сканировался",
   ["%d without a price"] = "без цены: %d",
+  ["Look for: %s (%s)."] = "Ищите: %s (%s).",
+  ["Its enchantment is random. The best for you first:"] = "Чары случайные. Сначала лучшие для вас:",
+  ["for sale: %s"] = "в продаже: %s",
+  ["None of them was for sale at the last auction house scan."] = "При последнем сканировании аукциона ничего из этого не продавалось.",
+  ["For sale: %s, %s (score %s)"] = "В продаже: %s, %s (оценка %s)",
+  ["Auction: %s"] = "Аукцион: %s",
 }

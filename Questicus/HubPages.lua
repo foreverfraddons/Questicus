@@ -270,17 +270,42 @@ end
 HB.GetWord = getWord
 -- the same for an option of the lists by level
 function HB.OptionWord(x)
-  if GV.InBags(x.id) then return L["Put it on"] end
-  if GG.Have(x.id) then return L["in your bank"] end
+  local own = GV.Own(x)
+  if own == "bags" then return L["Put it on"] elseif own == "bank" then return L["in your bank"] end
   if x.kind == "a" then return L["Buy"] elseif x.kind == "d" then return L["Dungeon"] elseif x.kind == "c" then return L["Materials"]
   elseif x.kind == "v" then return getWord(x.id) end
   return L["Lead me"]
+end
+-- a random enchantment, for a row: 1st: the stats of the one it's counted with (nil: none of the kind); 2nd: when that one wasn't for
+-- sale at the last scan but another was: which, for how much
+function HB.SuffixLines(x)
+  local sf = x and x.suffix and GV.SuffixText(x) or nil
+  if not sf then return nil end
+  if x.kind ~= "a" or GV.Own(x) then return sf end
+  local o, same = GV.BestOnSale(x)
+  if not o or same then return sf end
+  return sf, L("For sale: %s, %s (score %s)", GV.SuffixName(x.id, o.id) or o.text, Q.ProfGuide.Coin(o.price), num(o.score))
 end
 function HB.OptionTip(x)
   local lv = Q.player.level or 1
   local sf = GV.SuffixText(x)
   local t = { L("Score %s, %s against what you wear", num(x.score), num(x.gain, true)), (GV.Where(x)), x.need > lv and L("From level %d", x.need) or L("For level %d and up", x.need),
-    sf and L("Its extra stats are random. Counted here: the best for you, %s.", sf) or false }
+    false }
+  if sf then
+    -- (every enchantment it can have, best first; what was up for sale at the last scan with its price)
+    local l, up = GV.Suffixes(x)
+    t[#t + 1] = "|cffffd100" .. L["Its enchantment is random. The best for you first:"] .. "|r"
+    local function line(o, i)
+      local nm = GV.SuffixName(x.id, o.id)
+      t[#t + 1] = (i == 1 and "|cff1eff00" or "|cffffffff") .. i .. ". " .. (nm and nm .. ": " or "") .. o.text .. "|r  -  " .. L("score %s", num(o.score))
+        .. (o.price and "  -  |cffffd100" .. L("for sale: %s", Q.ProfGuide.Coin(o.price)) .. "|r" or "")
+    end
+    local priced
+    for i = 1, min(5, #l) do line(l[i], i); priced = priced or l[i].price end
+    -- (the best one that is up may be further down)
+    for i = 6, priced and 0 or #l do if l[i].price then line(l[i], i) break end end
+    if up == false then t[#t + 1] = L["None of them was for sale at the last auction house scan."] end
+  end
   local more = {}
   for _, k in ipairs(GV.KINDS) do if x.kinds[k] and k ~= x.kind then more[#more + 1] = L[GV.KIND_NAME[k]] end end
   t[#t + 1] = #more > 0 and L("Also: %s", table.concat(more, ", ")) or false
@@ -296,8 +321,8 @@ end
 -- a wide row for an item: icon, name, where from, how much better, a button
 local function press(id, X)
   if X and X.worn then return end
-  if X and GV.InBags(id) then
-    if not HB.Wear(id, X.inv) then HB.Say(L["Not in combat."]) end
+  if X and GV.Own(X) == "bags" then
+    if not HB.Wear(X.suffix and GV.BagLink(id, X.suffix) or id, X.inv) then HB.Say(L["Not in combat."]) end
     HB.Soon(0.5) return
   end
   HB.Go(id, X); HB.Soon()
@@ -309,13 +334,17 @@ function HB.ItemRow(c, x, y, w, id, o)
   if not there then HB.loading = true end
   -- (o.x: an option of the lists by level, scored already)
   local X = o.x
+  local sf, alt = HB.SuffixLines(X)
+  if sf then name = GV.FullName(X, name) end
   local g, _, _, pts
   if X then g, pts = X.worn and "worn" or X.gain > 0 and X.gain or false, X.score else g, _, _, pts = GG.Gain(id) end
   local go = function() press(id, X) end
   if g == nil then HB.loading = true end
-  local h = o.h or 46
-  c:Card(x, y, w, h, { sel = o.sel, item = id, fn = o.fn or go, right = function() if Q.GearWhy then Q.GearWhy:Show(id, GG.Role()) end end,
-    tip = X and HB.OptionTip(X) or { GG.Where(id) or false, o.star and L["* = class guides or simulator sets pick it for this role too"] or false, L["Right-click: why it's better. Shift-click: link it."] } })
+  local top = o.h or 46
+  local h = top + (sf and 15 or 0) + (alt and 15 or 0)
+  local link = sf and GV.SuffixLink(id, X.suffix) or nil
+  c:Card(x, y, w, h, { sel = o.sel, item = id, link = link, fn = o.fn or go, right = function() if Q.GearWhy then Q.GearWhy:Show(link or id, GG.Role()) end end,
+    tip = X and function() return HB.OptionTip(X) end or { GG.Where(id) or false, o.star and L["* = class guides or simulator sets pick it for this role too"] or false, L["Right-click: why it's better. Shift-click: link it."] } })
   local tx = x + 10
   if o.n then c:Text(tx, y + floor(h / 2) - 7, 16, tostring(o.n), 12, "dim"); tx = tx + 18 end
   c:Icon(tx, y + floor(h / 2) - 16, 32, icon, col)
@@ -326,8 +355,12 @@ function HB.ItemRow(c, x, y, w, id, o)
   c:Text(right, y + floor(h / 2) - (pts and 15 or 7), g == "worn" and 100 or 56, val, 12, GREEN, { right = true })
   if pts then c:Text(right, y + floor(h / 2) + 2, 100, L("score %s", num(pts)), 12, "dim", { right = true }) end
   right = right - ((g == "worn" or pts) and 92 or 60)
-  c:Text(tx, y + floor(h / 2) - 15, right - tx, name .. (o.star and "  |cffffd100*|r" or ""), 13, col)
-  c:Text(tx, y + floor(h / 2) + 2, right - tx, o.sub or GG.Where(id), 12, "dim")
+  -- (the random enchantment's stats under the name, then where from, then what is for sale instead)
+  local ty = y + floor(top / 2) - 15
+  c:Text(tx, ty, right - tx, name .. (o.star and "  |cffffd100*|r" or ""), 13, col)
+  if sf then ty = ty + 15; c:Text(tx, ty + 1, right - tx, sf, 12, GREEN) end
+  c:Text(tx, ty + 17, right - tx, o.sub or GG.Where(id), 12, "dim")
+  if alt then c:Text(tx, ty + 32, right - tx, alt, 12, "accent") end
   return h
 end
 -- which spec? asked where the page needs one; returns true while it's asking

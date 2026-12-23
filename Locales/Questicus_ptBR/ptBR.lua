@@ -2676,4 +2676,10 @@ QuesticusLocales.ptBR = {
   ["as of %s"] = "em %s",
   ["no auction house scan yet"] = "casa de leilões ainda não lida",
   ["%d without a price"] = "%d sem preço",
+  ["Look for: %s (%s)."] = "Procure: %s (%s).",
+  ["Its enchantment is random. The best for you first:"] = "O encantamento é aleatório. O melhor para você primeiro:",
+  ["for sale: %s"] = "à venda: %s",
+  ["None of them was for sale at the last auction house scan."] = "Nenhum estava à venda na última leitura da casa de leilões.",
+  ["For sale: %s, %s (score %s)"] = "À venda: %s, %s (pontuação %s)",
+  ["Auction: %s"] = "Leilão: %s",
 }

@@ -147,16 +147,26 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
     local o = l[i]
     local nm, icon, q, there = K.ItemLook(o.id)
     if not there then HB.loading = true end
-    c:Card(x + 5, yy, w - 10, 40, { flat = not o.worn, item = o.id, tip = HB.OptionTip(o), line = o.worn and GREEN or nil,
+    local sf, alt = HB.SuffixLines(o)
+    -- (a random enchantment: its name on a line of its own - it's what to look for, and the panel is narrow)
+    local of = sf and GV.SuffixName(o.id, o.suffix)
+    local link = sf and GV.SuffixLink(o.id, o.suffix) or nil
+    local more = (of and 14 or 0) + (sf and 14 or 0) + (alt and 14 or 0)
+    c:Card(x + 5, yy, w - 10, 40 + more, { flat = not o.worn, item = o.id, link = link, tip = function() return HB.OptionTip(o) end, line = o.worn and GREEN or nil,
       fn = function() HB.Press(o.id, o) end,
-      right = function() if Q.GearWhy then Q.GearWhy:Show(o.id, role) end end })
+      right = function() if Q.GearWhy then Q.GearWhy:Show(link or o.id, role) end end })
     c:Icon(x + 11, yy + 5, 30, icon, q)
     c:Icon(x + 31, yy + 23, 13, GV.KIND_ICON[o.kind], o.kind ~= "q" and true or nil, { sub = 2 })
     c:Text(x + 50, yy + 5, w - 116, nm, 12, q)
-    c:Text(x + 50, yy + 22, w - 116, (o.need > lv and L("level %d", o.need) .. " - " or "") .. (GV.Where(o, true)), 11, o.need > lv and "accent" or "dim")
+    local ty = yy + 22
+    if of then c:Text(x + 50, ty - 2, w - 116, of, 12, q); ty = ty + 14 end
+    -- (the stats: all the way to the right, below the gain)
+    if sf then c:Text(x + 50, ty, of and w - 62 or w - 116, sf, 11, GREEN); ty = ty + 14 end
+    if alt then c:Text(x + 50, ty + 14, w - 62, alt, 11, "accent") end
+    c:Text(x + 50, ty, sf and of and w - 62 or w - 116, (o.need > lv and L("level %d", o.need) .. " - " or "") .. (GV.Where(o, true)), 11, o.need > lv and "accent" or "dim")
     c:Text(x + w - 12, yy + 5, 54, num(o.score), 12, "text", { right = true })
     c:Text(x + w - 12, yy + 22, 54, o.worn and L["worn"] or num(o.gain, true), 11, o.worn and "good" or o.gain > 0 and GREEN or "dim", { right = true })
-    yy = yy + 42
+    yy = yy + 42 + more
   end
   if #l == 0 then
     local _, h = c:Text(x + 12, yy, w - 24, HB.loading and L["Loading items..."] or L["Nothing for your spec in these levels. Widen them, or switch more sources on."], 12, "dim", { wrap = true })

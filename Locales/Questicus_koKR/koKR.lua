@@ -2676,4 +2676,10 @@ QuesticusLocales.koKR = {
   ["as of %s"] = "%s 기준",
   ["no auction house scan yet"] = "아직 경매장 검색 없음",
   ["%d without a price"] = "가격 없음 %d개",
+  ["Look for: %s (%s)."] = "찾을 아이템: %s (%s).",
+  ["Its enchantment is random. The best for you first:"] = "마법부여는 무작위입니다. 가장 좋은 것부터:",
+  ["for sale: %s"] = "판매 중: %s",
+  ["None of them was for sale at the last auction house scan."] = "마지막 경매장 검색 때 판매 중인 것이 없었습니다.",
+  ["For sale: %s, %s (score %s)"] = "판매 중: %s, %s (점수 %s)",
+  ["Auction: %s"] = "경매: %s",
 }

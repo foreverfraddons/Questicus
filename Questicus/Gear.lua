@@ -421,6 +421,14 @@ local function rest(without)
   end
   return { HIT = hit, EXP = exp }
 end
+-- a lighter armor type than you could wear counts a little less
+function G.ArmorFactor(it, level, class)
+  if it.class == 4 and it.sub and it.sub >= 1 and it.sub <= 4 and it.loc ~= "INVTYPE_CLOAK" then
+    local m = ARMOR_MAX[class or Q.player.class] or { 1, 1 }
+    if it.sub < ((level or Q.player.level) >= 40 and m[2] or m[1]) then return 0.9 end
+  end
+  return 1
+end
 -- score of a list of { it, st, off = in the off hand }; ctx = rest(); why = a table that gets [stat] = { v, pts, w, cut }
 -- and why.light = points lost to a lighter armor type
 local function scoreOf(list, role, w, ctx, why)
@@ -459,11 +467,7 @@ local function scoreOf(list, role, w, ctx, why)
       end
     end
     -- wearing a lighter armor type than you could: small penalty (you will outgrow it)
-    local f = 1
-    if it.class == 4 and it.sub and it.sub >= 1 and it.sub <= 4 and it.loc ~= "INVTYPE_CLOAK" then
-      local m = ARMOR_MAX[class] or { 1, 1 }
-      if it.sub < (level >= 40 and m[2] or m[1]) then f = 0.9 end
-    end
+    local f = G.ArmorFactor(it, level, class)
     total = total + sum * f
     if why then
       for _, g in ipairs(got) do
@@ -592,6 +596,9 @@ function G.HandOf(id, link)
 end
 -- (the same item: its id and its random suffix - "of the Bear" and "of the Tiger" share one id)
 local function suffixOf(link)
+  -- (this client: one of the link's bonus ids; the old field of its own is empty)
+  local b = Q.GearLevel and Q.GearLevel.SuffixOf and Q.GearLevel.SuffixOf(link)
+  if b then return b end
   local s = tostring(link or ""):match("item:%d*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:[^:|]*:(%-?%d*)")
   return tonumber(s) or 0
 end

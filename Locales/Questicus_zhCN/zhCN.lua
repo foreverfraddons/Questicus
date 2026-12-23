@@ -2676,4 +2676,10 @@ QuesticusLocales.zhCN = {
   ["as of %s"] = "截至 %s",
   ["no auction house scan yet"] = "尚未扫描拍卖行",
   ["%d without a price"] = "%d 件无价格",
+  ["Look for: %s (%s)."] = "请寻找：%s（%s）。",
+  ["Its enchantment is random. The best for you first:"] = "它的附魔是随机的。对你最好的排在最前：",
+  ["for sale: %s"] = "在售：%s",
+  ["None of them was for sale at the last auction house scan."] = "上次扫描拍卖行时均无在售。",
+  ["For sale: %s, %s (score %s)"] = "在售：%s，%s（评分 %s）",
+  ["Auction: %s"] = "拍卖：%s",
 }

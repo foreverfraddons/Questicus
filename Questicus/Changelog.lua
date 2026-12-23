@@ -7,7 +7,11 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    new = {
+      "Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan.",
+    },
     fixed = {
+      "Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route.",
       "A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back.",
       "A hearth step's arrow no longer leads you back to where you stood when the route was worked out.",
       "Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by.",

@@ -20,7 +20,7 @@ local function tipOn(self)
   local o = self.o
   if not o or not (o.tip or o.item) then return end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if o.item then GameTooltip:SetHyperlink("item:" .. o.item) end
+  if o.item then GameTooltip:SetHyperlink(o.link or "item:" .. o.item) end
   local t = type(o.tip) == "function" and o.tip() or o.tip
   if type(t) == "string" then t = { t } end
   if o.item and t and t[1] then GameTooltip:AddLine(" ") end
@@ -35,7 +35,7 @@ local function click(self, btn)
   local o = self.o
   if not o then return end
   if o.item and IsShiftKeyDown and IsShiftKeyDown() then
-    local link = select(2, Q.GetItemInfo(o.item))
+    local link = select(2, Q.GetItemInfo(o.link or o.item))
     if link then if ChatEdit_InsertLink then ChatEdit_InsertLink(link) elseif ChatFrameUtil and ChatFrameUtil.InsertLink then ChatFrameUtil.InsertLink(link) end end
     return
   end

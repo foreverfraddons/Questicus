@@ -93,11 +93,11 @@ function PG.LastScan()
   ah = type(ah) == "table" and ah.ah
   local realm, side = GetRealmName and GetRealmName(), UnitFactionGroup and UnitFactionGroup("player")
   if Q.Secret(realm) or Q.Secret(side) then return nil end
-  local at
-  for _, h in pairs(type(ah) == "table" and ah or {}) do
-    if type(h) == "table" and type(h.scanned) == "number" and h.side == side and (h.realm == nil or realm == nil or h.realm == realm) and (not at or h.scanned > at) then at = h.scanned end
+  local at, key
+  for k, h in pairs(type(ah) == "table" and ah or {}) do
+    if type(h) == "table" and type(h.scanned) == "number" and h.side == side and (h.realm == nil or realm == nil or h.realm == realm) and (not at or h.scanned > at) then at, key = h.scanned, k end
   end
-  return at
+  return at, key
 end
 function PG.When(t) return date and date("%Y-%m-%d %H:%M", t) or tostring(t) end
 -- (a fresh scan: every price is looked up again)

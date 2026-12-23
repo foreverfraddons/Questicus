@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "帶隨機附魔的裝備現在會顯示哪種附魔最適合你的專精及其屬性。滑鼠指向可查看其他附魔（最好的在前），以及上次掃描拍卖行時哪些在售。"
+t["Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route."] = "友善的任務角色、商人和飛行管理員不再被當作不在場而跳過：資料庫或你的任一角色確認過的人會一直保留在路線中。"
 t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "像奧格瑪塔頂那樣位於你上方或下方很遠處的飛行管理員，不會再因為看似無人而被永久排除在路線之外。之前被排除的已恢復。"
 t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "爐石步驟的箭頭不再把你帶回計算路線時所站的位置。"
 t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "在路線帶你離開某地之前（爐石、船或長途步行），如果附近有飛行點，會先帶你去開啟。"

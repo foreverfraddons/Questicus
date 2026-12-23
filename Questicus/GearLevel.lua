@@ -155,7 +155,7 @@ function GV.Scored(slot, role, lo, hi)
       local c = st and G.Compare({ it = e.it, st = st }, max(lv, need), false, role, true, hand)
       if st and c == nil then loading = true
       elseif c and c.new > 0 then
-        out[#out + 1] = { e = e, id = e.id, score = c.new, gain = c.gain, old = c.old, empty = c.empty, worn = G.IsWornID(e.id), st = st, suffix = sid, slot = slot, inv = c.slot }
+        out[#out + 1] = { e = e, id = e.id, score = c.new, gain = c.gain, old = c.old, empty = c.empty, worn = GV.IsWorn(e.id, sid), st = st, suffix = sid, slot = slot, inv = c.slot }
       end
     end
   end
@@ -256,14 +256,52 @@ function GV.InBags(id)
   local ok, n = pcall(f, id)
   return ok and not Q.Secret(n) and (tonumber(n) or 0) > 0
 end
+-- the same with a random enchantment: only the item with that very one is the item listed ("of the Bear" isn't "of the Owl")
+function GV.IsWorn(id, sid)
+  if not sid then return G.IsWornID(id) end
+  return G.IsWorn(id, GV.SuffixLink(id, sid))
+end
+-- the link of a bag's item with that enchantment, nil: none
+local bagHas, bagAt = {}, -1
+function GV.BagLink(id, sid)
+  local n = C_Container and C_Container.GetContainerNumSlots
+  local get = C_Container and C_Container.GetContainerItemLink
+  if not (n and get) then return nil end
+  local now = GetTime and GetTime() or 0
+  if now ~= bagAt then
+    bagHas, bagAt = {}, now
+    for bag = 0, 4 do
+      for s = 1, tonumber((n(bag))) or 0 do
+        local l = get(bag, s)
+        local x = type(l) == "string" and not Q.Secret(l) and GV.SuffixOf(l)
+        if x then bagHas[(l:match("item:(%d+)") or "") .. ":" .. x] = l end
+      end
+    end
+  end
+  return bagHas[id .. ":" .. sid]
+end
+-- where a listed item is, when you have it: "worn", "bags", "bank", nil (the bank's enchantments nobody can read from afar)
+function GV.Own(x)
+  if x.worn then return "worn" end
+  if x.suffix then return GV.BagLink(x.id, x.suffix) and "bags" or nil end
+  return GV.InBags(x.id) and "bags" or not G.IsWornID(x.id) and GG.Have(x.id) and "bank" or nil
+end
 -- the source an option is listed with, as text (short: for a narrow line)
 function GV.Where(x, short)
   local e = GV.Item(x.id)
-  if x.worn then return L["you wear it"] end
-  if GV.InBags(x.id) then return L["in your bags"] elseif GG.Have(x.id) then return L["in your bank"] end
+  local own = GV.Own(x)
+  if own then return own == "worn" and L["you wear it"] or own == "bags" and L["in your bags"] or L["in your bank"] end
   if x.kind == "a" then
     local pr, how
     if Q.ProfGuide and Q.ProfGuide.Price then pr, how = Q.ProfGuide.Price(x.id) end
+    -- (a random enchantment: the price is that of the one it's counted with, when it was up)
+    if x.suffix and x.e and GV.BestOnSale then
+      local o, same = GV.BestOnSale(x)
+      if o and not same then return L["Auction house"] end
+      if o then pr, how = o.price, "auction" end
+    end
+    -- (short: the narrow panel, where the price was cut off)
+    if short and pr and how == "auction" then return L("Auction: %s", Q.ProfGuide.Coin(pr)) end
     if pr and how == "auction" then return L("Auction house: about %s", Q.ProfGuide.Coin(pr)) end
     if short then return L["Auction house"] end
     return x.kinds and x.kinds.c and L["Auction house, or have it crafted"] or L["Auction house, when somebody sells it"]
@@ -280,10 +318,15 @@ function GV.Where(x, short)
 end
 -- a click on it: "quest", "dungeon", "shop", "craft", "way" ... what was done, nil: only said where it comes from
 function GV.Go(x)
-  if x.worn or GV.InBags(x.id) then return nil end
-  if GG.Have(x.id) then Q:Print(GG.Name(x.id) .. ": " .. L["in your bank"]) return "bank" end
+  local own = GV.Own(x)
+  if own == "worn" or own == "bags" then return nil end
+  if own == "bank" then Q:Print(GG.Name(x.id) .. ": " .. L["in your bank"]) return "bank" end
   if x.kind == "a" then
-    if GG.Shopping(x.id, 1) then return "shop" end
+    if GG.Shopping(x.id, 1) then
+      -- (the list knows the item, not its enchantment: said here)
+      if x.suffix then Q:Print(L("Look for: %s (%s).", GV.FullName(x, GG.Name(x.id)), GV.SuffixText(x) or "")) end
+      return "shop"
+    end
   elseif x.kind == "q" or x.kind == "d" or x.kind == "w" then
     local _, s = GV.Where(x)
     if s and x.kind == "q" then GG.Focus(s[2]); return "quest"
@@ -493,6 +536,77 @@ function GV.SuffixText(x)
   return #t > 0 and table.concat(t, ", ") or nil
 end
 Q:On("QC_FACTION_CHANGED", function() readFor = nil end)
+
+-- ------------------------------------------------------------------ random enchantments ("of the Bear")
+-- (user 2026-12-23: "not showing which enchantment is best for me based on what is available")
+-- the item with a suffix as a link: the game names it and shows its stats (the suffix is one of the link's bonus ids)
+function GV.SuffixLink(id, sid) return sid and ("item:%d::::::::%d::::1:%d"):format(id, Q.player.level or 60, sid) or nil end
+local sufName
+-- "of the Bear": in the game's own words, else the English one; nil: not known (yet)
+function GV.SuffixName(id, sid)
+  local base, full = Q.GetItemInfo(id), Q.GetItemInfo(GV.SuffixLink(id, sid))
+  if base and full and full ~= base then
+    local a, b = full:find(base, 1, true)
+    if a then
+      local t = (full:sub(1, a - 1) .. " " .. full:sub(b + 1)):gsub("^%s+", ""):gsub("%s+$", "")
+      if t ~= "" then return t end
+    end
+  end
+  if (GetLocale and GetLocale() or "enUS"):sub(1, 2) ~= "en" then return nil end
+  if not sufName then
+    sufName = {}
+    for name, ids in pairs(GL.SUFNAMES or {}) do for n in ids:gmatch("%d+") do sufName[tonumber(n)] = name end end
+  end
+  return sufName[sid]
+end
+-- a listed item's name with the suffix it is counted with
+function GV.FullName(x, name)
+  if not x.suffix then return name end
+  local base, full = Q.GetItemInfo(x.id), Q.GetItemInfo(GV.SuffixLink(x.id, x.suffix))
+  if full and full ~= base then return full end
+  local s = GV.SuffixName(x.id, x.suffix)
+  return s and name .. " " .. s or name
+end
+-- every suffix a listed item can have, best for your spec first: { { id, text, score, price }, ... }; price: the lowest at the
+-- last look at the auction house, nil when none was up. 2nd: was the item up at all (nil: nobody has looked)
+function GV.Suffixes(x)
+  if x.sufs then return x.sufs, x.sufsUp end
+  local out = {}
+  if not (x.suffix and x.e and x.e.set) then return out, nil end
+  local w = G:Weights(GG.Role())
+  local up, looked = nil, nil
+  if GV.OnSale then up, looked = GV.OnSale(x.id) end
+  local seen, best0 = {}, nil
+  for _, sid in ipairs(sufSet(x.e.set)) do
+    local v = 0
+    for k, u in pairs(suffix(sid)) do v = v + floor(u * x.e.p / 10000) / (G.PCT[k] or 1) * (w[k] or 0) end
+    local text = GV.SuffixText({ suffix = sid, e = x.e })
+    local price = up and up[sid] or nil
+    if sid == x.suffix then best0 = v end
+    -- (several with the same stats: one line, the cheapest)
+    local o = text and seen[text]
+    if o then
+      if sid == x.suffix then o.id = sid end
+      if price and (not o.price or price < o.price) then o.price = price end
+    elseif text then
+      o = { id = sid, text = text, v = v, price = price }
+      seen[text] = o
+      out[#out + 1] = o
+    end
+  end
+  -- (as the item's own score counts them: a lighter armor type a little less)
+  local f = G.ArmorFactor(x.e.it)
+  for _, o in ipairs(out) do o.score = x.score + (o.v - (best0 or 0)) * f end
+  table.sort(out, function(a, b) if a.v ~= b.v then return a.v > b.v end return a.id < b.id end)
+  local any
+  if looked then any = next(up or {}) ~= nil end
+  x.sufs, x.sufsUp = out, any
+  return out, any
+end
+-- the best one that was up for sale: 1st: its entry (nil: none), 2nd: is that the one the item is counted with
+function GV.BestOnSale(x)
+  for i, o in ipairs((GV.Suffixes(x))) do if o.price then return o, i == 1 end end
+end
 
 -- (the lists are read a while after you log in, out of a fight, instead of at the first item you point at)
 local early

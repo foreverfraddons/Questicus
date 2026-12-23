@@ -2676,4 +2676,10 @@ QuesticusLocales.frFR = {
   ["as of %s"] = "au %s",
   ["no auction house scan yet"] = "pas encore d'analyse",
   ["%d without a price"] = "%d sans prix",
+  ["Look for: %s (%s)."] = "À chercher : %s (%s).",
+  ["Its enchantment is random. The best for you first:"] = "Son enchantement est aléatoire. Le meilleur pour vous d'abord :",
+  ["for sale: %s"] = "en vente : %s",
+  ["None of them was for sale at the last auction house scan."] = "Aucun n'était en vente lors de la dernière analyse de l'hôtel des ventes.",
+  ["For sale: %s, %s (score %s)"] = "En vente : %s, %s (score %s)",
+  ["Auction: %s"] = "Enchères : %s",
 }

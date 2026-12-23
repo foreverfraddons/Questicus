@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan."] = "무작위 마법부여 장비에 내 전문화에 가장 좋은 마법부여와 능력치가 표시됩니다. 마우스를 올리면 나머지가 좋은 순서대로, 마지막 경매장 검색 때 판매 중이던 것과 함께 나옵니다."
+t["Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route."] = "우호적인 퀘스트 NPC, 상인, 비행 조련사가 없는 것처럼 건너뛰어지지 않습니다. 데이터베이스나 내 캐릭터 중 하나가 확인한 NPC는 경로에 계속 남습니다."
 t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "오그리마 탑 위처럼 훨씬 위나 아래에 있는 비행 조련사가 아무도 없는 것으로 여겨져 경로에서 영영 빠지는 일이 없어졌습니다. 전에 빠진 비행 조련사도 돌아왔습니다."
 t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "귀환석 단계의 화살표가 더 이상 경로를 계산할 때 서 있던 곳으로 되돌아가게 하지 않습니다."
 t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "귀환석, 배, 먼 길로 어떤 곳을 떠나기 전에, 가까이에 비행 경로가 있으면 먼저 얻도록 안내합니다."
