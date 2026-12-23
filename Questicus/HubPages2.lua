@@ -120,7 +120,8 @@ end
 -- ------------------------------------------------------------------ Reputation
 local WAY_ICON = { bg = ICONS .. "INV_BannerPVP_01", quests = "Interface\\GossipFrame\\AvailableQuestIcon", mobs = ICONS .. "INV_Sword_04", again = ICONS .. "INV_Misc_Note_01" }
 local STANDS = { 4, 5, 6, 7 }
-local function repPage(c, w, y, st)
+-- (c: what you picked, s: the list beside it)
+local function repPage(c, w, y, st, s0, lw)
   GG.Hold(true)
   -- (asked for by name: it stays picked, gear or not)
   if FM.showFac then st.fac, FM.showFac = FM.showFac, nil end
@@ -145,31 +146,30 @@ local function repPage(c, w, y, st)
   if want and not by[want] then by[want] = { fac = want, items = {}, top = 0, need = 7 }; table.insert(list, 1, by[want]) end
   local cur = by[want]
   for _, b in ipairs(list) do if not cur and b.fac then cur = b end end
-  local lw = 268
-  local yy = y
+  local yy = 0
   if not Q.Gear.SpecPicked() then
-    c:Card(0, yy, lw, 48, { fn = function() HB.Show("gear") end, line = "accent" })
-    c:Text(12, yy + 8, lw - 24, L["Pick your spec: the reputations with gear for it come first here"], 12, "accent", { wrap = true, lines = 2 })
+    s0:Card(0, yy, lw, 48, { fn = function() HB.Show("gear") end, line = "accent" })
+    s0:Text(12, yy + 8, lw - 24, L["Pick your spec: the reputations with gear for it come first here"], 12, "accent", { wrap = true, lines = 2 })
     yy = yy + 56
   end
   for _, b in ipairs(list) do
     if b.head then
-      c:Text(2, yy + 4, lw, b.head, 12, "accent"); yy = yy + 24
+      s0:Text(2, yy + 4, lw, b.head, 12, "accent"); yy = yy + 24
     else
       local s, v = FM.Standing(b.fac)
       local on = f and f.fac == b.fac
       local items = #b.items > 0
-      c:Card(0, yy, lw, items and 48 or 40, { sel = b == cur, fn = function() st.fac = b.fac; HB.Refresh() end, tip = { FM.FacName(b.fac), on and L["You're farming it now."] or false } })
-      c:Text(12, yy + 6, lw - 106, FM.FacName(b.fac), 13, on and "good" or b == cur and "gold" or "text")
-      c:Text(lw - 10, yy + 7, 90, L[Q.Gear.STANDING[s or 3]], 12, s == 7 and "good" or "accent", { right = true })
-      c:Bar(12, yy + 26, lw - (items and 100 or 24), max(0, v or 0) / FM.NEED[7])
-      if items then c:Text(lw - 10, yy + 25, 78, HB.Items(#b.items), 12, "dim", { right = true }) end
+      s0:Card(0, yy, lw, items and 48 or 40, { sel = b == cur, fn = function() st.fac = b.fac; HB.canvasTop(); HB.Refresh() end, tip = { FM.FacName(b.fac), on and L["You're farming it now."] or false } })
+      s0:Text(12, yy + 6, lw - 106, FM.FacName(b.fac), 13, on and "good" or b == cur and "gold" or "text")
+      s0:Text(lw - 10, yy + 7, 90, L[Q.Gear.STANDING[s or 3]], 12, s == 7 and "good" or "accent", { right = true })
+      s0:Bar(12, yy + 26, lw - (items and 100 or 24), max(0, v or 0) / FM.NEED[7])
+      if items then s0:Text(lw - 10, yy + 25, 78, HB.Items(#b.items), 12, "dim", { right = true }) end
       yy = yy + (items and 52 or 44)
     end
   end
-  if not cur then GG.Hold(false); return yy end
+  if not cur then GG.Hold(false); return 1, yy end
   -- the one you picked: how far you are, what to go for, go
-  local dx, dw, ry = lw + 12, w - lw - 12, y
+  local dx, dw, ry = 0, w, y
   local src = FM.Sources(cur.fac)
   local s, v = FM.Standing(cur.fac)
   local on = f and f.fac == cur.fac
@@ -205,11 +205,11 @@ local function repPage(c, w, y, st)
     local go = FM.ToGo(cur.fac, x.stand)
     local nm, icon, q, there = K.ItemLook(x.e.id)
     if not there then HB.loading = true end
-    c:Card(dx, ry, dw, 46, { item = x.e.id, sel = mine, fn = function() if mine then FM.Stop() else GG.Go(x.e.id) end HB.Soon() end, tip = { GG.Where(x.e.id) or false } })
+    c:Card(dx, ry, dw, 46, { item = x.e.id, sel = mine, fn = function() if mine then FM.Stop() else HB.Go(x.e.id) end HB.Soon() end, tip = { GG.Where(x.e.id) or false } })
     c:Icon(dx + 10, ry + 7, 32, icon, q)
     local r = dx + dw - 8
     if not x.e.worn then r = r - c:Button(r, ry + 11, 0, 24, mine and L["Stop"] or go > 0 and L["Farm rep"] or L["Lead me"], function()
-      if mine then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else GG.Go(x.e.id) end
+      if mine then FM.Stop() elseif go > 0 then FM.Rep(cur.fac, x.stand, x.e.id) else HB.Go(x.e.id) end
       HB.Soon()
     end, { right = true, sel = mine }) - 8 end
     c:Text(r, ry + 16, 90, x.e.worn and L["you wear it"] or x.e.pct and HB.PctText(x.e.pct) or "", 12, GREEN, { right = true })
@@ -282,7 +282,7 @@ local function repPage(c, w, y, st)
       ry = ry + rows * 32 + 14
     end
   end
-  return max(yy, ry)
+  return ry, yy
 end
 
 -- ------------------------------------------------------------------ Farming: mobs (grind mode)
@@ -361,7 +361,15 @@ local function matLine(c, x, y, w, m, line0, key)
   c:Bar(x + 44, y + 21, w - 52, need > 0 and have / need or 1)
   if miss > 0 then
     local bx = x + 8
-    bx = bx + c:Button(bx, y + 31, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
+    -- (on EyeKneed's list already, all you still need: says so; a click shows it there)
+    local onList = HB.OnList(item)
+    if onList and onList >= miss then
+      c:Icon(bx + 2, y + 34, 14, "Interface\\RaidFrame\\ReadyCheck-Ready")
+      bx = bx + 20
+      bx = bx + c:Button(bx, y + 31, 0, 20, L["On the list"], function() HB.ShowList({ [item] = true }) end, { sel = true, tip = L["Click: EyeKneed's shopping list"] }) + 6
+    else
+      bx = bx + c:Button(bx, y + 31, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
+    end
     if PG.FarmFor(item, miss, line0) then c:Button(bx, y + 31, 0, 20, L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] }) end
     local price, how = PG.Price(item)
     c:Text(x + w - 8, y + 34, 80, PG.Coin(price * miss) .. (how == "guess" and "?" or ""), 12, "dim", { right = true })
@@ -488,9 +496,9 @@ end, draw = function(c, w)
   return max(yy, my, ry)
 end })
 
-HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", draw = function(c, w)
-  local y = c:Head(L["Reputation"], L["Pick any reputation and the route raises it. The ones with gear for your spec come first."], w)
-  return repPage(c, w, y, HB.St("rep"))
+HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01", split = 268, head = 52, draw = function(c, w, _, s, sw, top)
+  top:Head(L["Reputation"], L["Pick any reputation and the route raises it. The ones with gear for your spec come first."], HB.W - HB.NAV - 36)
+  return repPage(c, w, 0, HB.St("rep"), s, sw)
 end })
 
 -- ------------------------------------------------------------------ Secrets
@@ -535,8 +543,4 @@ HB.Page({ key = "options", title = "Options", icon = ICONS .. "INV_Misc_Gear_01"
   f:Show()
   f:UpdateMeta()
 end, leave = function() local f = Q.OptionsFrame(true); if f then f.byHub = true; f:Hide(); f.byHub = false end end })
-Q:On("QC_READY", function()
-  -- (your class' own picture for the character page)
-  local cls = Q.player and Q.player.class
-  if type(cls) == "string" and cls ~= "" and HB.BY.char then HB.BY.char.icon = ICONS .. "ClassIcon_" .. cls end
-end)
+

@@ -415,7 +415,7 @@ local function craftTab(c, w, y)
     c:Text(52, y + 26, 270, L[PG.NAME[e.line]], 12, "dim")
     c:Text(328, y + 15, 262, L("costs %s, sells for %s", PG.Coin(e.cost) .. (e.guess and "?" or ""), PG.Coin(e.sell) .. (e.unsure and "?" or "")), 12, "text")
     c:Text(w - 130, y + 15, 90, (good and "+" or "-") .. PG.Coin(math.abs(e.gain)), 13, good and GREEN or RED, { right = true })
-    c:Button(w - 10, y + 11, 0, 24, L["Materials"], function() GG.Shop(e.item, e.spell, nm); HB.Soon() end, { right = true, tip = L["Puts them on EyeKneed's shopping list"] })
+    c:Button(w - 10, y + 11, 0, 24, L["Materials"], function() local b = HB.ListNow(); if GG.Shop(e.item, e.spell, nm) then HB.ShowList(b, HB.MatsOf(e.spell), nm) end HB.Soon() end, { right = true, tip = L["Puts them on EyeKneed's shopping list"] })
     y = y + 50
   end
   return y

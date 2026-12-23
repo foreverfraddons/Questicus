@@ -148,9 +148,10 @@ function K:Icon(x, y, s, tex, border, o)
   t:SetSize(s, o and o.h or s)
   return t
 end
--- a plain rectangle: a line, a bar's part
-function K:Rect(x, y, w, h, color, alpha)
-  local t = self:Take("rect", function(c) local r = c.ink:CreateTexture(nil, "BORDER"); r:SetTexture(WHITE); return r end)
+-- a plain rectangle: a line, a bar's part. under: beneath the cards
+function K:Rect(x, y, w, h, color, alpha, under)
+  local t = under and self:Take("under", function(c) local r = c.body:CreateTexture(nil, "ARTWORK"); r:SetTexture(WHITE); return r end)
+    or self:Take("rect", function(c) local r = c.ink:CreateTexture(nil, "BORDER"); r:SetTexture(WHITE); return r end)
   local k = col(color)
   t:SetVertexColor(k[1], k[2], k[3], alpha or 1)
   t:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)

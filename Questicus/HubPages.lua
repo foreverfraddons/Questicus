@@ -275,14 +275,14 @@ function HB.ItemRow(c, x, y, w, id, o)
   local g, pct, empty = GG.Gain(id)
   if g == nil then HB.loading = true end
   local h = o.h or 46
-  c:Card(x, y, w, h, { sel = o.sel, item = id, fn = o.fn or function() GG.Go(id); HB.Soon() end, right = function() if Q.GearWhy then Q.GearWhy:Show(id, GG.Role()) end end,
+  c:Card(x, y, w, h, { sel = o.sel, item = id, fn = o.fn or function() HB.Go(id); HB.Soon() end, right = function() if Q.GearWhy then Q.GearWhy:Show(id, GG.Role()) end end,
     tip = { GG.Where(id) or false, o.star and L["* = class guides or simulator sets pick it for this role too"] or false, L["Right-click: why it's better. Shift-click: link it."] } })
   local tx = x + 10
   if o.n then c:Text(tx, y + floor(h / 2) - 7, 16, tostring(o.n), 12, "dim"); tx = tx + 18 end
   c:Icon(tx, y + floor(h / 2) - 16, 32, icon, col)
   tx = tx + 42
   local right = x + w - 8
-  if not o.plain and g ~= "worn" then right = right - c:Button(right, y + floor(h / 2) - 12, o.bw or 0, 24, getWord(id), function() GG.Go(id); HB.Soon() end, { right = true }) - 8 end
+  if not o.plain and g ~= "worn" then right = right - c:Button(right, y + floor(h / 2) - 12, o.bw or 0, 24, getWord(id), function() HB.Go(id); HB.Soon() end, { right = true }) - 8 end
   local val = g == "worn" and L["you wear it"] or g == nil and "..." or type(g) == "number" and pctText(pct, empty) or ""
   c:Text(right, y + floor(h / 2) - 7, g == "worn" and 100 or 48, val, 12, GREEN, { right = true })
   right = right - (g == "worn" and 104 or 52)
@@ -440,7 +440,7 @@ end, draw = function(c, w)
     elseif pick.pct then para(L("%d%% better than what you wear", floor(pick.pct + 0.5)), GREEN) end
     if not pick.done then
       para(GG.Where(id), "text")
-      c:Button(dx + 12, yy, detW - 24, 26, pick.have and L["Put it on"] or getWord(id), function() if not (pick.have and HB.Wear(id)) then GG.Go(id) end HB.Soon(0.5) end); yy = yy + 32
+      c:Button(dx + 12, yy, detW - 24, 26, pick.have and L["Put it on"] or getWord(id), function() if not (pick.have and HB.Wear(id)) then HB.Go(id) end HB.Soon(0.5) end); yy = yy + 32
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(id, GG.Role()) end); yy = yy + 38
     end
     -- the next best ones for this slot
@@ -453,7 +453,7 @@ end, draw = function(c, w)
           if n == 0 then c:Rect(dx + 12, yy, detW - 24, 1, "line"); c:Text(dx + 12, yy + 9, detW - 24, L["Next best"], 12, "accent"); yy = yy + 30 end
           n = n + 1
           local a, b, q = K.ItemLook(e[1])
-          c:Card(dx + 6, yy - 3, detW - 12, 28, { flat = true, item = e[1], fn = function() GG.Go(e[1]); HB.Soon() end, tip = { GG.Where(e[1]) } })
+          c:Card(dx + 6, yy - 3, detW - 12, 28, { flat = true, item = e[1], fn = function() HB.Go(e[1]); HB.Soon() end, tip = { GG.Where(e[1]) } })
           c:Icon(dx + 12, yy, 22, b, q)
           c:Text(dx + 42, yy + 5, detW - 98, a, 12, q)
           c:Text(dx + detW - 12, yy + 5, 44, pctText(pct, empty), 12, "text", { right = true })

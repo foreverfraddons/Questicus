@@ -327,6 +327,26 @@ function QS.RepTurnIn(id, x)
   return true
 end
 
+-- repeatable quests a class chain starts with (a paladin's Tome of Divinity: taken again if you lose the book): the quests
+-- they open, { [id] = { ids } }. They're routed like any other quest until one of those is yours
+local opens, opensFor
+function QS.Opens(id)
+  if not opens or opensFor ~= D.db.qx then
+    opens, opensFor = {}, D.db.qx
+    for q, x in pairs(D.db.qx or {}) do
+      if CLASS_SORT[x[11] or 0] and not (x[13] and x[13] % 2 == 1) then
+        for _, l in ipairs({ x[3] or {}, x[4] or {} }) do
+          for _, pre in ipairs(l) do
+            pre = math.abs(pre)
+            local y = D.db.qx[pre]
+            if y and CLASS_SORT[y[11] or 0] == CLASS_SORT[x[11]] and y[13] and y[13] % 2 == 1 then opens[pre] = opens[pre] or {}; table.insert(opens[pre], q) end
+          end
+        end
+      end
+    end
+  end
+  return opens[id]
+end
 -- a quest of a raid (not routed)
 function QS.OfRaid(sort) return type(sort) == "number" and (RAID[sort] or D.RAID_AREA[sort]) and true or false end
 function QS:Info(id)
@@ -386,7 +406,8 @@ function QS:Info(id)
   if x[14] and not pr.profQuests then return end                   -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) then return end
-  if x[13] and x[13] % 2 == 1 and not listed then                    -- repeatable
+  if x[13] and x[13] % 2 == 1 and not listed and QS.Opens(id) then info.opens = QS.Opens(id)
+  elseif x[13] and x[13] % 2 == 1 and not listed then                    -- repeatable
     if not pr.repeatable then return end
     info.repeatable = true
   end
@@ -827,6 +848,16 @@ function QS:Available(id, st)
   local level = st and st.level or Q.player.level
   if done[id] or log[id] then return false end
   if level < info.min then return false end
+  for _, q in ipairs(info.opens or {}) do
+    -- (it's yours, or begun, or the book that starts it is in your bags; or you did the other quest that gives the book)
+    if done[q] or log[q] then return false end
+    local it = D.startItem[q]
+    if it and C_Item and C_Item.GetItemCount then
+      local ok, n = pcall(C_Item.GetItemCount, it, true)
+      if ok and type(n) == "number" and not Q.Secret(n) and n > 0 then return false end
+    end
+    for _, o in ipairs((D:QuestExtra(q) or {})[3] or {}) do o = math.abs(o); if o ~= id and QS.Opens(o) and (done[o] or log[o]) then return false end end
+  end
   if QS.RepBlock(id, info.givers) then return false end
   -- needs an item to open / use its object (a key): not before it's in your bags
   if not log[id] and not QS.HasKeyItems(id) then return false end

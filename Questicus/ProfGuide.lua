@@ -478,12 +478,14 @@ function PG.Buy(item, n, key)
         end
       end
     end
-    if bp and Q.GearGuide and Q.GearGuide.WayTo(bp, L("%s: buy %d %s", D:Name("c" .. npc), n, D:Name("i" .. item))) then return "vendor" end
+    if bp and Q.GearGuide and Q.GearGuide.WayTo(bp, L("%s: buy %d %s", D:Name("c" .. npc), n, D:Name("i" .. item))) then return "vendor", npc end
   end
   local E = _G.EyeKneed
   if E and E.Shop and E.Shop.Add and n > 0 then
     local whole = key == nil or key == "all"
     local old = E.Shop.Find and E.Shop.Find(item)
+    -- (bought and ticked off, and you need more: a new entry)
+    if old and (tonumber(old.got) or 0) >= (tonumber(old.want) or 1) and E.Shop.Remove then pcall(E.Shop.Remove, item); old = nil end
     -- (cleared or bought since: start afresh)
     if E.Shop.Find and not old then bought[item] = nil end
     local b = bought[item] or {}
@@ -687,7 +689,16 @@ function PG.BuyTip(item)
   local _, how = PG.Price(item)
   return how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
 end
-function PG.BuyMat(item, n, key) say(PG.Buy(item, n, key), item, n) end
+function PG.BuyMat(item, n, key)
+  local HB = Q.Hub
+  local before = HB and HB.ListNow and HB.ListNow()
+  local what, npc = PG.Buy(item, n, key)
+  say(what, item, n)
+  if not (HB and HB.ShowList) then return end
+  -- (seen, not only said in the chat: the list opens beside the window with what's new on top)
+  if what == "vendor" then HB.Say(L("The arrow leads you to %s: buy %d %s", npc and D:Name("c" .. npc) or "?", n, D:Name("i" .. item)))
+  elseif what == "shop" or what == "had" then HB.ShowList(before, item) end
+end
 function PG.FarmMat(item, n, line0)
   local ok
   for _, e in ipairs(n > 0 and PG.FarmFor(item, n, line0) or { { item, n } }) do ok = PG.Farm(e[1], e[2]) or ok end

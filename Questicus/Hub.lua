@@ -28,6 +28,9 @@ function HB.Cfg()
   Q.db.hub = h
   return h
 end
+-- p.split = px: the page has a list of its own on the left, that scrolls by itself: draw(c, w, h, list canvas, its width, head
+-- canvas, its width), with p.head px on top for the title and the tabs
+function HB.Title(p) return type(p.title) == "function" and p.title() or L[p.title] end
 function HB.Page(p) HB.PAGES[#HB.PAGES + 1] = p; HB.BY[p.key] = p; p.i = #HB.PAGES end
 -- (a page your level hides from the list is still there while a button or command has it open)
 function HB.List()
@@ -103,7 +106,7 @@ local function drawNav()
     b.mark:SetColorTexture(a[1], a[2], a[3], on and 1 or 0)
     b.icon:SetTexture(p.icon)
     b.icon:SetAlpha(on and 1 or 0.8)
-    b.text:SetText(L[p.title])
+    b.text:SetText(HB.Title(p))
     local c = on and T.c.text or T.c.dim
     b.text:SetTextColor(c[1], c[2], c[3])
     b:Show()
@@ -124,7 +127,10 @@ local function drawFoot()
   foot.pause:SetText(paused and "Go on" or "Pause")
   foot.pause:SetShown(paused or s ~= nil)
   local x = HB.W - 12
-  for _, b in ipairs({ foot.route, foot.pause, foot.skip }) do
+  local nl = HB.ListCount and HB.ListCount() or 0
+  foot.list:SetShown(nl > 0)
+  if nl > 0 then foot.list:SetText(L("List (%d)", nl)) end
+  for _, b in ipairs({ foot.route, foot.list, foot.pause, foot.skip }) do
     if b:IsShown() then
       local w = max(56, floor((b.label:GetStringWidth() or 40) + 20))
       b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("RIGHT", foot, "LEFT", x, 0)
@@ -142,12 +148,28 @@ local function drawFoot()
   foot.text:ClearAllPoints()
   foot.text:SetPoint("LEFT", 36 + nw, 0)
   foot.text:SetText(text)
-  local d = s and not paused and HB.Distance() or nil
+  -- (something you just did: said here for a few seconds)
+  local note = HB.note and (GetTime and GetTime() or 0) < HB.noteTo and HB.note or nil
+  foot.glow:SetShown(note ~= nil)
+  if note then
+    foot.now:SetText(""); nw = 0
+    foot.icon:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    foot.text:ClearAllPoints(); foot.text:SetPoint("LEFT", 36, 0)
+    foot.text:SetText(Q.Color(T.HEX.good, note))
+  end
+  local d = s and not paused and not note and HB.Distance() or nil
   foot.dist:SetText(d or "")
   local dw = d and (foot.dist:GetStringWidth() or 60) or 0
   local tw = foot.text.GetUnboundedStringWidth and foot.text:GetUnboundedStringWidth() or foot.text:GetStringWidth() or 200
   local room = x - (36 + nw) - dw - 24
   foot.text:SetWidth(max(40, min(room, tw + 2)))
+end
+-- a line at the bottom of the window for what a click just did
+function HB.Say(text, sec)
+  if not HB.Shown() then return false end
+  HB.note, HB.noteTo = text, (GetTime and GetTime() or 0) + (sec or 5)
+  drawFoot()
+  return true
 end
 local function button(parent, text, fn)
   local b = T.Button(parent, text, 60, 22)
@@ -182,6 +204,8 @@ local function build()
   win.pageW, win.pageH = HB.W - HB.NAV - 36, HB.H - 40 - 46
   win.canvas = T.Kit.New(win.host, win.pageW)
   win.canvas.scroll:SetAllPoints()
+  win.canvas.ox, win.canvas.oy = 0, 0
+  win.side, win.top = false, false
   -- the bottom bar
   foot = CreateFrame("Frame", nil, win)
   foot:SetPoint("BOTTOMLEFT", 2, 2); foot:SetPoint("BOTTOMRIGHT", -2, 2); foot:SetHeight(36)
@@ -189,6 +213,7 @@ local function build()
   local fl = foot:CreateTexture(nil, "BORDER")
   fl:SetTexture("Interface\\Buttons\\WHITE8x8"); fl:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(fl, T.c.line)
   fl:SetPoint("TOPLEFT"); fl:SetPoint("TOPRIGHT"); fl:SetHeight(1)
+  foot.glow = foot:CreateTexture(nil, "BACKGROUND", nil, 2); foot.glow:SetAllPoints(); foot.glow:SetColorTexture(0.12, 0.45, 0.18, 0.55); foot.glow:Hide()
   foot.icon = foot:CreateTexture(nil, "ARTWORK"); foot.icon:SetSize(18, 18); foot.icon:SetPoint("LEFT", 10, 0)
   foot.now = T.Text(foot, 12, T.c.dim); foot.now:SetPoint("LEFT", 36, 0)
   foot.text = T.Text(foot, 12, T.c.text); foot.text:SetWordWrap(false)
@@ -196,6 +221,8 @@ local function build()
   foot.skip = button(foot, "Skip", function() if P.steps and P.steps[1] then Q.Guide.SkipStep() end HB.Soon() end)
   foot.skip.tip = L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
   foot.pause = button(foot, "Pause", function() P.SetPaused(not P.Paused()); HB.Refresh() end)
+  foot.list = button(foot, "List", function() HB.FlipList() end)
+  foot.list.tip = "EyeKneed's shopping list"
   foot.route = button(foot, "Show route", function() HB.Show("route") end)
   local acc = 0
   win:SetScript("OnUpdate", function(_, el)
@@ -214,6 +241,10 @@ local function build()
 end
 HB.Frame = function() return win end
 HB.Canvas = function() return win and win.canvas end
+HB.Side = function() return win and win.side end
+HB.Top = function() return win and win.top end
+-- scrolls so far that y is in sight (a step in the middle of a long chain)
+function HB.ScrollTo(y) local c = win and win.canvas; if c then c:ScrollTo(max(0, y)) end end
 function HB.Shown(key) return win ~= nil and win:IsShown() and (key == nil or HB.page == key) end
 
 -- draw what's shown again; a page that breaks says so instead of leaving half of it
@@ -229,6 +260,29 @@ function HB.Refresh()
   HB.loading = nil
   c:Begin()
   for _, x in pairs(HB.extras or {}) do x:Hide() end
+  -- a list on the left with its own scrolling, or one board for all of it
+  local split = not p.embed and p.split and D:Ready() and p.split or nil
+  local side, top, headH = win.side, win.top, p.head or 60
+  if split and not side then
+    side = T.Kit.New(win.host, 268); win.side = side
+    top = T.Kit.New(win.host, win.pageW); win.top = top
+  end
+  if side then side:Begin(); top:Begin(); side.scroll:SetShown(split ~= nil); top.scroll:SetShown(split ~= nil) end
+  c.scroll:ClearAllPoints()
+  if split then
+    local mw = win.pageW - split - 14
+    top.scroll:ClearAllPoints(); top.scroll:SetPoint("TOPLEFT"); top.scroll:SetPoint("TOPRIGHT"); top.scroll:SetHeight(headH)
+    side.scroll:ClearAllPoints(); side.scroll:SetPoint("TOPLEFT", 0, -headH); side.scroll:SetPoint("BOTTOMLEFT"); side.scroll:SetWidth(split)
+    c.scroll:SetPoint("TOPLEFT", split + 14, -headH); c.scroll:SetPoint("BOTTOMRIGHT")
+    side.w, c.w = split, mw
+    side.body:SetWidth(split); c.body:SetWidth(mw)
+    side.ox, side.oy, c.ox, c.oy, top.ox, top.oy = 0, headH, split + 14, headH, 0, 0
+    if side.page ~= p.key then side.page = p.key; side.scroll:SetVerticalScroll(0) end
+  else
+    c.scroll:SetAllPoints()
+    c.w, c.ox, c.oy = win.pageW, 0, 0
+    c.body:SetWidth(win.pageW)
+  end
   if p.embed then
     c:Finish(1); c.scroll:Hide()
     p.embed(win.host)
@@ -238,15 +292,19 @@ function HB.Refresh()
       local _, th = cv:Text(0, 4, win.pageW, D.old and L["This ForeverDB has no quest details yet. Update it on CurseForge."] or L["Questicus needs the ForeverDB addon for its quest data."], 14, "accent", { wrap = true })
       return th + 10
     end
-    local ok, h = pcall(D:Ready() and p.draw or none, c, win.pageW, win.pageH)
+    local ok, h, h2
+    if split then ok, h, h2 = pcall(p.draw, c, c.w, win.pageH - headH, side, split, top, win.pageW)
+    else ok, h = pcall(D:Ready() and p.draw or none, c, win.pageW, win.pageH) end
     if not ok then
       if geterrorhandler then geterrorhandler()(h) end
       c:Begin()
-      c:Text(0, 4, win.pageW, L["This page couldn't be drawn. Please report it with /bug."], 13, "bad", { wrap = true })
+      if split then side:Begin(); top:Begin() end
+      c:Text(0, 4, c.w, L["This page couldn't be drawn. Please report it with /bug."], 13, "bad", { wrap = true })
       h = 40
     end
     if Q.GearGuide then Q.GearGuide.Hold(false) end
     c:Finish(h or 1)
+    if split then side:Finish(h2 or 1); top:Finish(1) elseif side then side:Finish(1); top:Finish(1) end
   end
 end
 -- (a frame a page needs that isn't on the board - the character's model: made once, hidden with every paint)
@@ -312,7 +370,7 @@ local function railButton(i)
     if s.icon.SetDesaturation then s.icon:SetDesaturation(0) end
     if HB.Cfg().names == false then return end
     GameTooltip:SetOwner(s, HB.Bar() == "beside" and "ANCHOR_RIGHT" or "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(L[HB.BY[s.key].title], 1, 1, 1)
+    GameTooltip:AddLine(HB.Title(HB.BY[s.key]), 1, 1, 1)
     GameTooltip:Show()
   end)
   b:SetScript("OnLeave", function(s) GameTooltip:Hide(); s:Paint() end)

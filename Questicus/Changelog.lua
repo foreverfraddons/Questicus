@@ -7,7 +7,13 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    fixed = {
+      "Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere.",
+    },
     added = {
+      "Buy now shows you what it did: the shopping list opens beside the window, and what you just added is on top and glows for a moment.",
+      "A page for your class: every quest only your class can do, chain by chain, with the spells and rewards you get (/qc class).",
+      "Attunements page: everything that opens a raid or dungeon in WoW: Forever, from the Drakefire Amulet for Onyxia to the Scarlet Key. You see every step and which ones you've done, and one click takes you through the whole chain (/qc attune).",
       "Reputation page: every reputation you can raise, at any level. Pick one and how far you want to go, and the route takes you there: quests, mobs, hand-ins or a battleground. The ones with gear for your spec come first, and you see what each one sells.",
       "Economy and Blue notes pages: ways to make gold, many with what players report, and whether a hotfix closed them; your own auction prices and what's worth crafting (with EyeKneed or Auctionator); and Blizzard's posts about WoW: Forever in short, with the lines for your class on top.",
       "A big window with everything in it: today, route, your character, gear, dungeons, farming, reputation, professions, secrets and options. Open it with the Open button on the guide, the new side bar or /qc open. The side bar goes beside the guide, inside it, on the mouse or away (Options > Look). Questicus has a new look, too: the classic one is there under Theme, and the small icons in the title bar make room for the side bar.",

@@ -68,6 +68,9 @@ HubPages.lua
 HubPages2.lua
 Feed.lua
 HubNews.lua
+HubList.lua
+Attune.lua
+HubPages3.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua

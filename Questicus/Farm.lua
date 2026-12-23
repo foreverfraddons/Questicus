@@ -298,7 +298,7 @@ local function doable(id, ok, depth)
   local QS = Q.Quests
   local info = QS:Info(id)
   if QS.log[id] then ok[id] = true; return true end
-  if not info or depth > 14 then return false end
+  if not info or depth > 40 then return false end
   if QS:Available(id) then ok[id] = giverSpot(info); return ok[id] end
   if (info.min or 1) > (Q.player.level or 60) or QS.RepBlock(id, info.givers) then return false end
   local x = info.x

@@ -409,6 +409,12 @@ function GG.Shop(id, spell, name)
   if not (E and E.Shop and E.Shop.Add and rec and type(rec.re) == "table") then return false end
   name = name or GG.Name(id)
   id = id or ("s" .. spell)
+  -- (all of it taken off the list since: start afresh)
+  if shopped[id] and E.Shop.Find then
+    local still
+    for item in pairs(rec.re) do local ok, on = pcall(E.Shop.Find, item); if ok and on then still = true end end
+    if not still then shopped[id] = nil end
+  end
   if shopped[id] then
     Q:Print(L("%s: its materials are on EyeKneed's shopping list already.", name))
     return true

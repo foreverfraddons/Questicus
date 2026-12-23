@@ -970,7 +970,7 @@ local function questMeta(id)
     if p.dungeon then m.dungeon = p.dungeon; break end
   end
   if m.dungeon then
-    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id])) then return end
+    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id])) then return end
     local d = D:Dungeon(m.dungeon)
     m.dungeonName = d and d[1] or "a dungeon"
     -- Scarlet Monastery / Dire Maul: the wing it's done in (one wing: its name; dungeon mode for a wing: that one)
@@ -2554,7 +2554,7 @@ end
 function P.NeedChain(id, set, depth)
   set = set or {}
   depth = depth or 0
-  if depth > 12 or set[id] or QS.done[id] then return set end
+  if depth > 40 or set[id] or QS.done[id] then return set end
   local info = QS:Info(id)
   if not info then return set end
   set[id] = true
@@ -2584,7 +2584,7 @@ end
 function P.DungeonTargets(area, wingName)
   local set = {}
   local function need(id, depth)
-    if depth > 12 or set[id] or QS.done[id] then return end
+    if depth > 40 or set[id] or QS.done[id] then return end
     local info = QS:Info(id)
     if not info then return end
     set[id] = true
@@ -2903,6 +2903,8 @@ function P:Build()
   -- (in your log already: just that quest - its earlier chain is behind you)
   P.focusSet = fq and ((QS.log[fq] and { [fq] = true }) or P.NeedChain(fq)) or nil
   if P.focusSet and not next(P.focusSet) then P.focusSet = nil end
+  -- (looked up before it was your focus: a dungeon quest with dungeon quests off was left out then)
+  for id in pairs(P.focusSet or {}) do if meta[id] == false then meta[id] = nil end end
   -- (level 60, something picked from the endgame list: only that quest and what it needs)
   P.focusOnly = nil
   if P.dset == nil and Q.Today and Q.Today.OnlyFocus() then
