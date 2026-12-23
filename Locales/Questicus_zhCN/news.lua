@@ -2,9 +2,10 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected."] = "许多 50 级以上任务显示的经验值远高于实际，最多达十倍，路线也因此过于偏向它们。现已修正。"
 t["Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere."] = "较长的任务链现在会一直追溯到第一个任务。以前有些任务链（例如联盟的奥妮克希亚任务线）路线无处可去。"
 t["Buy now shows you what it did: the shopping list opens beside the window, and what you just added is on top and glows for a moment."] = "点“购买”现在能看到结果：购物清单会在窗口旁打开，刚加入的物品排在最上面并闪亮片刻。"
-t["A page for your class: every quest only your class can do, chain by chain, with the spells and rewards you get (/qc class)."] = "你的职业页面：按任务链列出只有你的职业能做的所有任务，以及学到的法术和奖励（/qc class）。"
+t["A page for your class: every quest only your class can do, chain by chain. The one you pick shows its total XP and gold, what it teaches and its rewards (/qc class)."] = "你的职业页面：按任务链列出只有你的职业能做的所有任务。选中的任务链会显示总经验、总金币、学到的法术和奖励（/qc class）。"
 t["Attunements page: everything that opens a raid or dungeon in WoW: Forever, from the Drakefire Amulet for Onyxia to the Scarlet Key. You see every step and which ones you've done, and one click takes you through the whole chain (/qc attune)."] = "门票任务页面：WoW: Forever 中开启团队副本或地下城所需的一切，从奥妮克希亚的护符到血色钥匙。你能看到每一步以及已完成的步骤，点一下即可带你走完整个任务链（/qc attune）。"
 t["Reputation page: every reputation you can raise, at any level. Pick one and how far you want to go, and the route takes you there: quests, mobs, hand-ins or a battleground. The ones with gear for your spec come first, and you see what each one sells."] = "声望页面：任何等级都能看到所有可提升的声望。选择一个声望和目标等级，路线就会带你去：任务、怪物、上交物品或战场。有你专精装备的排在最前，还能看到各声望出售的物品。"
 t["Economy and Blue notes pages: ways to make gold, many with what players report, and whether a hotfix closed them; your own auction prices and what's worth crafting (with EyeKneed or Auctionator); and Blizzard's posts about WoW: Forever in short, with the lines for your class on top."] = "经济和蓝贴摘要页面：赚金方法（多数附有玩家反馈的收益）以及是否被热修封堵；你自己的拍卖行价格和哪些值得制作（需要 EyeKneed 或 Auctionator）；以及暴雪关于 WoW: Forever 的消息摘要，与你职业相关的内容排在最前。"

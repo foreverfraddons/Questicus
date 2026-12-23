@@ -54,10 +54,47 @@ end
 -- Rewards: what WoW Forever itself says always wins (Record.lua: the quest log right now, the quest
 -- windows and turn-ins recorded on this account, everyone's recordings in ForeverDB's qinfo). ForeverDB's
 -- base table (qrw, classic dumps) only fills what the game hasn't shown yet.
+-- quests ForeverDB has no rewards for yet: the Horde paladin's weapon chain (money, full XP, choices, fixed; read from
+-- outof.games' WoW: Forever database, 2026-12-23). ForeverDB's own row wins as soon as there is one
+local REW = {
+  [91858] = { 350, 440 }, [91859] = { 350, 440 }, [91860] = { 350, 440 }, [91861] = { 0, 440 }, [91862] = { 1400, 1750 },
+  [96204] = { 1400, 1750 }, [95034] = { 0, 200 }, [95036] = { 0, 1750 }, [95111] = { 0, 1000 }, [95125] = { 0, 1000 },
+  [95126] = { 0, 1000 }, [95140] = { 4000, 2650, nil, { 267369 } },
+}
+-- ForeverDB's row for a quest. Its quests from level 50 up that nobody has recorded yet carry too much XP: twice the real
+-- one at 51, four times at 52, 6 at 53, 8 at 54, ten times from 55 on (found by comparing old rows with what the game gave
+-- players since: 53 of 56). TINY: small ones that look like normal quests. A recorded quest has the game's own number
+local DIV = { [50] = 4, [51] = 2, [52] = 4, [53] = 6, [54] = 8 }
+local TINY = { [52] = { [2000] = true, [5000] = true }, [53] = { [3200] = true }, [54] = { [4300] = true }, [55] = { [5500] = true },
+  [56] = { [5750] = true }, [57] = { [6000] = true }, [58] = { [6250] = true }, [59] = { [6500] = true }, [60] = { [6500] = true } }
+local RIGHT = { [9257] = true, [7065] = true }        -- (nothing says these two are wrong)
+local rows, rowsFor = {}, nil
+local function baseRow(id)
+  local t = D.db and D.db.qrw
+  if not t then return REW[id] end
+  if rowsFor ~= t then rows, rowsFor = {}, t end
+  local b, own = t[id], REW[id]
+  if b and own then
+    -- (only a part of it recorded: the rest from here)
+    rows[id] = rows[id] or { (b[1] or 0) > 0 and b[1] or own[1], (b[2] or 0) > 0 and b[2] or own[2], b[3] or own[3], b[4] or own[4] }
+    return rows[id]
+  end
+  if not b then return own end
+  local q = D:Quest(id)
+  local lv, xp = q and q[2] or 0, b[2] or 0
+  if lv >= 50 and xp > 0 and not RIGHT[id] and not (D.db.qinfo and D.db.qinfo[id] and D.db.qinfo[id].xb)
+    and (xp > 1.55 * QS.QuestXP(lv, lv) or TINY[lv] and TINY[lv][xp]) then
+    rows[id] = rows[id] or { b[1], math.floor(xp / (DIV[lv] or 10) + 0.5), b[3], b[4] }
+    return rows[id]
+  end
+  return b
+end
+-- is what a quest pays known (not only guessed)?
+function QS.RewardKnown(id) return baseRow(id) ~= nil or (Q.Record and (Q.Record.GameMoney(id) or Q.Record.GameItems(id)) ~= nil) or false end
 local rewCache, rewVer = {}, -1
 function QS.Rewards(id)
   local R = Q.Record
-  local base = D.db and D.db.qrw and D.db.qrw[id]
+  local base = baseRow(id)
   if not R then return base end
   if rewVer ~= R.ver then wipe(rewCache); rewVer = R.ver end
   local hit = rewCache[id]
@@ -81,7 +118,7 @@ function QS.RewardXP(id, plvl)
   local g = R and R.GameXP(id, plvl)
   if g then return g, true, true end
   local q = D:Quest(id)
-  local base = D.db and D.db.qrw and D.db.qrw[id]
+  local base = baseRow(id)
   if base and base[2] and base[2] > 0 then return math.floor(base[2] * penalty(q and q[2], plvl)), true end
   -- what someone really got for it at another level (your own turn-ins, any character)
   local rec = Q.Learn and Q.Learn:RecordedXP(id, plvl)
@@ -92,7 +129,7 @@ function QS.RewardMoney(id)
   local R = Q.Record
   local g = R and R.GameMoney(id)
   if g then return g end
-  local base = D.db and D.db.qrw and D.db.qrw[id]
+  local base = baseRow(id)
   return base and base[1] or 0
 end
 

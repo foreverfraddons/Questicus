@@ -2564,4 +2564,11 @@ QuesticusLocales.koKR = {
   ["quest done, but it isn't in your bags or bank"] = "퀘스트는 완료했지만 가방이나 은행에 없음",
   ["Needs first: %s"] = "먼저 필요: %s",
   ["starts with an item: %s"] = "아이템으로 시작: %s",
+  ["Total XP"] = "총 경험치",
+  ["Total gold"] = "총 골드",
+  ["Click: hide what it brings"] = "클릭: 보상 숨기기",
+  ["Click: what it brings"] = "클릭: 보상 보기",
+  ["not known yet"] = "아직 알 수 없음",
+  ["none"] = "없음",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "퀘스트 %d개의 보상은 아직 알 수 없습니다. 게임에서 퀘스트를 보면 채워집니다.",
 }

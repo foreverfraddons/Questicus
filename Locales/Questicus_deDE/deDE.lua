@@ -2564,4 +2564,11 @@ QuesticusLocales.deDE = {
   ["quest done, but it isn't in your bags or bank"] = "Quest erledigt, aber nicht in Taschen oder Bank",
   ["Needs first: %s"] = "Braucht zuerst: %s",
   ["starts with an item: %s"] = "beginnt mit einem Gegenstand: %s",
+  ["Total XP"] = "EP insgesamt",
+  ["Total gold"] = "Gold insgesamt",
+  ["Click: hide what it brings"] = "Klick: Ertrag ausblenden",
+  ["Click: what it brings"] = "Klick: was sie bringt",
+  ["not known yet"] = "noch nicht bekannt",
+  ["none"] = "keins",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "Von %d ihrer Quests sind die Belohnungen noch nicht bekannt. Sie kommen dazu, sobald du die Quest im Spiel siehst.",
 }

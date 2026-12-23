@@ -2564,4 +2564,11 @@ QuesticusLocales.zhCN = {
   ["quest done, but it isn't in your bags or bank"] = "任务已完成，但背包和银行里没有",
   ["Needs first: %s"] = "需要先完成：%s",
   ["starts with an item: %s"] = "由物品开始：%s",
+  ["Total XP"] = "总经验",
+  ["Total gold"] = "总金币",
+  ["Click: hide what it brings"] = "点击：隐藏收益",
+  ["Click: what it brings"] = "点击：查看收益",
+  ["not known yet"] = "尚不清楚",
+  ["none"] = "无",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "其中 %d 个任务的奖励尚不清楚。在游戏中看到该任务后会自动补上。",
 }

@@ -8,11 +8,12 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected.",
       "Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere.",
     },
     added = {
       "Buy now shows you what it did: the shopping list opens beside the window, and what you just added is on top and glows for a moment.",
-      "A page for your class: every quest only your class can do, chain by chain, with the spells and rewards you get (/qc class).",
+      "A page for your class: every quest only your class can do, chain by chain. The one you pick shows its total XP and gold, what it teaches and its rewards (/qc class).",
       "Attunements page: everything that opens a raid or dungeon in WoW: Forever, from the Drakefire Amulet for Onyxia to the Scarlet Key. You see every step and which ones you've done, and one click takes you through the whole chain (/qc attune).",
       "Reputation page: every reputation you can raise, at any level. Pick one and how far you want to go, and the route takes you there: quests, mobs, hand-ins or a battleground. The ones with gear for your spec come first, and you see what each one sells.",
       "Economy and Blue notes pages: ways to make gold, many with what players report, and whether a hotfix closed them; your own auction prices and what's worth crafting (with EyeKneed or Auctionator); and Blizzard's posts about WoW: Forever in short, with the lines for your class on top.",

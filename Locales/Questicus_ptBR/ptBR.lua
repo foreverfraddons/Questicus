@@ -2564,4 +2564,11 @@ QuesticusLocales.ptBR = {
   ["quest done, but it isn't in your bags or bank"] = "missão feita, mas não está nas bolsas nem no banco",
   ["Needs first: %s"] = "Precisa antes: %s",
   ["starts with an item: %s"] = "começa com um item: %s",
+  ["Total XP"] = "XP total",
+  ["Total gold"] = "Ouro total",
+  ["Click: hide what it brings"] = "Clique: ocultar o que ela dá",
+  ["Click: what it brings"] = "Clique: o que ela dá",
+  ["not known yet"] = "ainda não se sabe",
+  ["none"] = "nenhum",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "As recompensas de %d das missões ainda não são conhecidas. Elas aparecem quando você vê a missão no jogo.",
 }

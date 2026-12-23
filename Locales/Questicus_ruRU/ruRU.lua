@@ -2564,4 +2564,11 @@ QuesticusLocales.ruRU = {
   ["quest done, but it isn't in your bags or bank"] = "задание выполнено, но предмета нет в сумках и банке",
   ["Needs first: %s"] = "Сначала нужно: %s",
   ["starts with an item: %s"] = "начинается с предмета: %s",
+  ["Total XP"] = "Всего опыта",
+  ["Total gold"] = "Всего золота",
+  ["Click: hide what it brings"] = "Щелчок: скрыть, что она даёт",
+  ["Click: what it brings"] = "Щелчок: что она даёт",
+  ["not known yet"] = "пока неизвестно",
+  ["none"] = "нет",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "Награды за некоторые задания (%d) пока неизвестны. Они появятся, когда вы увидите задание в игре.",
 }

@@ -279,29 +279,106 @@ local function className()
   local ok, n = pcall(UnitClass, "player")
   return ok and type(n) == "string" and not Q.Secret(n) and n ~= "" and n or L["Your class"]
 end
--- what a chain teaches or gives: { { icon, name, tip item / nil } ... }
-local function gives(ch)
+-- the quests of a chain that count for you: ways you didn't take are left out with all that comes after them, and of quests
+-- that shut each other out one counts (a quest's own list says what shuts it - often a one-way thing); { ids }, first to last
+local function counted(a)
+  local ids, out, had = {}, {}, {}
+  for _, row in ipairs(a.rows) do
+    for _, n in ipairs(row) do
+      local off = n.skipped
+      for _, e in ipairs((D:QuestExtra(n.id) or {})[5] or {}) do if had[e] then off = true end end
+      if not off and #n.parents > 0 then
+        off = true
+        for _, p in ipairs(n.parents) do if not out[p] then off = false end end
+      end
+      if off then out[n] = true
+      else
+        ids[#ids + 1] = n.id
+        had[n.id] = true
+      end
+    end
+  end
+  return ids
+end
+-- what a chain teaches or gives (the last quest's first): { { icon, name, spell } or { item } ... }. Of two ways both sides'
+-- items are shown until you take one
+local function gives(a)
   local out, seen = {}, {}
   local I = C_QuestInfoSystem
-  for i = #ch.ids, 1, -1 do
-    local id = ch.ids[i]
+  local ids = {}
+  for _, row in ipairs(a.rows) do for _, n in ipairs(row) do if not n.skipped then ids[#ids + 1] = n.id end end end
+  for i = #ids, 1, -1 do
+    local id = ids[i]
     -- (a spell: only the game knows, and only once it has the quest loaded)
     local ok, sp = pcall(I and I.GetQuestRewardSpells or function() end, id)
     for _, s in ipairs(ok and type(sp) == "table" and sp or {}) do
       local ok2, si = pcall(C_Spell and C_Spell.GetSpellInfo or function() end, s)
       if ok2 and type(si) == "table" and si.name and not Q.Secret(si.name) and not seen["s" .. si.name] then seen["s" .. si.name] = true; table.insert(out, 1, { icon = si.iconID, name = si.name, spell = true }) end
     end
-    for _, l in pairs(type(D.db.rew and D.db.rew[id]) == "table" and { D.db.rew[id] } or {}) do
-      for _, v in pairs(l) do
-        for _, it in ipairs(type(v) == "table" and v or { v }) do
-          if type(it) == "number" and it > 100 and D:Item(it) and not seen[it] and #out < 16 then seen[it] = true; out[#out + 1] = { item = it } end
-        end
+    -- (what the game or ForeverDB says you choose from and get; else the plain list of its rewards)
+    local r = QS.Rewards(id)
+    local l = {}
+    for k = 3, 4 do for _, it in ipairs(r and type(r[k]) == "table" and r[k] or {}) do l[#l + 1] = it end end
+    if #l == 0 then
+      for _, v in pairs(type(D.db.rew and D.db.rew[id]) == "table" and D.db.rew[id] or {}) do
+        for _, it in ipairs(type(v) == "table" and v or { v }) do l[#l + 1] = it end
       end
+    end
+    for _, it in ipairs(l) do
+      local rec = type(it) == "number" and it > 100 and D:Item(it)
+      -- (class 12: only for the next quest)
+      if rec and rec[5] ~= 12 and not seen[it] and #out < 21 then seen[it] = true; out[#out + 1] = { item = it } end
     end
   end
   return out
 end
-HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Misc_Book_09", split = 268, head = 52, enter = function() HB.St("class").shown = nil end, draw = function(...) return AT.WithClass(function(off, c, w, _, s, sw, top)
+-- the XP (at your level) and copper of a whole chain. 3rd: some of the XP is an estimate; 4th: how many quests nobody knows
+-- the rewards of yet
+local function totals(a)
+  local xp, copper, guess, dark = 0, 0, false, 0
+  for _, id in ipairs(counted(a)) do
+    local x, known = QS.RewardXP(id, Q.player.level or 1)
+    xp, copper = xp + (x or 0), copper + (QS.RewardMoney(id) or 0)
+    if not known then guess = true end
+    if not QS.RewardKnown(id) then dark = dark + 1 end
+  end
+  return xp, copper, guess, dark
+end
+-- under the chain you picked in the list: what all of it brings; returns how high it is
+local function brings(s, y, sw, a)
+  local y0 = y
+  local xp, copper, guess, dark = totals(a)
+  local function line(name, value)
+    s:Text(12, y, 110, name, 12, "dim"); s:Text(sw - 9, y, sw - 130, value, 12, "text", { right = true }); y = y + 18
+  end
+  if (Q.player.level or 1) < 60 then line(L["Total XP"], (guess and "~" or "") .. ((BreakUpLargeNumbers and BreakUpLargeNumbers(xp)) or tostring(xp))) end
+  -- (some of its quests unknown: at least this much)
+  line(L["Total gold"], copper > 0 and Q.ProfGuide.Coin(copper) .. (dark > 0 and "+" or "") or dark > 0 and L["not known yet"]
+    -- (at 60 the game may pay gold in place of the XP: nothing said)
+    or (Q.player.level or 1) >= 60 and "-" or L["none"])
+  local g, spells, k = gives(a), {}, 0
+  for _, e in ipairs(g) do if e.spell then spells[#spells + 1] = e.name end end
+  if #spells > 0 then local _, h = s:Text(12, y, sw - 24, L("Teaches: %s", table.concat(spells, ", ")), 12, GREEN, { wrap = true }); y = y + h + 5 end
+  local per = floor((sw - 20) / 34)
+  for _, e in ipairs(g) do
+    if e.item then
+      if k == 0 then s:Text(12, y, sw - 24, L["Rewards"], 12, "dim"); y = y + 18 end
+      local x, yy = 10 + (k % per) * 34, y + floor(k / per) * 34
+      local _, icon, q, there = K.ItemLook(e.item)
+      if not there then HB.loading = true end
+      s:Card(x, yy, 32, 32, { flat = true, item = e.item })
+      s:Icon(x + 2, yy + 2, 28, icon, q)
+      k = k + 1
+    end
+  end
+  y = y + math.ceil(k / per) * 34
+  if dark > 0 then
+    local _, h = s:Text(12, y + 2, sw - 24, L("Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game.", dark), 11, "dim", { wrap = true })
+    y = y + h + 6
+  end
+  return y + 6 - y0
+end
+HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Misc_Book_09", split = 268, head = 52, enter = function() HB.St("class").shown, HB.St("class").fold = nil, nil end, draw = function(...) return AT.WithClass(function(off, c, w, _, s, sw, top)
   local st = HB.St("class")
   local all = AT.ClassChains()
   local data, nDone, nAll, open = {}, 0, 0, nil
@@ -331,12 +408,27 @@ HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Mi
     for _, a in ipairs(data) do
       if a.group == g then
         if not any then any = true; s:Text(2, yy + 4, sw, name, 12, "accent"); yy = yy + 24 end
-        s:Card(0, yy, sw, 44, { sel = a == cur, fn = function() st.pick = a.ch.first; HB.canvasTop(); HB.Refresh() end, line = a.all and GREEN or nil, tip = { a.ch.title } })
+        -- (the one you picked shows what it brings; a second click folds that away)
+        local unfold = a == cur and not st.fold
+        local h = unfold and brings(s, yy + 46, sw, a) or 0
+        a.y = yy
+        if a == cur then st.y, st.h = yy, 44 + h end
+        s:Card(0, yy, sw, 44 + h, { sel = unfold, under = true, fn = function()
+          if a == cur then st.fold = not st.fold or nil else st.pick, st.fold = a.ch.first, nil; HB.canvasTop() end
+          -- (the card stays under the mouse when the one above it folds, and what it shows is in sight)
+          local at, from = a.y, s.scroll:GetVerticalScroll() or 0
+          HB.Refresh()
+          if st.y then
+            local to, view = from + st.y - at, s.scroll:GetHeight() or 0
+            if view > 0 and st.y + st.h > to + view then to = math.min(st.y, st.y + st.h - view) end
+            s:ScrollTo(max(0, to))
+          end
+        end, line = a.all and GREEN or a == cur and "accent" or nil, tip = { a.ch.title, unfold and L["Click: hide what it brings"] or L["Click: what it brings"] } })
         s:Text(12, yy + 7, sw - 84, a.ch.title, 12, a.all and "good" or a == cur and "gold" or g == 2 and "dim" or "text")
         s:Text(sw - 9, yy + 7, 70, L("level %d", a.ch.min), 12, "dim", { right = true })
         s:Bar(12, yy + 28, sw - 84, a.total > 0 and a.done / a.total or 0, 5, a.all and "good" or "accent")
         s:Text(sw - 9, yy + 23, 60, a.done .. "/" .. a.total, 12, "dim", { right = true })
-        yy = yy + 48
+        yy = yy + 48 + h
       end
     end
   end
@@ -353,26 +445,6 @@ HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Mi
   end
   local y = head(c, w, cur.ch.title, L("from level %d", cur.ch.min) .. "  -  " .. (#cur.ch.ids == 1 and L["1 quest"] or L("%d quests", #cur.ch.ids)), nil, cur.done, cur.total, btn, fn, on,
     L["The route does this whole chain first, from the step you're on to the last."])
-  local g = gives(cur.ch)
-  if #g > 0 then
-    local spells = {}
-    for _, e in ipairs(g) do if e.spell then spells[#spells + 1] = e.name end end
-    local per = floor((w - 96) / 34)
-    local items = {}
-    for _, e in ipairs(g) do if e.item and #items < per then items[#items + 1] = e.item end end
-    if #spells > 0 then local _, h = c:Text(2, y - 6, w - 4, L("Teaches: %s", table.concat(spells, ", ")), 12, GREEN, { wrap = true }); y = y + h + 4 end
-    if #items > 0 then
-      c:Card(0, y - 4, w, 42)
-      c:Text(12, y + 10, 76, L["Rewards"], 12, "dim")
-      for i, id in ipairs(items) do
-        local _, icon, q, there = K.ItemLook(id)
-        if not there then HB.loading = true end
-        c:Card(89 + (i - 1) * 34, y, 32, 32, { flat = true, item = id })
-        c:Icon(91 + (i - 1) * 34, y + 2, 28, icon, q)
-      end
-      y = y + 54
-    end
-  end
   local hot
   y, hot = HB.Tree(c, y, w, cur.rows, not cur.all and n or nil, { class = true })
   jump(st, cur.ch.first, hot)

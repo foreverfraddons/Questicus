@@ -2564,4 +2564,11 @@ QuesticusLocales.itIT = {
   ["quest done, but it isn't in your bags or bank"] = "missione completata, ma non è in borse o banca",
   ["Needs first: %s"] = "Richiede prima: %s",
   ["starts with an item: %s"] = "inizia con un oggetto: %s",
+  ["Total XP"] = "PE totali",
+  ["Total gold"] = "Oro totale",
+  ["Click: hide what it brings"] = "Clic: nascondi cosa dà",
+  ["Click: what it brings"] = "Clic: cosa dà",
+  ["not known yet"] = "non ancora noto",
+  ["none"] = "nessuno",
+  ["Rewards of %d of its quests aren't known yet. They fill in when you see the quest in the game."] = "Le ricompense di %d delle sue missioni non sono ancora note. Si aggiungono quando vedi la missione nel gioco.",
 }
