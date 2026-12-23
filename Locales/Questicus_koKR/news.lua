@@ -2,6 +2,9 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "오그리마 탑 위처럼 훨씬 위나 아래에 있는 비행 조련사가 아무도 없는 것으로 여겨져 경로에서 영영 빠지는 일이 없어졌습니다. 전에 빠진 비행 조련사도 돌아왔습니다."
+t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "귀환석 단계의 화살표가 더 이상 경로를 계산할 때 서 있던 곳으로 되돌아가게 하지 않습니다."
+t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "귀환석, 배, 먼 길로 어떤 곳을 떠나기 전에, 가까이에 비행 경로가 있으면 먼저 얻도록 안내합니다."
 t["Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected."] = "50레벨 이상 많은 퀘스트의 경험치가 실제보다 훨씬 높게, 최대 열 배로 표시되어 경로가 지나치게 선호했습니다. 바로잡았습니다."
 t["Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere."] = "긴 연계 퀘스트를 맨 처음 퀘스트까지 따라갑니다. 얼라이언스의 오닉시아 연계처럼 일부는 경로가 아무 데도 이어지지 않았습니다."
 t["When a step leads to a major city that no flight path of yours reaches, it now says so and suggests buying a portal from a mage in trade chat, if you have the gold."] = "비행 경로가 이어지지 않는 대도시로 가는 단계에는 이제 안내가 표시됩니다. 골드가 있다면 거래 채널에서 마법사에게 차원문을 구입하라고 알려 줍니다."

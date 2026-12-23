@@ -2,6 +2,9 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.deDE or {}
 QuesticusLocales.deDE = t
+t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "Ein Flugmeister hoch über oder unter dir, wie der auf dem Turm von Orgrimmar, wird nicht mehr für immer aus deinen Routen gestrichen, weil dort niemand zu sein schien. Früher gestrichene sind wieder da."
+t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "Der Pfeil eines Ruhestein-Schritts führt nicht mehr dorthin zurück, wo du beim Berechnen der Route standest."
+t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "Bevor die Route dich von einem Ort wegführt - mit Ruhestein, Schiff oder langem Weg -, holt sie dort erst den Flugpunkt, wenn er in der Nähe ist."
 t["Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected."] = "Viele Quests ab Stufe 50 standen mit viel mehr EP da, als sie geben, bis zum Zehnfachen, und die Route bevorzugte sie zu sehr. Das ist korrigiert."
 t["Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere."] = "Lange Questreihen werden bis zu ihrer allerersten Quest verfolgt. Bei manchen, etwa dem Weg der Allianz zu Onyxia, führte die Route bisher ins Leere."
 t["When a step leads to a major city that no flight path of yours reaches, it now says so and suggests buying a portal from a mage in trade chat, if you have the gold."] = "Führt ein Schritt in eine Hauptstadt, zu der dich keine Flugroute bringt, sagt er das jetzt und rät dir, im Handelschat ein Portal bei einem Magier zu kaufen, wenn du das Gold hast."

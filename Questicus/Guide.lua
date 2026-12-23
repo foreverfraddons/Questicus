@@ -274,6 +274,11 @@ function GD:Target(index)
     if idx == GD.focus then GD.targetOf = nil end
     return first.point, first
   end
+  -- (a hearth is done where you stand - not where you were when the route was worked out)
+  if s.type == "hearth" and s == P.steps[1] then
+    local here = D:PlayerPos()
+    if here and here.x and (not s.point or s.point.i ~= here.i or D.Dist(here, s.point) > 20) then s.point = { i = here.i, x = here.x, y = here.y } end
+  end
   if s.type ~= "complete" then return s.point, s end
   if s.unknown then return D:QuestWaypoint(s.quests[1]) or s.point, s end
   local c = tcache[idx]

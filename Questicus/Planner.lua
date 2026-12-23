@@ -1769,6 +1769,38 @@ function P.ActionKey(a)
   return a.type .. ":" .. (a.id or a.item or 0)
 end
 
+-- The next step takes you away from here (another continent, a hearth, a long walk) and there's a flight master close by you
+-- don't have yet: get that flight path first (user 2026-12-23: "it is skipping telling me to get the flight path and just
+-- hearth"). By its score alone it only won within some 200 yards. The one you're on your way to stays (first: this is step 1):
+-- walking to it can bring the next step nearer, and it would flip back and forth. { an "fp" action } or nil
+P.FP_NEAR, P.FP_COST, P.FP_BESIDE = 600, 90, 60                 -- yards from you; seconds it may cost at most; yards
+local function beforeLeaving(st, a, first)
+  local F = Q.Flight
+  if not (F and a.point and st.pos) or a.type == "fp" or Q.prefs.flights == false or P.Unguided() or xmodeOn() or st.inDungeon
+    or (st.pos.i ~= 0 and st.pos.i ~= 1) or (P.sync and P.sync.order) then return nil end
+  -- (a quest you put first comes first)
+  for _, id in ipairs(a.bundle or { a.id }) do if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return nil end end
+  local far = a.point.i ~= st.pos.i
+  local near = not far and D.Dist(st.pos, a.point) <= P.FP_NEAR
+  local lv, best, bt = st.level, nil, nil
+  for _, n in ipairs(F:Unknown(st.pos, P.FP_NEAR)) do
+    local on = first and P.stickKey == "fp:" .. n.id
+    local to = F.MasterPoint and F.MasterPoint(n) or n
+    -- (a step right beside you, nearer than he is, still goes first)
+    if on and near and D.Dist(st.pos, a.point) <= P.FP_BESIDE and D.Dist(st.pos, a.point) < D.Dist(st.pos, to) then on = false end
+    if (on or not near) and not st.fp[n.id] and not P.later["fp" .. n.id] then
+      local there = travel(st.pos, to, lv) + 8
+      local cost = there
+      if not far then cost = there + travel(to, a.point, lv) - travel(st.pos, a.point, lv) end
+      if cost <= P.FP_COST * (on and 1.5 or 1) and (on or not bt or cost < bt) then
+        best, bt = { type = "fp", node = n, point = to, t = there, score = 0 }, cost
+        if on then break end
+      end
+    end
+  end
+  return best
+end
+
 local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
@@ -2955,14 +2987,18 @@ function P:Build()
     P.stick = false
     -- (a pin with first = true - a party member's focus you help with: step 1 wherever it is, with the
     -- boat / flight steps there like any other step)
+    local pinned
     for _, pin in ipairs(pins) do
       if pin.first and not pin.used and pin.point and st.pos and not st.tasks[pin.task.key] then
-        pin.used = true
+        pin.used, pinned = true, true
         a, alt = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }, nil
         break
       end
     end
     if not a then break end
+    -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
+    local fp = not pinned and beforeLeaving(st, a, n == 1)
+    if fp then a, alt = fp, nil end
     -- the next step is in the dungeon you're in (an NPC in there, its run): no hearth, boat or flight to it - you
     -- are there (inside, your position is the instance's, so the walk to its entrance-placed spots looks far)
     local stayIn = a.point and a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)

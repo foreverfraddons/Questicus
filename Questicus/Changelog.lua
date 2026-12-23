@@ -8,6 +8,9 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back.",
+      "A hearth step's arrow no longer leads you back to where you stood when the route was worked out.",
+      "Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by.",
       "Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected.",
       "Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere.",
     },

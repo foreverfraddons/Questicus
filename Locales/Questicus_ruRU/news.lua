@@ -2,6 +2,9 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.ruRU or {}
 QuesticusLocales.ruRU = t
+t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "Распорядитель полётов высоко над вами или под вами, как на башне Оргриммара, больше не исключается из маршрутов навсегда из-за того, что там будто бы никого нет. Исключённые раньше вернулись."
+t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "Стрелка шага с камнем возвращения больше не ведёт туда, где вы стояли при расчёте маршрута."
+t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "Прежде чем маршрут уведёт вас из какого-то места - камнем возвращения, кораблём или долгой дорогой, - он сначала откроет там путь полёта, если распорядитель рядом."
 t["Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected."] = "У многих заданий с 50-го уровня опыт был сильно завышен, до десяти раз, и маршрут слишком их предпочитал. Исправлено."
 t["Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere."] = "Длинные цепочки заданий отслеживаются до самого первого задания. Для некоторых, например пути Альянса к Ониксии, маршрут раньше никуда не вёл."
 t["When a step leads to a major city that no flight path of yours reaches, it now says so and suggests buying a portal from a mage in trade chat, if you have the gold."] = "Если шаг ведёт в столицу, до которой вам не долететь, он теперь говорит об этом и советует купить портал у мага в торговом чате, если есть золото."

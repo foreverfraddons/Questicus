@@ -2,6 +2,9 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back."] = "像奧格瑪塔頂那樣位於你上方或下方很遠處的飛行管理員，不會再因為看似無人而被永久排除在路線之外。之前被排除的已恢復。"
+t["A hearth step's arrow no longer leads you back to where you stood when the route was worked out."] = "爐石步驟的箭頭不再把你帶回計算路線時所站的位置。"
+t["Before the route takes you away from a place - by hearthstone, ship or a long walk - it gets the flight path there first, when it's close by."] = "在路線帶你離開某地之前（爐石、船或長途步行），如果附近有飛行點，會先帶你去開啟。"
 t["Many quests from level 50 up were listed with far more XP than they give, up to ten times, and the route liked them too much. That's corrected."] = "許多 50 級以上任務顯示的經驗值遠高於實際，最多達十倍，路線也因此過於偏向它們。現已修正。"
 t["Long quest chains are followed to their very first quest. For some, like the Alliance's way to Onyxia, the route used to lead nowhere."] = "較長的任務鏈現在會一直追溯到第一個任務。以前有些任務鏈（例如聯盟的奧妮克希亚任務線）路線無處可去。"
 t["When a step leads to a major city that no flight path of yours reaches, it now says so and suggests buying a portal from a mage in trade chat, if you have the gold."] = "當某個步驟通往沒有飛行路線相連的主城時，現在會提示你：如果金幣足夠，可以在交易頻道找法師買傳送門。"

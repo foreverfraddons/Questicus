@@ -501,7 +501,17 @@ watch:SetScript("OnUpdate", function(_, el)
   local here = D:PlayerPos()
   local at = F.MasterPoint(s.node)
   if not (here and here.i == at.i and D.Dist(here, at) <= 25) then return end
+  -- (the database knows who stands there: he's only above or below you - Orgrimmar's is on top of the tower)
+  -- three minutes beside him and still not there: skipped for this session, never for good
   waited[s.node.id] = (waited[s.node.id] or 0) + dt
+  if s.node.fm then
+    if waited[s.node.id] >= 180 then
+      waited[s.node.id] = 0
+      Q.Planner.later["fp" .. s.node.id] = true
+      Q.Planner:Replan(0.2)
+    end
+    return
+  end
   if waited[s.node.id] >= 30 then
     Q.char.noFP = Q.char.noFP or {}
     Q.char.noFP[s.node.id] = true
@@ -511,6 +521,23 @@ watch:SetScript("OnUpdate", function(_, el)
     end
     Q:Print(L["no flight master at "] .. s.node.name .. L[" - left out of routes from now on"])
     if Q.Planner then Q.Planner:Replan(0.2) end
+  end
+end)
+
+-- up to repo update #315 those were left out too, for good: they come back once (with any you left out yourself: nothing
+-- says which is which)
+Q:On("QC_READY", function()
+  local off, seen = Q.char and Q.char.noFP, QuesticusCollect and QuesticusCollect.nofp
+  if not Q.char or Q.char.noFPv == 1 then return end
+  Q.char.noFPv = 1
+  if not off then return end
+  for id in pairs(off) do
+    local n = F:Node(id)
+    if n then F.MasterPoint(n) end
+    if n and n.fm then
+      off[id] = nil
+      if type(seen) == "table" then seen[id] = nil end
+    end
   end
 end)
 
