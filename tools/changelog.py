@@ -50,6 +50,9 @@ def main():
         for v, a, b in bl:
             if v != "next" and not re.match(r"^\d+\.\d+\.\d+$", v):
                 sys.exit("Changelog.lua: odd version " + v)
+            for key in re.findall(r"^    (\w+) = \{", s[a:b], re.M):
+                if key not in dict(SECTIONS):
+                    sys.exit("Changelog.lua: %s has a section \"%s\" nobody would see (added, changed, fixed)" % (v, key))
         print("changelog ok: %d versions" % len(bl))
         return
     if cmd == "count":

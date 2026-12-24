@@ -110,7 +110,7 @@ function PG.When(t) return date and date("%Y-%m-%d %H:%M", t) or tostring(t) end
 Q:On("QC_READY", function()
   local function fresh()
     PG.Forget()
-    if Q.GearGuide and Q.GearGuide.Rescan then Q.GearGuide.Rescan() end
+    if Q.GearGuide and Q.GearGuide.Rescan then Q.GearGuide.Rescan(); Q.GearGuide.Refresh() end
     if Q.Hub and Q.Hub.Soon then Q.Hub.Soon(0.3) end
     if Q.Hub and Q.Hub.DrawList then Q.Hub.DrawList() end
   end

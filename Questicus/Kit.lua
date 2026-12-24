@@ -261,6 +261,54 @@ function K:Switch(x, y, on, fn)
   self:Card(x, y, 32, 16, { fn = fn, fill = on and { T.c.accent[1] * 0.75, T.c.accent[2] * 0.75, T.c.accent[3] * 0.75 } or "bg", line = "line" })
   self:Rect(on and x + 18 or x + 3, y + 3, 11, 10, on and "text" or "dim", 1)
 end
+-- a field to type in: text as it stands, fn(text) when it's done (Enter, a click elsewhere), Escape: as it was; o = { hint, tip }. While it's
+-- being typed in, a paint leaves its text alone
+function K:Input(x, y, w, h, text, fn, o)
+  local b = self:Take("input", function(c)
+    local f = CreateFrame("EditBox", nil, c.body)
+    f.typing, f.was = false, ""
+    f:SetAutoFocus(false)
+    f:SetTextInsets(6, 6, 0, 0)
+    f:SetMaxLetters(16)
+    f.bg = T.RFill(f, { 0, 0, 0, 1 })
+    f.edge = T.Border(f, { 0, 0, 0, 1 })
+    f.hint = T.Text(f, 12)
+    f.hint:SetPoint("LEFT", 6, 0)
+    f:SetScript("OnEditFocusGained", function(s) s.typing = true; s.hint:Hide(); s:HighlightText(); pcall(s.RegisterEvent, s, "GLOBAL_MOUSE_DOWN") end)
+    -- (a click elsewhere ends it: the game leaves the keyboard with the field otherwise)
+    f:SetScript("OnEvent", function(s) if s.typing and not s:IsMouseOver() then s:ClearFocus() end end)
+    local function finish(s)
+      if not s.typing then return end
+      s.typing = false
+      pcall(s.UnregisterEvent, s, "GLOBAL_MOUSE_DOWN")
+      s:HighlightText(0, 0)
+      local t = s:GetText() or ""
+      s.hint:SetShown(t == "")
+      if t ~= s.was and s.o and s.o.fn then s.was = t; s.o.fn(t) end
+    end
+    f:SetScript("OnEditFocusLost", finish)
+    f:SetScript("OnHide", function(s) if s.typing then s:ClearFocus(); finish(s) end end)
+    f:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
+    f:SetScript("OnEscapePressed", function(s) s:SetText(s.was); s:ClearFocus() end)
+    f:SetScript("OnEnter", tipOn)
+    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return f
+  end)
+  o = o or {}
+  b:SetFrameLevel(self.lv + 12)
+  if b.__f ~= T.FONT then b:SetFont(T.FONT, 12, ""); b.hint:SetFont(T.FONT, 12, ""); b.__f = T.FONT end
+  b.o = { fn = fn, tip = o.tip }
+  local k, l, t, d = T.c.bg, T.c.line, T.c.text, T.c.dim
+  b.bg:SetVertexColor(k[1] * 0.6, k[2] * 0.6, k[3] * 0.6, 1)
+  b.edge:SetVertexColor(l[1], l[2], l[3], 1)
+  b:SetTextColor(t[1], t[2], t[3])
+  b.hint:SetTextColor(d[1], d[2], d[3])
+  b.hint:SetText(o.hint or "")
+  b:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  b:SetSize(w, h)
+  if b.typing ~= true then b.was = text or ""; b:SetText(b.was); b.hint:SetShown(b.was == "") end
+  return b
+end
 -- a creature's face, round; b = { nid, icon, display, name }; o = { dead, ring = colour, back = colour behind it, mark = colour of a dot at its foot,
 -- lock = that dot is a lock, fn, right, tip }
 function K:Face(x, y, s, b, o)

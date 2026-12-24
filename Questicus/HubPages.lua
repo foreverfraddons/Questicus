@@ -572,7 +572,7 @@ end, draw = function(c, w)
     -- the next best ones for this slot
     local n = 0
     for _, e in ipairs(GG.List(GG.Role(), pick.slot, "pre")) do
-      if e[1] ~= id and e[1] ~= pick.better and n < 3 and not GG.OwnCraft(e[1]) then
+      if e[1] ~= id and e[1] ~= pick.better and n < 3 and not GG.Skip(e[1]) then
         local g = GG.Gain(e[1])
         if g == nil then HB.loading = true end
         if type(g) == "number" and yy < y + mh - 40 then
@@ -594,7 +594,7 @@ end, draw = function(c, w)
     local gh = HB.Gauge(c, 0, y + 9 * SH + 6, w - detW - 12, function() HB.Show("gear") end)
     y = y + max(9 * SH + 6 + gh, lowH) + 8
   else y = y + 9 * SH + 8 end
-  if not low then y = y + HB.AuctionNote(c, 0, y, w) end
+  if not low then y = y + HB.AuctionNote(c, 0, y, w); y = y + HB.BudgetBar(c, 0, y, w) end
   if not low then y = y + HB.Targets(c, 0, y, w) end
   local pr = not low and GG.Progress()
   if pr and #pr.parts > 0 then
@@ -740,7 +740,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
   c:Text(0, 2, x0 - 10, L["Gearing guide"] .. ": " .. specName(), 18, "accent")
   local y = 38
   local role = GG.Role()
-  if tab ~= "ench" then y = y + HB.AuctionNote(c, 0, y - 4, w) end
+  if tab ~= "ench" then y = y + HB.AuctionNote(c, 0, y - 4, w); if tab == "plan" or tab == "pre" then y = y + HB.BudgetBar(c, 0, y, w, true) end end
   if tab == "plan" then
     local e = GG.Endgame()
     if e.loading then HB.loading = true end
@@ -754,7 +754,9 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     local lw = w - 282 - 12
     local yy = y
     c:Text(0, yy, lw, L["Biggest upgrades you can get now"], 13, "accent"); yy = yy + 22
-    local list, l1 = GG.Next(8)
+    local list, l1, spent = GG.Next(8)
+    yy = yy + HB.SpentLine(c, 0, yy, lw, spent)
+    Q.GearBudget.Sort(list, function(x) return Q.GearBudget.CostID(x.id), x.gain end)
     if l1 then HB.loading = true end
     for i, x in ipairs(list) do yy = yy + HB.ItemRow(c, 0, yy, lw, x.id, { star = x.star, sel = i == 1, sub = L[GG.SLOT_NAMES[x.slot]] .. "  -  " .. GG.Where(x.id) }) + 6 end
     if #list == 0 then
@@ -808,7 +810,7 @@ function HB.GearLists(c, w, y, st, tab)
     local best, done = nil, false
     for _, e in ipairs(GG.List(role, s, tab)) do
       local g = GG.Gain(e[1])
-      if g == "worn" then done = true elseif type(g) == "number" and not GG.OwnCraft(e[1]) and (not best or g > best) then best = g end
+      if g == "worn" then done = true elseif type(g) == "number" and not GG.Skip(e[1]) and (not best or g > best) then best = g end
     end
     c:Card(0, yy, 172, 27, { flat = s ~= cur, sel = s == cur, fn = function() st.slot = s; HB.canvasTop(); HB.Refresh() end })
     c:Icon(5, yy + 3, 20, ICONS .. GEAR_ICON[s], true)
@@ -824,11 +826,15 @@ function HB.GearLists(c, w, y, st, tab)
     local INV = { head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, waist = 6, legs = 7, feet = 8, finger = 11, trinket = 13, onehand = 16, offhand = 17, twohand = 16, ranged = 18, relic = 18 }
     local worn = GG.WornAt(INV[cur])
     c:Text(mx, my, mw, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) or L["Nothing worn there yet"]), 12, "dim"); my = my + 22
-    local i, left = 0, 0
-    for _, e in ipairs(GG.List(role, cur, tab)) do
+    local i, left, dear = 0, 0, 0
+    local all = {}
+    for n, e in ipairs(GG.List(role, cur, tab)) do all[n] = e end
+    for _, e in ipairs(Q.GearBudget.Sort(all, function(e) return Q.GearBudget.CostID(e[1]), (GG.Gain(e[1])) end)) do
       if GG.OwnCraft(e[1]) then left = left + 1
+      elseif GG.Skip(e[1]) then dear = dear + 1
       else i = i + 1; my = my + HB.ItemRow(c, mx, my, mw, e[1], { n = i, star = e[2], sel = i == 1 }) + 6 end
     end
+    my = my + HB.DearLine(c, mx, my, mw, dear)
     if left > 0 then
       local _, lh = c:Text(mx, my, mw, GG.LeftText(left), 12, "dim", { wrap = true })
       my = my + lh + 8

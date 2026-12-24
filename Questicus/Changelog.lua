@@ -7,7 +7,8 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
-    new = {
+    added = {
+      "Gearing guide and character page: set the most you want to pay per item and a total budget for the auction house. Pieces over your limit are left out, and \"Best in slot\" picks the best pieces your budget can buy. A new button sorts by best first or cheapest first.",
       "Completion, a new page of the big window: everything there is to do on your character. Level 60 content, every reputation to Exalted, every quest in the world by zone, Legacy challenges, dungeons and raids, exploration, flight paths, professions, attunements, secrets, books, companions, mounts and toys. The Endgame bar now counts all of it, and a click on it opens the page.",
       "Tucked away inside a dungeon, the window becomes a mini tracker with the time, the next bosses and how many are dead. A button on it turns it horizontal or vertical. Or pick a round button with the next boss and a ring that fills up kill by kill (Options > General).",
       "\"Your log\" at the bottom of the guide (and in its Menu): the route only does and hands in the quests you already have, nothing new to pick up. The same button brings the whole route back.",
@@ -43,9 +44,6 @@ Q.Changelog = {
     },
   },
   { v = "0.9.052",
-    new = {
-      "Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan.",
-    },
     fixed = {
       "Friendly quest characters, vendors and flight masters are no longer skipped as if nobody was there: anyone the database or one of your characters has confirmed stays on your route.",
       "A flight master high above or below you, like the one on Orgrimmar's tower, is no longer left out of your routes for good because nobody seemed to be there. The ones left out before are back.",
@@ -69,6 +67,7 @@ Q.Changelog = {
       "A Menu button next to the Questicus name: every mode, every window and the settings in one list. The icons at the top can be turned off, one by one or all at once (Options > General).",
       "Farm Reals and reputation: click an item in the gear guide and the route becomes its farm. At the top: the item, how much is missing and how many days it takes. Reals come with a checklist of every boss that starts over each day (/qc reals, /qc rep).",
       "Level 60: the guide asks \"What would you like to do today?\" where the route used to be - gear up, farm or grind, run a dungeon, do quests, level a profession or hunt for secrets. Nothing is routed until you choose, and only what you chose; the Menu button (or /qc today) brings the menu back. Options > Questing turns it off.",
+      "Gear with a random enchantment now shows which one is best for your spec, with its stats. Point at it for the others, best first, and which were for sale at your last auction house scan.",
     },
     changed = {
       "Less running back and forth: once your steps are picked, the whole route is put in the order that costs the least time. Quests are picked up before you leave, and a new flight path is taken the first time you pass it.",

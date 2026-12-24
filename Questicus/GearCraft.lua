@@ -11,20 +11,22 @@ local PROF = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leatherwor
 local SHUT = { [409] = true, [469] = true, [309] = true, [509] = true, [531] = true, [533] = true }
 
 -- was the auction house read as a whole, so that "not there" says something? (looked at again every few seconds)
-local scanned, at = false, -10
+local scanned, at, house = false, -10, nil
 function GG.Scanned()
   local t = GetTime and GetTime() or 0
-  if t - at > 5 then scanned, at = PG.LastScan() ~= nil, t end
+  if t - at > 5 then local _, key = PG.LastScan()
+    house = key and _G.EyeKneedCollect.ah[key] or nil
+    scanned, at = house ~= nil, t
+  end
   return scanned
 end
-function GG.Rescan() at = -10; GG.Stale() end
+GG.looks = 0      -- (counts the looks at the auction house: other prices, another plan)
+function GG.Rescan() at = -10; GG.looks = GG.looks + 1; GG.Stale() end
 -- its price at the last look, or nil: none was for sale
 -- (your own auction house's list, when it was read; Auctionator's price else)
 function GG.OnSale(item)
-  local _, key = PG.LastScan()
-  if key then
-    local h = _G.EyeKneedCollect.ah[key]
-    local s = type(h.items) == "table" and h.items[item]
+  if GG.Scanned() then
+    local s = type(house.items) == "table" and house.items[item]
     local m = type(s) == "table" and tonumber(s.min)
     return m and m > 0 and m or nil
   end

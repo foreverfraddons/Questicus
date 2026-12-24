@@ -240,7 +240,7 @@ local function skipHands(role, pg)
   if #GG.List(role, "onehand", pg) == 0 then return one end
   local function top(slot)
     for _, e in ipairs(GG.List(role, slot, pg)) do
-      local g = not GG.OwnCraft(e[1]) and GG.Gain(e[1])
+      local g = not GG.Skip(e[1]) and GG.Gain(e[1])
       if type(g) == "number" then return g end
     end
     return 0
@@ -259,7 +259,7 @@ function GG.Next(most)
     local n = 0
     for _, e in ipairs(skip[slot] and {} or GG.List(role, slot, "pre")) do
       local g, pct, empty = GG.Gain(e[1])
-      if type(g) == "number" and GG.OwnCraft(e[1]) then g = false end
+      if type(g) == "number" and GG.Skip(e[1]) then g = false end
       if g == nil then loading = true
       elseif type(g) == "number" and n < (TWO[slot] or 1) then
         n = n + 1
@@ -268,8 +268,8 @@ function GG.Next(most)
     end
   end
   table.sort(out, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
-  for i = #out, (most or 6) + 1, -1 do out[i] = nil end
-  return out, loading
+  local l, spent = Q.GearBudget.Spend(out, most or 6)
+  return l, loading, spent
 end
 -- the dungeons that hold upgrades for you: { area, points, items = { id, ... } }, best first (a slot counts once, its best)
 function GG.Dungeons(most)
@@ -569,36 +569,46 @@ local INV = { head = { 1 }, neck = { 2 }, shoulder = { 3 }, back = { 15 }, chest
 GG.CLOSE = 5
 -- the outfit to work towards before raids, planned as a whole (GearPlan.lua): set bonuses, caps and a healer's mana decide together. Kept
 -- until your gear, spec or weights change. nil: nothing to plan with yet
-local planKey, planned
+-- (two are kept: within what you want to spend, and as if money were no object)
+local planKey, planned = {}, {}
 function GG.Outfit(role)
   role = role or GG.Role()
   if not (Q.Gear.Plan and Q.Gear.WornReady()) then return nil, true end
   -- (which crafts are left out, not how many: after a scan it can be another one)
   local n = {}
-  for _, slot in ipairs(SLOTS) do for _, e in ipairs(GG.List(role, slot, "pre")) do if GG.OwnCraft(e[1]) and not GG.Have(e[1]) then n[#n + 1] = e[1] end end end
-  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. table.concat(n, ",")
-  if planned and planKey == key then return planned, false end
-  local slots = {}
+  for _, slot in ipairs(SLOTS) do for _, e in ipairs(GG.List(role, slot, "pre")) do if GG.Skip(e[1]) and not GG.Have(e[1]) then n[#n + 1] = e[1] end end end
+  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. table.concat(n, ",") .. ":" .. Q.GearBudget.Key()
+  local as = Q.GearBudget.On() and "limits" or "free"
+  if planned[as] and planKey[as] == key then return planned[as], false end
+  local slots, dear = {}, {}
   local function ids(list, slot)
-    for _, e in ipairs(GG.List(role, slot, "pre")) do if not GG.OwnCraft(e[1]) or GG.Have(e[1]) then list[#list + 1] = e[1] end end
+    for _, e in ipairs(GG.List(role, slot, "pre")) do if not dear[e[1]] and (not GG.Skip(e[1]) or GG.Have(e[1])) then list[#list + 1] = e[1] end end
     return list
   end
-  for _, slot in ipairs(SLOTS) do
-    if slot == "onehand" then
-      local l = ids({}, "onehand")
-      if #l > 0 then
-        if twoOne(role) then l = ids(l, "offhand"); slots[#slots + 1] = { inv = 17, ids = l } end
-        slots[#slots + 1] = { inv = 16, ids = l }
+  -- (over your budget: planned again without the piece that gains least for its money, until it fits)
+  local p, loading
+  for _ = 1, 20 do
+    slots = {}
+    for _, slot in ipairs(SLOTS) do
+      if slot == "onehand" then
+        local l = ids({}, "onehand")
+        if #l > 0 then
+          if twoOne(role) then l = ids(l, "offhand"); slots[#slots + 1] = { inv = 17, ids = l } end
+          slots[#slots + 1] = { inv = 16, ids = l }
+        end
+      elseif slot == "offhand" then
+        if not twoOne(role) and #GG.List(role, "onehand", "pre") > 0 then slots[#slots + 1] = { inv = 17, ids = ids({}, "offhand") } end
+      elseif slot ~= "twohand" and slot ~= "relic" then
+        for _, inv in ipairs(INV[slot]) do slots[#slots + 1] = { inv = inv, ids = ids({}, slot) } end
       end
-    elseif slot == "offhand" then
-      if not twoOne(role) and #GG.List(role, "onehand", "pre") > 0 then slots[#slots + 1] = { inv = 17, ids = ids({}, "offhand") } end
-    elseif slot ~= "twohand" and slot ~= "relic" then
-      for _, inv in ipairs(INV[slot]) do slots[#slots + 1] = { inv = inv, ids = ids({}, slot) } end
     end
+    local two = ids({}, "twohand")
+    p, loading = Q.Gear.Plan(slots, #two > 0 and two or nil, role)
+    local over = p and not loading and Q.GearBudget.Over(p)
+    if not over then break end
+    dear[over] = true
   end
-  local two = ids({}, "twohand")
-  local p, loading = Q.Gear.Plan(slots, #two > 0 and two or nil, role)
-  if p and not loading then planKey, planned = key, p end
+  if p and not loading then planKey[as], planned[as] = key, p end
   return p, loading
 end
 -- good enough to raid in (user 2026-12-23: "if the item you have lands in the top 5 choices it can count towards an item on the count but note
@@ -722,7 +732,7 @@ function GG.GearGoals(role, pg)
       end
       local want, spare, wait = {}, {}, false
       for _, e in ipairs(list) do
-        if not GG.OwnCraft(e[1]) then
+        if not GG.Skip(e[1]) then
           local g, pct, empty = GG.Gain(e[1])
           if g == nil then loading, wait = true, true
           elseif g ~= "worn" then
@@ -773,7 +783,10 @@ end
 function GG.Endgame()
   local role = GG.Role()
   gains = {}
-  local gear, l1 = GG.GearGoals(role, "pre")
+  -- (counted without your price limits: they change what to get, not how ready you are)
+  local B = Q.GearBudget
+  local gear, l1 = B.Free(GG.GearGoals, role, "pre")
+  local shown = B.On() and GG.GearGoals(role, "pre") or gear
   local raid, l2 = GG.GearGoals(role, "raid")
   local parts = { { key = "gear", title = "Gear before raids", rows = gear }, { key = "ench", title = "Best enchants", rows = GG.EnchantGoals(role) } }
   local steps, access = {}, {}
@@ -794,6 +807,7 @@ function GG.Endgame()
     for _, r in ipairs(p.rows) do
       if not r.free then p.total = p.total + 1; if r.done then p.done = p.done + 1 end end
     end
+    if p.rows == gear then p.rows = shown end
     if not p.extra then done, total = done + p.done, total + p.total end
   end
   gains = nil
@@ -1060,11 +1074,12 @@ function GG.Build1()
       local l = GG.List(role, slot, page)
       if #l > 0 then
         line("head", L[SLOT_NAMES[slot]])
-        local left = 0
+        local left, dear = 0, 0
         for _, e in ipairs(l) do
-          if GG.OwnCraft(e[1]) then left = left + 1 elseif itemRow(e[1], e[2]) then loading = true end
+          if GG.OwnCraft(e[1]) then left = left + 1 elseif GG.Skip(e[1]) then dear = dear + 1 elseif itemRow(e[1], e[2]) then loading = true end
         end
         if left > 0 then line("text", GG.LeftText(left)) end
+        if dear > 0 then line("text", Q.GearBudget.DearText(dear)) end
       end
     end
     if page == "pvp" then
@@ -1147,8 +1162,10 @@ end
 local function again() Q.Throttle("gearguide", 1, GG.Refresh) end
 -- (an item the plan was made without is there after all)
 Q:On("GET_ITEM_INFO_RECEIVED", function(id)
-  if not (planned and planned.missing and (type(id) ~= "number" or planned.missing[id])) then return end
-  Q.Throttle("replanned", 2, function() planned = nil; GG.Stale(); GG.Refresh(); if Q.Hub and Q.Hub.Shown() then Q.Hub.Refresh() end end)
+  local waits = false
+  for _, p in pairs(planned) do if p.missing and (type(id) ~= "number" or p.missing[id]) then waits = true end end
+  if not waits then return end
+  Q.Throttle("replanned", 2, function() planned = {}; GG.Stale(); GG.Refresh(); if Q.Hub and Q.Hub.Shown() then Q.Hub.Refresh() end end)
 end)
 Q:On("GET_ITEM_INFO_RECEIVED", function() if GG.loading then again() end end)
 for _, ev in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "QC_QUESTS_CHANGED", "QC_PREFS_CHANGED", "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED" }) do

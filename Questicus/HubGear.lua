@@ -68,6 +68,49 @@ function HB.AuctionNote(c, x, y, w)
   return h + 8
 end
 
+-- what you want to spend there: the most for an item, for all together, and the order of the lists; returns its height
+function HB.BudgetBar(c, x, y, w, sort)
+  if not (_G.EyeKneed or _G.Auctionator) then return 0 end
+  local B = Q.GearBudget
+  local bx, by = x, y
+  local function room(n) if bx > x and bx + n > x + w then bx, by = x, by + 28 end end
+  local function field(label, key, tip)
+    local fs = c:Text(bx, by + 5, 0, label, 12, "dim")
+    local tw = floor((fs:GetStringWidth() or 80) + 0.5)
+    if bx > x and bx + tw + 90 > x + w then bx, by = x, by + 28; fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", c.body, "TOPLEFT", bx, -by - 5) end
+    c:Input(bx + tw + 8, by, 76, 22, B.Text(tonumber(Q.char[key])), function(text)
+      local v = B.Parse(text)
+      if v == false then Q:Print(L["Type an amount like 5g, 2g 50s or 80s. Empty: no limit."]) else B.Set(key, v) end
+      HB.Soon()
+    end, { hint = L["no limit"], tip = { label, tip, L["Type an amount like 5g, 2g 50s or 80s. Empty: no limit."] } })
+    bx = bx + tw + 8 + 76 + 16
+  end
+  field(L["Max per item"], "gearMax", L["Auction house items that cost more aren't suggested."])
+  field(L["Total budget"], "gearBudget", L["The suggested auction house items together cost no more than this."])
+  if sort then
+    room(130)
+    c:Button(bx, by, 0, 22, B.Sorting() == "cheap" and L["Sort: cheapest first"] or L["Sort: best first"], function() B.Turn(); HB.Refresh() end,
+      { sel = B.Sorting() == "cheap", tip = { L["Click: best first or cheapest first"], L["By what it costs at the auction house; quests, dungeons and vendors count as free."] } })
+  end
+  local h = by - y + 30
+  if B.Cap() and not B.Ready() then
+    local _, th = c:Text(x, y + h, w, L["No auction house prices yet: your limits start working once you have opened one."], 11, "accent", { wrap = true })
+    h = h + th + 8
+  end
+  return h
+end
+-- "Auction house: 3g 20s of your 10g"; returns its height
+function HB.SpentLine(c, x, y, w, spent)
+  if not spent then return 0 end
+  c:Text(x, y, w, L("Auction house pieces: %s of your %s", spent > 0 and Q.GearBudget.Text(spent) or "0g", Q.GearBudget.Text(Q.GearBudget.Total())), 12, "gold")
+  return 20
+end
+function HB.DearLine(c, x, y, w, n)
+  if not n or n == 0 then return 0 end
+  local _, h = c:Text(x, y, w, Q.GearBudget.DearText(n), 12, "dim", { wrap = true })
+  return h + 8
+end
+
 -- ------------------------------------------------------------------ level range and kinds
 -- "Level - 4 + to - 16 +"; returns its height
 local function rangeBar(c, x, y, w)
@@ -116,15 +159,16 @@ end
 -- the options for one or more slots within your range and kinds, best first
 function HB.OptionList(slots)
   local lo, hi = GV.Range()
-  local out = {}
+  local out, dear = {}, 0
   for _, s in ipairs(slots) do
-    local l, loading = GV.Options(s, lo, hi, (kindsOn()))
+    local l, loading, d = GV.Options(s, lo, hi, (kindsOn()))
+    dear = dear + d
     if loading then HB.loading = true end
     for _, x in ipairs(l) do out[#out + 1] = x end
   end
   -- (one-handed and two-handed: a two-hander's score stands for both hands, so by what each gains you)
   if #slots > 1 then table.sort(out, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end) end
-  return out
+  return Q.GearBudget.Sort(out, Q.GearBudget.Cost), dear
 end
 function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
   local role = GG.Role()
@@ -142,8 +186,8 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
   yy = yy + 22
   yy = yy + rangeBar(c, x + 10, yy, w - 20)
   yy = yy + kindBar(c, x + 10, yy) + 2
-  if (kindsOn()).a then yy = yy + HB.AuctionNote(c, x + 12, yy + 2, w - 24) end
-  local l = HB.OptionList(slots)
+  if (kindsOn()).a then yy = yy + HB.AuctionNote(c, x + 12, yy + 2, w - 24); yy = yy + HB.BudgetBar(c, x + 12, yy, w - 24, true) end
+  local l, dear = HB.OptionList(slots)
   local st = HB.St("char")
   local n = min(#l, st.more and 40 or 10)
   local lv = Q.player.level or 1
@@ -179,6 +223,7 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
     c:Button(x + 12, yy + 4, w - 24, 22, st.more and L["Show fewer"] or L("Show more (%d)", min(#l, 40) - 10), function() st.more = not st.more or nil; HB.Refresh() end)
     yy = yy + 32
   end
+  if dear > 0 then yy = yy + 4; yy = yy + HB.DearLine(c, x + 12, yy, w - 24, dear) end
   local h = max(least, yy - y + 6)
   c:Card(x, y, w, h, { under = true })
   return h
@@ -188,19 +233,21 @@ end
 local function nextPage(c, w, y)
   y = y + HB.Gauge(c, 0, y, w) + 8
   y = y + HB.AuctionNote(c, 0, y, w)
+  y = y + HB.BudgetBar(c, 0, y, w, true)
   local lw = w - 266
   local yy = y
-  local function rows(title, l, loading, none, lead)
+  local function rows(title, l, loading, none, lead, spent)
     if loading then HB.loading = true end
     c:Text(0, yy, lw, title, 13, "accent"); yy = yy + 22
-    for i, x in ipairs(l) do
+    yy = yy + HB.SpentLine(c, 0, yy, lw, spent)
+    for i, x in ipairs(Q.GearBudget.Sort(l, Q.GearBudget.Cost)) do
       yy = yy + HB.ItemRow(c, 0, yy, lw, x.id, { x = x, sel = lead and i == 1, sub = L[GG.SLOT_NAMES[x.slot]] .. "  -  " .. (x.need > (Q.player.level or 1) and L("level %d", x.need) .. "  -  " or "") .. GV.Where(x) }) + 6
     end
     if #l == 0 then local _, h = c:Text(0, yy, lw, loading and L["Loading items..."] or none, 12, "dim", { wrap = true }); yy = yy + h + 8 end
     yy = yy + 6
   end
-  local l1, d1 = GV.Next(8)
-  rows(L["Your next best pieces"], l1, d1, L["Nothing for your level beats what you wear."], true)
+  local l1, d1, spent = GV.Next(8)
+  rows(L["Your next best pieces"], l1, d1, L["Nothing for your level beats what you wear."], true, spent)
   local l2, d2 = GV.Soon(5)
   rows(L["Coming up in the next levels"], l2, d2, (Q.player.level or 1) >= 59 and L["The next level is 60: its lists are under Level 60."] or L["Nothing better in the next few levels."])
   local ry = y
@@ -249,13 +296,14 @@ local function slotPage(c, w, y, st)
   local s0 = link and Q.Gear.WornScore(inv, GG.Role())
   c:Text(mx, my, mw - 170, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) .. (s0 and "  (" .. L("score %s", num(s0)) .. ")" or "") or L["Nothing worn there yet"]), 12, "dim")
   my = my + 24
-  if on.a then my = my + HB.AuctionNote(c, mx, my - 4, mw) end
+  if on.a then my = my + HB.AuctionNote(c, mx, my - 4, mw); my = my + HB.BudgetBar(c, mx, my, mw, true) end
   -- by where it comes from, each best first
   local any
   for _, k in ipairs(GV.KINDS) do
     if on[k] then
       local l = {}
-      for _, x in ipairs((GV.Options(cur, lo, hi, { [k] = true }))) do if not st.upOnly or x.gain > 0.05 and not x.worn then l[#l + 1] = x end end
+      local all, _, dear = GV.Options(cur, lo, hi, { [k] = true })
+      for _, x in ipairs(Q.GearBudget.Sort(all, Q.GearBudget.Cost)) do if not st.upOnly or x.gain > 0.05 and not x.worn then l[#l + 1] = x end end
       if #l > 0 then
         any = true
         c:Icon(mx, my + 1, 16, GV.KIND_ICON[k], k ~= "q" and true or nil)
@@ -269,6 +317,7 @@ local function slotPage(c, w, y, st)
         end
         my = my + 8
       end
+      my = my + HB.DearLine(c, mx, my, mw, dear)
     end
   end
   if not any then local _, h = c:Text(mx, my, mw, HB.NothingText(), 13, "dim", { wrap = true }); my = my + h end

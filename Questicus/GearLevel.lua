@@ -217,11 +217,17 @@ end
 local function denied(id) return G.Learned().deny and G.Learned().deny[id] end
 -- a slot's options between two levels, best score first: the scored ones, each with .need, .kind (the surest source) and .kinds.
 -- kinds: { q = true, ... } or nil = all. 2nd: loading
-function GV.Options(slot, lo, hi, kinds, role)
+-- free: whatever it costs; 3rd: how many auction house items your limits left out
+function GV.Options(slot, lo, hi, kinds, role, free)
   local list, loading = GV.Scored(slot, role, lo, hi)
-  local out = {}
+  local out, dear = {}, 0
+  local limits = not free and Q.GearBudget.On()
   for _, x in ipairs(list) do
     local ks = not denied(x.id) and open(x)
+    if ks and limits and ks.a and not Q.GearBudget.Fits(x) then
+      if ks.a >= lo and ks.a <= hi and (not kinds or kinds.a) then dear = dear + 1 end
+      ks.a = nil
+    end
     if ks then
       local kind, need, top
       for k, n in pairs(ks) do
@@ -233,7 +239,7 @@ function GV.Options(slot, lo, hi, kinds, role)
       end
     end
   end
-  return out, loading
+  return out, loading, dear
 end
 -- the level range you look at: what you set, else a little below you to a little above
 GV.BELOW, GV.ABOVE = 10, 2
@@ -370,7 +376,7 @@ local function nextOf(slot, lo, hi)
   table.sort(out, function(a, b) if a.pull ~= b.pull then return a.pull > b.pull end return a.id < b.id end)
   return out, loading
 end
-local function collect(lo, hi, each)
+local function collect(lo, hi, each, whole)
   local got, loading = {}, false
   for _, s in ipairs(GG.SLOTS) do
     if s ~= "relic" then
@@ -379,6 +385,7 @@ local function collect(lo, hi, each)
       loading = loading or ld
     end
   end
+  if whole then whole(got) return loading end
   -- (one of a kind drops once: a weapon for the main hand isn't the off hand's pick too)
   local main = got.onehand and got.onehand[1]
   if main and got.offhand then
@@ -391,8 +398,17 @@ local function collect(lo, hi, each)
   return loading
 end
 -- your next best pieces, one per slot (two rings, two trinkets), biggest step first
+-- 3rd: what they cost at the auction house together, when you set a budget for it: the best for that money then
 function GV.Next(most)
   local out, lv = {}, Q.player.level or 1
+  local B = Q.GearBudget
+  local total = B.On() and B.Total()
+  if total then
+    local spent
+    local loading = collect(GV.Floor(lv), lv, nil, function(got) out, spent = B.Pick(got, total) end)
+    table.sort(out, function(a, b) if a.pull ~= b.pull then return a.pull > b.pull end return a.id < b.id end)
+    return out, loading, spent
+  end
   local loading = collect(GV.Floor(lv), lv, function(s, l) for i = 1, min(#l, MANY[s] or 1) do out[#out + 1] = l[i] end end)
   table.sort(out, function(a, b) if a.pull ~= b.pull then return a.pull > b.pull end return a.id < b.id end)
   for i = #out, (most or 8) + 1, -1 do out[i] = nil end
@@ -500,7 +516,7 @@ function GV.Gauge()
   local by, mainID = {}, nil               -- (GG.SLOTS has the main hand before the off hand)
   for _, s in ipairs(GG.SLOTS) do
     if s ~= "relic" then
-      local l, ld = GV.Options(s, GV.Floor(lv), lv, nil, role)
+      local l, ld = GV.Options(s, GV.Floor(lv), lv, nil, role, true)
       loading = loading or ld
       by[s] = 0
       local n = 0
@@ -523,7 +539,7 @@ end
 -- ------------------------------------------------------------------ for tooltips
 -- where a score stands among everything for that slot at your level: rank, the best score
 function GV.Rank(slot, score, role, id)
-  local l = GV.Options(slot, GV.Floor(Q.player.level or 1), Q.player.level or 1, nil, role)
+  local l = GV.Options(slot, GV.Floor(Q.player.level or 1), Q.player.level or 1, nil, role, true)
   local n, top = 1, 0
   for _, x in ipairs(l) do
     top = max(top, x.score)
@@ -614,7 +630,9 @@ function GV.Suffixes(x)
 end
 -- the best one that was up for sale: 1st: its entry (nil: none), 2nd: is that the one the item is counted with
 function GV.BestOnSale(x)
-  for i, o in ipairs((GV.Suffixes(x))) do if o.price then return o, i == 1 end end
+  -- (within what you want to spend)
+  local cap = Q.GearBudget.On() and Q.GearBudget.Cap()
+  for i, o in ipairs((GV.Suffixes(x))) do if o.price and (not cap or o.price <= cap) then return o, i == 1 end end
 end
 
 -- (the lists are read a while after you log in, out of a fight, instead of at the first item you point at)
