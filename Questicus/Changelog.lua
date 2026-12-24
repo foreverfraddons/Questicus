@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.053",
     added = {
       "Class quests: before a quest chain the class page now lists what it asks for that you can buy, farm or have made, with how many you have, and the gold a quest giver takes. \"Get it\" shows the ways to each: the auction house, who sells it, who drops it and where, or its materials, and leads you there. The route tells you on the step that starts the chain.",
       "End of a dungeon run: the window now helps before everybody leaves. Hearth to your inn when it's ready, ask a mage of level 40 or higher for a portal and pick the city, thank everyone with a good day or good night by your clock, and ask a rogue of level 18 or higher to open a lockbox in your bags. Questicus writes only when you click, and the tooltip shows the words first.",
