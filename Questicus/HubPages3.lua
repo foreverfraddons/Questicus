@@ -200,6 +200,53 @@ local function head(c, w, title, sub, text, done, total, btn, fn, sel, tip)
   c:Card(0, 0, w, y, { under = true })
   return y + 16
 end
+-- what a class chain asks for, before you start it (ClassNeeds.lua); returns the y under it
+local function prep(c, y, w, rows)
+  local CN = Q.ClassNeeds
+  local list, gold = CN.Of(rows)
+  if #list == 0 and gold == 0 then return y, false end
+  local y0, open, sum, buy = y, 0, 0, 0
+  for _, x in ipairs(list) do
+    if x.left > 0 then
+      open = open + 1
+      local p = GG.Sellable(x.item) and GG.OnSale(x.item)
+      if p then sum = sum + p * x.left end
+      if GG.Sellable(x.item) then buy = buy + 1 end
+    end
+  end
+  c:Text(14, y + 10, w - 220, L["Get these first"], 14, "gold")
+  c:Text(14, y + 33, w - 28, open > 0 and L["The quests of this chain ask for them. With them in your bags you do it in one go."] or L["You have everything this chain asks for."], 12, open > 0 and "dim" or "good")
+  if buy > 0 and _G.EyeKneed then
+    c:Button(w - 12, y + 8, 0, 22, L["All on the shopping list"], function() CN.ShopAll(list) end, { right = true, tip = { L["All on the shopping list"], L["Puts what is missing on EyeKneed's shopping list"], sum > 0 and L("Auction house: about %s", Q.ProfGuide.Coin(sum)) or false } })
+  end
+  y = y + 54
+  for _, x in ipairs(list) do
+    local name, icon, q, there = K.ItemLook(x.item)
+    if not there then HB.loading = true end
+    local names, seen = {}, {}
+    for _, id in ipairs(x.quests) do local t = titleOf(id, QS:Info(id)); if not seen[t] then seen[t] = true; names[#names + 1] = t end end
+    c:Rect(14, y, w - 28, 1, "line", 0.5)
+    c:Card(8, y + 1, w - 16, 36, { flat = true, item = x.item, tip = { L("For: %s", table.concat(names, ", ")) } })
+    c:Icon(14, y + 5, 28, icon, q)
+    c:Text(52, y + 5, w - 250, name, 13, q)
+    c:Text(52, y + 21, w - 250, L("For: %s", table.concat(names, ", ")) .. (x.bank > 0 and "  -  " .. L("%d in your bank", x.bank) or ""), 11, "dim")
+    c:Text(w - 112, y + 12, 80, L("%d of %d", min(x.have, x.need), x.need), 12, x.left == 0 and "good" or "text", { right = true })
+    if x.left > 0 then c:Button(w - 12, y + 8, 88, 22, L["Get it"], function() CN.Go(x.item, x.left) end, { right = true, tip = { L["Get it"], L["Shows the ways to it: auction house, who sells it, who drops it, or its materials."] } })
+    else c:Icon(w - 32, y + 10, 18, "Interface\\RaidFrame\\ReadyCheck-Ready") end
+    y = y + 38
+  end
+  if gold > 0 then
+    local mine = GetMoney and GetMoney() or 0
+    if Q.Secret(mine) or type(mine) ~= "number" then mine = 0 end
+    c:Rect(14, y, w - 28, 1, "line", 0.5)
+    c:Icon(19, y + 7, 18, Q.MEDIA .. "qi_coin")
+    c:Text(52, y + 9, w - 200, L["Gold for the quest giver"], 13, "gold")
+    c:Text(w - 14, y + 9, 140, Q.ProfGuide.Coin(gold), 12, mine >= gold and "good" or "text", { right = true })
+    y = y + 32
+  end
+  c:Card(0, y0, w, y - y0 + 4, { under = true, line = open > 0 and "accent" or GREEN })
+  return y + 20, open > 0
+end
 -- the first time a chain is shown its next step is in sight, not the first of twenty done ones
 local function jump(st, key, hot)
   if st.shown == key then return end
@@ -446,9 +493,11 @@ HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Mi
   end
   local y = head(c, w, cur.ch.title, L("from level %d", cur.ch.min) .. "  -  " .. (#cur.ch.ids == 1 and L["1 quest"] or L("%d quests", #cur.ch.ids)), nil, cur.done, cur.total, btn, fn, on,
     L["The route does this whole chain first, from the step you're on to the last."])
-  local hot
+  local hot, ask
+  if not cur.all then y, ask = prep(c, y, w, cur.rows) end
   y, hot = HB.Tree(c, y, w, cur.rows, not cur.all and n or nil, { class = true })
-  jump(st, cur.ch.first, hot)
+  -- (what to get first is what you see first)
+  jump(st, cur.ch.first, not ask and hot or nil)
   return y, yy
 end, not Q.prefs.classQuests, ...) end })
 Q:On("QC_READY", function()

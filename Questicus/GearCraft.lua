@@ -39,6 +39,8 @@ local function sellable(item)
   local ok, bind = pcall(function() return (select(14, f(item))) end)
   return not (ok and bind == 1)
 end
+GG.Sellable = sellable
+function GG.LineName(line) return line and PROF[line] and L[PROF[line]] or "" end
 -- (whether a pattern can be sold is known once the game has sent it: asked for when its row is drawn)
 local asked = {}
 local function ask(item)
@@ -140,6 +142,7 @@ local function choose(items)
   -- (over the gear guide's own window too, which comes to the front of its layer)
   Q.RunWindow.pop:Raise()
 end
+GG.Choose = choose
 -- a click on a crafted item; returns what was done: "craft" (its materials), "shop" (the item itself), "pattern" (asked how), "trainer", nil
 function GG.CraftGo(id, s)
   local c = GG.CraftOf(s)

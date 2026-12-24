@@ -349,6 +349,8 @@ end
 local PVP_REP = { [509] = true, [510] = true, [729] = true, [730] = true, [889] = true, [890] = true }
 function QS.RepTurnIn(id, x)
   x = x or D:QuestExtra(id) or {}
+  -- (a class quest never is: the Horde paladins' A Lesson in Divinity asks for linen and gives reputation)
+  if CLASS_SORT[x[11] or 0] then return false end
   local rep = x[15]
   if type(rep) ~= "table" or x[8] or x[9] or not x[10] or #x[10] == 0 then return false end
   for i = 1, #rep, 2 do if PVP_REP[rep[i]] then return true end end

@@ -1770,6 +1770,9 @@ function GD:Refresh()
     -- (near the top: the rest folds away when it gets long; after the line that says what to do)
     local port = GD.PortTip(s, GD.focus)
     if port then table.insert(lines, (s.type == "complete" or TRAVEL[s.type]) and #lines > 0 and 2 or 1, c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, port)) end
+    -- (a class quest whose chain asks for things: known before you take it)
+    local ask = Q.ClassNeeds.Tip(s)
+    if ask then lines[#lines + 1] = c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, ask) end
     cur.obj:SetText(table.concat(lines, "\n"))
     -- too much text: show the first few lines, the arrow under them opens the rest (for this step)
     local fkey = s.key or (tostring(s.type) .. ":" .. tostring(s.quests and s.quests[1] or s.item or ""))

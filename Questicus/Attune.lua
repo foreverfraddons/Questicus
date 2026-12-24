@@ -237,23 +237,51 @@ function AT.ByKey(key) for _, e in ipairs(AT.LIST) do if e.key == key then retur
 -- (every quest only your class - or a few classes - can do, with the game's own rules for what exists in WoW: Forever;
 -- the option "class quests" off keeps them out of the route, not out of this list)
 local cached, cachedFor
+local nowhere = {}                 -- quests left out because nobody knows where they start
+-- does somebody we can find give it, or an item start it - or do you have it already?
+local function begins(id, i)
+  if i.startItem or QS.done[id] or QS.log and QS.log[id] then return true end
+  for _, k in ipairs(i.givers or {}) do if #D:Points(k) > 0 then return true end end
+  return false
+end
 local function gather()
   local p, pr = Q.player, Q.prefs
   local key = table.concat({ tostring(p.classID), tostring(p.race), tostring(p.faction), tostring(D.db) }, ":")
-  if cached and cachedFor == key then return cached end
+  if cached and cachedFor == key then
+    local same = true
+    for id in pairs(nowhere) do if QS.done[id] or QS.log and QS.log[id] then same = false end end
+    if same then return cached end
+  end
   local was, cache = pr.classQuests, QS.cache
   pr.classQuests, QS.cache = true, {}
   local ok, out = pcall(function()
-    local set = {}
+    local set, open = {}, {}
+    nowhere = {}
     for id, x in pairs(D.db.qx or {}) do
       local m = x[2]
       if type(m) == "number" and m > 0 and m % 2048 ~= 1503 and Q.HasBit(m, p.classID) then
         -- (three classes at most: a quest closed to one class only isn't a class quest)
         local n, k = 0, m
         while k > 0 do if k % 2 == 1 then n = n + 1 end k = math.floor(k / 2) end
-        if n <= 3 and QS:Info(id) and not QS:Info(id).repeatable then set[id] = QS:Info(id) end
+        local i = n <= 3 and QS:Info(id)
+        if i and not i.repeatable then if begins(id, i) then set[id] = i else open[id] = i end end
+      elseif (m == nil or m == 0) and type(x[11]) == "number" and x[11] < 0 then
+        -- (WoW: Forever's new ones - Horde paladins, Alliance shamans - carry their class only as the category)
+        local i = QS:Info(id)
+        if i and i.class and not i.repeatable then if begins(id, i) then set[id] = i else open[id] = i end end
       end
     end
+    -- (a later step may lack a place, as long as one before it is there; a first one with none is another race's start)
+    local more = true
+    while more do
+      more = false
+      for id, i in pairs(open) do
+        local ok = false
+        for _, l in ipairs({ i.x[3] or {}, i.x[4] or {}, QS.prevOf and QS.prevOf[id] or {} }) do for _, q in ipairs(l) do if set[math.abs(q)] then ok = true end end end
+        if ok then set[id], open[id], more = i, nil, true end
+      end
+    end
+    nowhere = open
     return set
   end)
   pr.classQuests, QS.cache = was, cache

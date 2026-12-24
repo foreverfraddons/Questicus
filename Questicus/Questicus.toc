@@ -88,6 +88,7 @@ Feed.lua
 HubNews.lua
 HubList.lua
 Attune.lua
+ClassNeeds.lua
 HubPages3.lua
 Complete.lua
 Layout.lua

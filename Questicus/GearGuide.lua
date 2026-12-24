@@ -473,7 +473,14 @@ end
 function GG.Shopping(id, n)
   local E = _G.EyeKneed
   if not (E and E.Shop and E.Shop.Add) then return false end
-  if E.Shop.Find and E.Shop.Find(id) then
+  local on = E.Shop.Find and E.Shop.Find(id)
+  -- (on it, but not for as many as it takes)
+  if type(on) == "table" and E.Shop.SetWant and (tonumber(on.want) or 1) - (tonumber(on.got) or 0) < (n or 1) then
+    if not pcall(E.Shop.SetWant, id, (tonumber(on.got) or 0) + n) then return false end
+    Q:Print(L("%s x%d is on EyeKneed's shopping list.", GG.Name(id), n))
+    return true
+  end
+  if on then
     Q:Print(L("%s is on EyeKneed's shopping list already.", GG.Name(id)))
     return true
   end
@@ -485,7 +492,9 @@ end
 -- needs the same thing adds its own)
 local shopped = {}
 -- (id nil: an enchant - its materials, named by `name`)
-function GG.Shop(id, spell, name)
+-- times: how many of it you want made
+function GG.Shop(id, spell, name, times)
+  times = math.max(1, math.floor(times or 1))
   local E = _G.EyeKneed
   local rec = D.db and D.db.recipe and D.db.recipe[spell]
   if not (E and E.Shop and E.Shop.Add and rec and type(rec.re) == "table") then return false end
@@ -497,16 +506,17 @@ function GG.Shop(id, spell, name)
     for item in pairs(rec.re) do local ok, on = pcall(E.Shop.Find, item); if ok and on then still = true end end
     if not still then shopped[id] = nil end
   end
-  if shopped[id] then
+  local had = shopped[id] or 0
+  if had >= times then
     Q:Print(L("%s: its materials are on EyeKneed's shopping list already.", name))
     return true
   end
   local n = 0
   for item, count in pairs(rec.re) do
-    if type(count) == "number" and count > 0 and pcall(E.Shop.Add, item, count, true) then n = n + 1 end
+    if type(count) == "number" and count > 0 and pcall(E.Shop.Add, item, count * (times - had), true) then n = n + 1 end
   end
   if n == 0 then return false end
-  shopped[id] = true
+  shopped[id] = times
   Q:Print(L("%s: %d materials put on EyeKneed's shopping list.", name, n))
   return true
 end

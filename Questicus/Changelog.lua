@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Class quests: before a quest chain the class page now lists what it asks for that you can buy, farm or have made, with how many you have, and the gold a quest giver takes. \"Get it\" shows the ways to each: the auction house, who sells it, who drops it and where, or its materials, and leads you there. The route tells you on the step that starts the chain.",
       "End of a dungeon run: the window now helps before everybody leaves. Hearth to your inn when it's ready, ask a mage of level 40 or higher for a portal and pick the city, thank everyone with a good day or good night by your clock, and ask a rogue of level 18 or higher to open a lockbox in your bags. Questicus writes only when you click, and the tooltip shows the words first.",
       "Gearing guide and character page: set the most you want to pay per item and a total budget for the auction house. Pieces over your limit are left out, and \"Best in slot\" picks the best pieces your budget can buy. A new button sorts by best first or cheapest first.",
       "Completion, a new page of the big window: everything there is to do on your character. Level 60 content, every reputation to Exalted, every quest in the world by zone, Legacy challenges, dungeons and raids, exploration, flight paths, professions, attunements, secrets, books, companions, mounts and toys. The Endgame bar now counts all of it, and a click on it opens the page.",
@@ -37,6 +38,7 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "Class page: WoW: Forever's own class quests are there for every class, also for Horde paladins and Alliance shamans, whose \"A Lesson in Divinity\" (paladins) is on the route again.",
       "Box borders: with square corners every box has all four sides now, always whole screen pixels thin. The quest chains on the class and Attunements pages have more room between their boxes.",
       "The row of icons in the guide sits in the middle, with the same space on both sides.",
       "No more error, and no missing new route, when the game can't tell where you are for a moment, like on a loading screen.",
