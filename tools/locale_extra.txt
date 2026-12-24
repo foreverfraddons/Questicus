@@ -1017,3 +1017,15 @@ Tuck away by itself in cities and inns
 It comes back when the fight is over. The boss window stays.
 Questicus bar
 Tracker
+Onyxia Attunement
+Raid access
+Keys and quests at 60
+Set bonus won: %s
+Set bonus lost: %s
+Mana for a 5-minute fight
+Weights: healing, and the mana to go on through a 5-minute boss fight (WoWSims Forever's formulas, class guides)
+Weights: for PvP - Stamina, hit up to the cap against players, then what your spec does (class guides, an estimate)
+Up to here every bit of hit from gear counts: your spells or abilities stop missing a raid boss. What your talents give is taken off already. For damage dealers hit counts 40% extra until then.
+Up to here expertise counts: past it a raid boss no longer dodges you.
+With this much Defense from gear (and 5 points in Anticipation) a raid boss can't land critical hits on you.
+Mana your gear gives over a boss fight of 5 minutes while you keep casting: Intellect, Spirit, mana per 5 seconds and what your crits give back. Below the goal mana counts as much as bigger heals; past it, healing and crit count more.

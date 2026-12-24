@@ -17,6 +17,7 @@ for class, list in pairs(Q.GearWeights.SPECS) do
 end
 -- the name of a spec (or an old role) of your class, in English: L[...] it
 function G.RoleName(role, class)
+  role = Q.GearWeights.Spec(role)
   for _, sp in ipairs(Q.GearWeights.SPECS[class or Q.player.class or ""] or {}) do if sp[1] == role then return sp[2] end end
   return G.ROLE_NAMES[role] or role
 end
@@ -69,6 +70,12 @@ G.SCHOOLS = { "ARCANE", "FIRE", "FROST", "HOLY", "NATURE", "SHADOW" }
 -- turned into rating the other way, at 10 a 1%).
 G.PCT = { HIT = 10, CRIT = 14, EXP = 10, DODGE = 12, PARRY = 15, BLOCKPCT = 5 }
 local HASTE_PER_PCT = 10
+-- up to this a number is taken as percent, above it as rating. (Some gear has a few points of hit: 5 rating is half a percent - it was
+-- counted as 5%, as much as four good items. Nothing gives 4% hit or expertise in one piece)
+local AS_PCT = { HIT = 3, EXP = 3, BLOCKPCT = 4 }
+-- the few pieces with only 2 or 3 points of hit rating, by id (Vigorsteel Vambraces, Bindings of Elements, Shadowcraft Spaulders and
+-- Boots, Pale Moon Cloak): too small to tell from percent
+local FEW_HIT = { [13951] = 3, [16671] = 3, [16708] = 2, [16711] = 3, [18734] = 3 }
 -- an item's stats in Questicus' terms: { STR = 5, CRIT = 1 (%), HASTE = 16 (rating), ... }
 local function norm(st)
   local out = {}
@@ -82,7 +89,7 @@ local function norm(st)
     end
     if v ~= 0 then
       local rate = G.PCT[k]
-      if rate and v > 5 then v = math.floor(v / rate * 100 + 0.5) / 100 end
+      if rate and v > (AS_PCT[k] or 5) then v = math.floor(v / rate * 100 + 0.5) / 100 end
       if k == "HASTE" and v <= 5 then v = v * HASTE_PER_PCT end
       out[k] = v
     end
@@ -228,6 +235,7 @@ end
 local function turned(role)
   local g = learned()
   g.statBy = type(g.statBy) == "table" and g.statBy or {}
+  role = GW.Spec(role)
   local t = g.statBy[role]
   -- (answers from before specs could be picked: for the choice made then)
   if not t and type(g.stat) == "table" and next(g.stat) and not GW.IsSpec(Q.player.class, role) then t = g.stat end
@@ -326,7 +334,11 @@ local function stats(link)
   local f = (C_Item and C_Item.GetItemStats) or GetItemStats
   if not f then return {} end
   local ok, t = pcall(f, link)
-  return norm(ok and t or {})
+  local out = norm(ok and t or {})
+  -- (the few with only 2 or 3 points of hit rating: known by their id)
+  local few = out.HIT and FEW_HIT[tonumber(link) or tonumber(tostring(link):match("item:(%d+)")) or 0]
+  if few and out.HIT == few then out.HIT = few / 10 end
+  return out
 end
 
 -- reputation an item needs (ForeverDB item fields 13 / 14: faction, standing 0 Hated ... 7 Exalted)
@@ -410,16 +422,65 @@ function G.WornReady()
   unready = nil
   return true
 end
--- hit and expertise (in %) on what you wear, without the slots that change
+-- item sets (user 2026-12-23: "when doing the math set bonuses need to be accounted for"): a bonus counts like a piece of gear of
+-- its own, on the side that has enough pieces for it
+local GS = Q.GearSets
+-- adds the bonuses a set gives with more than `from` and up to `to` pieces to a list for scoreOf
+local function bonuses(list, sid, from, to)
+  for _, b in ipairs(to > from and GS.SETS[sid][4] or {}) do
+    if b[1] > from and b[1] <= to then
+      b.e = b.e or { it = {}, st = b[2], set = sid, n = b[1], est = b[3] }
+      list[#list + 1] = b.e
+    end
+  end
+end
+-- how many pieces of each set are in a list of { it, ... }: added to t
+local function pieces(list, t)
+  for _, e in ipairs(list) do
+    local sid = GS.Of(e.it.id)
+    if sid then t[sid] = (t[sid] or 0) + 1 end
+  end
+  return t
+end
+-- crit that is only for weapons or only for spells, for this spec
+local SPELL, WEAPON = { caster = 1, heal = 1 }, { melee = 1, agile = 1, ranged = 1, tank = 1 }
+local function critShare(k, role)
+  local class, kind = Q.player.class, GW.Kind(Q.player.class, role)
+  if kind == "melee" and (class == "PALADIN" or class == "SHAMAN") then return 0.5 end
+  return (k == "SCRIT" and SPELL or WEAPON)[kind] or 0
+end
+-- what the gear that stays on has already: hit, expertise (in %), Defense, the stats that give mana, pieces of each set. without: the slots
+-- that change. Worked out once per set of slots until your gear changes
+local rests = {}
 local function rest(without)
-  local hit, exp = 0, 0
+  local key = ""
+  for _, s in ipairs(GEAR_SLOTS) do if without and without[s] then key = key .. s .. "," end end
+  if rests[key] then return rests[key] end
+  local r, list, all = { HIT = 0, EXP = 0, DEF = 0, INT = 0, SPI = 0, MP5 = 0, CRIT = 0, SCRIT = 0, REGEN = 0, sets = {} }, {}, true
   for _, s in ipairs(GEAR_SLOTS) do
     if not (without and without[s]) then
       local e = wornIn(s)
-      if e then hit, exp = hit + (e.st.HIT or 0), exp + (e.st.EXP or 0) end
+      if e then list[#list + 1] = e elseif GetInventoryItemLink("player", s) then all = false end
     end
   end
-  return { HIT = hit, EXP = exp }
+  pieces(list, r.sets)
+  for sid, n in pairs(r.sets) do bonuses(list, sid, 0, n) end
+  for _, e in ipairs(list) do for k, v in pairs(e.st) do if type(r[k]) == "number" then r[k] = r[k] + v end end end
+  if all then rests[key] = r end
+  return r
+end
+-- mana a healer has from the gear that stays on, over a boss fight (GW.MANA)
+-- own: stats with a weight you set yourself, they don't count towards the goal
+local function manaOf(ctx, m, own)
+  local v = 0
+  for k in pairs(m.drop) do if not (own and own[k]) then v = v + (ctx[k] or 0) * m[k] end end
+  return v + (m.CRIT or 0) * (ctx.SCRIT or 0)
+end
+-- the two sides of a change: what goes off and what comes on, each with the set bonuses only that side has
+local function sides(newList, oldList, ctx)
+  local a, b = pieces(newList, {}), pieces(oldList, {})
+  for sid, n in pairs(a) do bonuses(newList, sid, ctx.sets[sid] or 0, (ctx.sets[sid] or 0) + n) end
+  for sid, n in pairs(b) do bonuses(oldList, sid, ctx.sets[sid] or 0, (ctx.sets[sid] or 0) + n) end
 end
 -- a lighter armor type than you could wear counts a little less
 function G.ArmorFactor(it, level, class)
@@ -430,18 +491,22 @@ function G.ArmorFactor(it, level, class)
   return 1
 end
 -- score of a list of { it, st, off = in the off hand }; ctx = rest(); why = a table that gets [stat] = { v, pts, w, cut }
--- and why.light = points lost to a lighter armor type
+-- and why.light = points lost to a lighter armor type. A set bonus is one line of its own: why["SET:<set>:<pieces>"]
 local function scoreOf(list, role, w, ctx, why)
   local level, class = Q.player.level, Q.player.class
   local hit, exp = ctx.HIT, ctx.EXP
-  local hitCap, expCap = GW.HitCap(class, role, level), GW.ExpCap(level)
+  local hitCap, expCap = GW.HitCap(class, role, level), GW.ExpCap(level, role)
+  local def, defCap = ctx.DEF or 0, GW.DefCap(class, role, level)
+  local mana = GW.Mana(class, role, level)
+  local own = mana and custom(role) or nil
+  local have = mana and manaOf(ctx, mana, own) or 0
   local total = 0
   for _, e in ipairs(list) do
-    local it, sum = e.it, 0
+    local it, sum, whole = e.it, 0, 0                   -- (whole: what a lighter armor type doesn't make less - hit, expertise, Defense)
     local got = {}
     local function tally(key, v, wt, cut)
       local pts = v * wt
-      sum = sum + pts
+      if key == "HIT" or key == "EXP" or key == "DEF" then whole = whole + pts else sum = sum + pts end
       if why then got[#got + 1] = { key, v, pts, wt, cut } end
     end
     for k, v in pairs(e.st) do
@@ -462,14 +527,32 @@ local function scoreOf(list, role, w, ctx, why)
         local inside = math.max(0, math.min(v, expCap - exp))
         exp = exp + v
         tally("EXP", v, v ~= 0 and inside * (w.EXP or 0) / v or 0, inside < v and (w.EXP or 0) > 0)
+      elseif k == "DEF" and defCap and w.DEFOVER then
+        local inside = math.max(0, math.min(v, defCap - def))
+        def = def + v
+        local over = math.min(w.DEFOVER, w.DEF or 0)
+        tally("DEF", v, v ~= 0 and (inside * (w.DEF or 0) + (v - inside) * over) / v or 0, inside < v and over < (w.DEF or 0))
+      elseif k == "MCRIT" or k == "SCRIT" then tally(k, v, (w.CRIT or 0) * critShare(k, role))
+      elseif mana and mana.drop[k] and v > 0 and not (own and own[k]) then
+        -- (mana past what carries you through a boss fight is worth little; a weight you set yourself stays as it is)
+        local got1 = v * mana[k]
+        local inside = math.max(0, math.min(got1, mana.goal - have))
+        have = have + got1
+        local cut = own and own[k] and 0 or (1 - inside / got1) * mana.drop[k]
+        -- (what is cut is cut in full, whatever the armor type)
+        local lost = v * (w[k] or 0) * cut
+        sum, whole = sum + lost, whole - lost
+        tally(k, v, (w[k] or 0) * (1 - cut), cut > 0.01)
       else
         tally(k, v, w[k] or 0)
       end
     end
     -- wearing a lighter armor type than you could: small penalty (you will outgrow it)
     local f = G.ArmorFactor(it, level, class)
-    total = total + sum * f
-    if why then
+    total = total + sum * f + whole
+    if why and e.set then
+      why["SET:" .. e.set .. ":" .. e.n] = { v = e.n, pts = sum + whole, w = (sum + whole) / e.n, set = e.set, est = e.est }
+    elseif why then
       for _, g in ipairs(got) do
         local r = why[g[1]] or { v = 0, pts = 0, w = g[4] }
         r.v, r.pts, r.w, r.cut = r.v + g[2], r.pts + g[3], g[4], r.cut or g[5]
@@ -493,7 +576,9 @@ function G.WornScore(inv, role)
   local e = wornIn(inv)
   if not e then return nil end
   role = role or G:Role()
-  return scoreOf({ { it = e.it, st = e.st, off = inv == 17 } }, role, G:Weights(role), rest({ [inv] = true }))
+  local list, ctx = { { it = e.it, st = e.st, off = inv == 17 } }, rest({ [inv] = true })
+  sides({}, list, ctx)
+  return scoreOf(list, role, G:Weights(role), ctx)
 end
 
 -- what everything you wear is worth together (for "your whole gear"); nil while something is still loading
@@ -508,6 +593,7 @@ function totalWorn(role, w)
     if not e and GetInventoryItemLink("player", s) then return nil end
     if e then list[#list + 1] = { it = e.it, st = e.st, off = s == 17 } end
   end
+  for sid, n in pairs(pieces(list, {})) do bonuses(list, sid, 0, n) end
   wornTotal = wornTotal or {}
   wornTotal[role] = scoreOf(list, role, w, { HIT = 0, EXP = 0 })
   return wornTotal[role]
@@ -564,11 +650,13 @@ local function compare(item, level, explain, forRole, plan, hand)
       if out[s] and not e and GetInventoryItemLink("player", s) then return nil end   -- (what you wear is loading)
     end
     local newList = { { it = it, st = st, off = slot == 17 } }
+    local nOld = #oldList
+    sides(newList, oldList, ctx)
     local new, old = scoreOf(newList, role, w, ctx), scoreOf(oldList, role, w, ctx)
     if not best or new - old > best.gain then
       local r = wornIn(slot) or wornIn(16)
       best = { new = new, old = old, gain = new - old, slot = slot, it = it, role = role, w = w, out = out,
-        replaced = #oldList > 0 and ((out[slot] and wornIn(slot) or r) or {}).link or nil, empty = #oldList == 0,
+        replaced = nOld > 0 and ((out[slot] and wornIn(slot) or r) or {}).link or nil, empty = nOld == 0,
         newList = newList, oldList = oldList, ctx = ctx }
     end
   end
@@ -586,6 +674,8 @@ local function compare(item, level, explain, forRole, plan, hand)
   return best
 end
 G.Compare = compare
+-- (for GearPlan.lua)
+G.Inner = { stats = stats, wornIn = wornIn, custom = custom, critShare = critShare, slots = GEAR_SLOTS }
 
 -- the hand you hold this in: 16, 17, nil
 function G.HandOf(id, link)
@@ -618,6 +708,28 @@ function G.IsWorn(id, link)
   return false
 end
 
+-- where your gear stands against what your spec needs at 60 (user 2026-12-23: "caps must be met when gearing at 60"): { key, have, goal,
+-- pct = shown with a % }, ... ; nil below 60 or while something you wear loads
+function G.Targets(role)
+  local class, level = Q.player.class, Q.player.level or 1
+  if level < GW.TOP_LEVEL or not G.WornReady() then return nil end
+  role = role or G:Role()
+  local all, out, w = rest(), {}, G:Weights(role)
+  local hit, def, mana = GW.HitCap(class, role, level), GW.DefCap(class, role, level), GW.Mana(class, role, level)
+  -- (past 8% only a rogue's or two weapons' white swings go on gaining: the goal is where every ability lands)
+  if (w.HIT or 0) > 0 and hit > 0 then out[#out + 1] = { key = "HIT", have = all.HIT, goal = class == "ROGUE" and 8 - (27 - hit) or hit, pct = true } end
+  if (w.EXP or 0) > 0 then out[#out + 1] = { key = "EXP", have = all.EXP, goal = GW.ExpCap(level), pct = true } end
+  if def then out[#out + 1] = { key = "DEF", have = all.DEF, goal = def } end
+  if mana then out[#out + 1] = { key = "MANA", have = math.floor(manaOf(all, mana) / 10 + 0.5) * 10, goal = mana.goal } end
+  return out
+end
+G.TARGET_TIP = {
+  HIT = "Up to here every bit of hit from gear counts: your spells or abilities stop missing a raid boss. What your talents give is taken off already. For damage dealers hit counts 40% extra until then.",
+  EXP = "Up to here expertise counts: past it a raid boss no longer dodges you.",
+  DEF = "With this much Defense from gear (and 5 points in Anticipation) a raid boss can't land critical hits on you.",
+  MANA = "Mana your gear gives over a boss fight of 5 minutes while you keep casting: Intellect, Spirit, mana per 5 seconds and what your crits give back. Below the goal mana counts as much as bigger heals; past it, healing and crit count more.",
+}
+
 -- Upgrade check: returns gain (score points), percent, slot, the item it replaces
 function G:Upgrade(item, level)
   local c = compare(item, level)
@@ -632,7 +744,7 @@ local qcache, qver = {}, nil
 G.ver = 0
 -- (loaded: only that the game sent an item: scores that were complete still are - and it sends hundreds of them)
 function G:Reset(loaded)
-  wipe(qcache); wipe(worn); wornTotal = nil
+  wipe(qcache); wipe(worn); wipe(rests); wornTotal = nil
   if not loaded or gaveUp then G.ver, gaveUp, unready = G.ver + 1, nil, nil end
 end
 -- the quest's reward items: what the game showed (QS.Rewards: quest windows / recordings) wins over the
@@ -795,7 +907,7 @@ function G:Breakdown(item, level, role, plan, hand)
     local n, o = c.whyNew[k], c.whyOld[k]
     local nv, ov, np, op = n and n.v or 0, o and o.v or 0, n and n.pts or 0, o and o.pts or 0
     rows[#rows + 1] = { k = k, new = nv, old = ov, dv = nv - ov, w = (n or o).w, pts = np - op, newPts = np, oldPts = op,
-      cut = (n and n.cut) or (o and o.cut) }
+      cut = (n and n.cut) or (o and o.cut), set = (n or o).set, est = (n or o).est }
   end
   for k in pairs(c.whyNew) do row(k) end
   for k in pairs(c.whyOld) do row(k) end
@@ -806,8 +918,15 @@ function G:Breakdown(item, level, role, plan, hand)
   end)
   return { rows = rows, light = (c.whyNew.light or 0) - (c.whyOld.light or 0), c = c }
 end
+-- a row's name: a stat, or "The Five Thunders (3)"
+function G.RowName(k)
+  local sid, n = tostring(k):match("^SET:(%d+):(%d+)$")
+  if sid then return L("%s (%d pieces)", GS.Name(tonumber(sid)), tonumber(n)) end
+  return L[G.STAT_NAMES[k] or k]
+end
 -- a stat's amount as text
 function G.StatText(k, v, sign)
+  if tostring(k):find("^SET:") then return v ~= 0 and (sign and (v > 0 and "+" or "-") or "") .. "1" or "-" end
   local n = (k == "DPS" or k == "RDPS" or k == "WDPS" or k == "ODPS") and ("%.1f"):format(v) or ("%g"):format(math.floor(v * 100 + 0.5) / 100)
   return (sign and v > 0 and "+" or "") .. n .. (G.PCT_STATS[k] and "%" or "")
 end
@@ -815,8 +934,10 @@ local function num(v) return ("%.1f"):format(v) end
 -- a gain as text: "+8.6 points"
 function G.Points(v) return L("%s points", G.Num(v or 0, true)) end
 G.SOURCE_TEXT = {
+  pvp = "Weights: for PvP - Stamina, hit up to the cap against players, then what your spec does (class guides, an estimate)",
   sim = "Weights: WoWSims Forever at level 60, scaled to your level",
   guide = "Weights: class guides for level 60, scaled to your level",
+  fight = "Weights: healing, and the mana to go on through a 5-minute boss fight (WoWSims Forever's formulas, class guides)",
   est = "Weights: an estimate from similar classes, scaled to your level",
 }
 function G.SourceText(role)
@@ -853,7 +974,8 @@ function G:Explain(item)
     if math.abs(r.pts) >= 0.05 then
       if shown < 4 then
         shown = shown + 1
-        out[#out + 1] = ("%s %s: %+.1f"):format(G.StatText(r.k, r.dv, true), L[G.STAT_NAMES[r.k] or r.k], r.pts)
+        if tostring(r.k):find("^SET:") then out[#out + 1] = ("%s: %+.1f"):format(G.RowName(r.k), r.pts)
+        else out[#out + 1] = ("%s %s: %+.1f"):format(G.StatText(r.k, r.dv, true), G.RowName(r.k), r.pts) end
       else other = other + r.pts end
     end
   end

@@ -22,7 +22,9 @@ Flight.lua
 Quests.lua
 Events.lua
 Weights.lua
+GearSets.lua
 Gear.lua
+GearPlan.lua
 Planner.lua
 Order.lua
 Books.lua

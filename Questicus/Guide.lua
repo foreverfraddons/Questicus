@@ -1464,7 +1464,7 @@ function GD.Endgame(w)
   local on = TD and TD.On() or false
   if TD and TD.Level() and not P.Paused() then
     local p = Q.GearGuide and Q.GearGuide.Progress()
-    frame.lvl:SetText(p and (w >= 400 and L("Endgame %d%%", p.pct) or p.pct .. "%") or "")
+    frame.lvl:SetText(p and (w >= 400 and L("Raid ready %d%%", p.pct) or p.pct .. "%") or "")
     frame.xp:SetValue(p and p.total > 0 and p.done / p.total or 0)
   end
   local h = TD and TD.Draw(frame, on, 34 + barH())

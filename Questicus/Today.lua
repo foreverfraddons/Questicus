@@ -64,7 +64,7 @@ local function best()
   local p = Q.GearGuide and not Q.GearLevel.On() and Q.GearGuide.Progress()
   if Q.GearLevel.On() then return Q.Gear.SpecPicked() and L["Your next best pieces, slot by slot"] or L["Pick your spec: the best gear for your level, slot by slot"] end
   if not p then return L["Pick your spec and get your list: gear, enchants, quests and keys"] end
-  return L("Endgame: %d%% - %d of %d done", p.pct, p.done, p.total)
+  return L("Ready for raids: %d%% - %d of %d done", p.pct, p.done, p.total)
 end
 local function inLog()
   local n = 0

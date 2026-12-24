@@ -50,10 +50,11 @@ HB.Page({ key = "today", title = "Today", icon = ICONS .. "INV_Misc_PocketWatch_
   local pr = lv >= 60 and GG.Progress()
   if pr and #pr.parts > 0 then
     c:Card(0, y, w, 54, { fn = function() HB.Show("gear") end, tip = L["Click: the whole list"] })
-    local pw = floor((w - 28 + 20) / #pr.parts)
-    for i, p in ipairs(pr.parts) do
+    local parts = HB.Counted(pr)
+    local pw = floor((w - 28 + 20) / #parts)
+    for i, p in ipairs(parts) do
       local x = 14 + (i - 1) * pw
-      c:Text(x, y + 13, pw - 66, L[p.title], 12, "text")
+      c:Text(x, y + 13, pw - 66, L[p.strip or p.title], 12, "text")
       c:Text(x + pw - 20, y + 13, 44, L("%d of %d", p.done, p.total), 12, "dim", { right = true })
       c:Bar(x, y + 34, pw - 20, p.total > 0 and p.done / p.total or 0)
     end
@@ -264,7 +265,7 @@ local function getWord(id)
         return L["Lead me"]
       elseif s[1] == "c" then return L["Materials"]
       elseif s[1] == "d" then return (s[3] or 0) > 0 and L["Dungeon"] or L["Buy"]
-      elseif s[1] == "q" or s[1] == "s" then return L["Lead me"] end
+      elseif s[1] == "q" or s[1] == "s" or s[1] == "p" then return L["Lead me"] end
     end
   end
   return L["Lead me"]
@@ -341,11 +342,12 @@ function HB.ItemRow(c, x, y, w, id, o)
   local g, _, _, pts
   if X then g, pts = X.worn and "worn" or X.gain > 0 and X.gain or false, X.score else g, _, _, pts = GG.Gain(id) end
   local go = function() press(id, X) end
+  local role = GG.Role()                                -- (kept: a PvP page's rows go on asking with the PvP weights)
   if g == nil then HB.loading = true end
   local top = o.h or 46
   local h = top + (sf and 15 or 0) + (alt and 15 or 0)
   local link = sf and GV.SuffixLink(id, X.suffix) or nil
-  c:Card(x, y, w, h, { sel = o.sel, item = id, link = link, fn = o.fn or go, right = function() if Q.GearWhy then Q.GearWhy:Show(link or id, GG.Role()) end end,
+  c:Card(x, y, w, h, { sel = o.sel, item = id, link = link, fn = o.fn or go, right = function() if Q.GearWhy then Q.GearWhy:Show(link or id, role) end end,
     tip = X and function() return HB.OptionTip(X) end or { GG.Where(id) or false, o.star and L["* = class guides or simulator sets pick it for this role too"] or false, L["Right-click: why it's better. Shift-click: link it."] } })
   local tx = x + 10
   if o.n then c:Text(tx, y + floor(h / 2) - 7, 16, tostring(o.n), 12, "dim"); tx = tx + 18 end
@@ -361,7 +363,7 @@ function HB.ItemRow(c, x, y, w, id, o)
   local ty = y + floor(top / 2) - 15
   c:Text(tx, ty, right - tx, name .. (o.star and "  |cffffd100*|r" or ""), 13, col)
   if sf then ty = ty + 15; c:Text(tx, ty + 1, right - tx, sf, 12, GREEN) end
-  c:Text(tx, ty + 17, right - tx, o.sub or GG.Where(id), 12, "dim")
+  c:Text(tx, ty + 17, right - tx, o.sub or GG.WhereShort(id), 12, "dim")
   if alt then c:Text(tx, ty + 32, right - tx, alt, 12, "accent") end
   return h
 end
@@ -380,6 +382,12 @@ function HB.AskSpec(c, w, y)
     y = y + 56
   end
   return y
+end
+-- the parts of the endgame list that count towards being ready for raids
+function HB.Counted(pr)
+  local out = {}
+  for _, p in ipairs(pr.parts) do if not p.extra then out[#out + 1] = p end end
+  return out
 end
 local function specName() return L[Q.Gear.RoleName(GG.Role())] end
 
@@ -439,7 +447,7 @@ end, draw = function(c, w)
       c:Text(rev and x + colW - 46 or x + 46, yy + 13, colW - 52, L[GG.SLOT_NAMES[r.slot]], 12, "dim", { right = rev })
       return on and r or nil
     end
-    if not r.done and not r.pending and (not first or (r.gain or 0) > (first.gain or 0)) then first = r; first.key = key end
+    if not r.done and not r.pending and (not first or first.done or (r.gain or 0) > (first.gain or 0)) or r.better and (not first or first.done and (r.gain or 0) > (first.gain or 0)) then first = r; first.key = key end
     local on = st.sel == key
     c:Card(x, yy, colW, SH - 2, { flat = not on, sel = on, item = id, fn = function() st.sel = key; HB.Refresh() end, right = function() if id and Q.GearWhy then Q.GearWhy:Show(id, GG.Role()) end end })
     local nm, icon, col, there = K.ItemLook(id)
@@ -449,7 +457,7 @@ end, draw = function(c, w)
     if r.done and not low then c:Icon(ix + 22, yy + 24, 14, "Interface\\RaidFrame\\ReadyCheck-Ready") end
     local tx, tw = rev and x + colW - 46 or x + 46, colW - 52
     c:Text(tx, yy + 5, tw, nm, 12, col, { right = rev })
-    c:Text(tx, yy + 22, tw, low and (name == "main" and L["Main hand"] or L[GG.SLOT_NAMES[r.slot]]) or r.done and L["you have it"] or r.pending and "..." or r.have and L["in your bags"] or r.gain and gainText(r.gain) or L["on the list"], 12, r.done and "dim" or GREEN, { right = rev })
+    c:Text(tx, yy + 22, tw, low and (name == "main" and L["Main hand"] or L[GG.SLOT_NAMES[r.slot]]) or r.better and L["fine for raids"] or r.done and L["you have it"] or r.pending and "..." or r.have and L["in your bags"] or (r.gain or 0) >= 0.05 and gainText(r.gain) or L["on the list"], 12, r.done and "dim" or GREEN, { right = rev })
     return key == st.sel and r or nil
   end
   local pick
@@ -530,10 +538,33 @@ end, draw = function(c, w)
       yy = yy + h + 8
     end
     para(L[GG.SLOT_NAMES[pick.slot]], "dim")
-    if pick.done then para(L["As good as the list, or on it"], "good")
+    if pick.better then
+      para(L["Good enough for raids: one of the top choices for this slot."], "good")
+      para(L("Better in the finished outfit: %s", (K.ItemLook(pick.better))) .. "  " .. gainText(pick.gain or 0), "gold")
+      if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
+      para(GG.Where(pick.better), "text")
+      local own = GG.Have(pick.better)
+      c:Button(dx + 12, yy, detW - 24, 26, own and L["Put it on"] or getWord(pick.better), function() if not (own and HB.Wear(pick.better)) then HB.Go(pick.better) end HB.Soon(0.5) end); yy = yy + 32
+      c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(pick.better, GG.Role()) end); yy = yy + 38
+    elseif pick.done then para(L["As good as the list, or on it"], "good")
     elseif pick.empty then para(L["Nothing worn there yet"], GREEN)
+    elseif pick.plan then
+      -- (planned as part of the whole outfit: what it's worth there, and what it does if you put it on today)
+      para(L("%s points in the finished outfit", num(pick.gain, true)), GREEN)
+      if pick.now and math.abs(pick.now - pick.gain) >= 0.5 then
+        para(pick.now > 0 and L("%s points if you put it on now", num(pick.now, true)) or L("%s points if you put it on now - wait for the rest", num(pick.now, true)), pick.now > 0 and GREEN or "gold")
+      end
     elseif pick.gain then para(L("%s points better than what you wear", num(pick.gain, true)), GREEN) end
+    -- the set it belongs to: how many you wear, and how many the finished outfit has
+    local sid = Q.GearSets.Of(id)
+    if sid then
+      local n = 0
+      for s = 1, 18 do local wid = GG.WornAt(s); if wid and Q.GearSets.Of(wid) == sid then n = n + 1 end end
+      local pl = GG.Outfit()
+      para(L("%s: you wear %d, the finished outfit has %d", Q.GearSets.Name(sid), n, pl and pl.sets[sid] or n), "text")
+    end
     if not pick.done then
+      if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
       para(GG.Where(id), "text")
       c:Button(dx + 12, yy, detW - 24, 26, pick.have and L["Put it on"] or getWord(id), function() if not (pick.have and HB.Wear(id)) then HB.Go(id) end HB.Soon(0.5) end); yy = yy + 32
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(id, GG.Role()) end); yy = yy + 38
@@ -541,11 +572,11 @@ end, draw = function(c, w)
     -- the next best ones for this slot
     local n = 0
     for _, e in ipairs(GG.List(GG.Role(), pick.slot, "pre")) do
-      if e[1] ~= id and n < 3 and not GG.OwnCraft(e[1]) then
+      if e[1] ~= id and e[1] ~= pick.better and n < 3 and not GG.OwnCraft(e[1]) then
         local g = GG.Gain(e[1])
         if g == nil then HB.loading = true end
         if type(g) == "number" and yy < y + mh - 40 then
-          if n == 0 then c:Rect(dx + 12, yy, detW - 24, 1, "line"); c:Text(dx + 12, yy + 9, detW - 24, L["Next best"], 12, "accent"); yy = yy + 30 end
+          if n == 0 then c:Rect(dx + 12, yy, detW - 24, 1, "line"); c:Text(dx + 12, yy + 9, detW - 24, (pick.plan or pick.better) and L["Also better right now"] or L["Next best"], 12, "accent"); yy = yy + 30 end
           n = n + 1
           local a, b, q = K.ItemLook(e[1])
           c:Card(dx + 6, yy - 3, detW - 12, 28, { flat = true, item = e[1], fn = function() HB.Go(e[1]); HB.Soon() end, tip = { GG.Where(e[1]) } })
@@ -564,13 +595,15 @@ end, draw = function(c, w)
     y = y + max(9 * SH + 6 + gh, lowH) + 8
   else y = y + 9 * SH + 8 end
   if not low then y = y + HB.AuctionNote(c, 0, y, w) end
+  if not low then y = y + HB.Targets(c, 0, y, w) end
   local pr = not low and GG.Progress()
   if pr and #pr.parts > 0 then
     c:Card(0, y, w, 48)
-    local pw = floor((w - 28 + 20) / #pr.parts)
-    for i, p in ipairs(pr.parts) do
+    local parts = HB.Counted(pr)
+    local pw = floor((w - 28 + 20) / #parts)
+    for i, p in ipairs(parts) do
       local x = 14 + (i - 1) * pw
-      c:Text(x, y + 11, pw - 66, L[p.title], 12, "text")
+      c:Text(x, y + 11, pw - 66, L[p.strip or p.title], 12, "text")
       c:Text(x + pw - 20, y + 11, 44, L("%d of %d", p.done, p.total), 12, "dim", { right = true })
       c:Bar(x, y + 31, pw - 20, p.total > 0 and p.done / p.total or 0)
     end
@@ -591,7 +624,7 @@ local function goalLine(c, x, y, w, key, g)
     tip = { GG.EnchantName(e), GG.EnchantWhere(e) }
     for k = 2, #g.list do tip[#tip + 1] = L("As good: %s", GG.EnchantName(g.list[k])) end
     if not g.done then tip[#tip + 1] = L["Click: lead me to it, or put what it takes on EyeKneed's shopping list"]; fn = function() GG.GoEnchant(g.list[1]) end end
-  elseif key == "quests" then
+  elseif key == "quests" or key == "access" then
     text = L[g.step.title]
     val = (g.state == "log" or g.state == "started" or g.begun) and L["started"] or nil
     tip = { L[g.step.title], L[g.step.text] }
@@ -610,7 +643,7 @@ local function goalLine(c, x, y, w, key, g)
 end
 local function partCard(c, x, y, w, parts)
   local h = 14
-  for _, p in ipairs(parts) do h = h + 38 + #p.rows * 22 end
+  for _, p in ipairs(parts) do h = h + 38 + #p.rows * 22 + (p.extra and 18 or 0) end
   c:Card(x, y, w, h)
   local yy = y + 12
   for _, p in ipairs(parts) do
@@ -618,6 +651,7 @@ local function partCard(c, x, y, w, parts)
     c:Text(x + w - 12, yy, 70, L("%d of %d", p.done, p.total), 12, "text", { right = true })
     c:Bar(x + 12, yy + 19, w - 24, p.total > 0 and p.done / p.total or 0)
     yy = yy + 31
+    if p.extra then c:Text(x + 12, yy, w - 24, L["Good to have, not needed for raids"], 12, "dim"); yy = yy + 18 end
     for _, want in ipairs({ false, true }) do
       for _, g in ipairs(p.rows) do if (g.done == true) == want then yy = yy + goalLine(c, x + 6, yy, w - 12, p.key, g) end end
     end
@@ -625,8 +659,29 @@ local function partCard(c, x, y, w, parts)
   end
   return h
 end
+-- what your gear has to reach at 60: hit, expertise, Defense, a healer's mana. Returns the height taken
+function HB.Targets(c, x, y, w)
+  local role = GG.Role()
+  local l = Q.Gear.Targets(role)
+  if not l or #l == 0 then return 0 end
+  local NAME = { HIT = "Hit", EXP = "Expertise", DEF = "Defense", MANA = "Mana for a 5-minute fight" }
+  local pw = floor((w - 28 + 20) / #l)
+  c:Card(x, y, w, 48)
+  for i, t in ipairs(l) do
+    local tx = x + 14 + (i - 1) * pw
+    local ok = t.have >= t.goal - 0.05
+    local f = t.pct and "%g%%" or "%g"
+    local have = f:format(floor(t.have * 10 + 0.5) / 10)
+    c:Card(tx - 6, y + 4, pw - 8, 40, { flat = true, tip = { L[NAME[t.key]], L[Q.Gear.TARGET_TIP[t.key]] } })
+    c:Text(tx, y + 11, pw - 116, L[NAME[t.key]], 12, "text")
+    c:Text(tx + pw - 20, y + 11, 94, L("%s of %s", have, f:format(t.goal)), 12, ok and "good" or "dim", { right = true })
+    c:Bar(tx, y + 31, pw - 20, t.goal > 0 and min(1, max(0, t.have / t.goal)) or 1)
+  end
+  return 56
+end
 -- the stats a spec wants, as bars
 local function statsCard(c, x, y, w)
+  local pvp = GG.view == "pvp"
   local role = GG.Role()
   local wt = Q.Gear:Weights(role)
   local l, top = {}, 0
@@ -636,7 +691,7 @@ local function statsCard(c, x, y, w)
   if l[1] and l[2] and l[1][2] > 3 * l[2][2] then top = l[2][2] end
   local n = min(7, #l)
   c:Card(x, y, w, 42 + n * 20 + 34)
-  c:Text(x + 12, y + 11, w - 24, L("What %s wants", specName()), 13, "accent")
+  c:Text(x + 12, y + 11, w - 24, pvp and L("What %s wants in PvP", specName()) or L("What %s wants", specName()), 13, "accent")
   local yy = y + 36
   for i = 1, n do
     c:Text(x + 12, yy, w - 116, L[Q.Gear.STAT_NAMES[l[i][1]]], 12, "text")
@@ -689,7 +744,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
   if tab == "plan" then
     local e = GG.Endgame()
     if e.loading then HB.loading = true end
-    c:Card(0, y, w, 50)
+    c:Card(0, y, w, 50, { tip = { L["Ready for raids"], L["Counts gear before raids, enchants and Onyxia's attunement. An item among the top 5 choices for its slot counts, even if there is better."] } })
     c:Text(14, y + 12, 80, e.pct .. "%", 22, "accent")
     c:Text(92, y + 9, 300, L["Ready for raids"], 13, "text")
     c:Text(w - 14, y + 9, 220, L("%d of %d things done", e.done, e.total), 12, "dim", { right = true })
@@ -710,7 +765,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     GG.Hold(false)
     local ry = y
     local side = {}
-    for _, p in ipairs(e.parts) do if p.key == "ench" or p.key == "quests" or p.key == "prof" then side[#side + 1] = p end end
+    for _, p in ipairs(e.parts) do if p.key == "ench" or p.key == "access" or p.key == "quests" or p.key == "prof" then side[#side + 1] = p end end
     ry = ry + partCard(c, w - 282, ry, 282, side) + 8
     local cap = Q.GearWeights.HitCap(Q.player.class, role, 60)
     if cap > 0 then
@@ -719,8 +774,12 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     end
     return max(yy, ry)
   elseif tab == "ench" then
-    local rows = GG.EnchantGoals(role)
-    c:Text(0, y, w, L["The best enchant for each slot, for what you hold now."], 12, "dim"); y = y + 24
+    -- (raids and PvP want different ones - user 2026-12-23)
+    local pvp = st.enchPvp == true
+    local rows = GG.EnchantGoals(pvp and role .. "@pvp" or role)
+    local x1 = c:Tabs(w, y - 4, { { L["Dungeons and raids"], function() st.enchPvp = nil; HB.Refresh() end, not pvp }, { L["PvP"], function() st.enchPvp = true; HB.Refresh() end, pvp } })
+    local _, eh = c:Text(0, y, x1 - 10, pvp and L["For PvP: health and Stamina first, speed on the boots. Shown for what you hold now."] or L["The best enchant for each slot, for what you hold now."], 12, "dim", { wrap = true })
+    y = y + max(28, eh + 8)
     for _, g in ipairs(rows) do
       local e = g.on or g.list[1]
       c:Card(0, y, w, 46, { sel = false, fn = not g.done and function() GG.GoEnchant(g.list[1]) end or nil })
@@ -734,7 +793,11 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     end
     return y
   end
-  -- the lists, slot by slot
+  return GG.AsPvP(tab == "pvp", HB.GearLists, c, w, y, st, tab)
+end })
+-- the lists, slot by slot
+function HB.GearLists(c, w, y, st, tab)
+  local role = GG.Role()
   GG.Hold(true)
   local avail = {}
   for _, s in ipairs(GG.SLOTS) do if #GG.List(role, s, tab) > 0 then avail[#avail + 1] = s end end
@@ -754,7 +817,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     elseif done then c:Tick(150, yy + 6, true, 14) end
     yy = yy + 29
   end
-  local mx, rw = 184, tab == "pre" and 206 or 0
+  local mx, rw = 184, (tab == "pre" or tab == "pvp") and 206 or 0
   local mw = w - mx - (rw > 0 and rw + 12 or 0)
   local my = y
   if cur then
@@ -764,16 +827,16 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
     for i, e in ipairs(GG.List(role, cur, tab)) do my = my + HB.ItemRow(c, mx, my, mw, e[1], { n = i, star = e[2], sel = i == 1 }) + 6 end
   end
   local _, nh = c:Text(mx, my + 2, mw, tab == "raid" and L["What the open raids drop: Barrow Deeps (10 players), Hyjal Summit (20) and Onyxia's Lair (40)."]
-    or tab == "pvp" and L["What honor and battleground reputations buy."] or L["Best first for your spec. * = class guides or simulator sets pick it too."], 12, "dim", { wrap = true })
+    or tab == "pvp" and GG.PvpText(role) or L["Best first for your spec. * = class guides or simulator sets pick it too."], 12, "dim", { wrap = true })
   my = my + nh + 8
   local ry = y
   if rw > 0 then
     ry = ry + statsCard(c, w - rw, ry, rw) + 8
-    ry = ry + dungeonCard(c, w - rw, ry, rw)
+    if tab == "pre" then ry = ry + dungeonCard(c, w - rw, ry, rw) end
   end
   GG.Hold(false)
   return max(yy, my, ry)
-end })
+end
 function HB.canvasTop() local cv = HB.Canvas(); if cv then cv.scroll:SetVerticalScroll(0) end end
 
 -- ------------------------------------------------------------------ Dungeons

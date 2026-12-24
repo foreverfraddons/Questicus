@@ -33,13 +33,21 @@ function Y.Lines(b)
     if r.cut and r.k == "HIT" and GW.HitCap(Q.player.class, role, lv) > 0 then
       out[#out + 1] = L("Hit from gear counts in full up to %d%% at your level; more than that counts little or nothing.", GW.HitCap(Q.player.class, role, lv))
     elseif r.cut and r.k == "EXP" then
-      out[#out + 1] = L("Expertise from gear counts up to %g%% at your level.", GW.ExpCap(lv))
+      out[#out + 1] = L("Expertise from gear counts up to %g%% at your level.", GW.ExpCap(lv, role))
     end
   end
   if math.abs(b.light) >= 0.05 then
     out[#out + 1] = L("Armor lighter than your class can wear counts 10%% less: %s points.", signed(b.light))
   end
-  out[#out + 1] = L["Not counted: item sets, and effects like \"Chance on hit\" or \"Use:\"."]
+  local sets, est, mana
+  for _, r in ipairs(b.rows) do
+    if r.set then sets, est = true, est or r.est end
+    if r.cut and (GW.Mana(Q.player.class, role, lv) or { drop = {} }).drop[r.k] then mana = true end
+    if r.cut and r.k == "DEF" then out[#out + 1] = L("Defense counts in full up to %d from gear (no more critical hits from raid bosses), half after that.", GW.DefCap(Q.player.class, role, lv) or 0) end
+  end
+  if mana then out[#out + 1] = L["Your gear has the mana for a 5-minute boss fight already, so more of it counts less than healing and crit."] end
+  if sets then out[#out + 1] = est and L["Set bonuses you win or lose are counted; a chance-on-hit bonus with what it gives on average."] or L["Set bonuses you win or lose are counted."] end
+  out[#out + 1] = L["Not counted: effects of single items like \"Chance on hit\" or \"Use:\"."]
   out[#out + 1] = G.SourceText(role) .. "."
   return out
 end
@@ -47,7 +55,7 @@ end
 -- what it replaces: both hands when a two-hander takes their place
 function Y.Replaced(c)
   local t = {}
-  for _, e in ipairs(c.oldList or {}) do t[#t + 1] = e.it.link or e.it.name end
+  for _, e in ipairs(c.oldList or {}) do if not e.set then t[#t + 1] = e.it.link or e.it.name end end
   return #t > 0 and table.concat(t, " + ") or c.replaced or "?"
 end
 
@@ -143,8 +151,8 @@ function Y:Show(item, role)
     if r.newPts ~= 0 or r.oldPts ~= 0 then
       if n < ROWS - 1 then                       -- (the last line is for the rest)
         n = n + 1
-        fill(win.rows[n], L[G.STAT_NAMES[r.k] or r.k], G.StatText(r.k, r.new), G.StatText(r.k, r.old), G.StatText(r.k, r.dv, true),
-          ("%.2f"):format(r.w) .. (r.cut and "*" or ""), hue(r.pts, signed(r.pts)))
+        fill(win.rows[n], G.RowName(r.k), G.StatText(r.k, r.new), G.StatText(r.k, r.old), G.StatText(r.k, r.dv, true),
+          r.set and "" or ("%.2f"):format(r.w) .. (r.cut and "*" or ""), hue(r.pts, signed(r.pts)))
       else restPts = restPts + r.pts end
     end
   end
@@ -203,6 +211,10 @@ function Y.TipLines(link)
     else out[2] = { "  " .. L("You wear: %s", G.Num(c.old)), hue(c.gain, G.Num(c.gain, true)) } end
     if later then out[#out + 1] = { "  " .. Q.Color("ffb060", L("For you from level %d", it.req)), "" } end
     local l, r = place(it, c.slot == 17 and "offhand" or Q.GearLevel.SlotOf(it.loc), c.new, role)
+    -- (a set bonus this wins or breaks: always said, it's often what decides)
+    if not worn then
+      for _, x in ipairs(b.rows) do if x.set and abs(x.pts) >= 0.05 then out[#out + 1] = { "  " .. L(x.pts > 0 and "Set bonus won: %s" or "Set bonus lost: %s", G.RowName(x.k)), hue(x.pts, signed(x.pts)) } end end
+    end
     if l and not later then out[#out + 1] = { "  " .. l, r } end
   end
   -- your other specs, when it gains something for them
@@ -225,7 +237,7 @@ function Y.TipLines(link)
       for _, r in ipairs(b.rows) do
         if n < 6 and abs(r.pts) >= 0.05 then
           n = n + 1
-          out[#out + 1] = { ("  %s %s x %.2f"):format(G.StatText(r.k, r.dv, true), L[G.STAT_NAMES[r.k] or r.k], r.w), hue(r.pts, signed(r.pts)) }
+          out[#out + 1] = { r.set and "  " .. L("Set bonus: %s", G.RowName(r.k)) or ("  %s %s x %.2f"):format(G.StatText(r.k, r.dv, true), G.RowName(r.k), r.w), hue(r.pts, signed(r.pts)) }
         end
       end
     else out[#out + 1] = Q.Color("909090", "  " .. L["Shift: which stats make the difference"]) end
