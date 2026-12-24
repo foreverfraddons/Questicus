@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    changed = {
+      "End of a dungeon run: the hearthstone has a heading of its own, \"Head home\". \"Before you go\" is only for what you do before you leave.",
+    },
+  },
   { v = "0.9.053",
     added = {
       "Class quests: before a quest chain the class page now lists what it asks for that you can buy, farm or have made, with how many you have, and the gold a quest giver takes. \"Get it\" shows the ways to each: the auction house, who sells it, who drops it and where, or its materials, and leads you there. The route tells you on the step that starts the chain.",

@@ -2861,4 +2861,5 @@ QuesticusLocales.koKR = {
   ["No zone called \"%s\""] = "\"%s\" 지역이 없습니다",
   ["(off)"] = "(꺼짐)",
   ["%d in your log"] = "퀘스트 목록에 %d개",
+  ["Head home"] = "집으로",
 }

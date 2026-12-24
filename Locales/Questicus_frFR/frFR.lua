@@ -2861,4 +2861,5 @@ QuesticusLocales.frFR = {
   ["No zone called \"%s\""] = "Aucune zone nommée « %s »",
   ["(off)"] = "(désactivée)",
   ["%d in your log"] = "%d dans votre journal",
+  ["Head home"] = "Rentrer",
 }

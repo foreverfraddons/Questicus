@@ -2861,4 +2861,5 @@ QuesticusLocales.itIT = {
   ["No zone called \"%s\""] = "Nessuna zona chiamata \"%s\"",
   ["(off)"] = "(disattivata)",
   ["%d in your log"] = "%d nel tuo diario",
+  ["Head home"] = "Torna a casa",
 }

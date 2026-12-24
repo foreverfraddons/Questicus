@@ -2861,4 +2861,5 @@ QuesticusLocales.ptBR = {
   ["No zone called \"%s\""] = "Nenhuma zona chamada \"%s\"",
   ["(off)"] = "(desligada)",
   ["%d in your log"] = "%d no seu registro",
+  ["Head home"] = "Voltar para casa",
 }

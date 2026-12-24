@@ -2861,4 +2861,5 @@ QuesticusLocales.zhCN = {
   ["No zone called \"%s\""] = "没有名为“%s”的区域",
   ["(off)"] = "（关）",
   ["%d in your log"] = "日志中有 %d 个",
+  ["Head home"] = "回家",
 }

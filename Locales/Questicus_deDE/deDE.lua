@@ -2861,4 +2861,5 @@ QuesticusLocales.deDE = {
   ["No zone called \"%s\""] = "Kein Gebiet namens „%s“",
   ["(off)"] = "(aus)",
   ["%d in your log"] = "%d in deinem Log",
+  ["Head home"] = "Nach Hause",
 }

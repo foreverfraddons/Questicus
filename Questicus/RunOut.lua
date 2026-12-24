@@ -141,7 +141,8 @@ local function runKey() local r = Q.Runs and Q.Runs:Current(); return r and r.st
 function RO.Thanked() return RG.State().thanked == runKey() end
 
 -- ------------------------------------------------------------------ the lines
--- -> { { key, text, tip, fn, icon, hearth = true (the secure button), dim = true (only a text) }, ... }
+-- -> { { key, text, tip, fn, icon, hearth = true (the secure button), dim = true (only a text),
+--      home = true (under "Head home", the last of them) }, ... }
 local function tipOf(head, text) return { head, L("Writes to your group: \"%s\"", text) } end
 function RO.Items()
   local out = {}
@@ -164,14 +165,6 @@ function RO.Items()
       text = said and L["You thanked everyone"] or RO.Night() and L["Say thanks and good night"] or L["Say thanks and have a good day"],
       fn = function() if not RO.Thanked() and say(RO.ThanksText()) then RG.State().thanked = runKey(); again() end end }
   end
-  -- (under 2 seconds: what every spell leaves on it)
-  local cd = Q.Flight:HearthCooldown()
-  if cd then
-    local h = Q.Flight:Hearth()
-    local inn = h and h.name or GetBindLocation and plain(GetBindLocation()) or L["your inn"]
-    if cd < 2 then out[#out + 1] = { key = "hearth", icon = HS, hearth = true, text = L("Hearth to %s", inn) }
-    else out[#out + 1] = { key = "hearth" .. ceil(cd / 60), icon = HS, dim = true, text = L("Hearthstone ready in %d min", ceil(cd / 60)) } end
-  end
   local mage, level = nil, nil
   if group and class ~= "MAGE" then mage, level = member("MAGE", RO.MAGE) end
   local cities = mage and RO.Cities(level) or {}
@@ -187,6 +180,14 @@ function RO.Items()
         end
         RW.Popup(b, items)
       end }
+  end
+  -- (under 2 seconds: what every spell leaves on it)
+  local cd = Q.Flight:HearthCooldown()
+  if cd then
+    local h = Q.Flight:Hearth()
+    local inn = h and h.name or GetBindLocation and plain(GetBindLocation()) or L["your inn"]
+    if cd < 2 then out[#out + 1] = { key = "hearth", icon = HS, home = true, hearth = true, text = L("Hearth to %s", inn) }
+    else out[#out + 1] = { key = "hearth" .. ceil(cd / 60), icon = HS, home = true, dim = true, text = L("Hearthstone ready in %d min", ceil(cd / 60)) } end
   end
   return out
 end
@@ -208,16 +209,28 @@ local function hearthButton(c)
   end
   return b
 end
-function RO.Height() local n = #RO.Items(); return n > 0 and HEAD + n * ROW + 5 or 0 end
+-- the headline over line i, nil: it goes on. The hearthstone is the way out, nothing to do before it (user 2026-12-24: "this
+-- shouldn't be in the before you go")
+local function headOf(items, i)
+  local home = items[i].home or false
+  if i > 1 and (items[i - 1].home or false) == home then return nil end
+  return home and L["Head home"] or L["Before you go"]
+end
+function RO.Height()
+  local items = RO.Items()
+  local h = #items * ROW
+  for i = 1, #items do if headOf(items, i) then h = h + HEAD end end
+  return h > 0 and h + 5 or 0
+end
 -- draws them from y on; returns where they end
 function RO.Draw(c, y, w)
   local items = RO.Items()
   RO.sig, RO.shown = sigOf(items), true
   if #items == 0 then return y end
   y = y + 2
-  c:Text(12, y + 5, w - 24, L["Before you go"], 12, "gold")
-  y = y + HEAD
-  for _, it in ipairs(items) do
+  for i, it in ipairs(items) do
+    local head = headOf(items, i)
+    if head then c:Text(12, y + 5, w - 24, head, 12, "gold"); y = y + HEAD end
     c:Icon(12, y + 2, 17, it.icon, nil, it.dim and { grey = true, alpha = 0.6 } or nil)
     if it.dim then c:Text(37, y + 4, w - 47, it.text, 12, "dim")
     elseif it.hearth then

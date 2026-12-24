@@ -2861,4 +2861,5 @@ QuesticusLocales.zhTW = {
   ["No zone called \"%s\""] = "沒有名為“%s”的區域",
   ["(off)"] = "（關）",
   ["%d in your log"] = "日志中有 %d 個",
+  ["Head home"] = "回家",
 }

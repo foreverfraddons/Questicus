@@ -2861,4 +2861,5 @@ QuesticusLocales.ruRU = {
   ["No zone called \"%s\""] = "Нет зоны с названием «%s»",
   ["(off)"] = "(выкл.)",
   ["%d in your log"] = "%d в журнале",
+  ["Head home"] = "Домой",
 }
