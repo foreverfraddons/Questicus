@@ -149,7 +149,7 @@ local function rares()
   end
   for item, row in pairs(D.db.drop or {}) do
     local rec = D:Item(item)
-    if rec and (rec[2] or 0) >= 2 then
+    if rec and (rec[2] or 0) >= 2 and not D:CraftedOnly(item) then
       for i = 1, #row - 1, 2 do
         local t = rareDrops[row[i]]
         if t and #t < 6 then t[#t + 1] = { item = item, chance = (row[i + 1] or 0) / 100 } end

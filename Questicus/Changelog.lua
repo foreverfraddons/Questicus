@@ -33,6 +33,8 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "No more error, and no missing new route, when the game can't tell where you are for a moment, like on a loading screen.",
+      "Boss loot no longer lists finished crafted helms (such as Brawler's Leather Helm) as drops: the boss drops their pattern, and that is what's shown. The gearing guide doesn't send you into a dungeon for them either.",
       "With the side bar set to \"Icons on mouse-over\" the guide shows your route steps again.",
       "Windows: the dungeon window can be dragged down to any height and lines up with the end of the icon bar, icons that don't fit in the guide's title get a line of their own, its scroll bar is cleaner, and the big window can be moved by all of its title bar, on the options page too.",
       "World map: Questicus' bar sits along the very bottom, its side tabs no longer overlap, and the one without a picture has its icon.",

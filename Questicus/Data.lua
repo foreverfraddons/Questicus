@@ -297,11 +297,34 @@ function D:Name(key)
 end
 
 -- item sources: list of {key, chance (0-1, 0 = unknown)} best first
+-- gear a recipe makes that nobody was ever seen dropping (listed without a rate): his drop is the pattern, not the piece (ticket T-0036:
+-- "Showing Crafting Consortium plan drops as the actual item in the loot table of the boss")
+local makes, only = nil, {}
+function D:CraftedOnly(item)
+  local v = only[item]
+  if v ~= nil then return v end
+  if not DB then return false end
+  if not makes then
+    makes = {}
+    for _, r in pairs(DB.recipe or {}) do if type(r) == "table" and r.m then makes[r.m] = true end end
+  end
+  v = false
+  if makes[item] then
+    local rec = D:Item(item)
+    v = rec ~= nil and (rec[5] == 2 or rec[5] == 4)
+    for _, k in ipairs({ "drop", "odrop" }) do
+      local t = DB[k] and DB[k][item] or {}
+      for i = 2, #t, 2 do if (tonumber(t[i]) or 0) > 0 then v = false end end
+    end
+  end
+  only[item] = v
+  return v
+end
 function D:ItemSources(item, limit)
   local out = {}
   for _, pair in ipairs({ { "drop", "c" }, { "odrop", "o" } }) do
     local t = DB[pair[1]] and DB[pair[1]][item]
-    if t then
+    if t and not D:CraftedOnly(item) then
       for i = 1, #t - 1, 2 do
         local rec = pair[2] == "c" and DB.npc[t[i]]
         -- "[DNT]" npcs are invisible kill-credit helpers, not mobs you can fight

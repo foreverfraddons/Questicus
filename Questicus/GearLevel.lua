@@ -60,6 +60,12 @@ local function load()
         local e = { id = id, slot = SLOT[s], il = tonumber(il), q = tonumber(q), need = {}, raw = st, set = tonumber(set), p = tonumber(pts), srcText = src,
           it = { id = id, loc = LOC[tonumber(inv)], class = tonumber(cls), sub = tonumber(sub), req = 0, ilvl = tonumber(il), quality = tonumber(q) } }
         for k, lv in need:gmatch("(%a)(%d+)") do e.need[k] = tonumber(lv) end
+        -- (only its pattern drops: no dungeon to run for the piece itself - T-0036)
+        if src:find("c%d") and src:find("d%d") and Q.Data:CraftedOnly(id) then
+          local l = {}
+          for x in src:gmatch("[^;]+") do if x:sub(1, 1) ~= "d" then l[#l + 1] = x end end
+          e.srcText, e.need.d, e.need.w = table.concat(l, ";"), nil, nil
+        end
         -- (what your class can never put on: not even kept)
         if e.it.loc and G:CanUse(e.it, 60, true, true) then
           byId[id] = e

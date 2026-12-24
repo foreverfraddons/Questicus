@@ -91,7 +91,7 @@ local function npcDrops(nid)
   if not dropsOf then
     dropsOf = {}
     for item, t in pairs(D.db.drop or {}) do
-      for i = 1, #t - 1, 2 do
+      for i = 1, D:CraftedOnly(item) and 0 or #t - 1, 2 do
         local n = t[i]
         local l = dropsOf[n]
         if not l then l = {}; dropsOf[n] = l end
@@ -388,7 +388,7 @@ function BT:Loot(b)
       part = quest and quest[2] == "part" or nil }
   end
   for _, d in ipairs(b.nid and npcDrops(b.nid) or {}) do sort(d[1], d[2]) end
-  for _, id in ipairs(b.loot or {}) do sort(id, nil) end
+  for _, id in ipairs(b.loot or {}) do if not D:CraftedOnly(id) then sort(id, nil) end end
   table.sort(items, function(x, y)
     if (x.q or 0) ~= (y.q or 0) then return (x.q or 0) > (y.q or 0) end
     if (x.chance or -1) ~= (y.chance or -1) then return (x.chance or -1) > (y.chance or -1) end

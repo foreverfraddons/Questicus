@@ -183,7 +183,9 @@ local function improve(acts, need, from, to, start, goal, lv, stick, all)
     local v = memo[k]
     if v then return v end
     if j == n + 1 and not goal then memo[k] = 0 return 0 end
-    local a = i == 0 and start or acts[c[i][#c[i]]].at
+    -- (where you are isn't always known: a loading screen, some places inside)
+    local a = start
+    if i > 0 then a = acts[c[i][#c[i]]].at end
     local b = j == n + 1 and goal or acts[c[j][1]].at
     v = travel(a, b, lv)
     if i == 0 and j <= n and stick and stick[P.ActionKey(acts[c[j][1]].a)] then v = v - O.STICK end
@@ -381,7 +383,8 @@ local function passing(list)
       local r = rank(x.a)
       for k = 1, u - 1 do
         yield()
-        local from, to = k == 1 and pos or l[k - 1].at, l[k].at
+        local from, to = pos, l[k].at
+        if k > 1 then from = l[k - 1].at end
         -- (never out of a dungeon you're in, or between the steps of a run)
         local inside
         if k == 1 then inside = st0.inDungeon else inside = fixed(l[k - 1]) and fixed(l[k]) end
