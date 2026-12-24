@@ -108,9 +108,6 @@ local pages = {}
 pages.General = function(parent, y)
   local w, db = W(), Q.db
   y = y - row(w.SectionHeader, w, parent, L["Guide"], y)
-  y = y - row(w.Toggle, w, parent, L["Show the guide window"], y, function() return db.guide.shown end, function(v)
-    if v then Q:ShowGuide() else Q:HideGuide() end
-  end)
   y = y - row(w.WideButton, w, parent, L["Rebuild route"], y, function() Q.Planner:Build() end)
   if EM.HasTracker() then
     y = y - row(w.SectionHeader, w, parent, L["Quest tracker"], y)

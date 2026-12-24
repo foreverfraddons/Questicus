@@ -447,9 +447,6 @@ local function build()
   -- 1. General
   local p = page("General", "The guide window, the arrow and where to start over.")
   group(p, "Guide window")
-  check(p, "Show the guide window", function() return db.guide.shown end, function(v)
-    if v then Q:ShowGuide() else Q:HideGuide() end
-  end)
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
   check(p, "Show icons at the top", Q.Guide.IconsOn, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
     "The Menu button next to the name has all of it too.")

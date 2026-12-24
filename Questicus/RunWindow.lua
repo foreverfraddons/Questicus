@@ -43,10 +43,10 @@ function RW.Width(size) size = size or RW.Size(); local w = RW.Cfg()[size .. "W"
 function RW.Resized(w, h)
   local g, size = RW.Cfg(), RW.Size()
   g[size .. "W"] = floor(max(LEAST[size], min(800, w)) + 0.5)
-  if size == "large" then g.largeH = floor(max(200, h) + 0.5) end
+  if size ~= "small" then g[size .. "H"] = floor(max(200, Q.Hub and Q.Hub.Snap(h) or h) + 0.5) end
   RW.top = 0
 end
-function RW.ResetSize() local g, size = RW.Cfg(), RW.Size(); g[size .. "W"] = nil; if size == "large" then g.largeH = nil end; RW.top = 0; RW.Draw() end
+function RW.ResetSize() local g, size = RW.Cfg(), RW.Size(); g[size .. "W"], g[size .. "H"] = nil, nil; RW.top = 0; RW.Draw() end
 function RW.SetSize(s) RW.Cfg().size = s; RW.open, RW.top = nil, 0; Q.Guide:Refresh() end
 -- the window is the run's now (the run guide leads, or it is switched off and this only keeps the bosses)
 function RW.On()
@@ -570,7 +570,7 @@ end
 
 -- the window's frame over the guide's
 local PARTS = { "bar", "foot", "opt", "xp" }
-local REST = { "scroll", "prev", "strip", "list", "pause", "more", "gather" }
+local REST = { "scroll", "prev", "strip", "list", "pause", "mylog", "more", "gather" }
 local function make(frame)
   host = CreateFrame("Frame", "QuesticusRunWindow", frame)
   host:SetAllPoints()
@@ -674,6 +674,11 @@ local function paint(c, w)
   headRow(c, y + 28, w)
   strip(c, 11, y + 71, w - 22, board.list)
   y = y + 84
+  -- (the height you gave it by its corner: more or fewer lines, and the buttons stay at the bottom)
+  local own = RW.Cfg()[size .. "H"]
+  local fr = Q.Guide.Frame()
+  if fr and fr.sizing == true then own = fr:GetHeight() end
+  if type(own) ~= "number" or Q.Secret(own) then own = nil end
   local steps, me = {}, sel()
   local leave
   for i, s in ipairs(P.steps or {}) do
@@ -710,9 +715,8 @@ local function paint(c, w)
     local f, high = Q.Guide.Frame(), UIParent:GetHeight()
     local room = type(high) == "number" and high > 0 and high * 0.92 / (f and f:GetScale() or 1) or 900
     -- (you made it lower by its corner: fewer lines, the wheel shows the rest)
-    local mine = RW.Cfg().largeH
-    if f and f.sizing == true then mine = f:GetHeight() end
-    if type(mine) == "number" and not Q.Secret(mine) then room = min(room, max(200, mine)) end
+    local mine = own
+    if mine then room = min(room, max(200, mine)) end
     local function lines(more) return floor((room - y - 41 - 20 - more) / 32) end
     local fit = lines(#other > 0 and min(3, #other) * 23 + 4 or 0)
     -- (hardly any: the bosses first, the other steps are in the normal size)
@@ -728,8 +732,17 @@ local function paint(c, w)
       c:Text(12, y + 4, w - 24, L("%d-%d of %d, mouse wheel for more", RW.top + 1, min(#rows, RW.top + fit), #rows), 11, "dim"); y = y + 20
     end
     if #other > 0 then y = stepRows(c, y + 4, w, other, 3) end
-  elseif #steps > 0 then y = stepRows(c, y + 5, w, steps, leave and 1 or 4) end
+  elseif #steps > 0 then
+    -- (your own height: as many lines as it holds, with room for "and 3 more bosses" when they don't all fit)
+    local most = leave and 1 or 4
+    if own and not leave then
+      local room = own - y - 46
+      most = #steps * 23 <= room and #steps or max(1, floor((room - 22) / 23))
+    end
+    y = stepRows(c, y + 5, w, steps, most)
+  end
   -- under it all
+  if own then y = max(y, own - 41) end
   y = y + 6
   c:Rect(11, y, w - 22, 1, "line", 0.8)
   y = y + 6

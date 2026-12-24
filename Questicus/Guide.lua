@@ -1048,13 +1048,26 @@ local function build()
     local g0, prev, sig = Q.db.guide, frame.tuck, {}
     local off = type(g0.iconOff) == "table" and g0.iconOff or {}
     for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]]) and "1" or "0" end
-    local key = table.concat(sig)
+    -- (they don't all fit next to the name: a line of their own under it)
+    local n = 0
+    for _, s in ipairs(sig) do if s == "1" then n = n + 1 end end
+    if frame.menu == nil or type(frame.menu) == "function" then frame.menu = false end
+    local tw = frame.title:GetStringWidth()
+    tw = type(tw) == "number" and not Q.Secret(tw) and tw or 90
+    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 42 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
+    local under = 30 + (Q.Hub and Q.Hub.BarH() or 0)
+    GD.iconRow = row or nil
+    local key = table.concat(sig) .. (row and ":" .. under or "")
     if key == GD.iconKey then return end
     GD.iconKey = key
     for i, e in ipairs(GD.ICONS) do
       local b = frame[e[1]]
       b:SetShown(sig[i] == "1")
-      if sig[i] == "1" then b:ClearAllPoints(); b:SetPoint("RIGHT", prev, "LEFT", -1, 0); prev = b end
+      if sig[i] == "1" and row then
+        -- (left to right in the order of the menu)
+        n = n - 1
+        b:ClearAllPoints(); b:SetPoint("TOPLEFT", frame, "TOPLEFT", 10 + n * 27, -under)
+      elseif sig[i] == "1" then b:ClearAllPoints(); b:SetPoint("RIGHT", prev, "LEFT", -1, 0); prev = b end
     end
     frame.lvl:SetPoint("RIGHT", prev, "LEFT", -6, 0)
   end
@@ -1260,16 +1273,26 @@ local function build()
   frame.next:SetSize((g.w or WIDTH) - 16, 1)
   sc:SetScrollChild(frame.next)
   sc.thumb = sc:CreateTexture(nil, "OVERLAY")
-  sc.thumb:SetTexture(Q.MEDIA .. "rfill")
-  sc.thumb:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 0.45)
+  -- (a plain thin line in a faint track, as in the big window)
+  sc.thumb:SetTexture("Interface\\Buttons\\WHITE8x8")
+  sc.thumb:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.75)
   sc.thumb:SetWidth(3)
   sc.thumb:Hide()
+  sc.track = sc:CreateTexture(nil, "ARTWORK")
+  sc.track:SetTexture("Interface\\Buttons\\WHITE8x8")
+  sc.track:SetVertexColor(1, 1, 1, 0.07)
+  sc.track:SetWidth(3)
+  sc.track:SetPoint("TOPRIGHT", 0, 0); sc.track:SetPoint("BOTTOMRIGHT", 0, 0)
+  sc.track:Hide()
   function sc:Room() return math.max(0, (frame.next:GetHeight() or 0) - (self:GetHeight() or 0)) end
   function sc:Thumb()
     local room, h = self:Room(), self:GetHeight() or 0
-    if room <= 0 or h <= 0 then self.thumb:Hide(); return end
+    -- (one or two lines high: too short for a slider, the mouse wheel does it)
+    local on = room > 0 and h >= 60
+    self.track:SetShown(on)
+    if not on then self.thumb:Hide(); return end
     local total = h + room
-    local th = math.max(16, h * h / total)
+    local th = math.max(20, h * h / total)
     local y = (self:GetVerticalScroll() or 0) / room * (h - th)
     self.thumb:ClearAllPoints()
     self.thumb:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -y)
@@ -1329,7 +1352,7 @@ local function build()
     end
     -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
     g.w = math.floor(frame:GetWidth() + 0.5)
-    if not GD.menuH then g.h = math.floor(frame:GetHeight() + 0.5) end
+    if not GD.menuH then g.h = math.floor((Q.Hub and Q.Hub.Snap(frame:GetHeight()) or frame:GetHeight()) + 0.5) end
     local p, _, _, x, y = frame:GetPoint()
     g.at = { p, x, y }
     frame.ccOwnSpot = true
@@ -1474,7 +1497,8 @@ function GD.IconsOn()
   if v ~= nil then return v and true or false end
   return Q.Hub == nil or Q.Hub.Bar() == "off"
 end
-local function barH() return Q.Hub and Q.Hub.BarH() or 0 end
+-- (the side bar in the window, and the icons on a line of their own: under the title)
+local function barH() return (Q.Hub and Q.Hub.BarH() or 0) + (GD.iconRow and 24 or 0) end
 -- the route list hidden: by you, or by the side bar that only shows the step
 local function noList() return Q.db.guide.hideList or (Q.Hub ~= nil and Q.Hub.Bar() == "hover") end
 GD.ICONS = { { "clean", "Clean up quest log" }, { "dng", "Dungeons" }, { "zn", "Zones" }, { "ev", "Events" }, { "sx", "Secrets" }, { "gr", "Grind mode" }, { "gg", "Gear guide" } }
@@ -1552,7 +1576,7 @@ function GD:Refresh()
   if GD.GearButton then GD.GearButton() end
   -- (no room for the mode's name between the Menu button and the icons: just "Questicus")
   local tw, icons = frame.title:GetStringWidth() or 0, 0
-  for _, e in ipairs(GD.ICONS) do if frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
+  for _, e in ipairs(GD.ICONS) do if not GD.iconRow and frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
   if dm or em or xm or (Q.Grind and Q.Grind.On()) then
     if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 2) * 21 + 35 > (frame:GetWidth() or WIDTH) then
       frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))

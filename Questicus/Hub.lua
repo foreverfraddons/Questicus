@@ -427,6 +427,12 @@ local function railButton(i)
 end
 -- (the icons always open the big window's page, whatever the guides' own commands do)
 function HB.Flip2(key) if HB.Shown(key) then HB.Hide() else HB.Show(key) end end
+-- a height you drag the guide to, close to where the side bar ends: exactly that (user 2026-12-23: "I'm trying to make it line up with the
+-- bottom of the side menu")
+function HB.Snap(h)
+  local r = rail and rail:IsShown() and HB.Bar() == "beside" and rail:GetHeight()
+  return type(r) == "number" and not Q.Secret(r) and math.abs(h - r) <= 14 and r or h
+end
 function HB.Rail()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if not g then return end

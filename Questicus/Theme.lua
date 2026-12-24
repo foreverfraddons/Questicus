@@ -416,6 +416,8 @@ function T.Embed(f, host)
   for _, b in ipairs(f.__border or {}) do b:SetShown(not on) end
   f:SetParent(on and host or UIParent)
   f:SetClampedToScreen(not on)
+  -- (it reaches up over the title bar of the window it is in: that one is moved there, not this)
+  f:EnableMouse(not on)
   f:ClearAllPoints()
   if on then
     f:SetFrameStrata(host:GetFrameStrata() or "HIGH")
