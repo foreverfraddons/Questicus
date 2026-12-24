@@ -2381,7 +2381,6 @@ QuesticusLocales.ruRU = {
   ["Inside the guide"] = "Внутри гида",
   ["The icons in a row under the guide's title."] = "Значки в ряд под заголовком гида.",
   ["Icons on mouse-over"] = "Значки при наведении",
-  ["Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden."] = "Только текущий шаг; значки появляются под ним при наведении. Список маршрута скрыт.",
   ["EllesmereUI"] = "EllesmereUI",
   ["Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font."] = "Плоские тёмные панели, медь и золото - как в EllesmereUI. Если EllesmereUI установлен: его цвета и шрифт.",
   ["These posts are in English."] = "Эти заметки на английском.",
@@ -2948,4 +2947,5 @@ QuesticusLocales.ruRU = {
   ["Levels 26 to 45"] = "Уровни 26–45",
   ["Levels 46 to 60"] = "Уровни 46–60",
   ["Each gives a Legacy Point, once for all your characters."] = "Каждое даёт очко наследия, один раз на всех ваших персонажей.",
+  ["The icons come up under the guide when the mouse is there."] = "Значки появляются под руководством при наведении мыши.",
 }

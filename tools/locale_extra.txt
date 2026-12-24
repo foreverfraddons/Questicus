@@ -872,7 +872,7 @@ Every page of the big window as an icon, in a column next to the guide.
 Inside the guide
 The icons in a row under the guide's title.
 Icons on mouse-over
-Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden.
+The icons come up under the guide when the mouse is there.
 EllesmereUI
 Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.
 Economy

@@ -2381,7 +2381,6 @@ QuesticusLocales.koKR = {
   ["Inside the guide"] = "가이드 안",
   ["The icons in a row under the guide's title."] = "가이드 제목 아래에 아이콘을 한 줄로 표시합니다.",
   ["Icons on mouse-over"] = "마우스를 올리면 아이콘",
-  ["Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden."] = "현재 단계만 표시되고, 마우스를 올리면 아래에 아이콘이 나타납니다. 경로 목록은 숨겨집니다.",
   ["EllesmereUI"] = "EllesmereUI",
   ["Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font."] = "평평한 어두운 패널, 구리색과 금색 - EllesmereUI 스타일입니다. EllesmereUI가 설치되어 있으면 그 색상과 글꼴을 씁니다.",
   ["These posts are in English."] = "이 글은 영어로 되어 있습니다.",
@@ -2948,4 +2947,5 @@ QuesticusLocales.koKR = {
   ["Levels 26 to 45"] = "26~45레벨",
   ["Levels 46 to 60"] = "46~60레벨",
   ["Each gives a Legacy Point, once for all your characters."] = "하나마다 유산 점수를 1점 주며, 모든 캐릭터를 통틀어 한 번입니다.",
+  ["The icons come up under the guide when the mouse is there."] = "마우스를 올리면 안내 창 아래에 아이콘이 나타납니다.",
 }

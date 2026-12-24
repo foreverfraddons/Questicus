@@ -2381,7 +2381,6 @@ QuesticusLocales.zhCN = {
   ["Inside the guide"] = "指南内部",
   ["The icons in a row under the guide's title."] = "图标横排在指南标题下方。",
   ["Icons on mouse-over"] = "悬停时显示图标",
-  ["Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden."] = "只显示当前步骤；鼠标移上去时图标出现在下方。路线列表隐藏。",
   ["EllesmereUI"] = "EllesmereUI",
   ["Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font."] = "扁平深色面板、铜色与金色——EllesmereUI 的风格。安装了 EllesmereUI 时使用它的颜色和字体。",
   ["These posts are in English."] = "这些帖子为英文。",
@@ -2948,4 +2947,5 @@ QuesticusLocales.zhCN = {
   ["Levels 26 to 45"] = "26至45级",
   ["Levels 46 to 60"] = "46至60级",
   ["Each gives a Legacy Point, once for all your characters."] = "每个提供1点传承点数，所有角色合计一次。",
+  ["The icons come up under the guide when the mouse is there."] = "鼠标移到指南上时，图标会出现在其下方。",
 }

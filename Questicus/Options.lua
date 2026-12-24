@@ -549,14 +549,14 @@ local function build()
     else for k = 0, 7 do rect(b, 22 + k * 8, kind == "inside" and 10 or 35, 5, 5, k == 2 and a or d, 0.9) end end
     local y0 = kind == "inside" and 19 or 9
     rect(b, 22, y0, 86, 3, g); rect(b, 22, y0 + 7, 96, 2, T.c.text, 0.8)
-    if kind ~= "hover" then rect(b, 22, y0 + 13, 70, 2, d) rect(b, 22, y0 + 18, 82, 2, d) end
+    rect(b, 22, y0 + 13, 70, 2, d); rect(b, 22, y0 + 18, 82, 2, d)
   end end
   cards(p, { { "beside", "Beside the guide", "Every page of the big window as an icon, in a column next to the guide.", mock("beside") },
     { "inside", "Inside the guide", "The icons in a row under the guide's title.", mock("inside") },
-    { "hover", "Icons on mouse-over", "Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden.", mock("hover") } },
+    { "hover", "Icons on mouse-over", "The icons come up under the guide when the mouse is there.", mock("hover") } },
     HB.Bar, function(v) HB.Cfg().bar, HB.Cfg().barWas = v, v; Q.Guide:Refresh() end, 62)
   check(p, "Show the side bar", function() return HB.Bar() ~= "off" end, function(v) HB.Cfg().bar = not v and "off" or HB.Cfg().barWas; Q.Guide:Refresh(); applyLook() end)
-  choice(p, "Beside the guide, on its", { { "left", "Left" }, { "right", "Right" } }, HB.RailSide, function(v) HB.Cfg().side = v; Q.Guide:Refresh(); HB.Rail() end, 72)
+  choice(p, "Beside the guide, on its", { { "left", "Left" }, { "right", "Right" } }, HB.RailSide, function(v) HB.Cfg().side = v; Q.Guide:Refresh(); HB.Rail() end, 72, 290)
   check(p, "Names on the mouse", function() return HB.Cfg().names ~= false end, function(v) HB.Cfg().names = v end, "The side bar's icons say what they are.")
   group(p, "The big window")
   slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)

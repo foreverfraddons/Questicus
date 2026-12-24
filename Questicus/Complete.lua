@@ -269,7 +269,7 @@ cat("quests", "Quests", "Interface\\GossipFrame\\AvailableQuestIcon", "Every que
   table.sort(rows, function(a, b) if a.group ~= b.group then return O[a.group] < O[b.group] end return a.name < b.name end)
   return rows
 end)
-cat("legacy", "Legacy challenges", ICONS .. "INV_Misc_Trophy_02", "Each gives a Legacy Point, once for all your characters.", function(pause)
+cat("legacy", "Legacy challenges", ICONS .. "INV_BannerPVP_01", "Each gives a Legacy Point, once for all your characters.", function(pause)
   local rows, mine = {}, {}
   for _, p in ipairs(PG.Mine()) do mine[p[1]] = p[2] end
   for i, e in ipairs(legacyList()) do
@@ -379,7 +379,7 @@ cat("flights", "Flight paths", ICONS .. "Ability_Mount_Wyvern_01", "Every flight
   table.sort(rows, function(a, b) return a.name < b.name end)
   return rows
 end)
-local PICT = { [129] = "Spell_Holy_SealOfSacrifice", [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Trade_Herbalism", [185] = "INV_Misc_Food_15",
+local PICT = { [129] = "Spell_Holy_SealOfSacrifice", [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
   [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [356] = "Trade_Fishing", [393] = "INV_Misc_Pelt_Wolf_01" }
 cat("prof", "Professions", ICONS .. "Trade_BlackSmithing", "Yours, cooking, fishing and first aid to 300.", function()
   local rows, had = {}, {}
@@ -465,7 +465,7 @@ cat("books", "Library books", ICONS .. "INV_Misc_Book_09", "Books lying around t
 end)
 kind("pets", "Companions", ICONS .. "INV_Box_PetCarrier_01", "Little friends that follow you.", track, true)
 kind("mounts", "Mounts", ICONS .. "Ability_Mount_RidingHorse", "Everything you could ride.", track, true)
-kind("toys", "Toys", ICONS .. "INV_Misc_Toy_10", "Fun things that stay in your toy box.", track, true)
+kind("toys", "Toys", ICONS .. "INV_Misc_Gift_02", "Fun things that stay in your toy box.", track, true)
 
 -- ------------------------------------------------------------------ working it out, a bit at a time
 function CP.Who() return (Q.player.class or "") .. (Q.player.faction or "") .. tostring(Q.player.race) end
@@ -626,7 +626,7 @@ local function drawRows(c, w, y, rows, st, ofRep)
   if n >= MOST and #rows - hidden > n then c:Text(4, y + 4, w, L("and %d more", #rows - hidden - n), 12, "dim"); y = y + 24 end
   return y
 end
-HB.Page({ key = "all", order = 1.5, title = "Completion", icon = ICONS .. "INV_Misc_Trophy_02", split = 268, head = 66, enter = function(key)
+HB.Page({ key = "all", order = 1.5, title = "Completion", icon = ICONS .. "INV_Crown_01", split = 268, head = 66, enter = function(key)
   local st = HB.St("all")
   if type(key) == "string" and BY[key] then st.pick, st.zone = key, nil end
 end, draw = function(c, w, _, s, sw, top)

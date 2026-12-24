@@ -1499,8 +1499,8 @@ function GD.IconsOn()
 end
 -- (the side bar in the window, and the icons on a line of their own: under the title)
 local function barH() return (Q.Hub and Q.Hub.BarH() or 0) + (GD.iconRow and 24 or 0) end
--- the route list hidden: by you, or by the side bar that only shows the step
-local function noList() return Q.db.guide.hideList or (Q.Hub ~= nil and Q.Hub.Bar() == "hover") end
+-- the route list hidden by you (never by where the icons are: user 2026-12-23, "can't see route steps")
+local function noList() return Q.db.guide.hideList or false end
 GD.ICONS = { { "clean", "Clean up quest log" }, { "dng", "Dungeons" }, { "zn", "Zones" }, { "ev", "Events" }, { "sx", "Secrets" }, { "gr", "Grind mode" }, { "gg", "Gear guide" } }
 -- a button of the bottom row as wide as its words
 function GD.Snug(b, least)
@@ -1523,7 +1523,7 @@ function GD.Endgame(w)
   cur:SetShown(not on)
   frame.scroll:SetShown(not on and not noList())
   frame.prev:SetShown(not on)
-  frame.list:SetShown(not on and not (Q.Hub and Q.Hub.Bar() == "hover"))
+  frame.list:SetShown(not on)
   frame.pause:SetShown(not on)
   frame.pause:SetPoint("RIGHT", frame.list:IsShown() and frame.list or frame.opt, "LEFT", -4, 0)
   frame.mylog:SetPoint("RIGHT", frame.pause:IsShown() and frame.pause or frame.opt, "LEFT", -4, 0)
@@ -1875,7 +1875,7 @@ function GD:Refresh()
   -- (no room for it in a narrow window: it's in the Menu at the top too)
   local logOn = not P.Syncing() and fw >= need + bw(frame.mylog, 60)
   -- (while it's on it's always there to switch it off: "Hide list" makes room)
-  local listOn = not (Q.Hub and Q.Hub.Bar() == "hover")
+  local listOn = true
   if not logOn and not P.Syncing() and Q.Today.LogOnly() then
     logOn = true
     if listOn then listOn = false; need = need - bw(frame.list, 70) end

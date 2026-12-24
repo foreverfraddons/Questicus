@@ -283,10 +283,15 @@ function K:Face(x, y, s, b, o)
     end
     -- (a model set while it wasn't drawn yet stays empty; one that loads a moment later is frozen then)
     f.model:SetScript("OnShow", function(m) if f.nid then Q.Bosses.Still(m, f.nid) end end)
+    f.model.there = false
+    -- (a moment after the game says so, never in the middle of loading it)
     pcall(f.model.SetScript, f.model, "OnModelLoaded", function(m)
-      if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
-      if m.SetPaused then pcall(m.SetPaused, m, true) end
-      if f.nid and not f.round then Q.Bosses.Portrait(f, f.nid) end
+      local nid = f.nid
+      Q.After(0, function()
+        if f.nid ~= nid or not m:IsVisible() then return end
+        Q.Bosses.Loaded(m, nid)
+        if not f.round then Q.Bosses.Portrait(f, nid) end
+      end)
     end)
     -- (above the model: it would cover plain textures)
     f.top = CreateFrame("Frame", nil, f)

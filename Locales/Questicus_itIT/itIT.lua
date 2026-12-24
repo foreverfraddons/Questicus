@@ -2381,7 +2381,6 @@ QuesticusLocales.itIT = {
   ["Inside the guide"] = "Dentro la guida",
   ["The icons in a row under the guide's title."] = "Le icone in riga sotto il titolo della guida.",
   ["Icons on mouse-over"] = "Icone al passaggio del mouse",
-  ["Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden."] = "Solo il passo attuale; le icone compaiono sotto al passaggio del mouse. La lista del percorso è nascosta.",
   ["EllesmereUI"] = "EllesmereUI",
   ["Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font."] = "Pannelli scuri e piatti, rame e oro - lo stile di EllesmereUI. Con EllesmereUI installato: i suoi colori e il suo font.",
   ["These posts are in English."] = "Questi articoli sono in inglese.",
@@ -2948,4 +2947,5 @@ QuesticusLocales.itIT = {
   ["Levels 26 to 45"] = "Livelli da 26 a 45",
   ["Levels 46 to 60"] = "Livelli da 46 a 60",
   ["Each gives a Legacy Point, once for all your characters."] = "Ognuna dà un punto eredità, una volta per tutti i tuoi personaggi.",
+  ["The icons come up under the guide when the mouse is there."] = "Le icone compaiono sotto la guida quando il mouse è lì.",
 }

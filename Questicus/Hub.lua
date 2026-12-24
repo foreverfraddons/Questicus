@@ -4,7 +4,7 @@
 -- "Build it all").
 --  * The window (/qc open, the guide's Open button, every guide's command): the pages on the left, the step you're on at the
 --    bottom of all of them. A page is drawn with Kit.lua: HB.Page({ key, title, icon, draw = fn(canvas, width, height) -> height }).
---  * The side bar: every page as an icon - beside the guide, in it under its title, or under a guide without its list, on
+--  * The side bar: every page as an icon - beside the guide, in it under its title, or under the guide, on
 --    the mouse (Q.db.hub.bar = "beside" / "inside" / "hover" / "off").
 -- Q.db.hub.own = the guides open in windows of their own instead (the ones from before).
 local Q = Questicus

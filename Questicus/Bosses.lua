@@ -264,13 +264,21 @@ function BT:SetKilled(area, name, v)
 end
 
 -- ------------------------------------------------------------------ pictures, loot, the fight (drawn by RunWindow.lua and the big window's Dungeons page)
--- a creature's face as a still picture: its model, zoomed on the face, frozen on the first frame of
+-- a creature's face as a still picture: its model, once loaded zoomed on the face, frozen on the first frame of
 -- standing (not moving about)
 function BT.Still(m, nid)
   if not (m and nid and m.SetCreature) then return end
-  -- (emptied first: a model from the pool would still tell the last creature's look)
-  if m.ClearModel then pcall(m.ClearModel, m) end
+  -- (NOTHING else until the game says the model is there: ClearModel and then SetPortraitZoom on the still empty one took the whole game
+  -- down, crash reports 2026-12-23. A pcall doesn't help against that)
+  m.there = false
   pcall(m.SetCreature, m, nid)
+end
+-- the model is loaded (its OnModelLoaded): zoomed on the face and frozen
+function BT.Loaded(m, nid)
+  if not nid then return end
+  local ok, file = pcall(m.GetModelFileID or function() return 1 end, m)
+  if ok and not Q.Secret(file) and (file == nil or file == 0) then return end        -- (empty after all)
+  m.there = nid
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 1) end
   if m.SetAnimation then pcall(m.SetAnimation, m, 0) end
   if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
@@ -285,7 +293,8 @@ local looks = {}
 local function portrait(f, nid)
   if not SetPortraitTextureFromCreatureDisplayID then return false end
   local id = looks[nid]
-  if not id and f.model.GetDisplayInfo then
+  -- (a model from the pool still tells the last creature's look until its own is there)
+  if not id and f.model.there == nid and f.model.GetDisplayInfo then
     local ok, d = pcall(f.model.GetDisplayInfo, f.model)
     if ok and not Q.Secret(d) and type(d) == "number" and d > 0 then id = d; looks[nid] = d end
   end
