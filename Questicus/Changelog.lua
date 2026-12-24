@@ -20,6 +20,7 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "Character page: the item at the top of the right side shows its tooltip with the mouse over it, like every other item.",
       "Before the route hearths you away, it now gets the flight path close by even when it lies the other way.",
       "The route no longer sends you to Nighthaven's flight masters in Moonglade when you aren't a druid: they only fly druids.",
     },

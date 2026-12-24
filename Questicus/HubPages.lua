@@ -233,12 +233,14 @@ HB.Page({ key = "route", title = "Route", icon = ICONS .. "INV_Misc_Map_01", dra
     if type(e) == "table" and e.item and (e.got or 0) < (e.want or 1) then open[#open + 1] = e end
   end
   if #open > 0 then
-    c:Card(mx, my, W, 70, { fn = E.Shop.Toggle and function() pcall(E.Shop.Toggle) end or nil, tip = L["Click: EyeKneed's shopping list"] })
+    local toggle = E.Shop.Toggle and function() pcall(E.Shop.Toggle) end or nil
+    c:Card(mx, my, W, 70, { under = true, fn = toggle, tip = L["Click: EyeKneed's shopping list"] })
     c:Text(mx + 12, my + 9, W - 24, L["EyeKneed: still to get"], 12, "accent")
     local n = min(3, #open)
     for i = 1, n do
       local e, ix = open[i], mx + 12 + (i - 1) * floor((W - 24) / n)
       local name, icon = K.ItemLook(e.item)
+      c:Card(ix - 4, my + 27, floor((W - 24) / n) - 2, 38, { flat = true, item = e.item, fn = toggle, tip = L["Click: EyeKneed's shopping list"] })
       c:Icon(ix, my + 31, 28, icon, true)
       c:Text(ix + 36, my + 31, floor((W - 24) / n) - 44, name, 12, "text")
       c:Text(ix + 36, my + 47, floor((W - 24) / n) - 44, L("%d of %d", e.got or 0, e.want or 1), 12, "dim")
@@ -517,6 +519,8 @@ end, draw = function(c, w)
   elseif pick then
     local nm, icon, col = K.ItemLook(id)
     c:Card(dx, y, detW, mh)
+    -- (the picked piece itself: its tooltip, as on every other item here - user 2026-12-23)
+    if id then c:Card(dx + 6, y + 6, detW - 12, 50, { flat = true, item = id, right = function() if Q.GearWhy then Q.GearWhy:Show(id, GG.Role()) end end }) end
     c:Icon(dx + 12, y + 12, 36, icon, col)
     c:Text(dx + 58, y + 13, detW - 68, nm, 14, col, { wrap = true, lines = 2 })
     local yy = y + 60
