@@ -5,6 +5,7 @@
 -- RG.PLAN[instance map] = { { key, title, door = {..}, <stop>, <stop>, ... }, ... }: one entry per part (wing, half)
 --   door   the entrances (EverArrow.Dungeon.ARRIVE's order) that lead to this part
 --   own    people and things that belong to this part though a boss of another one, a floor above or below, is nearer on the flat map
+--   also   people of another part this one leads to as well: gone to when that's your focus
 --   (the dungeon) ask = true: nothing tells which part you're doing, so you're asked (RG.Asking)
 --   stop   "Boss name" (the game's name for the boss), or a table:
 --     { "Boss name", k = where he is ("c<npc>" / "o<object>" of ForeverDB) when he has no spot of his own, npc = his own id,
@@ -148,6 +149,6 @@ RG.PLAN = {
       "Immol'thar",
       { "Lord Hel'nurath", free = true, k = "o179668", class = { "WARLOCK" }, quest = 7631, call = "Do the Dreadsteed ritual where Immol'thar was", step = true, tip = "He joins the fight against the Dreadsteed." },
       "Prince Tortheldrin" },
-    { "North", door = { 6 },
+    { "North", door = { 6 }, also = { c16032 = true },       -- (the library lies between West and North)
       "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok" } },
 }

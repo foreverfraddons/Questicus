@@ -251,7 +251,6 @@ QuesticusLocales.itIT = {
   ["DUNGEON"] = "SPEDIZIONE",
   ["dungeon"] = "spedizione",
   ["dungeon mode off"] = "modalità spedizione disattivata",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "modalità spedizione: tutte le missioni di %s sono fatte - di nuovo il percorso normale",
   ["dungeon mode: getting every quest for %s"] = "modalità spedizione: prendi tutte le missioni di %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "missione di spedizione - le missioni di spedizione sono disattivate nelle impostazioni",
   ["dungeon quest - not in the route (needs a group)"] = "missione di spedizione - non nel percorso (serve un gruppo)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.itIT = {
   ["%d of your quests"] = "%d delle tue missioni",
   ["%d bosses, first %s"] = "%d boss, per primo %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "La spedizione non lo dice. Puoi cambiarlo dopo nel Menu della finestra della spedizione.",
+  ["%s is inside %s."] = "%s si trova dentro %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modalità spedizione: al momento non resta nessuna missione da fare per %s - si torna al percorso normale",
 }

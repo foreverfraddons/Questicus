@@ -251,7 +251,6 @@ QuesticusLocales.ruRU = {
   ["DUNGEON"] = "ПОДЗЕМЕЛЬЕ",
   ["dungeon"] = "подземелье",
   ["dungeon mode off"] = "режим подземелья выключен",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "режим подземелья: все задания для %s выполнены — назад к обычному маршруту",
   ["dungeon mode: getting every quest for %s"] = "режим подземелья: взять все задания для %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "задание подземелья — задания подземелий отключены в ваших настройках",
   ["dungeon quest - not in the route (needs a group)"] = "задание подземелья — не в маршруте (нужна группа)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.ruRU = {
   ["%d of your quests"] = "Ваших заданий: %d",
   ["%d bosses, first %s"] = "Боссов: %d, первый - %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Подземелье этого не сообщает. Позже можно изменить в меню окна подземелья.",
+  ["%s is inside %s."] = "%s находится внутри: %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "режим подземелья: сейчас для %s нет заданий, которые можно выполнить - возврат к обычному маршруту",
 }

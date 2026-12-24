@@ -146,6 +146,8 @@ function DT:TooltipLines(tt, s)
   end
   local port = Q.Guide and Q.Guide.PortTip and Q.Guide.PortTip(s)
   if port then tt:AddLine(L["Tip: "] .. port, 0.95, 0.85, 0.55, true) end
+  local inside = Q.Guide and Q.Guide.InsideTip and Q.Guide.InsideTip(s)
+  if inside then tt:AddLine(L["Tip: "] .. inside, 0.95, 0.85, 0.55, true) end
   if s.why and s.why[1] then tt:AddLine(L["Why: "] .. s.why[1], 0.75, 0.7, 0.6, true) end
   -- (ForeverDB B-5: a quest of the step the database still lacks something about - with its collector on,
   -- doing it teaches it; a secret's task says so in its own why line)
@@ -228,6 +230,8 @@ local function lines(s)
   end
   local port = Q.Guide.PortTip and Q.Guide.PortTip(s)
   if port then add(c(gold, L["Tip: "]) .. port) end
+  local inside = Q.Guide.InsideTip and Q.Guide.InsideTip(s)
+  if inside then add(c(gold, L["Tip: "]) .. inside) end
   -- why this step (and why it beats the next best one)
   if s.why and #s.why > 0 then
     add(" ")

@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first."] = "던전 모드에는 이제 그 던전의 퀘스트와 바깥에서 이어지는 퀘스트만 들어갑니다. 다른 던전이 먼저 필요한 퀘스트는 빠집니다."
+t["A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows."] = "던전 안에서 완료하는 집중 퀘스트(예: Dire Maul의 Anthion's Old Friend)가 이제 정말 먼저 나옵니다. 경로가 그 던전으로 안내하고, 안에서는 길이 열리는 대로 가장 먼저 NPC에게 안내합니다."
 t["Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well."] = "검은바위 첨탑: 입구 하나가 양쪽으로 이어지므로 Questicus가 하층인지 상층인지 묻고, 각각 내 퀘스트가 몇 개 있는지 보여 줍니다. 단계, 던전 창, 화살표, EverArrow 지도의 번호 표시가 답을 따릅니다. 우두머리와 전투를 시작해도 답이 됩니다."
 t["Your runs: a box around each player and what they got, with six items in a row instead of five."] = "내 기록: 플레이어마다 전리품을 상자로 묶어 보여 주며, 한 줄에 아이템이 5개가 아니라 6개씩 나옵니다."
 t["End of a dungeon run: the hearthstone has a heading of its own, \"Head home\". \"Before you go\" is only for what you do before you leave."] = "던전 종료: 귀환석이 \"집으로\"라는 별도 제목 아래로 옮겨졌습니다. \"떠나기 전에\"에는 나가기 전에 할 일만 나옵니다."

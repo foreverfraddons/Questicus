@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first."] = "地城模式現在只包含該地城的任務和外面的前置任務，不再包含需要先去另一個地城的任務。"
+t["A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows."] = "設為焦點的任務如果要在地城裡交（例如 Dire Maul 的 Anthion's Old Friend），現在真的會排在最前面：路線會帶你去那個地城，進去後只要路通，就先帶你找 NPC。"
 t["Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well."] = "黑石塔：同一個入口通往上下兩層，因此 Questicus 會詢問你們打下層還是上層，並顯示每一半裡有你的幾個任務。步驟、地城視窗、箭頭以及 EverArrow 地圖上的編號停靠點都會按你的回答來。開打某個首領也算回答。"
 t["Your runs: a box around each player and what they got, with six items in a row instead of five."] = "你的副本記錄：每位玩家及其所得都有單獨的邊框，每行顯示六件物品而不是五件。"
 t["End of a dungeon run: the hearthstone has a heading of its own, \"Head home\". \"Before you go\" is only for what you do before you leave."] = "副本結束時：爐石有了自己的標題“回家”。“離開之前”只列出離開前要做的事。"

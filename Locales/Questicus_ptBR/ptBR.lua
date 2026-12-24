@@ -251,7 +251,6 @@ QuesticusLocales.ptBR = {
   ["DUNGEON"] = "MASMORRA",
   ["dungeon"] = "masmorra",
   ["dungeon mode off"] = "modo masmorra desligado",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "modo masmorra: todas as missões de %s estão feitas - de volta à rota normal",
   ["dungeon mode: getting every quest for %s"] = "modo masmorra: pegando todas as missões de %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "missão de masmorra - missões de masmorra estão desligadas nas suas configurações",
   ["dungeon quest - not in the route (needs a group)"] = "missão de masmorra - fora da rota (precisa de grupo)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.ptBR = {
   ["%d of your quests"] = "%d das suas missões",
   ["%d bosses, first %s"] = "%d chefes, primeiro %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "A masmorra não diz qual é. Você pode mudar depois no Menu da janela da masmorra.",
+  ["%s is inside %s."] = "%s está dentro de %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modo masmorra: nenhuma missão para fazer em %s agora - de volta à rota normal",
 }

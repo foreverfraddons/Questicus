@@ -7,6 +7,10 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    fixed = {
+      "Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first.",
+      "A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows.",
+    },
     added = {
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },

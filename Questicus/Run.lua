@@ -264,7 +264,7 @@ local function parts()
   if plan then
     for i, p in ipairs(plan) do
       p.plan = true
-      l[i] = { key = p[1], title = p[1] ~= "all" and p[1] or nil, door = p.door, any = p.any, big = p.big, own = p.own, stops = stopsOf(p) }
+      l[i] = { key = p[1], title = p[1] ~= "all" and p[1] or nil, door = p.door, any = p.any, big = p.big, own = p.own, also = p.also, stops = stopsOf(p) }
     end
     partCache[RG.inst] = l
     return l
@@ -769,8 +769,14 @@ function RG.Left()
       end
     end
   end
+  -- (the focus: the quest, or what it still needs. P.focusSet is from the last route outside)
+  local fq = (P.sync and P.sync.focus) or Q.char.focus
+  local fs = fq and (QS.log[fq] and { [fq] = true } or P.NeedChain(fq)) or {}
+  local function first(id) return P.prefer[id] or fs[id] or false end
   for _, h in ipairs(hand) do
     local mine, order = here(h.spot.x, h.spot.y, h.spot.key)
+    -- (your focus, in a place this part leads to as well)
+    if not mine and first(h.id) and part.also and part.also[h.spot.key] then mine = true end
     if mine then extra[#extra + 1] = { kind = "turnin", id = "t:" .. h.id, qid = h.id, x = h.spot.x, y = h.spot.y, key = h.spot.key, after = after(order, h.spot.x, h.spot.y) } end
   end
   for _, t in ipairs(take) do
@@ -811,6 +817,18 @@ function RG.Left()
   for _, b in ipairs(passed) do insert(seq, b, at) end
   table.sort(extra, function(a, b) if (a.last or false) ~= (b.last or false) then return not a.last end return a.id < b.id end)
   for _, q in ipairs(extra) do if not s.skip[q.id] then insert(seq, q, at) end end
+  -- the quest you focused is handed in (or picked up) in here: that first - after what opens the way there. (Not an escort: he
+  -- walks out with you)
+  for i = 2, #seq do
+    local q = seq[i]
+    if (q.kind == "turnin" or q.kind == "accept") and not q.last and first(q.qid) then
+      table.remove(seq, i)
+      local to = 1
+      if q.after then for k, x in ipairs(seq) do if x.order and x.order <= q.after then to = k + 1 end end end
+      table.insert(seq, to, q)
+      break
+    end
+  end
   -- what calls him: a stop of its own, right before him
   local k = 1
   while seq[k] do

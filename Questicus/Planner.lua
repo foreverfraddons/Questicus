@@ -1900,7 +1900,7 @@ local function bestAction(st, cands)
       local v = (P.dset and P.dset[id]) and DVALUE or questValue(id, lv)
       -- dungeon mode: other quests are only handed in when the hand-in is right on the way
       local offTrack = false
-      if stage == "ready" and P.dset and not P.dset[id] and not focusQ(id) then
+      if stage == "ready" and P.dset and not P.dset[id] and not focusQ(id) and not P.prefer[id] then
         local pe = D.Nearest(st.pos, m.enders)
         -- (secrets mode: only the secret's own steps - no other hand-ins, even on the way; user 2026-12-13)
         offTrack = xmodeOn() or not (pe and st.pos and pe.i == st.pos.i and D.Dist(st.pos, pe) <= 250)
@@ -1957,7 +1957,9 @@ local function bestAction(st, cands)
         local insideIt = p and p.dungeon and not (P.SameDungeon(here, p.dungeon) and P.InWing(p, st.inWing))
         local runIt = insideIt and P.dset and Q.char.dmode and dPending == 0
           and (Q.char.dmode == p.dungeon or ((D:Dungeon(Q.char.dmode) or {})[1] == (D:Dungeon(p.dungeon) or {})[1]))
-        if not insideIt or runIt then
+        -- (the quest you focused, or put first yourself: you want it handed in, so it leads there. User 2026-12-24: "I manually set it
+        -- as focus but its not setting it as focus properly" - Anthion's Old Friend, ready, handed in inside Dire Maul)
+        if not insideIt or runIt or focusQ(id) or P.prefer[id] then
           -- your hearthstone is ready and set near the hand-in: count the hearth, not the walk (all done
           -- out in the fields -> hearth back to town and hand everything in)
           local viaHearth
@@ -2622,15 +2624,32 @@ function P.NeedChain(id, set, depth)
 end
 
 -- every quest still to do for a dungeon, plus the chain quests that unlock them
+-- Only this dungeon's quests and what leads up to them outside: a quest that takes you into another dungeon isn't part of it, and
+-- neither is what comes after it (user 2026-12-24, Anthion's Old Friend listed under Stratholme: "isn't even a stratholme quest
+-- its in diremual"). Once that one is done, the rest of its chain is in.
 function P.DungeonTargets(area, wingName)
-  local set = {}
+  local set, bad = {}, {}
+  local home = (D:Dungeon(area) or {})[1]
+  local function away(a) return a and a ~= area and (D:Dungeon(a) or {})[1] ~= home end
+  local function elsewhere(id, info)
+    local e = QS.log[id]
+    if not (e and e.complete) and away(P.QuestDungeon(id)) then return true end
+    if not e and not P.HasStartItem(info) and away(P.InsideStart(id)) then return true end
+    return away(insideOf(info.enders)) or false
+  end
+  local add, order                             -- what one quest of the dungeon brings along: all of it or nothing
   local function need(id, depth)
-    if depth > 40 or set[id] or QS.done[id] then return end
+    if depth > 40 or set[id] or QS.done[id] or add[id] then return true end
+    -- (in your log: whatever came before is behind you, and this one is yours to do in there)
+    local mine = depth == 0 and QS.log[id] ~= nil
+    if bad[id] and not mine then return false end
     local info = QS:Info(id)
-    if not info then return end
-    set[id] = true
-    local x = info.x
-    for _, pre in ipairs(x[4] or {}) do need(math.abs(pre), depth + 1) end
+    if not info then return true end
+    if not mine and elsewhere(id, info) then bad[id] = true; return false end
+    local from = #order
+    add[id] = true; order[from + 1] = id
+    local x, ok = info.x, true
+    for _, pre in ipairs(x[4] or {}) do if not need(math.abs(pre), depth + 1) then ok = false end end
     local any = (x[3] and QS.RealAny(id, x)) or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
     if any then
       -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
@@ -2642,12 +2661,22 @@ function P.DungeonTargets(area, wingName)
         if QS.log[pre] then inLog = inLog or pre end
       end
       if not done then
-        if inLog then need(inLog, depth + 1)
+        if inLog then if not need(inLog, depth + 1) then ok = false end
         else
-          for _, pre in ipairs(any) do if QS:Info(pre) then need(pre, depth + 1); break end end
+          local tried, one
+          for _, pre in ipairs(any) do
+            if QS:Info(pre) then tried = true; if need(pre, depth + 1) then one = true; break end end
+          end
+          if tried and not one then ok = false end
         end
       end
     end
+    if not ok and not mine then
+      for i = #order, from + 1, -1 do add[order[i]] = nil; order[i] = nil end
+      bad[id] = true
+      return false
+    end
+    return true
   end
   -- one wing of Scarlet Monastery / Dire Maul (dungeon mode for it): only that wing's quests (and those
   -- done in no wing in particular)
@@ -2663,7 +2692,10 @@ function P.DungeonTargets(area, wingName)
     if a == area or (d and da and da[1] == d[1]) then
       for _, id in ipairs(ids) do
         local ws = wg and DG.WingsOfQuest(inst, id)
-        if not ws or ws[wg.idx] then need(id, 0) end
+        if not ws or ws[wg.idx] then
+          add, order = {}, {}
+          if need(id, 0) then for q in pairs(add) do set[q] = true end end
+        end
       end
     end
   end
@@ -2891,7 +2923,7 @@ function P:Build()
     if not next(P.dset) then
       local d = D:Dungeon(Q.char.dmode)
       local dn = d and d[1] and (Q.char.dwing and (d[1] .. " - " .. Q.char.dwing) or d[1])
-      Q:Print(L("dungeon mode: every quest for %s is done - back to the normal route", dn or L["the dungeon"]))
+      Q:Print(L("dungeon mode: no quest for %s left to do right now - back to the normal route", dn or L["the dungeon"]))
       Q.char.dmode = nil
       Q.char.dwing = nil
       P.dset = nil

@@ -251,7 +251,6 @@ QuesticusLocales.zhTW = {
   ["DUNGEON"] = "地城",
   ["dungeon"] = "地城",
   ["dungeon mode off"] = "地城模式已關閉",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "地城模式：%s 的所有任務都已完成 - 回到正常路線",
   ["dungeon mode: getting every quest for %s"] = "地城模式：接取 %s 的所有任務",
   ["dungeon quest - dungeon quests are off in your settings"] = "地城任務 - 你的設定中關閉了地城任務",
   ["dungeon quest - not in the route (needs a group)"] = "地城任務 - 不在路線中（需要隊伍）",
@@ -2870,4 +2869,6 @@ QuesticusLocales.zhTW = {
   ["%d of your quests"] = "你的 %d 個任務",
   ["%d bosses, first %s"] = "%d 個首領，第一個是%s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地城本身無法區分。之後可以在地城視窗的選單裡更改。",
+  ["%s is inside %s."] = "%s在%s裡面。",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "地城模式：%s 目前沒有可做的任務了 - 回到普通路線",
 }

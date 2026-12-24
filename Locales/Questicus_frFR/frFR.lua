@@ -251,7 +251,6 @@ QuesticusLocales.frFR = {
   ["DUNGEON"] = "DONJON",
   ["dungeon"] = "donjon",
   ["dungeon mode off"] = "mode donjon désactivé",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "mode donjon : toutes les quêtes de %s sont faites - retour à l'itinéraire normal",
   ["dungeon mode: getting every quest for %s"] = "mode donjon : obtenir toutes les quêtes de %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "quête de donjon - les quêtes de donjon sont désactivées dans vos réglages",
   ["dungeon quest - not in the route (needs a group)"] = "quête de donjon - pas dans l'itinéraire (il faut un groupe)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.frFR = {
   ["%d of your quests"] = "%d de vos quêtes",
   ["%d bosses, first %s"] = "%d boss, d'abord %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Le donjon ne le dit pas. Vous pourrez changer plus tard dans le Menu de la fenêtre de donjon.",
+  ["%s is inside %s."] = "%s se trouve dans %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "mode donjon : plus aucune quête à faire pour %s en ce moment - retour à l'itinéraire normal",
 }

@@ -251,7 +251,6 @@ QuesticusLocales.esES = {
   ["DUNGEON"] = "MAZMORRA",
   ["dungeon"] = "mazmorra",
   ["dungeon mode off"] = "modo mazmorra desactivado",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "modo mazmorra: todas las misiones de %s están hechas - de vuelta a la ruta normal",
   ["dungeon mode: getting every quest for %s"] = "modo mazmorra: obteniendo todas las misiones de %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "misión de mazmorra - las misiones de mazmorra están desactivadas en tus ajustes",
   ["dungeon quest - not in the route (needs a group)"] = "misión de mazmorra - no está en la ruta (necesita grupo)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.esES = {
   ["%d of your quests"] = "%d de tus misiones",
   ["%d bosses, first %s"] = "%d jefes, primero %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "La mazmorra no lo dice. Puedes cambiarlo después en el Menú de la ventana de mazmorra.",
+  ["%s is inside %s."] = "%s está dentro de %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modo mazmorra: ahora mismo no queda ninguna misión por hacer para %s - vuelta a la ruta normal",
 }

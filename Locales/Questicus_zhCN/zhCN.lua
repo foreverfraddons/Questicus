@@ -251,7 +251,6 @@ QuesticusLocales.zhCN = {
   ["DUNGEON"] = "地下城",
   ["dungeon"] = "地下城",
   ["dungeon mode off"] = "地下城模式已关闭",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "地下城模式：%s 的所有任务都已完成 - 回到正常路线",
   ["dungeon mode: getting every quest for %s"] = "地下城模式：接取 %s 的所有任务",
   ["dungeon quest - dungeon quests are off in your settings"] = "地下城任务 - 你的设置中关闭了地下城任务",
   ["dungeon quest - not in the route (needs a group)"] = "地下城任务 - 不在路线中（需要队伍）",
@@ -2870,4 +2869,6 @@ QuesticusLocales.zhCN = {
   ["%d of your quests"] = "你的 %d 个任务",
   ["%d bosses, first %s"] = "%d 个首领，第一个是%s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地下城本身无法区分。之后可以在地下城窗口的菜单里更改。",
+  ["%s is inside %s."] = "%s在%s里面。",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "地下城模式：%s 目前没有可做的任务了 - 回到普通路线",
 }

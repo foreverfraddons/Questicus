@@ -251,7 +251,6 @@ QuesticusLocales.deDE = {
   ["DUNGEON"] = "DUNGEON",
   ["dungeon"] = "Dungeon",
   ["dungeon mode off"] = "Dungeonmodus aus",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "Dungeonmodus: jede Quest für %s ist erledigt - zurück zur normalen Route",
   ["dungeon mode: getting every quest for %s"] = "Dungeonmodus: alle Quests für %s holen",
   ["dungeon quest - dungeon quests are off in your settings"] = "Dungeonquest - Dungeonquests sind in deinen Einstellungen aus",
   ["dungeon quest - not in the route (needs a group)"] = "Dungeonquest - nicht in der Route (braucht eine Gruppe)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.deDE = {
   ["%d of your quests"] = "%d deiner Quests",
   ["%d bosses, first %s"] = "%d Bosse, zuerst %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Der Dungeon verrät es nicht. Du kannst es später im Menü des Dungeonfensters ändern.",
+  ["%s is inside %s."] = "%s ist in %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "Dungeonmodus: Für %s gibt es gerade keine Quest mehr zu tun - zurück zur normalen Route",
 }

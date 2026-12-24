@@ -251,7 +251,6 @@ QuesticusLocales.esMX = {
   ["DUNGEON"] = "CALABOZO",
   ["dungeon"] = "calabozo",
   ["dungeon mode off"] = "modo calabozo desactivado",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "modo calabozo: todas las misiones de %s están hechas - de vuelta a la ruta normal",
   ["dungeon mode: getting every quest for %s"] = "modo calabozo: obteniendo todas las misiones de %s",
   ["dungeon quest - dungeon quests are off in your settings"] = "misión de calabozo - las misiones de calabozo están desactivadas en tus ajustes",
   ["dungeon quest - not in the route (needs a group)"] = "misión de calabozo - no está en la ruta (necesita grupo)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.esMX = {
   ["%d of your quests"] = "%d de tus misiones",
   ["%d bosses, first %s"] = "%d jefes, primero %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "La mazmorra no lo dice. Puedes cambiarlo después en el Menú de la ventana de mazmorra.",
+  ["%s is inside %s."] = "%s está dentro de %s.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modo calabozo: ahora mismo no queda ninguna misión por hacer para %s - vuelta a la ruta normal",
 }

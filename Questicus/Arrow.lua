@@ -166,6 +166,8 @@ local function stepData(s, title)
   if GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
   local port = GD.PortTip and GD.PortTip(s, GD.focus)
   if port then table.insert(lines, 1, port) end
+  local inside = GD.InsideTip and GD.InsideTip(s)
+  if inside then table.insert(lines, 1, inside) end
   data.objectives = lines
   local why = {}
   for _, w in ipairs(s.why or {}) do why[#why + 1] = plain(w) end
@@ -198,6 +200,7 @@ end
 local function objSig(s)
   -- (the portal tip goes when you're there, or get the flight path)
   local port = s and Q.Guide.PortTip and Q.Guide.PortTip(s, Q.Guide.focus) or ""
+  port = port .. (s and Q.Guide.InsideTip and Q.Guide.InsideTip(s) or "")
   if not (s and s.type == "complete" and Q.Guide.ObjectiveLines) then return port end
   local ok, lines = pcall(Q.Guide.ObjectiveLines, s)
   local camp = A.CampWait(s)

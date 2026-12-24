@@ -251,7 +251,6 @@ QuesticusLocales.koKR = {
   ["DUNGEON"] = "던전",
   ["dungeon"] = "던전",
   ["dungeon mode off"] = "던전 모드 꺼짐",
-  ["dungeon mode: every quest for %s is done - back to the normal route"] = "던전 모드: %s의 퀘스트를 모두 완료 - 원래 경로로",
   ["dungeon mode: getting every quest for %s"] = "던전 모드: %s의 모든 퀘스트 받기",
   ["dungeon quest - dungeon quests are off in your settings"] = "던전 퀘스트 - 설정에서 던전 퀘스트가 꺼져 있음",
   ["dungeon quest - not in the route (needs a group)"] = "던전 퀘스트 - 경로에 없음 (파티 필요)",
@@ -2870,4 +2869,6 @@ QuesticusLocales.koKR = {
   ["%d of your quests"] = "내 퀘스트 %d개",
   ["%d bosses, first %s"] = "우두머리 %d명, 첫 번째: %s",
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "던전에서는 알 수 없습니다. 나중에 던전 창의 메뉴에서 바꿀 수 있습니다.",
+  ["%s is inside %s."] = "%s - %s 안에 있습니다.",
+  ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "던전 모드: 지금 %s에서 할 수 있는 퀘스트가 없습니다 - 일반 경로로 돌아갑니다",
 }

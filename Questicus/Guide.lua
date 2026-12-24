@@ -297,6 +297,15 @@ end
 -- respective city from a mage in trade chat"). The step you're on: from where you stand; a later one: from the step before it.
 -- A ship or flight counts for the step it takes you to.
 local TRAVEL = { boat = true, fly = true }
+-- a pick-up or hand-in whose NPC stands inside a dungeon, while you're outside of it: the arrow ends at the door
+function GD.InsideTip(s)
+  local a = s and (s.type == "turnin" or s.type == "accept") and not s.run and s.npc and s.npc ~= "?" and s.point and s.point.dungeon
+  local d = a and D:Dungeon(a)
+  local here = d and D:PlayerPos()
+  local i = here and here.i or Q.RunGuide and Q.RunGuide.inst
+  if not d or i and P.SameDungeon(D.INSTANCE_AREA[i], a) then return nil end
+  return L("%s is inside %s.", s.npc, d[1])
+end
 local function endOf(s) return s and ((TRAVEL[s.type] or s.type == "hearth") and s.to or s.point) end
 function GD.PortTip(s, i)
   if not (s and Q.Flight and Q.Flight.Port) or s.run or s.type == "hearth" then return nil end
@@ -1798,6 +1807,8 @@ function GD:Refresh()
     -- (near the top: the rest folds away when it gets long; after the line that says what to do)
     local port = GD.PortTip(s, GD.focus)
     if port then table.insert(lines, (s.type == "complete" or TRAVEL[s.type]) and #lines > 0 and 2 or 1, c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, port)) end
+    local inside = GD.InsideTip(s)
+    if inside then table.insert(lines, 1, c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, inside)) end
     -- (a class quest whose chain asks for things: known before you take it)
     local ask = Q.ClassNeeds.Tip(s)
     if ask then lines[#lines + 1] = c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, ask) end
