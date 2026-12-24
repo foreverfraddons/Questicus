@@ -316,11 +316,12 @@ end
 
 -- ------------------------------------------------------------------ mage portals
 -- The cities a mage of your side opens portals to: { map, the mage's own Teleport spell, name, its flight master (Darnassus:
--- down in Rut'theran Village), the city a free tram goes to }
+-- down in Rut'theran Village), the city a free tram goes to, late = a mage learns this portal at 50, not at 40 }
 local PORTS = {
-  H = { { 1454, 3567, "Orgrimmar", 23 }, { 1458, 3563, "Undercity", 11 }, { 1456, 3566, "Thunder Bluff", 22 } },
-  A = { { 1453, 3561, "Stormwind City", 2, 6 }, { 1455, 3562, "Ironforge", 6, 2 }, { 1457, 3565, "Darnassus", 27 } },
+  H = { { 1454, 3567, "Orgrimmar", 23 }, { 1458, 3563, "Undercity", 11 }, { 1456, 3566, "Thunder Bluff", 22, late = true } },
+  A = { { 1453, 3561, "Stormwind City", 2, 6 }, { 1455, 3562, "Ironforge", 6, 2 }, { 1457, 3565, "Darnassus", 27, late = true } },
 }
+F.PORTS = PORTS
 local rects = {}
 local function inCity(map, p)
   local r = rects[map]
@@ -653,12 +654,13 @@ function F:Hearth()
   if F.hsGuess[name] == nil then F.hsGuess[name] = innkeeperIn(name) or false end
   return F.hsGuess[name] or nil
 end
--- seconds until it's ready (0 = now); nil if you don't have one
+-- seconds until it's ready (0 = now); nil if you don't have one, or the game doesn't tell
 function F:HearthCooldown()
   if GetItemCount and GetItemCount(HS_ITEM) == 0 then return nil end
   local cd = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
   if not cd then return 0 end
   local start, dur = cd(HS_ITEM)
+  if Q.Secret(start) or Q.Secret(dur) then return nil end
   if not start or start == 0 or not dur then return 0 end
   return math.max(0, start + dur - (GetTime and GetTime() or 0))
 end

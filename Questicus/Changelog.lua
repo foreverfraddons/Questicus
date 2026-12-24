@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "End of a dungeon run: the window now helps before everybody leaves. Hearth to your inn when it's ready, ask a mage of level 40 or higher for a portal and pick the city, thank everyone with a good day or good night by your clock, and ask a rogue of level 18 or higher to open a lockbox in your bags. Questicus writes only when you click, and the tooltip shows the words first.",
       "Gearing guide and character page: set the most you want to pay per item and a total budget for the auction house. Pieces over your limit are left out, and \"Best in slot\" picks the best pieces your budget can buy. A new button sorts by best first or cheapest first.",
       "Completion, a new page of the big window: everything there is to do on your character. Level 60 content, every reputation to Exalted, every quest in the world by zone, Legacy challenges, dungeons and raids, exploration, flight paths, professions, attunements, secrets, books, companions, mounts and toys. The Endgame bar now counts all of it, and a click on it opens the page.",
       "Tucked away inside a dungeon, the window becomes a mini tracker with the time, the next bosses and how many are dead. A button on it turns it horizontal or vertical. Or pick a round button with the next boss and a ring that fills up kill by kill (Options > General).",
@@ -35,6 +36,7 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "The row of icons in the guide sits in the middle, with the same space on both sides.",
       "No more error, and no missing new route, when the game can't tell where you are for a moment, like on a loading screen.",
       "Boss loot no longer lists finished crafted helms (such as Brawler's Leather Helm) as drops: the boss drops their pattern, and that is what's shown. The gearing guide doesn't send you into a dungeon for them either.",
       "With the side bar set to \"Icons on mouse-over\" the guide shows your route steps again.",

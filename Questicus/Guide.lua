@@ -1205,7 +1205,7 @@ local function build()
   cur.hs.tip = L["Use your Hearthstone"]
   if Q.SecureOverlay then
     Q.SecureOverlay(cur.hs, "QuesticusHearthButton", function() return "/use item:" .. (Q.Flight.HS_ITEM or 6948) end,
-      "Can't use it from here in combat - use your Hearthstone from your bags.")
+      L["Can't use it from here in combat - use your Hearthstone from your bags."])
   end
   cur.hs:Hide()
   -- long step text folds down to a few lines: the little arrow at the bottom centre opens / closes it

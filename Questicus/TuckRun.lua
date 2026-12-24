@@ -245,12 +245,15 @@ function TK.RunPeek(a)
     T.Border(peek, T.c.line, 6)
     peek.c = T.Kit.New(peek, PW)
     peek.c.scroll:SetAllPoints(peek)
-    peek.away, peek.time = 0, false
+    peek.away, peek.time, peek.look = 0, false, 0
     peek:SetScript("OnUpdate", function(s, el)
       if s.time then s.time:SetText(RW.Time()) end
       local x = s.anchor
       if s:IsMouseOver() or x and x:IsShown() and x:IsMouseOver() then s.away = 0 else s.away = s.away + el end
-      if not (x and x:IsShown()) or s.away > 0.4 then s:Hide() end
+      if not (x and x:IsShown()) or s.away > 0.4 then s:Hide() return end
+      -- (somebody left, the hearthstone is ready)
+      s.look = s.look + el
+      if s.look > 1 then s.look = 0; Q.RunOut.Check(TK.RunAgain) end
     end)
   end
   peek.anchor, peek.away = a, 0
@@ -262,7 +265,10 @@ function TK.RunPeek(a)
   end
   -- (time, money and XP on top, as in the window: the mouse over the money says where it comes from - user 2026-12-24 "for all modes")
   local h = 38 + max(1, #rows) * 34 + (more > 0 and 20 or 0)
+  local out = Q.RunOut.Over(board)
+  if out then h = h + Q.RunOut.Height() end
   peek:SetSize(PW, h)
+  Q.RunOut.shown = false
   draw(peek.c, PW, h, function(c)
     peek.time = RW.ClockLine(c, 12, 10, false, true)
     c:Rect(10, 30, PW - 20, 1, "line", 1)
@@ -278,7 +284,8 @@ function TK.RunPeek(a)
       c:Text(46, y + 9, PW - 46 - (st == "" and 14 or 134), e.name, 13, e.state == "next" and "gold" or "text")
       y = y + 34
     end
-    if more > 0 then c:Text(12, y + 2, PW - 24, more == 1 and L["and 1 more boss"] or L("and %d more bosses", more), 12, "dim") end
+    if more > 0 then c:Text(12, y + 2, PW - 24, more == 1 and L["and 1 more boss"] or L("and %d more bosses", more), 12, "dim"); y = y + 20 end
+    if out then Q.RunOut.Draw(c, #rows == 0 and y + 34 or y, PW) end
   end)
   peek:SetScale(a:GetScale() or 1)
   peek:ClearAllPoints()
@@ -295,6 +302,7 @@ function TK.RunPeek(a)
   end
   peek:Show()
 end
+function TK.RunAgain() if peek and peek:IsShown() and peek.anchor and peek.anchor:IsShown() then TK.RunPeek(peek.anchor) end end
 -- (money or loot while it's open: painted again)
 Q:On("QC_RUN_CHANGED", function()
   if peek and peek:IsShown() and peek.anchor then Q.Throttle("runpeek", 0.3, function() if peek:IsShown() and peek.anchor:IsShown() then TK.RunPeek(peek.anchor) end end) end

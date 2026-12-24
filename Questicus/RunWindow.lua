@@ -609,6 +609,7 @@ local function make(frame)
     if acc < 1 then return end
     acc = 0
     if RW.tick then RW.tick() end
+    if RW.shown then Q.RunOut.Check(RW.Soon) end
     RW.PickCheck()
   end)
 end
@@ -661,6 +662,11 @@ local function paintSmall(c, w)
     local h = RW.Condition(c, 11, y, w - 22, e)
     if h > 0 then y = y + h + 8 end
   end
+  -- (it's over: what to do before you leave)
+  if Q.RunOut.Over(board) and Q.RunOut.Height() > 0 then
+    c:Rect(0, y, w, 1, "line", 1)
+    y = Q.RunOut.Draw(c, y, w) + 3
+  end
   return y
 end
 local function paint(c, w)
@@ -698,6 +704,9 @@ local function paint(c, w)
   if me and (not leave or RW.pick) then y = card(c, y, w, me)
   elseif leave or not board.next then y = over(c, y, w) end
   RW.over = leave ~= nil
+  -- (it's over: the lockbox, thanks, the way home - RunOut.lua)
+  local out = Q.RunOut.Over(board)
+  local outH = out and Q.RunOut.Height() or 0
   if size == "large" then
     local killed, rest, miss = {}, {}, {}
     for _, e in ipairs(board.list) do
@@ -724,7 +733,7 @@ local function paint(c, w)
     -- (you made it lower by its corner: fewer lines, the wheel shows the rest)
     local mine = own
     if mine then room = min(room, max(200, mine)) end
-    local function lines(more) return floor((room - y - 41 - 20 - more) / 32) end
+    local function lines(more) return floor((room - y - 41 - 20 - outH - more) / 32) end
     local fit = lines(#other > 0 and min(3, #other) * 23 + 4 or 0)
     -- (hardly any: the bosses first, the other steps are in the normal size)
     if fit < 3 and #other > 0 then other = {}; fit = lines(0) end
@@ -748,6 +757,7 @@ local function paint(c, w)
     end
     y = stepRows(c, y + 5, w, steps, most)
   end
+  if out then y = Q.RunOut.Draw(c, y, w) end
   -- under it all
   if own then y = max(y, own - 41) end
   y = y + 6
@@ -852,6 +862,7 @@ function RW.Draw()
   c.w = w
   c.body:SetWidth(w)
   c:Begin()
+  Q.RunOut.shown = false
   local ok, h = pcall(paint, c, w)
   if not ok then
     if geterrorhandler then geterrorhandler()(h) end

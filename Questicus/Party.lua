@@ -39,6 +39,7 @@ local function channel()
   if IsInRaid and IsInRaid() then return "RAID" end
   if IsInGroup and IsInGroup() then return "PARTY" end
 end
+S.Short, S.Channel = short, channel
 local function amLeader() return UnitIsGroupLeader and UnitIsGroupLeader("player") or false end
 -- the group leader's name (nil when you lead or aren't in a group)
 local function leaderName()

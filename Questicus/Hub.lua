@@ -490,13 +490,14 @@ function HB.Rail()
     rail:SetSize(s + 2 * pad, long)
     if HB.RailSide() == "right" then rail:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
     else rail:SetPoint("TOPRIGHT", g, "TOPLEFT", -4, 0) end
-  elseif mode == "inside" then rail:SetSize(long, 28); rail:SetPoint("TOPLEFT", g, "TOPLEFT", 9, -30)
+  -- (in the middle: what the round icon size leaves over is the same on both sides - user 2026-12-24 "center the buttons in the frame")
+  elseif mode == "inside" then rail:SetSize(long, 28); rail:SetPoint("TOP", g, "TOP", 0, -30)
   else
     rail:SetSize(long, s + 2 * pad)
     -- (under the guide, above it where the screen ends)
     local b = g:GetBottom()
-    if type(b) == "number" and not Q.Secret(b) and b < s + 2 * pad + 5 then rail:SetPoint("BOTTOMLEFT", g, "TOPLEFT", 0, 3)
-    else rail:SetPoint("TOPLEFT", g, "BOTTOMLEFT", 0, -3) end
+    if type(b) == "number" and not Q.Secret(b) and b < s + 2 * pad + 5 then rail:SetPoint("BOTTOM", g, "TOP", 0, 3)
+    else rail:SetPoint("TOP", g, "BOTTOM", 0, -3) end
   end
   -- (in the guide: only the icons, the window itself is the panel)
   rail.bg:SetShown(mode ~= "inside")
