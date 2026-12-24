@@ -121,6 +121,8 @@ local function mini()
     self.fill:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], RW.Alpha())
     local list, more = RW.Heads(board)
     local count = L("%d of %d", board.dead, board.all)
+    -- (which half it is isn't known yet: the question instead of the bosses; the mouse over it shows the answers)
+    if board.ask then list, more, count = {}, 0, TK.RunTurned() and "?" or L["Which half?"] end
     local side, x0 = TK.RunSpot()
     self.arrow:ClearAllPoints(); self.turn:ClearAllPoints()
     if TK.RunTurned() then
@@ -147,7 +149,7 @@ local function mini()
         if more > 0 then c:Text(x, 10, 26, "+" .. more, 12, "dim", { right = true }); x = x - 28 end
         for i = #list, 1, -1 do x = x - s; RW.Head(c, x, 6, s, list[i]); x = x - 5 end
         c:Text(x - 3, 10, max(20, x - 88), count, 12, "dim", { right = true })
-        RW.Strip(c, 10, 34, HW - 20, board.list)
+        if not board.ask then RW.Strip(c, 10, 34, HW - 20, board.list) end
       end)
       self.turn:SetPoint("TOPRIGHT", -23, -7)
       self.arrow:SetPoint("TOPRIGHT", self, "TOPRIGHT", -9, -11); self.arrow:Turn("down")
@@ -195,7 +197,7 @@ local function round()
   -- a piece of the ring for each boss, small discs close together
   function b:Ring(list)
     local n, used = #list, 0
-    local per = max(2, floor(84 / n))
+    local per = max(2, floor(84 / max(1, n)))
     local step = 2 * math.pi / n
     -- (a gap of about two discs between the pieces; one boss: all the way round)
     local gap = n > 1 and min(step * 0.4, 0.16) or 0
@@ -219,9 +221,9 @@ local function round()
     if not board then return end
     self.seen = version
     self.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], max(0.6, RW.Alpha()))
-    self.count:SetText(L("%d of %d", board.dead, board.all))
-    self:Ring(board.list)
-    draw(self.c, SIZE, SIZE, function(c) RW.Head(c, 12, 12, SIZE - 24, board.next or (RW.Heads(board, true))[1] or board.list[#board.list]) end)
+    self.count:SetText(board.ask and "?" or L("%d of %d", board.dead, board.all))
+    self:Ring(board.ask and {} or board.list)
+    draw(self.c, SIZE, SIZE, function(c) if board.ask then c:Text(0, 24, SIZE, "?", 20, "gold", { center = true }) return end; RW.Head(c, 12, 12, SIZE - 24, board.next or (RW.Heads(board, true))[1] or board.list[#board.list]) end)
   end
   b:HookScript("OnHide", function(s) if s.moving then s:Stop() end end)
   return b
@@ -265,7 +267,8 @@ function TK.RunPeek(a)
   end
   -- (time, money and XP on top, as in the window: the mouse over the money says where it comes from - user 2026-12-24 "for all modes")
   local h = 38 + max(1, #rows) * 34 + (more > 0 and 20 or 0)
-  local out = Q.RunOut.Over(board)
+  if board.ask then h = 33 + 8 + 24 + 2 * 49 + 5 end
+  local out = not board.ask and Q.RunOut.Over(board)
   if out then h = h + Q.RunOut.Height() end
   peek:SetSize(PW, h)
   Q.RunOut.shown = false
@@ -273,6 +276,7 @@ function TK.RunPeek(a)
     peek.time = RW.ClockLine(c, 12, 10, false, true)
     c:Rect(10, 30, PW - 20, 1, "line", 1)
     local y = 33
+    if board.ask then RW.AskPanel(c, y + 8, PW) return end
     if #rows == 0 then c:Text(12, y + 9, PW - 24, L["Run done"], 13, "accent") end
     for _, e in ipairs(rows) do
       c:Card(4, y, PW - 8, 33, { flat = e.state ~= "next", sel = e.state == "next", fn = function() RW.Pick(e.b.name) end })

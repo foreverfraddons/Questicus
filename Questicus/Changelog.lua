@@ -7,7 +7,11 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
+    },
     changed = {
+      "Your runs: a box around each player and what they got, with six items in a row instead of five.",
       "End of a dungeon run: the hearthstone has a heading of its own, \"Head home\". \"Before you go\" is only for what you do before you leave.",
     },
   },

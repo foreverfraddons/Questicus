@@ -2862,4 +2862,12 @@ QuesticusLocales.deDE = {
   ["(off)"] = "(aus)",
   ["%d in your log"] = "%d in deinem Log",
   ["Head home"] = "Nach Hause",
+  ["Which half are you doing?"] = "Welche Hälfte macht ihr?",
+  ["Which half?"] = "Welche Hälfte?",
+  ["Right-click this step to choose."] = "Rechtsklick auf diesen Schritt zum Auswählen.",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus und EverArrow führen dich durch diese Hälfte.",
+  ["1 of your quests"] = "1 deiner Quests",
+  ["%d of your quests"] = "%d deiner Quests",
+  ["%d bosses, first %s"] = "%d Bosse, zuerst %s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Der Dungeon verrät es nicht. Du kannst es später im Menü des Dungeonfensters ändern.",
 }

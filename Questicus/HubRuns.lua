@@ -217,9 +217,11 @@ local function fold(c, x, y, w, r)
   title(c, x3, yy, rw, L["The others"], HB.Items(all))
   yy = yy + 23
   if #others == 0 then c:Text(x3, yy, rw, L["Nothing green or better."], 12, "dim", { wrap = true }) return end
-  local nw, s, g = 58, 19, 4
-  local per = max(1, floor((rw - nw - 5 + g) / (s + g)))
-  local function high(o) return (#o.list > per and 2 or 1) * (s + g) + (#o.list > per * 2 and 4 or 0) + 5 end
+  -- (a box of its own round each player, user 2026-12-24: "can we seperate these a bit better, maybe a border for each player?")
+  local nw, s, g, pad = 55, 19, 3, 5
+  local bx, bw3 = x3 - 4, rw - 1
+  local per = max(1, floor((rw - nw - 5 - pad + g) / (s + g)))
+  local function high(o) return (#o.list > per and 2 or 1) * (s + g) - g + (#o.list > per * 2 and 5 or 0) + pad * 2 + 5 end
   -- (how many fit, from the last one up: so far can you scroll)
   local room, last, h = bottom - yy, #others, 0
   for i = #others, 1, -1 do h = h + high(others[i]); if h - 5 > room then break end; last = i end
@@ -235,8 +237,10 @@ local function fold(c, x, y, w, r)
     local wide = max(per, ceil(#o.list / 2))
     local off = max(0, min(t.x[o.full] or 0, wide - per))
     t.x[o.full] = off
-    c:Card(x3 - 3, py, nw - 2, s, { flat = true, tip = { o.full, HB.Items(#o.list), #o.list > per * 2 and L["Mouse wheel over the items: left and right"] or false } })
-    c:Text(x3, py + 3, nw - 5, o.who, 12, "dim")
+    c:Card(bx, py, bw3, ho - 5)
+    py = py + pad
+    c:Card(x3 - 1, py, nw - 2, s, { flat = true, tip = { o.full, HB.Items(#o.list), #o.list > per * 2 and L["Mouse wheel over the items: left and right"] or false } })
+    c:Text(x3 + 2, py + 3, nw - 5, o.who, 12, "text")
     for j, x_ in ipairs(o.list) do
       -- (one row while they fit in one; else down, then right)
       local col, row
@@ -246,9 +250,9 @@ local function fold(c, x, y, w, r)
     end
     if #o.list > per * 2 then
       mark(c, x3 + nw, py + 2 * (s + g), per * (s + g) - g, wide, per, off, true)
-      roll(c, x3 + nw, py, rw - nw - 4, 2 * (s + g) + 3, t.x, o.full, wide - per, true)
+      roll(c, x3 + nw, py, per * (s + g), 2 * (s + g) + 3, t.x, o.full, wide - per, true)
     end
-    py = py + ho
+    py = py - pad + ho
   end
   mark(c, x3 + rw - 1, yy, room - 4, #others, seen, t.who)
 end

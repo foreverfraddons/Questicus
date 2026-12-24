@@ -2862,4 +2862,12 @@ QuesticusLocales.koKR = {
   ["(off)"] = "(꺼짐)",
   ["%d in your log"] = "퀘스트 목록에 %d개",
   ["Head home"] = "집으로",
+  ["Which half are you doing?"] = "어느 쪽을 진행하나요?",
+  ["Which half?"] = "어느 쪽?",
+  ["Right-click this step to choose."] = "이 단계를 우클릭해 고르세요.",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus와 EverArrow가 이쪽을 안내합니다.",
+  ["1 of your quests"] = "내 퀘스트 1개",
+  ["%d of your quests"] = "내 퀘스트 %d개",
+  ["%d bosses, first %s"] = "우두머리 %d명, 첫 번째: %s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "던전에서는 알 수 없습니다. 나중에 던전 창의 메뉴에서 바꿀 수 있습니다.",
 }

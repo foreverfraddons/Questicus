@@ -705,6 +705,7 @@ end
 -- can the step be left out? (a boat and what a run needs first can't: everything after them hangs on it)
 function GD.CanSkip(s)
   if not s or s.task and s.task.farm and #P.steps < 2 then return false end
+  if s.stop and s.stop.kind == "ask" then return false end      -- (a question: its menu has the answers)
   if s.run or s.quests and s.quests[1] or s.item then return s.type ~= "prep" end
   return s.type == "hearth" or s.type == "fly" or s.type == "explore" or s.type == "fp" or s.type == "task" and s.task ~= nil
 end

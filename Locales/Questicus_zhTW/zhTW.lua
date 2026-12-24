@@ -2862,4 +2862,12 @@ QuesticusLocales.zhTW = {
   ["(off)"] = "（關）",
   ["%d in your log"] = "日志中有 %d 個",
   ["Head home"] = "回家",
+  ["Which half are you doing?"] = "你們打哪一半？",
+  ["Which half?"] = "哪一半？",
+  ["Right-click this step to choose."] = "右鍵點擊此步驟進行選擇。",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus 和 EverArrow 會帶你走完這一半。",
+  ["1 of your quests"] = "你的 1 個任務",
+  ["%d of your quests"] = "你的 %d 個任務",
+  ["%d bosses, first %s"] = "%d 個首領，第一個是%s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地城本身無法區分。之後可以在地城視窗的選單裡更改。",
 }

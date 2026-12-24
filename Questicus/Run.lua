@@ -264,7 +264,7 @@ local function parts()
   if plan then
     for i, p in ipairs(plan) do
       p.plan = true
-      l[i] = { key = p[1], title = p[1] ~= "all" and p[1] or nil, door = p.door, any = p.any, big = p.big, stops = stopsOf(p) }
+      l[i] = { key = p[1], title = p[1] ~= "all" and p[1] or nil, door = p.door, any = p.any, big = p.big, own = p.own, stops = stopsOf(p) }
     end
     partCache[RG.inst] = l
     return l
@@ -309,10 +309,12 @@ local function door()
   return p, p.n
 end
 -- which part of the dungeon a spot belongs to: the one of the boss next to it -> { [part number] = true }, that boss's order
-local function partAt(x, y)
-  local at, best, order = {}, nil, nil
+local function partAt(x, y, key)
+  local at, best = {}, nil
+  local mine
+  for i, p in ipairs(parts()) do if key and p.own and p.own[key] then mine = i end end
   for i, p in ipairs(parts()) do
-    for _, s in ipairs(p.stops) do
+    for _, s in ipairs(mine and mine ~= i and {} or p.stops) do
       if s.kind == "boss" and s.x then
         local d = (s.x - x) ^ 2 + (s.y - y) ^ 2
         if not best or d < best - 1 then at, best = { [i] = s.order }, d
@@ -441,6 +443,35 @@ function RG.Every(part)
 end
 
 -- ------------------------------------------------------------------ which part you're doing
+-- a dungeon that asks (user 2026-12-24: "When entering black rock spire the route planner needs to prompt the user if they are doing lower or
+-- upper as there is no way to tell")
+local function asks() local p = RG.inst and RG.PLAN[RG.inst]; return p ~= nil and p.ask == true end
+local function isBoss(b, name) return b.kind == "boss" and (b.name == name or b.spec.enc == name or b.nid ~= nil and D:LocalName("c" .. b.nid) == name) end
+-- the one part that has this boss, or nil
+local function partOf(name)
+  local only
+  for i, p in ipairs(parts()) do for _, b in ipairs(p.stops) do if isBoss(b, name) then if only and only ~= i then return nil end; only = i end end end
+  return only
+end
+-- the part of the boss that died last in this run, or nil
+local function fallen()
+  local n, pn, at = state(), nil, nil
+  for i, p in ipairs(parts()) do
+    for _, b in ipairs(p.stops) do
+      if b.kind == "boss" and killed(b.name, b.spec.enc) then
+        local t = n.seen[b.name] or 0
+        if not at or t > at then pn, at = i, t end
+      end
+    end
+  end
+  return pn
+end
+-- true while nobody knows which part it is: no answer, and none of its bosses dead
+function RG.Asking()
+  if not (asks() and Q.char and Q.char.surveyDone and D:Ready()) then return false end
+  local s = state()
+  return not (s.part and parts()[s.part]) and not (s.last and partOf(s.last)) and not fallen()
+end
 function RG.Part()
   local l, s = parts(), state()
   if #l == 1 then return l[1], 1 end
@@ -451,6 +482,8 @@ function RG.Part()
     for i, p in ipairs(l) do for _, b in ipairs(p.stops) do if b.name == s.last then only = only and 0 or i end end end
     if only and only > 0 then return l[only], only end
   end
+  local f = asks() and fallen()
+  if f then return l[f], f end
   local _, n = door()
   local byDoor
   for i, p in ipairs(l) do for _, d in ipairs(p.door or {}) do if d == n then byDoor = i end end end
@@ -470,9 +503,9 @@ function RG.Part()
   -- the part most of your quests are in
   local count, best = {}, nil
   local work, hand = quests()
-  local function add(x, y) for i in pairs(partAt(x, y)) do count[i] = (count[i] or 0) + 1 end end
-  for _, w in ipairs(work) do if w.list[1] then add(w.list[1].x, w.list[1].y) end end
-  for _, h in ipairs(hand) do add(h.spot.x, h.spot.y) end
+  local function add(x, y, key) for i in pairs(partAt(x, y, key)) do count[i] = (count[i] or 0) + 1 end end
+  for _, w in ipairs(work) do if w.list[1] then add(w.list[1].x, w.list[1].y, w.list[1].key) end end
+  for _, h in ipairs(hand) do add(h.spot.x, h.spot.y, h.spot.key) end
   for i = 1, #l do if (count[i] or 0) > (best and count[best] or 0) then best = i end end
   best = best or byDoor or 1
   return l[best], best
@@ -692,7 +725,7 @@ function RG.Left()
   -- your quests: on a boss, a spot of its own, or on the way
   local extra, way = {}, {}
   local work, hand, take = quests()
-  local function here(x, y) local a = partAt(x, y); if next(a) == nil then return true, 0 end return a[pn] ~= nil, a[pn] end
+  local function here(x, y, key) local a = partAt(x, y, key); if next(a) == nil then return true, 0 end return a[pn] ~= nil, a[pn] end
   -- (what opens the way to the boss next to it comes first; and that boss himself, when it's right beside him)
   local function after(order, x, y)
     local o
@@ -711,7 +744,7 @@ function RG.Left()
       elseif spots(k)[1] then best = max(best, w.chance[k] or 0) end
     end
     for _, p in ipairs(w.list) do
-      if not bosses[p.key] then local mine = here(p.x, p.y); if mine then others[#others + 1] = p end end
+      if not bosses[p.key] then local mine = here(p.x, p.y, p.key); if mine then others[#others + 1] = p end end
     end
     -- (a boss has it: him - unless the others in here drop it about as well: then it's no reason to go to him)
     local common = #others > 0 and best > 0 and best >= top * 0.5
@@ -723,7 +756,7 @@ function RG.Left()
       -- (a quest of the world outside that can be done in here too: only what you come across)
       if w.inside and (#others <= RG.FEW or spread(others) <= RG.CLOSE) then
         local p = nearest(others, at)
-        local _, order = here(p.x, p.y)
+        local _, order = here(p.x, p.y, p.key)
         -- (two things in one place are one stop)
         local same
         for _, q in ipairs(extra) do if q.kind == "quest" and not s.skip[q.id] and not s.skip[id] and (q.x - p.x) ^ 2 + (q.y - p.y) ^ 2 <= RG.SAME ^ 2 then same = q; break end end
@@ -737,11 +770,11 @@ function RG.Left()
     end
   end
   for _, h in ipairs(hand) do
-    local mine, order = here(h.spot.x, h.spot.y)
+    local mine, order = here(h.spot.x, h.spot.y, h.spot.key)
     if mine then extra[#extra + 1] = { kind = "turnin", id = "t:" .. h.id, qid = h.id, x = h.spot.x, y = h.spot.y, key = h.spot.key, after = after(order, h.spot.x, h.spot.y) } end
   end
   for _, t in ipairs(take) do
-    local mine, order = here(t.spot.x, t.spot.y)
+    local mine, order = here(t.spot.x, t.spot.y, t.spot.key)
     if mine then extra[#extra + 1] = { kind = "accept", id = "a:" .. t.id, qid = t.id, x = t.spot.x, y = t.spot.y, key = t.spot.key, after = after(order, t.spot.x, t.spot.y),
       last = P.Kind and P.Kind(t.id) == "escort" and t.spot.key:sub(1, 1) == "c" or nil } end
   end
@@ -903,7 +936,17 @@ local lastFirst
 function RG.Steps()
   if not RG.On() then
     if lastFirst then lastFirst = nil; RG.Share(nil) end
+    RG.SharePart()
     return nil
+  end
+  RG.SharePart()
+  if RG.Asking() then
+    lastFirst = nil
+    RG.Share(nil)
+    local name, a = dungeonName()
+    local s = step({ kind = "ask", id = "ask" }, L["Which half are you doing?"], L["Which half are you doing?"], { "  " .. c(DIM, L["Right-click this step to choose."]) }, DOOR)
+    s.run = { area = a, name = name, dead = 0, all = 0 }
+    return { s }
   end
   local notes = state()
   local seq, way, part, pn, dead, all = RG.Left()
@@ -959,6 +1002,24 @@ function RG.Share(steps)
   if sig ~= shared then shared = sig; pcall(fn, "Questicus", list) end
 end
 
+-- EverArrow is told which part it is (user 2026-12-24: "based on response ever arrow also needs to be told"): its bosses' names, nil while
+-- nobody knows. (The arrow and the numbered stops are of that part anyway)
+local told
+function RG.SharePart()
+  local e = ea()
+  local fn = e and e.Dungeon.SetPart
+  if type(fn) ~= "function" then return end
+  local p, n
+  if RG.inst and asks() and not RG.Asking() then p, n = RG.Part() end
+  local sig = p and RG.inst .. ":" .. n or nil
+  if sig == told then return end
+  told = sig
+  if not p then pcall(fn, "Questicus", nil) return end
+  local names = {}
+  for _, b in ipairs(p.stops) do if b.kind == "boss" then names[#names + 1] = b.name end end
+  pcall(fn, "Questicus", { inst = RG.inst, key = p.key, title = p.title and L[p.title] or nil, bosses = names })
+end
+
 -- how far it still is (EverArrow's way from where it last knew you): for the guide's bottom line
 function RG.Yards(s)
   local e = ea()
@@ -976,6 +1037,7 @@ function RG.Next(s)
   if not (s and s.task and s.task.run and RG.On()) then return end
   local notes, stop = state(), s.stop
   if stop.kind == "leave" then RG.Leave(); return end
+  if stop.kind == "ask" then if Q.RunWindow then Q.RunWindow.Ask(true) end return end
   if stop.kind == "event" then
     -- (more than once: the kegs, the postboxes)
     if stop.n then
@@ -999,7 +1061,29 @@ function RG.Leave()
   P:BuildAsync()
   Q.Guide:Refresh()
 end
-function RG.SetPart(i) state().part = i; state().at = nil; lastFirst = nil; again() end
+function RG.SetPart(i)
+  state().part = i; state().at = nil; lastFirst = nil
+  RG.SharePart()
+  again()
+  if Q.RunWindow then Q.RunWindow.Ask(); Q.RunWindow.Soon(0.02) end
+end
+-- { { n = part number, title, bosses, first = name, quests = how many of yours }, ... } to choose from
+function RG.Choices()
+  local out, mine = {}, {}
+  local work, hand = quests()
+  local function add(id, p) for i in pairs(partAt(p.x, p.y, p.key)) do mine[i] = mine[i] or {}; mine[i][id] = true end end
+  for _, w in ipairs(work) do if w.inside then for _, p in ipairs(w.list) do add(w.id, p) end end end
+  for _, h in ipairs(hand) do add(h.id, h.spot) end
+  for i, p in ipairs(parts()) do
+    local o = { n = i, title = p.title and L[p.title] or "?", bosses = 0, quests = 0 }
+    for _, b in ipairs(p.stops) do
+      if b.kind == "boss" and not b.spec.need and not b.spec.rare then o.bosses = o.bosses + 1; o.first = o.first or bossName(b) end
+    end
+    for _ in pairs(mine[i] or {}) do o.quests = o.quests + 1 end
+    out[i] = o
+  end
+  return out
+end
 function RG.SetEvery(v) Q.char.runEvery = v; again() end
 function RG.BringBack() local s = state(); wipe(s.skip); wipe(s.ev); s.count, s.get = nil, nil; again() end
 -- a new run (the boss tracker's button, the game's reset message): nothing is done yet. What EverArrow still has as dead is
@@ -1011,6 +1095,7 @@ function RG.NewRun()
   local n = state()
   for _, p in ipairs(parts()) do for _, b in ipairs(p.stops) do if b.kind == "boss" and arrowDead(b.name) then n.old[b.name] = true end end end
   soon()
+  if asks() and Q.RunWindow then Q.RunWindow.AskAgain() end
 end
 -- the menu at 60: nothing leads until you choose again, or the next run
 function RG.Quit() if RG.On() then state().left = true end end
@@ -1111,7 +1196,7 @@ function RG.Board()
   local at, far, nxt = {}, 0, nil
   for i, s in ipairs(seq) do if s.kind == "boss" then at[s] = i; nxt = nxt or s end end
   for _, b in ipairs(part.stops) do if b.kind == "boss" and b.dead and not b.spec.rare and not b.spec.free then far = max(far, b.order) end end
-  local out = { list = {}, seq = seq, part = part, dead = dead, all = all }
+  local out = { list = {}, seq = seq, part = part, dead = dead, all = all, ask = RG.Asking() }
   for _, b in ipairs(part.stops) do
     if b.kind == "boss" then
       local chk = RG.Check(b.spec)
@@ -1142,12 +1227,12 @@ RG.Reals = reals
 function RG.MenuItems(s, add)
   local stop = s.stop
   if stop.kind == "event" then add(L["Done"], L["This is done: go on with the next step"], function() RG.Next(s) end)
-  elseif stop.kind ~= "leave" then add(L["Skip"], L["Leave it out of this run"], function() RG.Next(s) end) end
+  elseif stop.kind ~= "leave" and stop.kind ~= "ask" then add(L["Skip"], L["Leave it out of this run"], function() RG.Next(s) end) end
   add(L["Dungeon map"], L["EverArrow's map of this dungeon: the way, bosses, stairs and quest spots"], function() RG.Map() end)
   local l = parts()
   local _, now = RG.Part()
   for i, p in ipairs(l) do
-    if i ~= now and p.title then add(L("Go to: %s", L[p.title]), L["Leads through this part of the dungeon instead"], function() RG.SetPart(i) end) end
+    if (i ~= now or stop.kind == "ask") and p.title then add(L("Go to: %s", L[p.title]), L["Leads through this part of the dungeon instead"], function() RG.SetPart(i) end) end
   end
   if RG.Every(l[now]) then
     add(L["Only what I need"], L["Only bosses with a quest, an upgrade or a Real for you"], function() RG.SetEvery(false) end)
@@ -1188,13 +1273,14 @@ local function look()
         local was = notes.door and notes.door.n
         notes.door, notes.at = nil, nil
         local _, n = door()
-        if n ~= was then notes.part, notes.last = nil, nil end
+        if was and n ~= was then notes.part, notes.last = nil, nil end
       end
     end
     Q.Guide.focus = 1
     if inst then soon(0.1) else P:BuildAsync() end
     Q.After(0.5, function()
-      if Q.RunWindow then Q.RunWindow.Enter(RG.inst) end
+      RG.SharePart()
+      if Q.RunWindow then Q.RunWindow.Enter(RG.inst); Q.RunWindow.AskAgain() end
       Q.Guide:Refresh()
     end)
   end
@@ -1242,6 +1328,15 @@ Q:On("BAG_UPDATE_DELAYED", function()
   end)
 end)
 Q:On("GROUP_ROSTER_UPDATE", function() if RG.inst then Q.Throttle("runroster", 1, function() replan(); if Q.RunWindow then Q.RunWindow.Soon() end end) end end)
+-- a boss is fought or dead, and only one part has him: that's where you are, whatever was answered (a dungeon that asks)
+function RG.Fought(name)
+  local i = asks() and partOf(name)
+  local n = i and state()
+  if not n or n.part == i then return end
+  n.part = i
+  if Q.RunWindow then Q.RunWindow.Ask(); Q.RunWindow.Soon(0.05) end
+  soon()
+end
 local function boss(name)
   -- (noted with the guide off too: the next run is told by it)
   if not (RG.inst and Q.char and Q.char.runNotes and D:Ready()) then return end
@@ -1255,6 +1350,7 @@ local function boss(name)
         end
       end
     end
+    RG.Fought(name)
   end
   replan()
 end
@@ -1278,10 +1374,11 @@ Q:On("ENCOUNTER_START", function(id, name)
       end
       if b.kind == "boss" and (b.name == name or b.spec.enc == name or b.nid and D:LocalName("c" .. b.nid) == name) and killed(b.name, b.spec.enc) then
         local k = cur and cur.kills[b.name:lower()]
-        if not (k and k.how == "hand") and n.seen[b.name] and now() - n.seen[b.name] > RG.AGAIN then Q.Runs:NewRun(); return end
+        if not (k and k.how == "hand") and n.seen[b.name] and now() - n.seen[b.name] > RG.AGAIN then Q.Runs:NewRun(); RG.Fought(name); return end
       end
     end
   end
+  RG.Fought(name)
 end)
 Q:On("BOSS_KILL", function(_, name) boss(name) end)
 Q:On("ENCOUNTER_END", function(_, name, _, _, ok) if not Q.Secret(ok) and (ok == 1 or ok == true) then boss(name) end end)

@@ -2862,4 +2862,12 @@ QuesticusLocales.ptBR = {
   ["(off)"] = "(desligada)",
   ["%d in your log"] = "%d no seu registro",
   ["Head home"] = "Voltar para casa",
+  ["Which half are you doing?"] = "Qual metade vocês vão fazer?",
+  ["Which half?"] = "Qual metade?",
+  ["Right-click this step to choose."] = "Clique com o botão direito neste passo para escolher.",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus e EverArrow guiam você por esta metade.",
+  ["1 of your quests"] = "1 das suas missões",
+  ["%d of your quests"] = "%d das suas missões",
+  ["%d bosses, first %s"] = "%d chefes, primeiro %s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "A masmorra não diz qual é. Você pode mudar depois no Menu da janela da masmorra.",
 }

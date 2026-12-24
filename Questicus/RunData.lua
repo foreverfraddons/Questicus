@@ -4,6 +4,8 @@
 --
 -- RG.PLAN[instance map] = { { key, title, door = {..}, <stop>, <stop>, ... }, ... }: one entry per part (wing, half)
 --   door   the entrances (EverArrow.Dungeon.ARRIVE's order) that lead to this part
+--   own    people and things that belong to this part though a boss of another one, a floor above or below, is nearer on the flat map
+--   (the dungeon) ask = true: nothing tells which part you're doing, so you're asked (RG.Asking)
 --   stop   "Boss name" (the game's name for the boss), or a table:
 --     { "Boss name", k = where he is ("c<npc>" / "o<object>" of ForeverDB) when he has no spot of his own, npc = his own id,
 --       at = { x, y } instead of k, faction = "H" / "A" only, free = stands apart: him dead says nothing about how far you are,
@@ -97,8 +99,9 @@ RG.PLAN = {
     { "The Seven", fights = true, k = "c9039", call = "Talk to Doom'rel", tip = "The seven come one after the other." },
     { do_ = "Kill the two Shadowforge Flame Keepers in the Lyceum and light both braziers with their torches", id = "braziers", k = "o174744" },
     "Magmus", "Emperor Dagran Thaurissan" } },
-  [229] = {
-    { "Lower", "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone",
+  -- (one way in for both halves: you're asked which one)
+  [229] = { ask = true,
+    { "Lower", own = { c10257 = true, o175334 = true, c10299 = true, c10799 = true, c15560 = true }, "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone",
       { "Mor Grayhoof", npc = 16080, free = true, need = { { item = { 22049, 22057 }, quest = 8966 } }, call = "Use the brazier in the room of War Master Voone", step = true },
       "Mother Smolderweb",
       { "Urok Doomhowl", free = true, k = "o175584", need = { { item = 12534, k = "c9196" }, { item = 12533, k = "o175886" } }, step = true,

@@ -2862,4 +2862,12 @@ QuesticusLocales.itIT = {
   ["(off)"] = "(disattivata)",
   ["%d in your log"] = "%d nel tuo diario",
   ["Head home"] = "Torna a casa",
+  ["Which half are you doing?"] = "Quale metà fate?",
+  ["Which half?"] = "Quale metà?",
+  ["Right-click this step to choose."] = "Clic destro su questo passo per scegliere.",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus ed EverArrow ti guidano in questa metà.",
+  ["1 of your quests"] = "1 delle tue missioni",
+  ["%d of your quests"] = "%d delle tue missioni",
+  ["%d bosses, first %s"] = "%d boss, per primo %s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "La spedizione non lo dice. Puoi cambiarlo dopo nel Menu della finestra della spedizione.",
 }

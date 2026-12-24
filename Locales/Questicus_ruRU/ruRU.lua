@@ -2862,4 +2862,12 @@ QuesticusLocales.ruRU = {
   ["(off)"] = "(выкл.)",
   ["%d in your log"] = "%d в журнале",
   ["Head home"] = "Домой",
+  ["Which half are you doing?"] = "Какую половину проходите?",
+  ["Which half?"] = "Какая половина?",
+  ["Right-click this step to choose."] = "Правый клик по этому шагу, чтобы выбрать.",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus и EverArrow ведут вас по этой половине.",
+  ["1 of your quests"] = "1 ваше задание",
+  ["%d of your quests"] = "Ваших заданий: %d",
+  ["%d bosses, first %s"] = "Боссов: %d, первый - %s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Подземелье этого не сообщает. Позже можно изменить в меню окна подземелья.",
 }

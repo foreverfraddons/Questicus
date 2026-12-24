@@ -2862,4 +2862,12 @@ QuesticusLocales.zhCN = {
   ["(off)"] = "（关）",
   ["%d in your log"] = "日志中有 %d 个",
   ["Head home"] = "回家",
+  ["Which half are you doing?"] = "你们打哪一半？",
+  ["Which half?"] = "哪一半？",
+  ["Right-click this step to choose."] = "右键点击此步骤进行选择。",
+  ["Questicus and EverArrow lead you through this half."] = "Questicus 和 EverArrow 会带你走完这一半。",
+  ["1 of your quests"] = "你的 1 个任务",
+  ["%d of your quests"] = "你的 %d 个任务",
+  ["%d bosses, first %s"] = "%d 个首领，第一个是%s",
+  ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地下城本身无法区分。之后可以在地下城窗口的菜单里更改。",
 }

@@ -386,7 +386,7 @@ local function clock(c, x, y, tight, own)
   return fs
 end
 RW.ClockLine = clock
-local function countText() return L("%d of %d", board.dead, board.all) end
+local function countText() return board.ask and "" or L("%d of %d", board.dead, board.all) end
 local function sizeButton(c, x, y)
   local _, b = c:Button(x, y, 0, 19, L["Size"] .. DOWN, function(s) popup(s, RW.SizeItems()) end, { right = true, tip = { L["Size"], L["Small: one line. Normal: the boss you're on. Large: every boss."] } })
   return b:GetWidth() or 60
@@ -574,6 +574,62 @@ local function over(c, y, w)
   return y + 4
 end
 
+-- ------------------------------------------------------------------ which half? (Blackrock Spire: one way in, nothing tells - user 2026-12-24)
+-- a card for each half; returns where they end
+function RW.AskPanel(c, y, w)
+  c:Text(12, y, w - 24, L["Which half are you doing?"], 14, "gold")
+  y = y + 24
+  for _, o in ipairs(RG.Choices()) do
+    local mine = o.quests > 0 and (o.quests == 1 and L["1 of your quests"] or L("%d of your quests", o.quests)) or nil
+    c:Card(11, y, w - 22, 44, { line = "accent", fn = function() RG.SetPart(o.n) end, tip = { o.title, L["Questicus and EverArrow lead you through this half."] } })
+    c:Text(22, y + 6, w - 44 - (mine and 122 or 0), o.title, 14, "text")
+    if mine then c:Text(w - 22, y + 7, 118, mine, 12, "good", { right = true }) end
+    c:Text(22, y + 25, w - 44, L("%d bosses, first %s", o.bosses, o.first or "?"), 12, "dim")
+    y = y + 49
+  end
+  return y + 3
+end
+-- the prompt: a window of its own in the middle of the screen, until you answer, a boss gives it away or you close it
+local ask, shut, mine
+local ASKW = 340
+function RW.Ask(force)
+  if force then shut = nil end
+  if not (RG.Asking() and (RG.On() or RW.On())) or shut then
+    if ask and ask:IsShown() then mine = true; ask:Hide(); mine = nil end
+    return
+  end
+  if not ask then
+    ask = T.Window("QuesticusAskPart", ASKW, 170, "", nil)
+    RW.ask = ask
+    ask:SetFrameStrata("DIALOG")
+    ask:ClearAllPoints(); ask:SetPoint("CENTER", 0, 140)
+    -- (put away by you, not by the game hiding everything: it doesn't come back by itself)
+    ask:HookScript("OnHide", function() if not mine and UIParent:IsShown() then shut = true end end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusAskPart") end
+    ask.c = T.Kit.New(ask, ASKW)
+    ask.c.scroll:SetPoint("TOPLEFT", 0, -26); ask.c.scroll:SetPoint("BOTTOMRIGHT", 0, 0)
+    ask.c.scroll:EnableMouseWheel(false)
+  end
+  ask.title:SetText((RG.DungeonName()))
+  local c = ask.c
+  c.w = ASKW
+  c.body:SetWidth(ASKW)
+  c:Begin()
+  local y = RW.AskPanel(c, 10, ASKW)
+  local _, h = c:Text(12, y, ASKW - 24, L["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."], 11, "dim", { wrap = true })
+  y = y + (h or 26) + 10
+  c:Finish(y)
+  ask:SetHeight(y + 26)
+  T.Scale(ask, min(1.5, Q.db.guide.scale or 1))
+  ask:Show()
+end
+-- a new run, or just come in: asked again
+function RW.AskAgain() shut = nil; Q.After(0.3, function() RW.Ask() end) end
+for _, e in ipairs({ "QC_QUESTS_CHANGED", "QC_RUN_CHANGED", "QC_PREFS_CHANGED", "QC_PLAN_UPDATED", "QC_LOOK" }) do
+  -- (up: as it is now; not up: paused, left or switched off when it was asked, and on again now)
+  Q:On(e, function() if ask and ask:IsShown() or RG.inst and not shut and RG.Asking() then Q.Throttle("runask", 0.2, function() RW.Ask() end) end end)
+end
+
 -- the window's frame over the guide's
 local PARTS = { "bar", "foot", "opt", "xp" }
 local REST = { "scroll", "prev", "strip", "list", "pause", "mylog", "more", "gather" }
@@ -614,8 +670,9 @@ local function make(frame)
 end
 -- the wheel: over the lines of the large window the lines, else the heads
 function RW.Wheel(d)
+  if board and board.ask then return end
   if RW.Size() == "large" and (RW.rows or 0) > (RW.fit or ROWS) then RW.top = max(0, min(RW.rows - (RW.fit or ROWS), (RW.top or 0) - d * 2)); RW.Draw()
-  elseif board and #board.list > HEADS and RW.Size() ~= "small" then RW.Turn(-d) end
+  elseif board and not board.ask and #board.list > HEADS and RW.Size() ~= "small" then RW.Turn(-d) end
 end
 
 -- the next heads (few bosses: all of them; alive: only those who live), how many more there are
@@ -641,6 +698,7 @@ local function paintSmall(c, w)
   c:Card(w - 27, 10, 18, 18, { flat = true, fn = function() Q.Tuck.Tuck() end, tip = { L["Tuck away"] } })
   c:Rect(w - 23, 20, 10, 2, "dim", 1)
   local bx = w - 32 - sizeButton(c, w - 32, 9) - 8
+  if board.ask then c:Rect(0, 38, w, 1, "line", 1); return RW.AskPanel(c, 48, w) end
   local list, more = RW.Heads(board)
   if more > 0 then c:Text(bx, 13, 26, "+" .. more, 12, "dim", { right = true }); bx = bx - 28 end
   for i = #list, 1, -1 do head(c, bx - 28, 5, 27, list[i]); bx = bx - 32 end
@@ -683,6 +741,13 @@ local function paint(c, w)
   c:Text(11, 7, x - 74, RW.name or "", 13, "accent")
   local y = 27 + (Q.Hub and Q.Hub.BarH() or 0)
   clock(c, 11, y + 8)
+  RW.over = nil
+  if board.ask then
+    y = RW.AskPanel(c, y + 34, w) + 4
+    c:Rect(11, y, w - 22, 1, "line", 0.8)
+    c:Button(10, y + 7, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
+    return y + 36
+  end
   headRow(c, y + 28, w)
   strip(c, 11, y + 71, w - 22, board.list)
   y = y + 84
@@ -784,7 +849,7 @@ end
 -- the run's name, and to each boss of the board the others by name (his card's helpers) and the guide book's picture of him
 local function dress(board)
   RW.name = (RG.DungeonName())
-  if board.part.title then RW.name = RW.name .. " - " .. L[board.part.title] end
+  if board.part.title and not board.ask then RW.name = RW.name .. " - " .. L[board.part.title] end
   local of = {}
   for _, e in ipairs(board.list) do of[e.b.name] = e; e.of = of end
   if not RW.pics or RW.pics.inst ~= RG.inst then
