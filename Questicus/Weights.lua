@@ -286,7 +286,8 @@ local cache = {}
 -- the weights of a class and spec (or, none picked, a role) at a level; dual = two one-handers worn. nil for a class / role with no table
 function GW.For(class, role, level, dual)
   local all = GW.AT60[class]
-  local key = (dual and all and all[role .. "_dw"]) and (role .. "_dw") or role
+  local dw = GW.Spec(role) .. "_dw" .. (GW.IsPvp(role) and "@pvp" or "")
+  local key = dual and all and all[dw] and dw or role
   local top = all and all[key]
   if not top then return nil end
   level = math.max(1, math.min(GW.TOP_LEVEL, level or 1))

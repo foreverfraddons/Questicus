@@ -11,6 +11,7 @@ Q.Flight = F
 
 F.version = 0
 local nodes, byId, byName, paths
+local onPath = {}               -- node -> some flight goes there or from there
 
 -- ------------------------------------------------------------------ data
 local function load()
@@ -50,6 +51,7 @@ local function load()
   end
   for _, p in pairs(spf.TaxiPaths or {}) do
     local a, b = tonumber(p.from), tonumber(p.to)
+    if a and b then onPath[a], onPath[b] = true, true end
     if a and b and p.seconds then
       paths[a] = paths[a] or {}
       paths[a][b] = p.seconds
@@ -186,21 +188,6 @@ function F:FlyTime(a, b)
   if a.i == b.i and not paths[a.id] and not paths[b.id] then return D.Dist(a, b) / 28 + 15 end
 end
 
--- nearest known flight master of your faction on the same continent
-function F:Nearest(p)
-  if not (p and Q.char) then return end
-  if p._fv == F.version then return p._fn or nil end
-  local best, bd
-  for _, n in ipairs(load()) do
-    if n.i == p.i and F:Known(n.id) and mine(n) then
-      local d = D.Dist(p, n)
-      if not bd or d < bd then best, bd = n, d end
-    end
-  end
-  p._fv, p._fn = F.version, best or false
-  return best, bd
-end
-
 -- the few known flight masters closest to a point (the nearest isn't always the best start)
 function F:NearestN(p, n)
   if not (p and Q.char) then return {} end
@@ -286,9 +273,11 @@ end
 function F:Cross(a, b, speed, eager)
   if not (a and b) or a.i == b.i then return end
   local best
+  -- (flying switched off, or not for now: other times, kept apart)
+  local foot = Q.prefs.flights == false or F.noFlyUntil and (GetTime and GetTime() or 0) < F.noFlyUntil
   -- the legs to and from the docks: one dock is reached from many places, so keep them per point
   local function leg(p, q)
-    local key = (q.dock or ("r" .. tostring(p.dock))) .. (eager and "e" or "") .. speed
+    local key = (q.dock or ("r" .. tostring(p.dock))) .. (eager and "e" or "") .. (foot and "f" or "") .. speed
     if not q.dock then p, q = q, p end      -- keep the cache on the place, not on the dock
     p._dk = (p._dv == F.version) and p._dk or {}
     p._dv = F.version
@@ -367,10 +356,12 @@ function F:Port(here, p)
   end
 end
 
+-- a node nobody flies from or to, with no flight master known there (the four towers of the Eastern Plaguelands): nothing to learn
+local function idle(n) return next(onPath) ~= nil and not onPath[n.id] and not F.Confirmed(n) end
 -- every flight master of your side: { node, known }
 function F:All()
   local out = {}
-  for _, n in ipairs(load()) do if mine(n) and (F:Known(n.id) or not F.Gone(n)) then out[#out + 1] = { n = n, known = F:Known(n.id) } end end
+  for _, n in ipairs(load()) do if mine(n) and (F:Known(n.id) or not F.Gone(n) and not idle(n)) then out[#out + 1] = { n = n, known = F:Known(n.id) } end end
   return out
 end
 -- unknown flight masters of your faction near a point (for "get the flight path")
@@ -379,7 +370,7 @@ function F:Unknown(p, radius)
   if not (p and Q.char) then return out end
   for _, n in ipairs(load()) do
     if n.i == p.i and not F:Known(n.id) and mine(n) and not (Q.char.noFP and Q.char.noFP[n.id]) then
-      if D.Dist(p, n) <= radius and not F.Gone(n) then out[#out + 1] = n end
+      if D.Dist(p, n) <= radius and not F.Gone(n) and not idle(n) then out[#out + 1] = n end
     end
   end
   return out
@@ -656,7 +647,9 @@ function F:Hearth()
 end
 -- seconds until it's ready (0 = now); nil if you don't have one, or the game doesn't tell
 function F:HearthCooldown()
-  if GetItemCount and GetItemCount(HS_ITEM) == 0 then return nil end
+  local count = C_Item and C_Item.GetItemCount or GetItemCount
+  local n = count and count(HS_ITEM)
+  if n and not Q.Secret(n) and n == 0 then return nil end
   local cd = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
   if not cd then return 0 end
   local start, dur = cd(HS_ITEM)
@@ -675,7 +668,7 @@ Q:On("HEARTHSTONE_BOUND", function()
 end)
 local hsCast
 Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
-  if unit ~= "player" or spell ~= HS_SPELL then return end
+  if unit ~= "player" or Q.Secret(spell) or spell ~= HS_SPELL then return end
   hsCast = GetTime and GetTime() or 0
 end)
 -- landed: that's where it takes you; the hearth step is done, replan from here

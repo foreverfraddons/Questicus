@@ -107,6 +107,7 @@ end)
 Q:On("CHAT_MSG_LOOT", function(msg)
   if not pendingItems or type(msg) ~= "string" or Q.Secret(msg) then return end
   if (GetTime and GetTime() or 0) - pendingItems.t > 3 then pendingItems = nil; return end
+  if Q.OwnLoot(msg) == false then return end          -- (somebody else's)
   local item = tonumber(msg:match("|Hitem:(%d+)"))
   local h = hist()[pendingItems.id]
   if item and h then h.items = h.items or {}; table.insert(h.items, item) end
@@ -157,14 +158,13 @@ function DT:TooltipLines(tt, s)
     end
   end
   if s.xp then
-    tt:AddLine(L("Reward: %s XP%s%s", s.xp, s.realXP and "" or " (estimate)",
+    tt:AddLine(L("Reward: %s XP%s%s", s.xp, s.realXP and "" or L[" (estimate)"],
       (s.money and s.money > 0) and ("  -  " .. DT.Money(s.money)) or ""), 0.9, 0.85, 0.7)
   end
 end
 
 -- ------------------------------------------------------------------ panel
 local function build()
-  local g = Q.db.guide
   frame = T.Window("QuesticusDetails", 320, 420, "Step details", nil)
   frame:SetFrameStrata("MEDIUM")
   frame.text = T.Text(frame, 12)
@@ -224,7 +224,7 @@ local function lines(s)
   local info = id and QS:Info(id)
   if info then
     add(c(dim, L("Quest level %d  -  needs level %d%s%s", info.level, info.min,
-      info.elite and "  -  elite" or "", info.dungeon and "  -  dungeon" or "")))
+      info.elite and "  -  " .. L["elite"] or "", info.dungeon and "  -  " .. L["dungeon"] or "")))
   end
   local port = Q.Guide.PortTip and Q.Guide.PortTip(s)
   if port then add(c(gold, L["Tip: "]) .. port) end
@@ -247,7 +247,7 @@ local function lines(s)
     local m = D:MapPos(tgt)
     local zone = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
     local dist = here and D.Dist(here, tgt)
-    add(L("Where: %s%s%s", tgt.key and D:Name(tgt.key) or "here",
+    add(L("Where: %s%s%s", tgt.key and D:Name(tgt.key) or L["here"],
       zone and ("  -  " .. zone.name) or "",
       (dist and dist < D.FAR) and ("  -  %d yd"):format(math.floor(dist)) or ""))
     local note = D:Note(tgt.key)
@@ -277,8 +277,8 @@ local function lines(s)
     add(" ")
     add(c(gold, L["Rewards"]))
     local xp, real, rec = QS.RewardXP(id, Q.player.level)
-    add(("  XP: %s%s"):format(xp, rec and c(dim, L[" (what the game says)"]) or (real and "" or c(dim, L[" (estimate - no data)"]))))
-    add("  Gold: " .. DT.Money(QS.RewardMoney(id)))
+    add(("  " .. L["XP"] .. ": %s%s"):format(xp, rec and c(dim, L[" (what the game says)"]) or (real and "" or c(dim, L[" (estimate - no data)"]))))
+    add("  " .. L["Gold"] .. ": " .. DT.Money(QS.RewardMoney(id)))
     local r = QS.Rewards(id)
     if r and r[3] then
       add(L["  Choose one:"])
@@ -323,7 +323,7 @@ local function lines(s)
       end
       add(" ")
       add(c(gold, L["Done together"]))
-      add("  With " .. table.concat(names, ", "))
+      add("  " .. L("With %s", table.concat(names, ", ")))
       if total > 0 then add(L("  The whole group took about %s", DT.Time(total))) end
     end
   end
@@ -337,7 +337,7 @@ local function lines(s)
     add(L["  Whole quest: about "] .. DT.Time(P.Effort(m)) .. c(dim, learned and L[" (work time learned from real runs)"] or ""))
     if not learned and Q.Learn then
       add(c(dim, L("  Kills: ~%d s each + %d s between pulls (%s)", math.floor(Q.Learn:TTK(0) + 0.5),
-        math.floor(Q.Learn:Gap() + 0.5), (Q.char.learn and Q.char.learn.ttkAll and Q.char.learn.ttkAll.n or 0) >= 5 and "learned" or "estimate")))
+        math.floor(Q.Learn:Gap() + 0.5), (Q.char.learn and Q.char.learn.ttkAll and Q.char.learn.ttkAll.n or 0) >= 5 and L["learned"] or L["estimate"])))
     end
   end
   local worked = id and Q.char.work and Q.char.work[id]
@@ -354,7 +354,7 @@ local function lines(s)
       add(c(gold, L["Chain"]))
       for _, q in ipairs(prev) do
         local t = D:Quest(q)
-        add("  After: " .. (t and t[1] or q) .. (QS.done[q] and c(good, L["  done"]) or c(bad, L["  not done"])))
+        add("  " .. L("After: %s", t and t[1] or q) .. (QS.done[q] and c(good, L["  done"]) or c(bad, L["  not done"])))
       end
       if x[7] then local t = D:Quest(x[7]); add(L["  Leads to: "] .. (t and t[1] or x[7])) end
     end
@@ -373,7 +373,7 @@ local function lines(s)
     for _, it in ipairs(h.items or {}) do add("    " .. itemLine(it)) end
   elseif h and h.acc then
     add(" ")
-    add(c(dim, L["Accepted "] .. DT.Time(time() - h.acc) .. " ago"))
+    add(c(dim, L("Accepted %s ago", DT.Time(time() - h.acc))))
   end
   return out
 end

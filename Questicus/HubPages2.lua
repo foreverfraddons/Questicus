@@ -291,7 +291,7 @@ end
 local function mobsPage(c, w, y)
   local set0, g = GR.Set(), GR.On()
   local loot = set0.goal == "loot" or (Q.player.level or 1) >= 60
-  if GR.list == nil and not GR.finding then GR.Search() end
+  GR.Fresh()
   local x = 0
   if (Q.player.level or 1) < 60 then x = x + c:Button(x, y, 0, 24, loot and L["Goal: loot"] or L["Goal: XP"], function() set0.goal = loot and "xp" or "loot"; GR.Search(); HB.Refresh() end,
     { tip = L["XP: the most XP an hour. Loot: the most coin an hour - gold, what vendors pay for the drops, skins if you skin."] }) + 6 end

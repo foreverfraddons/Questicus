@@ -275,6 +275,16 @@ local function getWord(id)
   -- (nowhere to go that anybody knows of: no button that does nothing)
 end
 HB.GetWord = getWord
+-- something to wear that you have already: "bags" or "bank"
+local function ownIt(id)
+  local eq = C_Item and C_Item.IsEquippableItem or IsEquippableItem
+  if eq then local ok, v = pcall(eq, id); if ok and v == false then return nil end elseif not GG.Item(id) then return nil end
+  return GV.InBags(id) and "bags" or not Q.Gear.IsWornID(id) and GG.Have(id) and "bank" or nil
+end
+local function haveWord(id, own)
+  if own == "bags" then return L["Put it on"] elseif own == "bank" then return L["in your bank"] end
+  return getWord(id)
+end
 -- the same for an option of the lists by level
 function HB.OptionWord(x)
   local own = GV.Own(x)
@@ -313,6 +323,7 @@ function HB.OptionTip(x)
     for i = 6, priced and 0 or #l do if l[i].price then line(l[i], i) break end end
     if up == false then t[#t + 1] = L["None of them was for sale at the last auction house scan."] end
   end
+  if x.pair then t[#t + 1] = L("Together with: %s", (K.ItemLook(x.pair))) end
   local more = {}
   for _, k in ipairs(GV.KINDS) do if x.kinds[k] and k ~= x.kind then more[#more + 1] = L[GV.KIND_NAME[k]] end end
   t[#t + 1] = #more > 0 and L("Also: %s", table.concat(more, ", ")) or false
@@ -328,8 +339,8 @@ end
 -- a wide row for an item: icon, name, where from, how much better, a button
 local function press(id, X)
   if X and X.worn then return end
-  if X and GV.Own(X) == "bags" then
-    if not HB.Wear(X.suffix and GV.BagLink(id, X.suffix) or id, X.inv) then HB.Say(L["Not in combat."]) end
+  if X and GV.Own(X) == "bags" or not X and ownIt(id) == "bags" then
+    if not HB.Wear(X and X.suffix and GV.BagLink(id, X.suffix) or id, X and X.inv) then HB.Say(L["Not in combat."]) end
     HB.Soon(0.5) return
   end
   HB.Go(id, X); HB.Soon()
@@ -358,7 +369,7 @@ function HB.ItemRow(c, x, y, w, id, o)
   c:Icon(tx, y + floor(h / 2) - 16, 32, icon, col)
   tx = tx + 42
   local right = x + w - 8
-  local word = X and HB.OptionWord(X) or not X and getWord(id) or nil
+  local word = X and HB.OptionWord(X) or not X and haveWord(id, ownIt(id)) or nil
   if not o.plain and g ~= "worn" and word then right = right - c:Button(right, y + floor(h / 2) - 12, o.bw or 0, 24, word, go, { right = true }) - 8 end
   local val = g == "worn" and L["you wear it"] or g == nil and "..." or type(g) == "number" and gainText(g) or ""
   c:Text(right, y + floor(h / 2) - (pts and 15 or 7), g == "worn" and 100 or 56, val, 12, GREEN, { right = true })
@@ -548,9 +559,9 @@ end, draw = function(c, w)
       para(L("Better in the finished outfit: %s", (K.ItemLook(pick.better))) .. "  " .. gainText(pick.gain or 0), "gold")
       if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
       para(GG.Where(pick.better), "text")
-      local own = GG.Have(pick.better)
-      local word = own and L["Put it on"] or getWord(pick.better)
-      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if not (own and HB.Wear(pick.better)) then HB.Go(pick.better) end HB.Soon(0.5) end); yy = yy + 32 end
+      local own = ownIt(pick.better)
+      local word = haveWord(pick.better, own)
+      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if own ~= "bags" then HB.Go(pick.better) elseif not HB.Wear(pick.better, pick.inv) then HB.Say(L["Not in combat."]) end HB.Soon(0.5) end); yy = yy + 32 end
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(pick.better, GG.Role()) end); yy = yy + 38
     elseif pick.done then para(L["As good as the list, or on it"], "good")
     elseif pick.empty then para(L["Nothing worn there yet"], GREEN)
@@ -572,8 +583,9 @@ end, draw = function(c, w)
     if not pick.done then
       if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
       para(GG.Where(id), "text")
-      local word = pick.have and L["Put it on"] or getWord(id)
-      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if not (pick.have and HB.Wear(id)) then HB.Go(id) end HB.Soon(0.5) end); yy = yy + 32 end
+      local own = ownIt(id)
+      local word = haveWord(id, own)
+      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if own ~= "bags" then HB.Go(id) elseif not HB.Wear(id, pick.inv) then HB.Say(L["Not in combat."]) end HB.Soon(0.5) end); yy = yy + 32 end
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(id, GG.Role()) end); yy = yy + 38
     end
     -- the next best ones for this slot
@@ -923,13 +935,14 @@ local function FMName(npc) local n = D.db.npc[npc]; return n and n[1] or Q.Farm.
 -- (WoW: Forever's own dungeons: the bosses people have reported, not every elite in there)
 local function bossesOf(e)
   if not Q.Dungeons.BossNames(e) then
+    -- (all of its parts: Blackrock Spire has two)
+    local out, seen = {}, {}
     for _, d in ipairs(Q.Farm.DUNGEONS) do
-      if d.area == e.area and not d.part then
-        local out = {}
-        for i, npc in ipairs(d.bosses) do out[i] = { name = FMName(npc), nid = npc } end
-        return out
+      if d.area == e.area then
+        for _, npc in ipairs(d.bosses) do if not seen[npc] then seen[npc] = true; out[#out + 1] = { name = FMName(npc), nid = npc } end end
       end
     end
+    if out[1] then return out end
   end
   return Q.Bosses:List(e)
 end
@@ -1059,7 +1072,7 @@ local function bossPage(c, w, y, e, b, ups)
       c:Text(x2 + 11, by + 3, 60, date and r.start and date("%m-%d", r.start) or "", 12, "dim")
       c:Text(x2 + 62, by + 3, 60, r.done and R.Clock(r.done) or "-", 12, "text")
       c:Text(x2 + 118, by + 3, 70, R.Money(R.Earned(r)), 12, "gold")
-      c:Text(x2 + w2 - 11, by + 3, w2 - 200, (BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp or 0) or tostring(r.xp or 0)) .. " XP", 12, "text", { right = true })
+      c:Text(x2 + w2 - 11, by + 3, w2 - 200, (BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp or 0) or tostring(r.xp or 0)) .. " " .. L["XP"], 12, "text", { right = true })
       by = by + 20
     end
     c:Card(x2, ry, w2, by - ry + 6, { under = true })
@@ -1262,11 +1275,12 @@ end, draw = function(c, w)
         c:Text(ix + iw - 8, iy + 5, 42, gainText(g), 12, GREEN, { right = true })
       end
     end
+    local tick = BT:CanTick(e.area)
     for i, b in ipairs(bosses) do
       local dead = BT:Killed(e.area, b.name) or b.nid and today[b.nid] or false
       local nm = Q.Bosses:Name(b)
-      c:Card(dx + 3, by, 202, 24, { flat = true, fn = function() BT:ShowBoss(e, b) end, right = function() BT:SetKilled(e.area, b.name, not BT:Killed(e.area, b.name)); HB.Soon() end,
-        tip = { nm, b.extra and L["Not in every run: rare, or he only comes when somebody brings something."] or false, L["Click: loot, stats and fight - right-click: tick off / undo"] } })
+      c:Card(dx + 3, by, 202, 24, { flat = true, fn = function() BT:ShowBoss(e, b) end, right = tick and function() BT:SetKilled(e.area, b.name, not BT:Killed(e.area, b.name)); HB.Soon() end or nil,
+        tip = { nm, b.extra and L["Not in every run: rare, or he only comes when somebody brings something."] or false, tick and L["Click: loot, stats and fight - right-click: tick off / undo"] or L["Click: loot, stats and fight"] } })
       c:Tick(dx + 10, by + 5, dead)
       c:Text(dx + 31, by + 5, 172, nm, 12, dead and "dim" or "text")
       drops(u and b.nid and u.npc[b.nid] or {}, by)

@@ -5,7 +5,6 @@
 local Q = Questicus
 local L = Q.L
 local D, GG, PG = Q.Data, Q.GearGuide, Q.ProfGuide
-local floor = math.floor
 local PROF = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting" }
 -- (raids that aren't open: nobody brings a pattern out of them)
 local SHUT = { [409] = true, [469] = true, [309] = true, [509] = true, [531] = true, [533] = true }

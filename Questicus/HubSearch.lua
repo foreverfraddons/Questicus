@@ -1,7 +1,6 @@
 -- A search box for a page of the big window, with suggestions under it while you type (user 2026-12-23: "Add Search bar to
 -- reputations tab with suggestions"). The page says what can be found; the box finds, lists and picks.
 local Q = Questicus
-local L = Q.L
 local T = Q.T
 local HB = Q.Hub
 local S = {}

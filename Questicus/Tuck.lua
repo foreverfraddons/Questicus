@@ -87,7 +87,7 @@ function TK.Dist()
 end
 -- Skip on a step, as the guide's own button has it
 function TK.SkipLabel(s) return s and s.run and s.task and s.task.done and "Done" or "Skip" end
-function TK.CanSkip(s) return s ~= nil and not (s.task and s.task.farm and #P.steps < 2) end
+function TK.CanSkip(s) return Q.Guide.CanSkip(s) end
 -- the ring of the round button: the farm that runs, else your level; nil = nothing to show
 function TK.Part()
   local s = Q.Farm and Q.Farm.Strip and Q.Farm.Strip()

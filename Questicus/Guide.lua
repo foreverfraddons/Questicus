@@ -23,7 +23,7 @@ local ICON = {
   zeppelin = "Interface\\Icons\\INV_Misc_Spyglass_03",
 }
 GD.ICON = ICON
-local gold, white, dim, good, accent = T.HEX.gold, T.HEX.white, T.HEX.dim, T.HEX.good, T.HEX.accent
+local gold, white, dim, good = T.HEX.gold, T.HEX.white, T.HEX.dim, T.HEX.good
 local function c(hex, s) return "|cff" .. hex .. s .. "|r" end
 
 local frame, cur, rows = nil, nil, {}
@@ -174,7 +174,7 @@ local function sourceHint(id, text)
       if who and who ~= "" then
         if l.kind == "buy" then return c(dim, L[" (sold by "] .. who .. ")") end
         if l.recipe then return c(dim, " " .. L("(recipe from %s)", who)) end
-        return c(dim, (kind == "o" and " (from " or " (drops from ") .. who .. ")")
+        return c(dim, " " .. (kind == "o" and L("(from %s)", who) or L("(drops from %s)", who)))
       end
     end
   end
@@ -347,7 +347,8 @@ function GD:TargetNow(index, s)
       Q.Spots.entries = entries
       -- a mob for this step in view: don't point at a marker somewhere else - the spot of that mob
       -- nearest to you (the arrow says it's right there when it's close)
-      local vis, close = Q.Spots.Visible and Q.Spots.Visible(entries)
+      local vis, close
+      if Q.Spots.Visible then vis, close = Q.Spots.Visible(entries) end
       GD.inView = vis and { src = vis, close = close } or nil
       local pick
       if vis and here then
@@ -381,7 +382,6 @@ end
 -- Returns "Name (Quest)" strings; also fills GD.wayKeys (npc keys) for the nameplate marks.
 function GD:OnTheWay(s)
   local out, keys, named = {}, {}, {}
-  GD.wayKeys = keys
   -- (an escort: nothing else on the way - you stay with the one you're escorting)
   if GD.EscortOf(s) then return out end
   local here = D:PlayerPos()
@@ -702,9 +702,24 @@ local function newRow(parent)
   return r
 end
 
+-- can the step be left out? (a boat and what a run needs first can't: everything after them hangs on it)
+function GD.CanSkip(s)
+  if not s or s.task and s.task.farm and #P.steps < 2 then return false end
+  if s.run or s.quests and s.quests[1] or s.item then return s.type ~= "prep" end
+  return s.type == "hearth" or s.type == "fly" or s.type == "explore" or s.type == "fp" or s.type == "task" and s.task ~= nil
+end
+function GD.SkipTip(s)
+  if s.run then return s.task.done and L["This is done: go on with the next step"] or L["Leave it out of this run"] end
+  if s.task and s.task.grind then return L["On to the next mobs of the loop"] end
+  if s.type == "hearth" then return L["Leave the hearthstone out of the route for 30 minutes"] end
+  if s.type == "fly" then return L["Run instead for the next 10 minutes"] end
+  if s.task or s.type == "explore" or s.type == "fp" or s.type == "buy" then return L["Leave this for later"] end
+  return L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
+end
 -- Skip on the step you're on (the guide's button and the big window's)
 function GD.SkipStep()
   local s = P.steps[GD.focus]
+  if not GD.CanSkip(s) then return end
   if s and s.run and Q.RunGuide then Q.RunGuide.Next(s); return end
   if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
   if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
@@ -714,8 +729,20 @@ function GD.SkipStep()
     for _, id in ipairs(s.quests) do Q.char.skipped[id] = true end
     GD.focus = 1
     P:SkipQuest(s.quests[1])
-  elseif s and s.item then
-    P.vendorUps = nil
+  elseif s then
+    -- (the way there, or something that isn't a quest: as "Skip for now" in its menu)
+    local t = GetTime and GetTime() or 0
+    if s.type == "hearth" then Q.Flight.noHearthUntil = t + 1800
+    elseif s.type == "fly" then Q.Flight.noFlyUntil = t + 600
+    elseif s.type == "explore" then P.later["explore" .. s.area.key] = true
+    elseif s.type == "fp" then P.later["fp" .. s.node.id] = true
+    elseif s.item then P.later["buy" .. s.item] = true
+    elseif s.task and tostring(s.task.key):find("^helpfocus:") then
+      GD.focus = 1
+      if Q.Party and Q.Party.EndHelp then Q.Party.EndHelp(true) end
+      return
+    elseif s.task then P.later["task" .. s.task.key] = true end
+    GD.focus = 1
     P:Build()
   end
 end
@@ -1607,7 +1634,7 @@ function GD:Refresh()
   local ttl = Q.Details and Q.Details:TimeToLevel()
   local w = frame:GetWidth() or WIDTH
   local full = L("Level %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100)) ..
-    (ttl and ("  -  " .. ttl .. " to " .. (lv + 1)) or "")
+    (ttl and "  -  " .. L("%s to %d", ttl, lv + 1) or "")
   -- narrow window: just the level and %, then only the %
   local mid, short = L("Lv %d  %d%%", lv, math.floor(xp / math.max(1, max) * 100)), ("%d%%"):format(math.floor(xp / math.max(1, max) * 100))
   frame.lvl:SetText(w >= 330 and full or (w >= 280 and mid or short))
@@ -1801,10 +1828,8 @@ function GD:Refresh()
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)
     cur.skip:SetText(s.run and s.task.done and L["Done"] or L["Skip"])
-    cur.skip.tip = s.run and (s.task.done and L["This is done: go on with the next step"] or L["Leave it out of this run"])
-      or s.task and s.task.grind and L["On to the next mobs of the loop"] or s.task and s.task.farm and L["Leave this for later"]
-      or L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
-    cur.skip:SetShown(not (s.task and s.task.farm and #P.steps < 2)); cur.map:Show()
+    cur.skip.tip = GD.SkipTip(s)
+    cur.skip:SetShown(GD.CanSkip(s)); cur.map:Show()
   end
   -- layout of the current box
   if not GD.foldKey then GD.foldH = nil end

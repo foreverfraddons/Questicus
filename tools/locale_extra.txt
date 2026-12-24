@@ -25,7 +25,6 @@ Show rares and notable drops on the map
 Hold Shift when talking to skip it once. Escort quests always ask first.
 Turn in finished quests automatically
 Step-by-step guide window
-Waypoint arrow
 Pins on the world map
 Pins on the minimap
 Every quest you can pick up on the map (not just the route)
@@ -38,7 +37,6 @@ Elite
 Rare elite
 Boss
 Rare
-Boss loot
 Quest items
 Recipes
 World drops
@@ -123,7 +121,6 @@ Dodge
 Block
 Weapon damage
 Ranged weapon damage
-Weapon damage (casters)
 One-hand axes
 Two-hand axes
 Bows
@@ -150,7 +147,6 @@ I'm keeping what I have
 Not worth going for
 Maximize
 Minimize
-Damage
 Changed
 Fixed
 Setup questions again
@@ -170,10 +166,6 @@ Forget your own weights for this role and use the defaults again.
 Put in a list of /way lines: followed one after the other.
 Clear my waypoints
 Back to the route.
-Pick colour
-The marker's colour
-Beam colour
-The beam's colour
 Record a patrol
 Record the path of a mob that walks around (target it, then follow it). Shown as a line on the map.
 Rare, level %s
@@ -195,7 +187,6 @@ On the way to the
 : flying is faster
 rebuild the route now
  steps planned
-Linked pin
 
 # Secrets.lua notes and tasks
 Mason Connery is chained up near the end of Alcaz Prison. Leave The Questioner (at the entrance) alive until you have his quest.
@@ -254,22 +245,13 @@ Accent
 Titles
 Text
 Soft text
-Chevrons
-Needle
-Dart
-Broad
-By direction
-Theme colour
-My colour
 # layout mode (Layout.lua ELEMS: labels and notes)
 Guide
 Arrow
 Pop-ups
-Boss tracker
 # stat weights (Gear.lua G.STAT_NAMES)
 Feral attack power
 Spell damage
-School spell damage
 Spell penetration
 Haste
 Expertise
@@ -636,7 +618,6 @@ Secrets mode: %s
 Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that.
 Shaman
 Toys, pets and mounts
-Unsolved - not routed
 Warlock
 Warrior
 secrets mode off - back to the normal route
@@ -696,7 +677,6 @@ One-handed weapons
 Off hand
 Two-handed weapons
 Relic
-Plan
 Before raids
 Raids
 PvP
@@ -711,7 +691,6 @@ Pix Xizzix in Booty Bay
 Every boss of a level 55+ dungeon gives a Tarnished Undermine Real once a day, some last bosses two or three. He sells rings, cloaks, belts, trinkets and relics for them - you can hold 250, so spend them.
 Dungeon Set 2
 Your class set, upgraded piece by piece from level 58. You only need the bracers of the first set to start; the last pieces ask for Honored with the Argent Dawn.
-The way to Onyxia
 A long chain through Blackrock Depths and Blackrock Spire. It ends with the Drakefire Amulet - without it in your bags you can't enter Onyxia's Lair. Barrow Deeps and Hyjal Summit need no such chain.
 Key to Upper Blackrock Spire
 The Seal of Ascension: three gems from Lower Blackrock Spire bosses, then the flame of Emberstrife in Dustwallow Marsh. One key opens the door for the whole group.
@@ -772,10 +751,8 @@ Shadow damage
 To do
 Pick your spec
 Menu
-Ends what the route is doing and asks again what you'd like to do.
 Gear before raids
 Best enchants
-Quests, keys and raid access
 Your professions
 Raid gear
 Shield
@@ -1060,3 +1037,11 @@ On other characters
 Levels 15 to 25
 Levels 26 to 45
 Levels 46 to 60
+Wand damage
+Off-hand damage
+Weights: WoWSims Forever at level 60, scaled to your level
+Weights: class guides for level 60, scaled to your level
+Weights: an estimate from similar classes, scaled to your level
+Weights: your own (Options > Stat weights)
+The route only follows the quests in your log. Click: new quests to pick up as well.
+Unguided: the route only does and hands in the quests in your log, nothing new to pick up.

@@ -62,6 +62,9 @@ function FM.BossName(npc)
   return n and D:Name("c" .. npc) or (npc == 1853 and "Darkmaster Gandling") or ("NPC " .. npc)
 end
 
+-- a battleground in the game's language
+local BG_AREA = { ["Alterac Valley"] = 2597, ["Warsong Gulch"] = 3277, ["Arathi Basin"] = 3358 }
+function FM.BGName(name) return BG_AREA[name] and Q.GearGuide.AreaName(BG_AREA[name]) or name end
 -- ------------------------------------------------------------------ today: what you've killed, until the daily reset
 local function now() return (GetServerTime and GetServerTime()) or (time and time()) or 0 end
 function FM.ResetIn()
@@ -525,6 +528,8 @@ local function questSet(f)
   local src = FM.Sources(f.fac)
   if f.noq then src.shut = src.shut + #src.quests; src.quests = {} end
   f.way = FM.BestWay(f.fac, src)
+  -- (quests were what you picked: back to them once your log is another one)
+  if f.noq and f.way and f.way ~= "quests" then f.back = Q.Quests.logCount or 0 end
   if f.way == "quests" then f.wait = src.laterMin; return nil end                          -- (more of them when you're higher)
   if not f.way then
     Q:Print(src.shut > 0 and L("%s: nothing you can do for it now - its other quests need something first.", FM.FacName(f.fac)) or L("%s: every quest Questicus knows for it is done.", FM.FacName(f.fac)))
@@ -541,8 +546,15 @@ Q:On("QC_PLAN_UPDATED", function()
   f.noq = true
   P:Replan(0.2)
 end)
-Q:On("QC_QUESTS_CHANGED", function() local f = Q.char and Q.char.farm; if type(f) == "table" then f.noq = nil end end)
-Q:On("PLAYER_LEVEL_UP", function() local f = Q.char and Q.char.farm; if type(f) == "table" then f.noq = nil end end)
+local function again(level)
+  local f = Q.char and Q.char.farm
+  if type(f) ~= "table" then return end
+  if f.back and not level and f.back == (Q.Quests.logCount or 0) then return end
+  f.noq = nil
+  if f.back then f.way, f.back = "quests", nil end
+end
+Q:On("QC_QUESTS_CHANGED", function() again() end)
+Q:On("PLAYER_LEVEL_UP", function() again(true) end)
 local function nearest(points)
   local here, bp, bd = D:PlayerPos(), nil, nil
   for _, p in ipairs(points or {}) do
@@ -599,7 +611,7 @@ local function route()
     local here, list = inside(), {}
     for i, d in ipairs(FM.DUNGEONS) do
       local left, all = FM.Left(d)
-      if left > 0 and not (Q.char.noTask and Q.char.noTask["farm:" .. d.key]) then
+      if left > 0 then                             -- (those you took off the route: FM.Steps)
         local p, dist = nearest(D:Entrance(d.area))
         list[#list + 1] = { d = d, left = left, all = all, p = p, i = i, here = here == d.area, far = (dist or 1e7) >= 1e7 }
       end
@@ -625,7 +637,7 @@ local function route()
     return steps
   end
   -- reputation
-  local go = FM.ToGo(f.fac, f.stand)
+  local go, v = FM.ToGo(f.fac, f.stand)
   if reached(f) then
     local p
     if f.item then
@@ -641,6 +653,12 @@ local function route()
     return steps
   end
   local src = FM.Sources(f.fac)
+  -- (its mobs count only up to a standing, a hand-in can be used up: on with the next best way)
+  if (f.way == "mobs" and #src.mobs == 0) or (f.way == "again" and #src.again == 0) then
+    if f.noq then src.quests = {} end
+    local w = FM.BestWay(f.fac, src)
+    if w and w ~= f.way then f.way = w; return route() end
+  end
   if f.way == "bg" and src.bg then
     local spots = {}
     for id, n in pairs(D.db.npc) do
@@ -651,13 +669,13 @@ local function route()
     end
     local lines = {}
     for i, w in ipairs(src.bg.ways) do lines[i] = "  - " .. L[w] end
-    steps[1] = step("bg", L("Play %s", Q.Color(T.HEX.gold, src.bg.map)) .. "  " .. L["- join at a battlemaster or from your own PvP window"], L("Play %s", src.bg.map), nearest(spots), lines, "Interface\\Icons\\INV_BannerPVP_0" .. (side() == "H" and 1 or 2))
+    steps[1] = step("bg", L("Play %s", Q.Color(T.HEX.gold, FM.BGName(src.bg.map))) .. "  " .. L["- join at a battlemaster or from your own PvP window"], L("Play %s", FM.BGName(src.bg.map)), nearest(spots), lines, "Interface\\Icons\\INV_BannerPVP_0" .. (side() == "H" and 1 or 2))
   elseif f.way == "mobs" then
     for i = 1, min(8, #src.mobs) do
       local m = src.mobs[i]
       local p = nearest(m[4])
       local cap = min(FM.NEED[m[5]] or 42000, FM.NEED[f.stand])
-      local lines = { "  " .. L("+%d for each - about %s kills for the rest", m[2], FM.Num(go / m[2])) }
+      local lines = { "  " .. L("+%d for each - about %s kills for the rest", m[2], FM.Num(ceil(max(0, min(go, cap - v)) / m[2]))) }
       if m[5] < f.stand then lines[2] = "  " .. L("Counts until you are %s", L[Q.Gear.STANDING[m[5]] or "Exalted"]) end
       steps[#steps + 1] = step("mob" .. m[1], L("Kill %s", Q.Color(T.HEX.gold, D:Name("c" .. m[1]))), L("Kill %s", D:Name("c" .. m[1])), p, lines, "Interface\\Icons\\INV_Sword_04")
     end
@@ -862,7 +880,7 @@ function FM.Ways(fac, src)
   local out
   src, out = src or FM.Sources(fac), {}
   local function way(key, sub) out[#out + 1] = { key = key, name = WAY[key], sub = sub } end
-  if src.bg then way("bg", src.bg.map .. ": " .. (FM.BGOpen(src.bg.map) == false and L["you can't join it yet"] or L[src.bg.ways[1]])) end
+  if src.bg then way("bg", FM.BGName(src.bg.map) .. ": " .. (FM.BGOpen(src.bg.map) == false and L["you can't join it yet"] or L[src.bg.ways[1]])) end
   if #src.quests > 0 then
     way("quests", L("%d quests left, %s reputation in all", #src.quests, FM.Num(src.points)) .. (src.later > 0 and ", " .. L("%d more from level %d", src.later, src.laterMin) or ""))
   elseif src.later > 0 then way("quests", L("%d more from level %d", src.later, src.laterMin)); out[#out].later = true

@@ -64,13 +64,13 @@ function M:Rebuild()
       end
     else
       for _, k in ipairs((QS:Info(id) or {}).enders or {}) do
-        if k:sub(1, 1) == "c" then givers[tonumber(k:sub(2))] = "Turn in: " .. (e.title or "") end
+        if k:sub(1, 1) == "c" then givers[tonumber(k:sub(2))] = L["Turn in: "] .. (e.title or "") end
       end
     end
   end
   local function giver(s)
     if (s.type == "accept" or s.stop and s.stop.kind == "accept") and s.point and s.point.key and s.point.key:sub(1, 1) == "c" then
-      givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or ("Quest: " .. (s.title or s.titles and s.titles[1] or ""))
+      givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or (L["Quest: "] .. (s.title or s.titles and s.titles[1] or ""))
     end
   end
   for _, s in ipairs(P.steps or {}) do
@@ -222,7 +222,6 @@ end
 
 -- Real raid markers are NOT possible: SetRaidTarget is protected in WoW Forever (ADDON_ACTION_FORBIDDEN
 -- when an addon calls it), so Questicus only draws its own X / star icons.
-function M:Raid() end
 
 Q:On("NAME_PLATE_UNIT_ADDED", function(unit) M:Plate(unit) end)
 Q:On("NAME_PLATE_UNIT_REMOVED", function(unit)
@@ -312,7 +311,7 @@ local function tipLine(tt)
 end
 Q:Command("mobinfo", "money per kill and skinning on mob tooltips on / off", function()
   Q.db.marks.mobInfo = Q.db.marks.mobInfo == false
-  Q:Print(L["mob tooltips: "] .. (Q.db.marks.mobInfo and "on" or "off"))
+  Q:Print(L["mob tooltips: "] .. (Q.db.marks.mobInfo and L["on"] or L["off"]))
 end)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, tipLine)

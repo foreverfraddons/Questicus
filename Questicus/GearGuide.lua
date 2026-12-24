@@ -405,7 +405,8 @@ function GG.Go(id)
   local r = GG.Item(id)
   local say
   if not Q.Gear.IsWornID(id) and GG.Have(id) then
-    Q:Print(L("%s: you have it already - put it on.", GG.Name(id)))
+    if Q.GearLevel.InBags(id) or Q.Gear.IsWornID(id) then Q:Print(L("%s: you have it already - put it on.", GG.Name(id)))
+    else Q:Print(GG.Name(id) .. ": " .. L["in your bank"]) end
     return "have"
   end
   -- Reals or a standing first: the farm for it, until you have enough
@@ -696,7 +697,7 @@ local function planRows(out, plan, role, slot, list, inv)
     end
     return true
   end
-  local function done(id, better, gain) rows[#rows + 1] = { slot = slot, done = true, id = id, better = better, gain = gain } end
+  local function done(id, better, gain, i) rows[#rows + 1] = { slot = slot, done = true, id = id, better = better, gain = gain, inv = i } end
   -- (worn and planned: done. Then what you wear is measured against what the plan has instead)
   for k = #wear, 1, -1 do
     for j = #want, 1, -1 do
@@ -710,11 +711,11 @@ local function planRows(out, plan, role, slot, list, inv)
     local pts = plan.points(x.inv)
     -- (raid gear from the lists, a "Use:" item the guides name, or as good as the plan's within 5%: fine as it is)
     if e and (raid[e.id] or e.pts <= 0 and named[e.id] or loss <= math.max(0.5, pts * GG.CLOSE / 100)) then done(e.id)
-    elseif e and GG.InTop(list, e.id, e.pts, role) then done(e.id, x.id, loss)
+    elseif e and GG.InTop(list, e.id, e.pts, role) then done(e.id, x.id, loss, e.inv)
     else
       local now = Q.Gear.Compare(x.id, 60, false, role, true)
       rows[#rows + 1] = { slot = slot, id = x.id, star = star[x.id], gain = loss, pct = pts > 0 and loss / pts * 100 or 100, empty = e == nil, have = GG.Have(x.id),
-        now = now and now.gain or nil, plan = true, over = e and e.id }
+        now = now and now.gain or nil, plan = true, over = e and e.id, inv = e and e.inv or nil }
     end
   end
   table.sort(rows, function(a, b) if (a.done or false) ~= (b.done or false) then return a.done == true end return (a.gain or 0) > (b.gain or 0) end)

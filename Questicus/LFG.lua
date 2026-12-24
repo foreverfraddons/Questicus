@@ -2,7 +2,6 @@
 -- finder button (addon code opening the group finder breaks it). Q.SecureOverlay: the same for any macro.
 local Q = Questicus
 local L = Q.L
-local T = Q.T
 local LF = {}
 Q.LFG = LF
 local cfg = function()

@@ -710,8 +710,9 @@ function PG.FarmFor(item, n, line0, depth)
   local r = mk and D.db.recipe[mk]
   if r and (depth or 0) <= 3 then
     local out = {}
+    local crafts = math.ceil(n / (PG.Yield and PG.Yield(mk) or 1))         -- (two bars from one smelting)
     for it, c in pairs(r.re) do
-      for _, e in ipairs(PG.FarmFor(it, c * n, line0, (depth or 0) + 1) or {}) do out[#out + 1] = e end
+      for _, e in ipairs(PG.FarmFor(it, c * crafts, line0, (depth or 0) + 1) or {}) do out[#out + 1] = e end
     end
     -- (two parts of the same ore are one line)
     local sum, one = {}, {}
@@ -1045,6 +1046,7 @@ local function learned()
   if Q.Hub and Q.Hub.Shown("prof") then Q.Hub.Soon(0.1) end
 end
 Q:On("LEARNED_SPELL_IN_TAB", learned)
+Q:On("LEARNED_SPELL_IN_SKILL_LINE", learned)       -- (its newer name)
 Q:On("NEW_RECIPE_LEARNED", learned)
 -- the profession window knows best which recipes you have
 Q:On("TRADE_SKILL_LIST_UPDATE", function()

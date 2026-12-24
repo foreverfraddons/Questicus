@@ -3,12 +3,11 @@
 -- chains come from ForeverDB: from the last quest back through everything it needs, so a chain that changes there changes
 -- here. Steps without a quest (a key a boss drops) are written by hand. The page: HubPages3.lua.
 local Q = Questicus
-local L = Q.L
 local D = Q.Data
 local QS = Q.Quests
 local AT = {}
 Q.Attune = AT
-local max, min = math.max, math.min
+local min = math.min
 
 -- goal = the last quest (per side); item = what you get (in your bags or bank: done); area = the place (ForeverDB's dungeon);
 -- per = "you" (everybody needs his own) / "group" (one is enough) - said: its text says so already; open = false: the place isn't open yet;

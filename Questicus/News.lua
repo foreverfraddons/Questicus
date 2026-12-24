@@ -115,9 +115,9 @@ function N:Show(since, title)
   win.text:SetText(N.Text(entries))
   win.body:SetHeight(math.max(1, (win.text:GetStringHeight() or 0) + 8))
   win.scroll:SetVerticalScroll(0)
-  local newest = Q.db.newestSeen
+  local newest = Q.db.newestSeen or N.heard
   win.update:SetText(newest and N.Newer(newest, Q.version)
-    and ("Version " .. newest .. L[" is out - update on CurseForge."]) or "")
+    and (L["Version "] .. newest .. L[" is out - update on CurseForge."]) or "")
   win:Show()
 end
 
@@ -155,7 +155,8 @@ end
 local function canSend()
   if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
   if InCombatLockdown and InCombatLockdown() then return false end
-  local inInst, kind = IsInInstance and IsInInstance()
+  local inInst, kind
+  if IsInInstance then inInst, kind = IsInInstance() end
   if inInst and (kind == "raid" or kind == "party") and C_ChatInfo.InChatMessagingLockdown then
     local ok, locked = pcall(C_ChatInfo.InChatMessagingLockdown)
     if ok and locked then return false end
@@ -184,20 +185,34 @@ function N.Broadcast()
   if g then send(g) end
 end
 
-function N.OnMessage(prefix, text, channel)
+-- a version somebody has: for this session at once, for later only when two people say so (one test build, or one joker, made the
+-- notice come back at every login) and no longer than two weeks
+local said = {}
+local function heard(v, sender)
+  local mine, theirs = tonumber((Q.version or ""):match("^%d+")) or 0, tonumber(v:match("^%d+")) or 0
+  if theirs > mine + 1 then return false end
+  if not N.heard or N.Newer(v, N.heard) then N.heard = v end
+  local who = type(sender) == "string" and not Q.Secret(sender) and sender or "?"
+  said[v] = said[v] or {}
+  said[v][who] = true
+  local n = 0
+  for _ in pairs(said[v]) do n = n + 1 end
+  if n >= 2 and (not Q.db.newestSeen or not N.Newer(Q.db.newestSeen, v)) then Q.db.newestSeen, Q.db.newestAt = v, time and time() or 0 end
+  return true
+end
+function N.OnMessage(prefix, text, channel, sender)
   if prefix ~= PREFIX or type(text) ~= "string" or Q.Secret(text) then return end
   local v = text:match("^V:(%d+%.%d+%.?%d*)$")
   if not v then return end
   if N.Newer(v, Q.version) then
-    if not Q.db.newestSeen or N.Newer(v, Q.db.newestSeen) then Q.db.newestSeen = v end
-    tell(v)
+    if heard(v, sender) then tell(v) end
   elseif N.Newer(Q.version, v) and channel then
     send(channel)          -- they're behind: answer with ours so they hear about it
   end
 end
 
 if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.RegisterAddonMessagePrefix, PREFIX) end
-Q:On("CHAT_MSG_ADDON", function(prefix, text, channel) N.OnMessage(prefix, text, channel) end)
+Q:On("CHAT_MSG_ADDON", function(prefix, text, channel, sender) N.OnMessage(prefix, text, channel, sender) end)
 
 local groupWait = false
 Q:On("GROUP_ROSTER_UPDATE", function()
@@ -209,6 +224,7 @@ end)
 Q:On("PLAYER_LOGIN", function()
   Q.db.news = Q.db.news or {}
   -- seen a newer version last time and still not updated: remind once
+  if Q.db.newestSeen and (time and time() or 0) - (Q.db.newestAt or 0) > 14 * 86400 then Q.db.newestSeen, Q.db.newestAt = nil, nil end
   if Q.db.newestSeen and N.Newer(Q.db.newestSeen, Q.version) then
     Q.After(8, function() tell(Q.db.newestSeen) end)
   elseif Q.db.newestSeen then
@@ -221,5 +237,5 @@ end)
 Q:Command("news", "what's new in this version (patch notes)", function() N:Show(nil) end)
 Q:Command("newsoff", "don't open the patch notes by themselves after an update (toggle)", function()
   Q.db.newsOff = not Q.db.newsOff
-  Q:Print(L["patch notes after an update: "] .. (Q.db.newsOff and L["off (type /qc news to read them)"] or "on"))
+  Q:Print(L["patch notes after an update: "] .. (Q.db.newsOff and L["off (type /qc news to read them)"] or L["on"]))
 end)

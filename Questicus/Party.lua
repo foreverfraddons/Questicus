@@ -164,10 +164,10 @@ Q:On("QC_PLAN_UPDATED", function()
 end)
 
 -- ------------------------------------------------------------------ the follower's side
-local incoming = {}            -- version -> { parts }
+local incoming = {}            -- (of the leader you follow) version -> { parts }
 local function stopSync(quiet)
   local was = P.sync
-  P.sync = nil
+  P.sync, incoming = nil, {}
   if S.ForgetAsks then S.ForgetAsks() end
   if was then
     if not quiet then Q:Print(L("You no longer follow %s's route.", was.leader or "?")) end
@@ -179,6 +179,11 @@ end
 S.Stop = stopSync
 
 local function applyRoute(leader, route)
+  -- (the same as before - the leader says it again for whoever asked: nothing to plan anew)
+  local mine = 0
+  for _ in pairs(QS.done or {}) do mine = mine + 1 end
+  mine = mine .. ":" .. (QS.logCount or 0) .. ":" .. (Q.player.level or 0)      -- (what is yours to do may have changed since)
+  if P.sync and P.sync.leader == leader and P.sync.route == route and P.sync.mine == mine and not Q.char.paused then return end
   local order, quests, list = {}, {}, {}
   local n = 0
   for k in route:gmatch("[^,]+") do
@@ -229,7 +234,7 @@ local function applyRoute(leader, route)
     Q:Print(L["Your route isn't paused any more - you follow the leader's route now."])
     Q:Send("QC_PREFS_CHANGED")
   end
-  P.sync = { leader = leader, order = order, quests = quests, list = list, alias = alias, at = now(),
+  P.sync = { leader = leader, route = route, mine = mine, order = order, quests = quests, list = list, alias = alias, at = now(),
     focus = keep and old.focus or nil, focusHad = keep and old.focusHad or nil, focusAt = keep and old.focusAt or nil }
   local can, have, total = 0, 0, 0
   for id in pairs(quests) do
@@ -243,7 +248,9 @@ local function applyRoute(leader, route)
 end
 
 local function follow(leader)
-  if not leader then return end
+  -- (the question can stand there longer than the group)
+  if not leader or leader ~= leaderName() then return end
+  incoming = {}
   P.sync = { leader = leader }            -- (no order yet: your own route until the leader's arrives)
   send("S")
   Q:Print(L("Following %s's route. /qc sync to stop.", leader))
@@ -316,7 +323,7 @@ function S.OnMessage(prefix, text, ch, sender)
       ask(who)
     end
   elseif text == "S" then
-    if amLeader() then S.followers[who] = true; Q.After(0.5, function() S.SendRoute(true) end) end
+    if amLeader() then S.followers[who] = true; Q.Throttle("partyroutesend", 2, function() S.SendRoute(true) end) end
   elseif text == "U" then
     S.followers[who] = nil
     if S.extras[who] then S.extras[who] = nil; P:Replan(0.5) end
@@ -342,12 +349,17 @@ function S.OnMessage(prefix, text, ch, sender)
     local v, n, total, part = text:match("^R:(%d+):(%d+)/(%d+):(.*)$")
     if not v or not (P.sync and P.sync.leader == who) then return end
     v, n, total = tonumber(v), tonumber(n), tonumber(total)
-    local buf = incoming[v] or { parts = {}, got = 0 }
+    if total < 1 or total > 40 or n < 1 or n > total then return end
+    local buf = incoming[v]
+    -- (another route under the same number: the leader reloaded)
+    if not buf or buf.total ~= total or buf.parts[n] and buf.parts[n] ~= part then buf = { parts = {}, got = 0, total = total } end
     incoming[v] = buf
     if not buf.parts[n] then buf.parts[n] = part; buf.got = buf.got + 1 end
     if buf.got >= total then
       incoming = {}
-      applyRoute(who, table.concat(buf.parts, "", 1, total))
+      local route = table.concat(buf.parts, "", 1, total)
+      -- (an empty one: the leader has none right now - what you have stays)
+      if route ~= "" or not P.sync.order then applyRoute(who, route) end
     end
   end
 end
@@ -641,6 +653,8 @@ showNext = function()
     fcard.no = T.Button(fcard, L["Not now"], 90, 22)
     fcard.no:SetPoint("LEFT", fcard.go, "RIGHT", 8, 0)
     fcard.no:SetScript("OnClick", function() S.Answer(false) end)
+    -- (closing it is an answer too: the next one waits behind it)
+    if fcard.close then fcard.close:SetScript("OnClick", function() S.Answer(false) end) end
   end
   local note = canDo(r.id) and L["Focus puts it first in your route - and in theirs."]
     or L("You can't do this quest yourself - Focus puts a \"Help %s\" step first in your route.", r.who)
@@ -664,7 +678,7 @@ local function onFocusMessage(who, text)
     for _, r in ipairs(S.requests) do if r.who == who and r.id == id then r.at = now(); return true end end
     if #S.requests >= 8 then return true end
     S.requests[#S.requests + 1] = { who = who, id = id, point = readPoint(rest), at = now() }
-    if #S.requests == 1 then showNext() end
+    if not (fcard and fcard:IsShown()) then showNext() end
   elseif kind == "FE" or kind == "FP" then
     if not amLeader() then return true end
     local h = S.helpFocus
@@ -740,9 +754,12 @@ local function rosterChanged()
     if S.helpFocus then S.helpFocus = nil; P:Replan(0.2) end
     wipe(S.requests)
     if fcard then fcard:Hide() end
+    if card then card:Hide() end
+    if next(S.extras) then S.extras = {}; P:Replan(0.2) end
     return
   end
   local leader = leaderName()
+  if card and card:IsShown() and card.leader ~= leader then card:Hide() end
   -- the one you followed isn't leading any more
   if P.sync and P.sync.leader ~= leader then stopSync() end
   if amLeader() then
@@ -755,7 +772,10 @@ local function rosterChanged()
     S.lastCount = n
     -- followers who left the group
     for name in pairs(S.followers) do
-      if not S.InGroup(name) then S.followers[name] = nil end
+      if not S.InGroup(name) then
+        S.followers[name] = nil
+        if S.extras[name] then S.extras[name] = nil; P:Replan(0.2) end
+      end
     end
     if S.helpFocus and not S.followers[S.helpFocus.who] then S.EndHelp(false) end
   elseif S.helpFocus or #S.requests > 0 then

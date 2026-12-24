@@ -38,6 +38,7 @@ function C.List(kind)
       if it and not bad(it[1]) then seen[id] = true; out[#out + 1] = id end
     end
   end
+  local toys
   if kind == "pets" then
     for id, it in pairs(db.item or {}) do if it[5] == 15 and it[6] == 2 then add(id) end end
   elseif kind == "mounts" then
@@ -47,21 +48,28 @@ function C.List(kind)
     -- every toy the game's toy box knows
     local TB = C_ToyBox
     if TB and TB.GetNumToys and TB.GetToyFromIndex then
+      -- (your own filters: put back afterwards)
+      local ok1, own = pcall(TB.GetCollectedShown or function() end)
+      local ok2, not_ = pcall(TB.GetUncollectedShown or function() end)
       pcall(function()
         if TB.SetCollectedShown then TB.SetCollectedShown(true) end
         if TB.SetUncollectedShown then TB.SetUncollectedShown(true) end
         if TB.ForceToyRefilter then TB.ForceToyRefilter() end
-        for i = 1, TB.GetNumToys() or 0 do
+        toys = TB.GetNumToys() or 0
+        for i = 1, toys do
           local id = TB.GetToyFromIndex(i)
           if id and id > 0 then
             if db.item and db.item[id] then add(id) elseif not seen[id] then seen[id] = true; out[#out + 1] = id end
           end
         end
       end)
+      if ok1 and own == false and TB.SetCollectedShown then pcall(TB.SetCollectedShown, false) end
+      if ok2 and not_ == false and TB.SetUncollectedShown then pcall(TB.SetUncollectedShown, false) end
+      if TB.ForceToyRefilter then pcall(TB.ForceToyRefilter) end
     end
   end
   table.sort(out, function(a, b) return (D:Name("i" .. a) or "") < (D:Name("i" .. b) or "") end)
-  lists[kind] = out
+  if toys ~= 0 then lists[kind] = out end          -- (the toy box had nothing yet: asked again)
   return out
 end
 
@@ -264,7 +272,7 @@ Q:On("NEW_PET_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("NEW_TOY_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("NEW_MOUNT_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("COMPANION_LEARNED", function() Q.Throttle("collectCheck", 1, check) end)
-Q:On("LEARNED_SPELL_IN_TAB", function() Q.Throttle("collectCheck", 1, check) end)
+for _, e in ipairs({ "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE" }) do Q:On(e, function() Q.Throttle("collectCheck", 1, check) end) end
 function C.Seed()
   for _, k in ipairs({ "pets", "mounts", "toys" }) do
     for _, id in ipairs(C.List(k)) do known[id] = owned(id) end
@@ -297,10 +305,11 @@ local function entries(kind)
   elseif kind == "books" then
     local B = Q.Books
     for _, b in ipairs(B and B.List() or {}) do
-      if QS:Info(b.quest) then
+      local side = B.FACTION[b.quest]
+      if not side or side == Q.player.faction then
         local zone = zoneOf(b.obj)
         local state = B.Done(b) and L["handed in"] or (B.Carried(b) and L["in your bags"]) or (B.Banked(b) and L["in the bank"]) or nil
-        out[#out + 1] = { item = b.item, name = D:Name("i" .. b.item) or (QS:Info(b.quest).title), sub = (zone or "") .. (state and ("  - " .. state) or ""),
+        out[#out + 1] = { item = b.item, name = D:Name("i" .. b.item) or (QS:Info(b.quest) or D:Quest(b.quest) and { title = D:Quest(b.quest)[1] } or {}).title or "?", sub = (zone or "") .. (state and ("  - " .. state) or ""),
           done = B.Done(b), book = b }
       end
     end

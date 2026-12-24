@@ -264,7 +264,6 @@ function A:Update()
   local p, s = Q.Guide:Target()
   local body = corpse()
   if body then p, s = body, nil end
-  A.lastStep = s
   local off = Q.CollectOnly and Q.CollectOnly()
   -- (paused / collection mode: Questicus leads nowhere on purpose - the arrow goes at once)
   if off or (not body and Q.Planner.Idle and Q.Planner.Idle()) then clearNow(ea); return end

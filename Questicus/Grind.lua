@@ -721,8 +721,18 @@ function GR.Refresh()
   else note = L["Mobs of your level, packed close together, best place first. Click one and the arrow leads you round it."] end
   win.note:SetText(note)
 end
+-- the list for where you are now: worked out again after a level, on another continent, or when it's old
+function GR.Fresh()
+  if GR.finding or InCombatLockdown and InCombatLockdown() then return end
+  local s, p = GR.stamp, D:PlayerPos()
+  local now = GetTime and GetTime() or 0
+  if GR.list ~= nil and s and s.lv == Q.player.level and (not p or s.i == nil or s.i == p.i) and now - s.t < 600 then return end
+  GR.Search()
+end
 function GR.Search()
   GR.finding = true
+  local p = D:PlayerPos()
+  GR.stamp = { lv = Q.player.level, i = p and p.i, t = GetTime and GetTime() or 0 }
   GR.Refresh()
   GR.FindAsync(function(list) GR.list, GR.finding = list, nil; GR.Refresh(); Q:Send("QC_GRIND_LIST") end)
 end

@@ -23,6 +23,7 @@ Q.Changelog = {
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
     },
     changed = {
+      "Smaller download: old pictures, unused code and texts nobody saw any more are gone.",
       "Your runs, made new: every run is one line with its date, time, money, money per hour, XP and bosses in columns, and you sort by clicking a heading. A click folds the run open: the boss times, your loot with names, where the money came from and what the others got. Long lists scroll with the mouse wheel, and every run opens to the same size. The old separate run windows are gone.",
       "Dungeon runs: the money of a run now includes what a vendor pays for your loot, grey items too. Point at the amount for the breakdown: coins, quest rewards, trades, grey items, other loot, the most valuable pieces, and what the auction house could bring.",
       "Gearing guide, PvP: next to honor gear you now see what dungeons, quests, crafting and reputations give for fighting players, ranked together for your spec, with the stun and escape trinkets PvP guides name. Stamina for casters and healers counts less than before, between what the published PvP guides use.",
@@ -38,6 +39,12 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "About forty smaller faults in the route, party sync, farms, secrets, the quest item button and texts that stayed English.",
+      "Map: icons and counts follow your quest log and level at once, a hidden mob spot leaves the minimap too, and pins and Ctrl-click are right when the minimap rotates.",
+      "Dungeon runs: only a real reset ends a run (in every language), a cleared half of Stratholme, Blackrock Spire or Maraudon counts as done, trash loot isn't the last boss's any more, XP counts once at a level-up, and the guide closes again after the run.",
+      "Gear: no honor or Reals pieces offered for gold on the route, no items of other classes, no off-hand weapon before you can dual wield, and a weapon with an off hand is suggested when the pair beats your two-hander.",
+      "Skip works on every step that can be skipped: flight paths, flights, the hearthstone, areas to explore, purchases and other stops.",
+      "Clean up no longer offers good quests: a long route, dungeon, event or secrets mode, or a leader's route doesn't count against a quest, and one you finished while the window was open stays.",
       "Class page: WoW: Forever's own class quests are there for every class, also for Horde paladins and Alliance shamans, whose \"A Lesson in Divinity\" (paladins) is on the route again.",
       "Box borders: with square corners every box has all four sides now, always whole screen pixels thin. The quest chains on the class and Attunements pages have more room between their boxes.",
       "The row of icons in the guide sits in the middle, with the same space on both sides.",

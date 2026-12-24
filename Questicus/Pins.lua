@@ -8,11 +8,7 @@ Q.Pins = PN
 
 local vec = D.vec
 local ICON = Q.Guide.ICON
-local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local DOT = Q.MEDIA .. "dot"
-PN.STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
-PN.CROSS = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7"
-PN.SKULL8 = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
 -- ------------------------------------------------------------------ pools
 local function pool(parent, size)
@@ -186,13 +182,15 @@ end
 -- and lines stay as drawn). It changes with the map shown, the canvas size, your settings, the quest
 -- log (accepting / handing in), and the route steps on the map (the step you're on and the next two,
 -- with their open objectives). Moving only moves the icon of the step you're on (PN:DrawLeg).
+-- (raised by a change in the quest log - progress too - and by a level: icons, "?" and counts are of that moment)
+local logVer = 0
 local function signature(mapID, cw, ch)
   local pins = Q.db.pins
   local parts = { mapID or 0, math.floor((cw or 0) + 0.5), math.floor((ch or 0) + 0.5),
     pins.size or 1, tostring(pins.world), tostring(pins.objectives), tostring(pins.others),
     tostring(pins.areas), tostring(pins.areasNext), tostring(Q.prefs.collectibles),
     tostring(D:Ready()), tostring(Q.char.surveyDone), QS.logCount or 0, tostring(Q.CollectOnly and Q.CollectOnly() or false),
-    Q.OnTaxi() and "t" or "g", Q.Guide.focus or 1 }
+    Q.OnTaxi() and "t" or "g", Q.Guide.focus or 1, logVer }
   if D:Ready() and Q.char.surveyDone then
     for k, e in ipairs(PN.RouteSteps()) do
       local st = e.step
@@ -261,10 +259,14 @@ function PN:FixLevel()
 end
 
 -- the next draw happens whatever the signature says (a spot removed, a patrol recorded, a loading screen)
-function PN:Invalidate() PN.sig = nil end
+-- (and the minimap's: the mobs' spots near you are looked up again)
+local nearPts, nearAt = {}, nil
+function PN:Invalidate() PN.sig = nil; wipe(nearPts); if PN.MinimapDirty then PN.MinimapDirty() end end
+Q:On("QC_QUESTS_CHANGED", function() logVer = logVer + 1; Q.Throttle("pinslog", 0.3, function() PN:RefreshWorld() end) end)
+Q:On("PLAYER_LEVEL_UP", function() Q.After(1, function() available = nil; logVer = logVer + 1; PN:RefreshWorld() end) end)
 
 function PN:RefreshWorld(force)
-  if force then PN.sig = nil end
+  if force then PN:Invalidate() end
   if not (WorldMapFrame and WorldMapFrame:IsShown()) then return end
   local sc = WorldMapFrame.ScrollContainer
   canvas = sc and sc.Child
@@ -297,7 +299,7 @@ function PN:RefreshWorld(force)
         for x in (PN.sig .. "|"):gmatch("([^|]*)|") do a[#a + 1] = x end
         for x in (sig .. "|"):gmatch("([^|]*)|") do b[#b + 1] = x end
         local NAMES = { "map", "width", "height", "size", "world", "objectives", "others", "areas", "areasNext",
-          "collectibles", "db", "survey", "log", "collect", "taxi", "focus" }
+          "collectibles", "db", "survey", "log", "collect", "taxi", "focus", "progress" }
         for j = 1, math.max(#a, #b) do if a[j] ~= b[j] then i = j break end end
         why = (NAMES[i] or (L["step part "] .. i)) .. " " .. tostring(a[i]) .. " -> " .. tostring(b[i])
       end
@@ -427,7 +429,7 @@ function PN:RefreshWorld(force)
             else
               style(b, "#spot", size * (k == 1 and 0.55 or 0.42), col[1], col[2], col[3], k == 1 and 0.95 or 0.7)
             end
-            b.tip = { QS:Info(id).title, D:Name(op.key or ""), PN.LABELS[k] }
+            b.tip = { QS:Info(id).title, D:Name(op.key or ""), L[PN.LABELS[k]] }
             b.step = e.index
             b.quest = id
             b.thin = true          -- objective spot: thinned out so no two touch (PN:Thin)
@@ -541,7 +543,6 @@ function PN:Thin(cs)
       end
     end
   end
-  PN.thinShown = n
 end
 
 -- The step you're on (EverArrow draws the line from you to it, and to your corpse: Questicus draws no line
@@ -777,7 +778,7 @@ local function hit()
       GameTooltip:AddLine(L["Patrols along this line - it walks the whole path, look along it"], 0.9, 0.9, 0.9, true)
       local info = QS:Info(e.quest)
       if info then GameTooltip:AddLine(L["For: "] .. info.title, 0.9, 0.9, 0.9, true) end
-      if e.label then GameTooltip:AddLine(e.label, 0.6, 0.6, 0.6) end
+      if e.label then GameTooltip:AddLine(L[e.label], 0.6, 0.6, 0.6) end
       if e.quest then PN.FocusTip(e.quest) end
       local own = QuesticusCollect and QuesticusCollect.patrol and QuesticusCollect.patrol["c:" .. e.key:sub(2)]
       GameTooltip:AddLine(own and L["Path: your recording"] or L["Path: from the database (record a better one with /qc patrol)"], 0.6, 0.6, 0.6, true)
@@ -852,7 +853,6 @@ end
 PN.areas = {}
 local areaUsed = 0
 local areaHits, hitUsed = {}, 0
-PN.areaHits = areaHits
 function PN:ReleaseAreas()
   for _, a in ipairs(PN.areas) do a.fill:Hide(); a.ring:Hide() end
   for _, h in ipairs(areaHits) do h:Hide() end
@@ -1133,7 +1133,7 @@ local function minimapRaw(here, pt)
   local diam = (IsIndoors and IsIndoors() and MINIMAP_SIZE.indoor or MINIMAP_SIZE.outdoor)[zoom] or 466
   local ex, ny = -(pt.y - here.y), pt.x - here.x
   if GetCVar and GetCVar("rotateMinimap") == "1" then
-    local f = GetPlayerFacing and GetPlayerFacing() or 0
+    local f = -(GetPlayerFacing and GetPlayerFacing() or 0)     -- (it counts to the left: the map turns to the right)
     local c, s = math.cos(f), math.sin(f)
     ex, ny = ex * c - ny * s, ex * s + ny * c
   end
@@ -1204,7 +1204,7 @@ local function minimapXY(here, pt, clamp)
   local north, west = pt.x - here.x, pt.y - here.y
   local ex, ny = -west, north
   if GetCVar and GetCVar("rotateMinimap") == "1" then
-    local f = GetPlayerFacing and GetPlayerFacing() or 0
+    local f = -(GetPlayerFacing and GetPlayerFacing() or 0)     -- (it counts to the left: the map turns to the right)
     local c, s = math.cos(f), math.sin(f)
     ex, ny = ex * c - ny * s, ex * s + ny * c
   end
@@ -1257,10 +1257,10 @@ function PN.QuestOf(b)
 end
 function MMTIP.giver(b) return QS:QuestTip(b.ta, D:Name(b.tb), L["Quest you can pick up"]) end
 function MMTIP.skull(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), L["Kill for: "] .. tostring(b.tb), L["Current step"] }) end
-function MMTIP.mob(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), "For: " .. tostring(b.tb) }) end
+function MMTIP.mob(b) return QS:TipExtra(QS:IdByTitle(b.tb), { D:Name("c" .. b.ta), L["For: "] .. tostring(b.tb) }) end
 function MMTIP.obj(b)
   local info = QS:Info(b.tb)
-  return QS:TipExtra(b.tb, { D:Name(b.ta or ""), info and info.title or "", PN.LABELS[b.tc] })
+  return QS:TipExtra(b.tb, { D:Name(b.ta or ""), info and info.title or "", PN.LABELS[b.tc] and L[PN.LABELS[b.tc]] })
 end
 function MMTIP.step(b)
   local t = { Q.Guide.StepText(b.ta), L[PN.LABELS[b.tb]] .. L[" - step "] .. b.tc .. L[" of your route"] }
@@ -1299,7 +1299,6 @@ local function mmFree(x, y, r)
 end
 -- a mob's spawn points near you (within 600 yd of where the list was made; rebuilt after 150 yd): the minimap
 -- check runs 4 times a second while you move and a mob can have hundreds of points
-local nearPts, nearAt = {}, nil
 local function pointsNear(npc, here)
   if not nearAt or nearAt.i ~= here.i or D.Dist(nearAt, here) > 150 then
     wipe(nearPts); nearAt = { i = here.i, x = here.x, y = here.y }

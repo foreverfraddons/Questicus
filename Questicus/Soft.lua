@@ -24,10 +24,10 @@ function SF.Find()
       local tok = rawget(p, "namePlateUnitToken") or rawget(p, "unitToken")
       if type(tok) == "string" and not S(tok) then
         local okS, same = pcall(UnitIsUnit, tok, SOFT)
-        if okS and same == true then UNIT = tok return true end
+        if okS and not S(same) and same == true then UNIT = tok return true end
         if not obj and UnitIsGameObject then
           local okO, isObj = pcall(UnitIsGameObject, tok)
-          if okO and isObj == true then obj = tok end
+          if okO and not S(isObj) and isObj == true then obj = tok end
         end
       end
     end

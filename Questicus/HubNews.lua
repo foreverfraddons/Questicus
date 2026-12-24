@@ -15,7 +15,7 @@ local PG = Q.ProfGuide
 local K = T.Kit
 local NW = {}
 Q.Feeds = NW
-local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
+local floor, max, min = math.floor, math.max, math.min
 local ICONS = "Interface\\Icons\\"
 local GREEN, RED, ORANGE = { 0.25, 1, 0.35 }, { 1, 0.38, 0.32 }, { 1, 0.62, 0.25 }
 
@@ -267,7 +267,7 @@ local function post(c, x, y, w, e)
     end
   end
   if e.area and D:Dungeon(e.area) and e.state ~= "closed" then
-    local dn = D:Dungeon(e.area)[1]
+    local dn = Q.GearGuide.AreaName(e.area) or D:Dungeon(e.area)[1]
     local bw = c:Button(x + 14, by + 4, 0, 26, L["Lead me there"], function() HB.LeadTo(e.area, dn) end)
     c:Button(x + 20 + bw, by + 4, 0, 26, L["Its bosses and loot"], function() HB.Show("dungeons", { area = e.area }) end)
     by = by + 38
@@ -312,7 +312,7 @@ local function bestTab(c, w, y, st)
   for _, e in ipairs(NW.Feed().eco) do
     if farmable(e) and (st.every or fits(e)) then l[#l + 1] = { e = e, key = e.id, g = (e.gold[1] + e.gold[2]) / 2, title = e.title, sub = L["Players report"] .. ", " .. L[ECO_NAME[e.kind] or "Unusual way"] } end
   end
-  if GR.list == nil and not GR.finding then GR.Search() end
+  GR.Fresh()
   for _, s in ipairs(GR.list or {}) do
     if #l < 40 then
       local names = {}

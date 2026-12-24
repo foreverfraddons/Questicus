@@ -5,7 +5,6 @@
 -- The "Questie style" theme: Questicus' own pictures in that style (Media\qi_*.tga, drawn for
 -- Questicus - no Questie files are used or needed).
 local Q = Questicus
-local L = Q.L
 local IC = {}
 Q.Icons = IC
 
@@ -109,7 +108,7 @@ function IC.SetScale(kind, v)
   IC.Changed()
 end
 function IC.Custom()
-  return next(cfg().pick) ~= nil or next(cfg().size) ~= nil
+  return next(cfg().pick) ~= nil       -- (a size doesn't change the theme)
 end
 function IC.Ring()
   local c = cfg()
@@ -177,7 +176,6 @@ end
 function IC.Changed()
   if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
   if Q.Pins then Q.Pins.mmVer = (Q.Pins.mmVer or 0) + 1 end
-  Q:Send("QC_ICONS")
 end
 
 function IC.Reset()

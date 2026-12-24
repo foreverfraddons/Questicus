@@ -123,7 +123,7 @@ local function drawFoot()
   local s = P.steps and (P.steps[Q.Guide.focus] or P.steps[1])
   local idle = Q.Today and Q.Today.On()
   local paused = P.Paused()
-  foot.skip:SetShown(s ~= nil and not paused)
+  foot.skip:SetShown(not paused and Q.Guide.CanSkip(s))
   foot.pause:SetText(paused and "Go on" or "Pause")
   foot.pause:SetShown(paused or s ~= nil)
   local x = HB.W - 12
@@ -236,7 +236,7 @@ local function build()
   foot.pause = button(foot, "Pause", function() P.SetPaused(not P.Paused()); HB.Refresh() end)
   foot.list = button(foot, "List", function() HB.FlipList() end)
   foot.list.tip = "EyeKneed's shopping list"
-  foot.route = button(foot, "Show route", function() HB.Show("route") end)
+  foot.route = button(foot, L["Show route"], function() HB.Show("route") end)
   local acc = 0
   win:SetScript("OnUpdate", function(_, el)
     acc = acc + el
@@ -256,7 +256,6 @@ HB.Frame = function() return win end
 HB.Canvas = function() return win and win.canvas end
 HB.Side = function() return win and win.side end
 HB.Right = function() return HB.right3 end
-HB.Top = function() return win and win.top end
 -- scrolls so far that y is in sight (a step in the middle of a long chain)
 function HB.ScrollTo(y) local c = win and win.canvas; if c then c:ScrollTo(max(0, y)) end end
 function HB.Shown(key) return win ~= nil and win:IsShown() and (key == nil or HB.page == key) end

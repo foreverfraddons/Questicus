@@ -11,7 +11,6 @@
 -- over as secret are skipped.
 local Q = Questicus
 local L = Q.L
-local T, D, QS = Q.T, Q.Data, Q.Quests
 local R = {}
 Q.Runs = R
 
@@ -71,6 +70,9 @@ function R:Begin(e)
   -- (those not in every run - rare, or only when somebody brings something - don't count)
   for _, b in ipairs(list or {}) do if not b.extra then cur.bosses = cur.bosses + 1 end end
   cur.last = list and list.last and list.last:lower() or nil
+  -- (what the game calls it here: its "has been reset" line has that name)
+  local gn = GetInstanceInfo and GetInstanceInfo()
+  cur.gameName = not Q.Secret(gn) and type(gn) == "string" and gn ~= "" and gn or nil
   Q.char.runCur = cur
   changed()
   return cur
@@ -138,6 +140,26 @@ function R:BossesFor(e, name, nid, encounter)
   return { b }
 end
 -- a boss died: tick it off with its time
+-- a dungeon in halves with one entrance on the list (Stratholme, Blackrock Spire, Maraudon): is the half you're in cleared?
+-- -> its bosses
+local function halfDone(cur, k)
+  local RG = Q.RunGuide
+  if cur.wing or not (RG and RG.Board and RG.inst and RG.PLAN[RG.inst] and #RG.PLAN[RG.inst] > 1) then return nil end
+  local ok, b = pcall(RG.Board)
+  -- (those who only come when somebody calls them, and rare ones, don't hold it up; it has to be one of its own who just fell)
+  local n, his = 0, false
+  for _, s in ipairs(ok and b and b.part.stops or {}) do
+    if s.kind == "boss" then
+      local dead = cur.kills[s.name:lower()] ~= nil
+      if s.name:lower() == k then his = true end
+      if not s.spec.free and not s.spec.rare then
+        if not dead and not s.dead then return nil end
+        n = n + 1
+      end
+    end
+  end
+  return his and n > 1 and n or nil
+end
 function R:Kill(name, how)
   local cur = R:Current()
   if not (cur and name) then return end
@@ -150,13 +172,20 @@ function R:Kill(name, how)
     for _, b in ipairs(inside and Q.Bosses and Q.Bosses:List(inside) or {}) do if b.extra then extra[b.name:lower()] = true end end
     for n in pairs(cur.kills) do if not extra[n] then done = done + 1 end end
     -- (one too big to clear: over with its last boss)
+    if cur.whole and not extra[k] then cur.bosses, cur.whole, cur.done = cur.whole, nil, nil end          -- (on with the other half)
     if cur.bosses > 0 and (done >= cur.bosses or cur.last == k) and not cur.done then cur.done = now() - cur.start end
+    local half = not cur.done and halfDone(cur, k)
+    if half then cur.whole, cur.bosses, cur.done = cur.bosses, half, now() - cur.start end
     changed()
   end
 end
 function R:Unkill(name)
   local cur = R:Current()
-  if cur and name then cur.kills[name:lower()] = nil; cur.done = nil; changed() end
+  if cur and name then
+    cur.kills[name:lower()] = nil
+    -- (one who isn't in every run: the run is as done as before)
+    for _, b in ipairs(inside and Q.Bosses and Q.Bosses:List(inside) or {}) do if b.extra and b.name:lower() == name:lower() then changed() return end end
+    cur.done = nil; if cur.whole then cur.bosses, cur.whole = cur.whole, nil end; changed() end
 end
 function R:Killed(name)
   local cur = R:Current()
@@ -240,8 +269,9 @@ local function onLoot(text)
   local q = select(3, Q.GetItemInfo(id))
   if q and q < 2 then return end                                    -- greys and whites: not worth a line
   -- which boss it came from: the corpse being looted, else the boss killed in the last few minutes
-  local boss = R.lootFrom
-  if not boss and cur.lastBoss and now() - (cur.lastBoss.t or 0) < 180 then boss = cur.lastBoss.k end
+  -- (false: the corpse isn't a boss')
+  local boss = R.lootFrom or nil
+  if R.lootFrom == nil and cur.lastBoss and now() - (cur.lastBoss.t or 0) < 180 then boss = cur.lastBoss.k end
   local l = { id = id, link = link, who = who, n = n, t = now() - cur.start, boss = boss }
   -- (yours and better than what you wear at that moment: "what you got" at the end of the run)
   if Q.UnitName and who == Q.UnitName("player") and Q.Gear and Q.Gear.Upgrade then
@@ -260,9 +290,10 @@ local function onXP()
   local cur = R:Current()
   if cur and inside and lastXP then
     local gain
-    -- (the game's own level, and XP going down is a level-up whatever the order of PLAYER_XP_UPDATE and
-    -- PLAYER_LEVEL_UP: the gain is counted once)
-    if (lv and lastLevel and lv > lastLevel) or xp < lastXP then gain = (lastMax - lastXP) + xp
+    -- (XP going down, or more of it needed, is a level-up; the same XP as before was counted already - whatever the order of
+    -- PLAYER_XP_UPDATE and PLAYER_LEVEL_UP, and whichever of them knows the new level first)
+    if xp == lastXP then gain = 0
+    elseif xp < lastXP or mx ~= lastMax then gain = (lastMax - lastXP) + xp
     else gain = xp - lastXP end
     if gain and gain > 0 then cur.xp = cur.xp + gain; cur.seen = now(); changed() end
   end
@@ -360,7 +391,9 @@ local function deadUnit(unit)
 end
 Q:On("NAME_PLATE_UNIT_ADDED", deadUnit)
 Q:On("PLAYER_TARGET_CHANGED", function() deadUnit("target") end)
+local opened = 0
 Q:On("LOOT_OPENED", function()
+  opened = opened + 1
   deadUnit("target")
   -- looting a boss you killed: what you take is its loot
   R.lootFrom = nil
@@ -370,10 +403,10 @@ Q:On("LOOT_OPENED", function()
     local _, id = Q.ParseGUID(ok and guid or nil)
     local nm = id and Q.Data and Q.Data.NPC and Q.Data:NPC(id)
     nm = nm and nm[1]
-    if type(nm) == "string" and cur.kills[nm:lower()] then R.lootFrom = nm:lower() end
+    if type(nm) == "string" and cur.kills[nm:lower()] then R.lootFrom = nm:lower() elseif id then R.lootFrom = false end
   end
 end)
-Q:On("LOOT_CLOSED", function() Q.After(2, function() R.lootFrom = nil end) end)
+Q:On("LOOT_CLOSED", function() local n = opened; Q.After(2, function() if opened == n then R.lootFrom = nil end end) end)
 
 -- what dropped from a boss in this run (or `run`), and who got it
 function R:LootOf(name, run)
@@ -384,22 +417,25 @@ function R:LootOf(name, run)
   for _, l in ipairs(run.loot or {}) do if l.boss == k then out[#out + 1] = l end end
   return out
 end
--- "X has been reset." for your dungeon
+-- "X has been reset." for your dungeon (not "Cannot reset X. There are players still inside.")
+local resetPat
+local function resetName(text)
+  if resetPat == nil then
+    local s = _G.INSTANCE_RESET_SUCCESS
+    if type(s) ~= "string" or not s:find("%%%d?%$?s") then s = "%s has been reset." end
+    resetPat = "^" .. s:gsub("%%%d?%$?s", "\1"):gsub("%p", "%%%0"):gsub("\1", "(.+)") .. "$"
+  end
+  return text:match(resetPat)
+end
 Q:On("CHAT_MSG_SYSTEM", function(text)
   text = plain(text)
   local cur = R:Current()
-  local resetPat = type(INSTANCE_RESET_SUCCESS) == "string" and INSTANCE_RESET_SUCCESS:gsub("%.", "%%."):gsub("%%s", "(.+)")
-  local isReset = type(text) == "string" and ((text:find("reset") or text:find("Reset")) or (resetPat and text:match(resetPat)))
+  local name = cur and type(text) == "string" and resetName(text)
   -- (a wing's run is "Scarlet Monastery - Library"; the game's reset message names the dungeon)
-  local base = cur and (cur.name:match("^(.-) %- ") or cur.name)
-  if type(text) == "string" and cur and base and text:find(base, 1, true) and isReset then
+  if name and (name == cur.gameName or name == (cur.name:match("^(.-) %- ") or cur.name)) then
     R:Finish(cur)
     if Q.RunGuide then Q.RunGuide.NewRun() end
   end
-end)
-Q:On("PLAYER_LOGOUT", function()
-  local cur = R:Current()
-  if cur then cur.seen = cur.seen or now() end
 end)
 
 -- ------------------------------------------------------------------ averages
@@ -422,19 +458,12 @@ function R.Money(cp)
   local g, s, c = math.floor(cp / 10000), math.floor(cp / 100) % 100, cp % 100
   if g > 0 then return L("%dg %ds", g, s) end
   if s > 0 then return L("%ds %dc", s, c) end
-  return c .. "c"
+  return L("%dc", c)
 end
 function R.Clock(sec)
   sec = math.max(0, math.floor(sec or 0))
   local h, m, s = math.floor(sec / 3600), math.floor(sec / 60) % 60, sec % 60
   if h > 0 then return ("%d:%02d:%02d"):format(h, m, s) end
   return ("%d:%02d"):format(m, s)
-end
--- one line for the tracker: time, gold, XP
-function R:Summary(run)
-  run = run or R:Current()
-  if not run then return "" end
-  local t = run.done or ((run.ended or now()) - run.start)
-  return ("%s   %s   %s XP"):format(R.Clock(t), R.Money(R.Earned(run)), (BreakUpLargeNumbers and BreakUpLargeNumbers(run.xp or 0)) or tostring(run.xp or 0))
 end
 

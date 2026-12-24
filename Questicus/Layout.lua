@@ -40,8 +40,6 @@ local ELEMS = {
     note = "Quest item and objective pop-ups show here, one under the other." },
 }
 LM.ELEMS = ELEMS
-local BY = {}
-for _, e in ipairs(ELEMS) do BY[e.key] = e end
 local function scaleOf(e) return e.scaleKey and (e.store()[e.scaleKey] or 1) or 1 end
 local function setScale(e, s) if e.scaleKey then e.store()[e.scaleKey] = s end end
 local function spot(e) return e.store().at end
@@ -227,6 +225,8 @@ local function makeMover(e)
         end
       end)
     end)
+    -- (hidden under your hand - a fight starts: no OnMouseUp comes)
+    g:SetScript("OnHide", function(s) if m.sizing then s:SetScript("OnUpdate", nil); m.sizing = nil end end)
     g:SetScript("OnMouseUp", function(s)
       s:SetScript("OnUpdate", nil)
       m.sizing = nil
@@ -341,7 +341,7 @@ BUILD.tracker = function()
     function(v) trk().width = v; if Q.Tracker then Q.Tracker:Refresh() end end, function(v) return ("%d"):format(v) end)
   F.slider("Background", 0.1, 1, 0.05, function() return trk().alpha or 0.85 end,
     function(v) trk().alpha = v; if Q.Tracker then Q.Tracker:Refresh() end end, pct)
-  F.check("Show the quest tracker", function() return trk().on end, function(v) trk().on = v; if Q.Tracker then Q.Tracker:Refresh() end end)
+  F.check("Show the quest tracker", function() return trk().on end, function(v) trk().on = v; if Q.Tracker then Q.Tracker:ApplyBlizzard(); Q.Tracker:Refresh() end end)
   F.check("Lock it in place", function() return trk().locked end, function(v) trk().locked = v end)
   F.button("More tracker settings...", function() if Q.Tracker and Q.Tracker.Settings then Q.Tracker:Settings() end end)
   F.button("Reset the tracker", function() local c = trk(); c.scale, c.at = 1, nil; LM:Replace() end)
@@ -362,7 +362,6 @@ function LM:RefreshOptions()
   for _, w in pairs(optWin) do if w:IsShown() then for _, u in ipairs(w.updaters) do pcall(u) end end end
 end
 function LM:CloseOptions() for _, w in pairs(optWin) do w:Hide() end; optOpen = nil end
-function LM:OptionsOpen() return optOpen end
 -- open (or close, when it is open already) the settings of one thing, under its box (above it when no room)
 function LM:Options(key)
   if not BUILD[key] then return end

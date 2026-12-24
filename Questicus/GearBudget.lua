@@ -3,7 +3,7 @@
 -- item, the most for all of them together, and the lists by price. Kept per character; nothing is left out before prices are known.
 local Q = Questicus
 local L = Q.L
-local GG, GV, PG = Q.GearGuide, Q.GearLevel, Q.ProfGuide
+local GG, GV = Q.GearGuide, Q.GearLevel
 local floor, min, max = math.floor, math.min, math.max
 local B = {}
 Q.GearBudget = B
@@ -251,7 +251,6 @@ function B.Over(plan)
       if not worst or r < wr or r == wr and id < worst then worst, wr = id, r end
     end
   end
-  plan.spent = sum
   if sum > total then return worst end
 end
 -- part of the key of what is kept: other limits, another plan

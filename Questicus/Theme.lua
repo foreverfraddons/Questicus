@@ -210,15 +210,6 @@ end
 
 local function rgba(t) return t[1], t[2], t[3], t[4] or 1 end
 
-function T.Fill(f, color, layer)
-  local tex = f:CreateTexture(nil, layer or "BACKGROUND")
-  tex:SetTexture(WHITE)
-  tex:SetVertexColor(rgba(color))
-  skin(tex, color)
-  tex:SetAllPoints()
-  return tex
-end
-
 -- Rounded corners, the same way Command Center draws them: a 9-slice of Media\rfill (fill) and
 -- Media\redge1 / redge2 (border), 64px textures with a 24px corner region.
 local RC = 24 / 64
@@ -346,6 +337,8 @@ end
 
 -- Text on Questicus' own labels goes through the language pack: a label set to an English phrase
 -- (or lines of them) shows the translation. Text put together from pieces is translated by the caller.
+-- how strong a plain border is (Options, Look, Borders: none at all)
+function T.EdgeAlpha(a) return T.c.line[4] == 0 and 0 or a end
 local function tr(s)
   local L = Q.L
   if type(s) ~= "string" or not L or s == "" then return s end
@@ -508,7 +501,7 @@ function T.Button(parent, text, w, h)
     end
   end)
   b:SetScript("OnLeave", function(s)
-    T.SetBorderColor(s, T.c.line[1], T.c.line[2], T.c.line[3], 1)
+    T.SetBorderColor(s, T.c.line[1], T.c.line[2], T.c.line[3], T.EdgeAlpha(1))
     s.label:SetTextColor(rgba(T.c.gold))
     GameTooltip:Hide()
   end)
@@ -616,7 +609,7 @@ function T.Card(parent, w, h, icon, title, desc)
       local a = T.c.accent
       self.bg:SetVertexColor(a[1] * 0.3, a[2] * 0.3, a[3] * 0.3, 1)
     else
-      T.SetBorderColor(self, T.c.line[1], T.c.line[2], T.c.line[3], 1)
+      T.SetBorderColor(self, T.c.line[1], T.c.line[2], T.c.line[3], T.EdgeAlpha(1))
       self.bg:SetVertexColor(rgba(T.c.bg2))
     end
   end

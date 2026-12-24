@@ -100,7 +100,6 @@ end
 
 -- ------------------------------------------------------------------ work time per quest
 local lastProgress = {}       -- [quest] = GetTime() of its last objective progress
-local work = {}               -- [quest] = active seconds so far (this session; also in Q.char.work)
 local togAcc = {}             -- [a..":"..b] = seconds together, converted to 30 s units
 local function now() return GetTime and GetTime() or 0 end
 
@@ -242,9 +241,23 @@ Q:On("PLAYER_REGEN_DISABLED", function()
     end
   end
 end)
--- "X dies, you gain N experience" = one kill
+-- "X dies, you gain N experience" = one kill (in the client's language: the game's own sentence, without what rested XP or a
+-- group add behind it)
+local diePat
+local function died(msg)
+  if diePat == nil then
+    local f = _G.COMBATLOG_XPGAIN_FIRSTPERSON
+    diePat = "dies"
+    if type(f) == "string" and f:find("%%%d?%$?s") and f:find("%%%d?%$?d") then
+      f = f:gsub("%%%d?%$?s", "\1"):gsub("%%%d?%$?d", "\2")
+      f = f:gsub("[%s%.]+$", ""):gsub("%p", "%%%0"):gsub("\1", ".+"):gsub("\2", "%%d+")
+      diePat = "^" .. f
+    end
+  end
+  return msg:find(diePat) ~= nil
+end
 Q:On("CHAT_MSG_COMBAT_XP_GAIN", function(msg)
-  if fight and type(msg) == "string" and not Q.Secret(msg) and msg:find("dies") then kills = kills + 1 end
+  if fight and type(msg) == "string" and not Q.Secret(msg) and died(msg) then kills = kills + 1 end
 end)
 Q:On("PLAYER_REGEN_ENABLED", function()
   if not fight then return end
@@ -266,7 +279,7 @@ end)
 
 -- ------------------------------------------------------------------ ticking
 local f = CreateFrame("Frame")
-local acc, slow = 0, 0
+local acc = 0
 f:SetScript("OnUpdate", function(_, el)
   acc = acc + el
   if acc < 0.2 then return end
@@ -306,10 +319,10 @@ Q:Command("learn", "what Questicus has learned about your play (/qc learn reset 
     if P.Replan then P:Replan(1) end
     return
   end
-  local function sp(r) return r.t >= 60 and ("%.1f yd/s (%d min moving)"):format(r.d / r.t, math.floor(r.t / 60)) or "not enough yet" end
+  local function sp(r) return r.t >= 60 and Q.L("%.1f yd/s (%d min moving)", r.d / r.t, math.floor(r.t / 60)) or Q.L["not enough yet"] end
   local nq = 0
   for _ in pairs(QuesticusCollect and QuesticusCollect.qwork or {}) do nq = nq + 1 end
-  Q:Print(("on foot %s, mounted %s"):format(sp(s.walk), sp(s.mount)))
-  Q:Print(("time to kill %.0f s (even level), %d fights; %.0f s between pulls"):format(L:TTK(0), math.floor(s.ttkAll.n), L:Gap()))
-  Q:Print(("estimates x%.2f from %d quests; real times known for %d quests (all characters)"):format(L:TimeScale(), s.kn or 0, nq))
+  Q:Print(Q.L("on foot %s, mounted %s", sp(s.walk), sp(s.mount)))
+  Q:Print(Q.L("time to kill %.0f s (even level), %d fights; %.0f s between pulls", L:TTK(0), math.floor(s.ttkAll.n), L:Gap()))
+  Q:Print(Q.L("estimates x%.2f from %d quests; real times known for %d quests (all characters)", L:TimeScale(), s.kn or 0, nq))
 end)

@@ -110,6 +110,7 @@ end
 -- ------------------------------------------------------------------ items
 local pendingItems = {}
 local function itemDetails(id)
+  if not Q.ENGLISH then return end           -- (names: ForeverDB's are English)
   if not id or (D:Item(id) and db().itemx[id] == nil and D:Item(id)[1]) then return end   -- ForeverDB has it
   local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
   if not getInfo then return end
@@ -147,7 +148,7 @@ local function noteUnit(unit)
   local okT, ct = pcall(UnitCreatureType, unit)
   local okF, fam = pcall(UnitCreatureFamily or function() end, unit)
   ct, fam = okT and clean(ct) or nil, okF and clean(fam) or nil
-  if ct then c.ctype[id] = { ct, fam } end
+  if ct and Q.ENGLISH then c.ctype[id] = { ct, fam } end
   local cls = clean(UnitClassification and UnitClassification(unit))
   -- rares: when and where seen (one sighting per 10 minutes)
   if cls == "rare" or cls == "rareelite" then
@@ -510,10 +511,13 @@ end
 local function generic(text)
   text = clean(text)
   if type(text) ~= "string" or text == "" then return nil end
+  -- (whole words: "force" has no orc in it, "damage" no mage; an s may follow - orcs, mages)
   local function swap(word, tag)
     word = clean(word)
     if type(word) == "string" and #word > 1 then
-      text = text:gsub(plain(word), tag):gsub(plain(word:upper()), tag:upper()):gsub(plain(word:lower()), tag:lower())
+      for _, w in ipairs({ { word, tag }, { word:upper(), tag:upper() }, { word:lower(), tag:lower() } }) do
+        text = text:gsub("%f[%w\128-\255]" .. plain(w[1]) .. "([sS]?)%f[^%w\128-\255]", (w[2]:gsub("%%", "%%%%")) .. "%1")
+      end
     end
   end
   swap(UnitName and UnitName("player"), "$N")
@@ -640,7 +644,7 @@ Q:On("QUEST_DETAIL", function()
     local qid = fromWindow()
     if not qid then return end
     local e = db().qinfo[qid] or {}
-    local o = Q.ENGLISH and clean(GetObjectiveText and GetObjectiveText())
+    local o = Q.ENGLISH and generic(GetObjectiveText and GetObjectiveText())
     if o and o ~= "" then e.o = o end
     local g = clean(GetSuggestedGroupNum and GetSuggestedGroupNum()); if g and g > 0 then e.grp = g end
     local l = lvl()
@@ -711,7 +715,7 @@ Q:On("QUEST_TURNED_IN", function(qid, xp, money)
 end)
 local REP = FACTION_STANDING_INCREASED and FACTION_STANDING_INCREASED:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)")
 Q:On("CHAT_MSG_COMBAT_FACTION_CHANGE", function(msg)
-  if not (on() and REP and lastTurnIn and GetTime() - (lastTurnInAt or 0) < 3) or S(msg) then return end
+  if not (on() and Q.ENGLISH and REP and lastTurnIn and GetTime() - (lastTurnInAt or 0) < 3) or S(msg) then return end
   local fac, amt = msg:match(REP)
   if fac and tonumber(amt) then
     local c = db()
@@ -721,9 +725,8 @@ Q:On("CHAT_MSG_COMBAT_FACTION_CHANGE", function(msg)
 end)
 
 -- ------------------------------------------------------------------ places: subzone names, encounters
-local lastArea, lastAreaAt = nil, 0
 local function noteArea()
-  if not on() then return end
+  if not on() or not Q.ENGLISH then return end
   local sub = clean(GetSubZoneText and GetSubZoneText())
   if not sub or sub == "" then return end
   local m, x, y = here()
@@ -737,7 +740,7 @@ for _, ev in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_
   Q:On(ev, function() pcall(noteArea) end)
 end
 Q:On("ENCOUNTER_START", function(eid, name)
-  if not on() or S(eid) or not eid then return end
+  if not on() or not Q.ENGLISH or S(eid) or not eid then return end
   local _, _, _, _, _, _, _, inst = GetInstanceInfo()
   db().enc[eid] = { clean(name), clean(inst), (here()) }
 end)
@@ -782,7 +785,8 @@ objFrame:SetScript("OnUpdate", function(_, el)
       local ok, data = pcall(C_TooltipInfo.GetUnit, unit)
       for _, l in ipairs(ok and data and data.lines or {}) do
         local t = clean(l.leftText)
-        local prof, need = type(t) == "string" and t:match("^Requires ([%a ]+) %((%d+)%)")
+        local prof, need
+        if type(t) == "string" then prof, need = t:match("^Requires ([%a ]+) %((%d+)%)") end
         if prof then c.oskill[oid] = { prof, tonumber(need) } break end
       end
     end
@@ -883,7 +887,8 @@ Q:On("MERCHANT_SHOW", function() Q.After(0.3, function() pcall(onMerchant) end) 
 
 Q:On("PLAYER_LOGIN", function()
   local c = db()
-  local v, b = GetBuildInfo and GetBuildInfo()
+  local v, b
+  if GetBuildInfo then v, b = GetBuildInfo() end
   c.build = tostring(v or "") .. "-" .. tostring(b or "")
   prune()
 end)
@@ -906,11 +911,11 @@ Q:Command("recorded", "what Questicus has recorded for the database", function()
   local parts = {}
   for _, k in ipairs(KEYS) do if n[k] and n[k] > 0 then parts[#parts + 1] = k .. " " .. n[k] end end
   Q:Print(L["recorded: "] .. (#parts > 0 and table.concat(parts, ", ") or L["nothing yet"]) ..
-    (dbCollector() and " (loot, vendors, npcs, money and skinning: ForeverDB's collector records those)"
-      or ccRecords() and " (loot and npcs: Command Center records those)" or ""))
+    (dbCollector() and L[" (loot, vendors, npcs, money and skinning: ForeverDB's collector records those)"]
+      or ccRecords() and L[" (loot and npcs: Command Center records those)"] or ""))
   local lt = R.lastTrainer
   if lt then
     Q:Print(lt.err and (L["last trainer: not read ("] .. lt.err .. ")") or
-      ("last trainer: npc %d, %d abilities, %s"):format(lt.id or 0, lt.n or 0, lt.saved and "saved" or "nothing to save"))
+      L("last trainer: npc %d, %d abilities, %s", lt.id or 0, lt.n or 0, lt.saved and L["saved"] or L["nothing to save"]))
   end
 end)

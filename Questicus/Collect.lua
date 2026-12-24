@@ -172,12 +172,3 @@ Q:On("QC_READY", function()
   for id, e in pairs(QS.log) do snapshot[id] = progressOf(e) end
 end)
 
-Q:Command("recorded", "what Questicus has recorded for the database", function()
-  local c = db()
-  local nq, ns, ng = 0, 0, 0
-  for _ in pairs(c.qsp) do nq = nq + 1 end
-  for _ in pairs(c.qsrc) do ns = ns + 1 end
-  for _ in pairs(c.qst) do ng = ng + 1 end
-  Q:Print((L["recorded objective areas for %d quests, item sources for %d, givers/enders for %d. Recording is %s."])
-    :format(nq, ns, ng, C.On() and "on" or "off"))
-end)

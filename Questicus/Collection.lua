@@ -8,7 +8,6 @@
 -- another guide) while Questicus watches. Per character: /qc collectonly or the Options window.
 local Q = Questicus
 local L = Q.L
-local D, QS = Q.Data, Q.Quests
 local CM = {}
 Q.CollectMode = CM
 
@@ -28,8 +27,33 @@ CM.db = db
 local function charKey()
   local n = Q.UnitName and Q.UnitName("player") or (UnitName and UnitName("player")) or "?"
   local realm = GetRealmName and GetRealmName() or ""
-  return tostring(n) .. "-" .. tostring(realm)
+  -- (a number made of it, not the name: this file can be handed on)
+  return "#" .. Q.Author.Hash((tostring(n) .. "-" .. tostring(realm)):lower())
 end
+-- the route log: names from before that are numbers now, and only the author's own is kept long (nothing in the game reads it)
+Q:On("PLAYER_LOGIN", function()
+  Q.After(4, function()
+    local r = QuesticusCollect and QuesticusCollect.route
+    if type(r) ~= "table" then return end
+    local old = {}
+    for k in pairs(r) do if type(k) == "string" and k:sub(1, 1) ~= "#" then old[#old + 1] = k end end
+    for _, k in ipairs(old) do
+      local n = "#" .. Q.Author.Hash(k:lower())
+      -- (what was logged since the login comes after the old ones)
+      if type(r[n]) == "table" and type(r[k]) == "table" then for _, e in ipairs(r[n]) do r[k][#r[k] + 1] = e end end
+      r[n], r[k] = r[k], nil
+    end
+    if Q.Author:IsAuthor() then return end
+    ROUTE_MAX = 500
+    for k, l in pairs(r) do
+      if type(l) == "table" and #l > ROUTE_MAX then
+        local keep = {}
+        for i = #l - ROUTE_MAX + 1, #l do keep[#keep + 1] = l[i] end
+        r[k] = keep
+      end
+    end
+  end)
+end)
 
 local function where()
   local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
@@ -109,7 +133,6 @@ end
 -- in / flying, the map pin.
 function CM.ApplyAll()
   local function try(f, ...) if f then pcall(f, ...) end end
-  local on = Q.CollectOnly()
   if Q.Pins then try(Q.Pins.RefreshWorld, Q.Pins, true); try(Q.Pins.RefreshMinimap, Q.Pins) end
   if Q.Marks then try(Q.Marks.RefreshPlates, Q.Marks) end
   if Q.Tracker then try(Q.Tracker.ApplyBlizzard, Q.Tracker); try(Q.Tracker.Refresh, Q.Tracker) end

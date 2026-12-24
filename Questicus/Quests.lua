@@ -152,11 +152,6 @@ function QS.KillXP(mlvl, plvl)
 end
 
 -- ------------------------------------------------------------------ completed / log
-local function isDoneAPI(id)
-  if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then return C_QuestLog.IsQuestFlaggedCompleted(id) end
-  if IsQuestFlaggedCompleted then return IsQuestFlaggedCompleted(id) end
-end
-
 function QS:ReadDone()
   local t = {}
   if C_QuestLog and C_QuestLog.GetAllCompletedQuestIDs then
@@ -284,10 +279,12 @@ local SKILL_IDS = { Alchemy = 171, Blacksmithing = 164, Enchanting = 333, Engine
 local skills
 function QS.Skills()
   if skills ~= nil then return skills or nil end
-  local out, any = {}, false
+  -- (answered: the game told, and there may be none)
+  local out, any, answered = {}, false, false
   if GetProfessions and GetProfessionInfo then
     local ok, a, b, c, d, e, f = pcall(GetProfessions)
     if ok then
+      answered = true
       for _, i in pairs({ a, b, c, d, e, f }) do
         local ok2, _, _, rank, _, _, _, line = pcall(GetProfessionInfo, i)
         if ok2 and line then out[line] = rank or 1; any = true end
@@ -302,7 +299,7 @@ function QS.Skills()
       if ok2 and name and not header then any = true end
     end
   end
-  skills = any and out or false
+  skills = (any or answered) and out or false
   return skills or nil
 end
 -- x[14] = { skill line, rank needed } (or just the skill line)
@@ -522,8 +519,8 @@ function QS:TipExtra(id, t, noId, noHow)
   t = t or {}
   if not id then return t end
   local how = not noHow and Q.Guide and Q.Guide.HowText and Q.Guide.HowText(id)
-  if how then t[#t + 1] = "|cffffd100Objective:|r " .. how end
-  if not noId then t[#t + 1] = "|cff808080Quest ID: " .. id .. "|r" end
+  if how then t[#t + 1] = "|cffffd100" .. L["Objective:"] .. "|r " .. how end
+  if not noId then t[#t + 1] = "|cff808080" .. L["Quest ID:"] .. " " .. id .. "|r" end
   return t
 end
 -- the quest in your log with this title (for tooltips that only know the name)
@@ -609,7 +606,7 @@ function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards a
       else t = "|cffb79f80" .. t .. "|r" end
       parts[i] = t
     end
-    lines[#lines + 1] = ("Chain (%d of %d): "):format((function() for i, c in ipairs(chain) do if c == id then return i end end end)() or 1, #chain)
+    lines[#lines + 1] = L("Chain (%d of %d): ", (function() for i, c in ipairs(chain) do if c == id then return i end end end)() or 1, #chain)
       .. table.concat(parts, " > ")
   end
   -- what you get: this quest's items, and the ones the chain ends with
@@ -634,20 +631,19 @@ function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards a
     for i, it in ipairs(list) do if i <= 6 then p[#p + 1] = QS.ItemText(it) end end
     return table.concat(p, ", ") .. (#list > 6 and (" +" .. (#list - 6)) or "")
   end
-  if #own > 0 then lines[#lines + 1] = "|cffffd100Rewards:|r " .. names(own) end
+  if #own > 0 then lines[#lines + 1] = "|cffffd100" .. L["Rewards:"] .. "|r " .. names(own) end
   if #fin > 0 then
     local lq = D:Quest(last)
-    lines[#lines + 1] = iconsOnly and ("|cffffd100Chain ends with:|r " .. names(fin)) or
-      ("|cffffd100Chain ends with|r " .. ((lq and lq[1]) or ("quest " .. last)) .. ": " .. names(fin))
+    lines[#lines + 1] = "|cffffd100" .. (iconsOnly and L["Chain ends with:"] or L("Chain ends with %s:", "|r" .. ((lq and lq[1]) or L["Quest "] .. last))) .. "|r " .. names(fin)
   end
   for _, fl in ipairs(QS.FlagLines(id)) do lines[#lines + 1] = "|cffc0c0c0" .. fl .. "|r" end
   if QS.Learning(id) then lines[#lines + 1] = "|cff7fbfff" .. L["ForeverDB is still learning this quest - doing it fills in what's missing"] .. "|r" end
   if footer then lines[#lines + 1] = footer end
-  if #own > 0 or #fin > 0 then lines[#lines + 1] = "|cff808080Hold Alt to look at the reward items|r" end
+  if #own > 0 or #fin > 0 then lines[#lines + 1] = "|cff808080" .. L["Hold Alt to look at the reward items"] .. "|r" end
   QS:TipExtra(id, lines, false, true)      -- the quest ID last
   lines.hasId = true
   lines.items = (#own > 0 or #fin > 0) and { own = own, fin = fin, last = last } or nil
-  QS.tipItems = lines.items       -- (callers that show it right away; map pins set it when hovered)
+  -- (QS.tipItems, for Alt: set by whoever shows the lines - the map's pins only make them)
   return lines
 end
 
@@ -1162,7 +1158,7 @@ do
     end
     group("Rewards", info.own)
     local lq = D:Quest(info.last)
-    group("Chain ends with " .. ((lq and lq[1]) or L["the last quest"]), info.fin)
+    group(L("Chain ends with %s", (lq and lq[1]) or L["the last quest"]), info.fin)
     for i = n + 1, #panel.icons do panel.icons[i]:Hide() end
     for i = li + 1, #panel.rows do panel.rows[i]:Hide() end
     if n == 0 then return end

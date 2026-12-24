@@ -62,7 +62,7 @@ function WY.Parse(msg)
   local m
   if zone:match("^#%d+$") then m = tonumber(zone:sub(2))
   elseif zone ~= "" then m = WY.MapByName(zone) end
-  if zone ~= "" and not m then return nil, ("No zone called \"%s\""):format(zone) end
+  if zone ~= "" and not m then return nil, L("No zone called \"%s\"", zone) end
   if not m then
     -- the map you have open, else where you are
     m = (WorldMapFrame and WorldMapFrame:IsShown() and WorldMapFrame:GetMapID())
@@ -255,7 +255,7 @@ function WY.MinimapCursorPos()
   local scale = (Minimap:GetWidth() / 2) / radius
   ex, ny = ex / scale, ny / scale
   if GetCVar and GetCVar("rotateMinimap") == "1" then
-    local f = -(GetPlayerFacing and GetPlayerFacing() or 0)
+    local f = GetPlayerFacing and GetPlayerFacing() or 0         -- (counts to the left, from north)
     local c, sn = math.cos(f), math.sin(f)
     ex, ny = ex * c - ny * sn, ex * sn + ny * c
   end

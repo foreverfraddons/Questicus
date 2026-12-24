@@ -487,7 +487,6 @@ local meta = {}   -- [questID] = { givers, enders, obj = {centre, radius, pts}, 
 function P:Reset() wipe(meta) end
 -- how long objectives really take you (learned while you play, Learn.lua): 1 = as estimated
 local K = 1
-function P.TimeK() return K end
 local function effort(m)
   local work = P.WorkTime and m.id and P.WorkTime(m.id, m) or (m.time or 0) * K
   return m.effort - (m.time or 0) + work
@@ -892,10 +891,9 @@ local function questMeta(id)
     if b[6] or (b[3] - b[2]) > 2000 or (b[5] - b[4]) > 2000 then wide = true; break end
   end
   if gmap and wide then
-    local onMap, any = {}, {}
+    local onMap = {}
     for _, p in ipairs(objPts) do
       if p.li and p.li > 0 then
-        any[p.li] = true
         if D:MapPos(p) == gmap then onMap[p.li] = true end
       end
     end
@@ -972,7 +970,7 @@ local function questMeta(id)
   if m.dungeon then
     if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id])) then return end
     local d = D:Dungeon(m.dungeon)
-    m.dungeonName = d and d[1] or "a dungeon"
+    m.dungeonName = d and d[1] or L["a dungeon"]
     -- Scarlet Monastery / Dire Maul: the wing it's done in (one wing: its name; dungeon mode for a wing: that one)
     local DG = Q.Dungeons
     local inst = DG and DG.InstanceOf and DG.InstanceOf(m.dungeon)
@@ -990,7 +988,6 @@ local function questMeta(id)
     objPts = only
   end
   m.lines, m.extraT, m.elite = lines, extraT, info.elite
-  m.dungeonQuest = info.dungeon ~= nil or m.dungeon ~= nil
   -- the spots of each line, kept near that line's main area; the line's centre
   m.lp, m.lc = {}, {}
   if #objPts > 0 then
@@ -1095,7 +1092,7 @@ function P.Excluded(id)
     if m and m.eliteNear then
       local n = D:NPC(m.eliteNear.nid)
       return L("elites where the objectives are (%s, level %d) - you picked %s", n and n[1] or "elite",
-        m.eliteNear.lvl or 0, pr.elite == "solo" and "solo only" or "easy elites")
+        m.eliteNear.lvl or 0, pr.elite == "solo" and L["solo only"] or L["easy elites"])
     end
   end
 end
@@ -1168,6 +1165,7 @@ function P.InWing(p, wing)
   local ws = inst and DG.WingsOfKey and DG.WingsOfKey(inst, p.key)
   return not ws or ws[wing] == true
 end
+local toldFailed = {}
 local function newState()
   local st = {
     done = setmetatable({}, { __index = QS.done }),
@@ -1194,6 +1192,9 @@ local function newState()
   end
   st.open = {}
   for id, e in pairs(QS.log) do
+    -- (it isn't routed any more: said once)
+    if e.failed ~= true then toldFailed[id] = nil
+    elseif not toldFailed[id] then toldFailed[id] = true; Q:Print((e.title or ("#" .. id)) .. ": " .. L["failed - abandon it and take it again"]) end
     st.log[id] = e.complete and "ready" or "obj"
     local m = not e.complete and questMeta(id)
     if m then
@@ -1239,7 +1240,7 @@ function P.Kind(id)
   if k then return k end
   local e = QS.log[id]
   for _, o in ipairs(e and e.objectives or {}) do
-    if o.text and o.text:lower():find("escort", 1, true) then return "escort" end
+    if o.text and not Q.Secret(o.text) and o.text:lower():find("escort", 1, true) then return "escort" end
   end
 end
 function P.StaticKind(id)
@@ -1288,7 +1289,7 @@ function neededFor(id)
       end
     else
       local ok, up = pcall(G.QuestUpgrade, G, q)
-      if ok and up and Q.prefs.gear ~= "off" then return "its reward is a gear upgrade for you" end
+      if ok and up and Q.prefs.gear ~= "off" then return L["its reward is a gear upgrade for you"] end
     end
     q = info.x and info.x[7]
   end
@@ -1319,7 +1320,7 @@ function optedOut(id)
   -- (an escort you add yourself - tracker "+", a dungeon's "Get all quests" - still goes on the route)
   local need = P.NeededFor(id)
   if need then
-    P.keepWhy[id] = KIND_NAMES[kind] .. L[" - kept because the chain needs it: "] .. need
+    P.keepWhy[id] = L[KIND_NAMES[kind]] .. L[" - kept because the chain needs it: "] .. need
     return false
   end
   return true
@@ -1387,13 +1388,15 @@ function P.Nowhere(m)
   if not m or m.obj or m.dungeon or #(m.lines or {}) == 0 then return false end
   return Q.prefs.style ~= "complete"
 end
-local function candidates(st)
+-- (own: your own quests alone, also while you follow a leader. P.sync stays as it is: a build can stop for a frame in
+-- here, and be replaced by another one before it goes on)
+local function candidates(st, own)
   local pr = Q.prefs
   local list = {}
   -- following the party leader: the leader's quests you can take, whatever their level or your settings
-  if P.Syncing() then
+  if P.Syncing() and not own then
     for id in pairs(P.sync.quests or {}) do
-      if not st.log[id] and QS:Available(id, st) then
+      if not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
       end
@@ -1401,10 +1404,7 @@ local function candidates(st)
     -- your own quests right by the leader's route (your usual choice of quests)
     local sync = P.sync
     if sync.list then
-      P.sync = nil
-      local own = candidates(st)
-      P.sync = sync
-      for _, id in ipairs(own) do
+      for _, id in ipairs(candidates(st, true)) do
         if not sync.quests[id] and nearRoute(id) then list[#list + 1] = id end
       end
     end
@@ -1454,7 +1454,7 @@ local function candidates(st)
   end
   -- quests you added to the route yourself (tracker), whatever their level / zone / settings
   for id in pairs(Q.char.forced or {}) do
-    if not seen[id] and not st.log[id] and QS:Available(id, st) and questMeta(id) then list[#list + 1] = id end
+    if not seen[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) and questMeta(id) then list[#list + 1] = id end
   end
   return list
 end
@@ -1720,7 +1720,7 @@ function P.ExploreOnTheWay(st, a, b)
     if m and not seen[m] then
       seen[m] = true
       for _, ar in ipairs(P.ExploreTargets(m)) do
-        if not st.explored[ar.key] and ar.point.i == a.i then
+        if not st.explored[ar.key] and not P.later["explore" .. ar.key] and ar.point.i == a.i then
           local p = ar.point
           local extra = D.Dist(a, p) + D.Dist(p, b) - d
           -- how far along the walk (0-1) and how far off it
@@ -1805,6 +1805,8 @@ local function beforeLeaving(st, a, first, hearths)
   return best
 end
 
+-- (a failed quest - an escort who died, a timer that ran out - can't be done or handed in until you take it again)
+local function failed(id) local e = QS.log[id]; return e ~= nil and e.failed == true end
 local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
@@ -1818,7 +1820,7 @@ local function bestAction(st, cands)
     -- the author's saved route: "this right after that"
     if st.lastKey and P.Hint and P.Hint(st.lastKey) == P.ActionKey(a) then score = score * 6 end
     -- right-click menu on a step: "do this next" / "skip for now"
-    local key = a.node and ("fp" .. a.node.id) or nil
+    local key = a.node and ("fp" .. a.node.id) or a.type == "buy" and a.item and ("buy" .. a.item) or nil
     local preferred = false
     for _, id in ipairs(a.bundle or { a.id or key }) do
       if P.prefer[id] then preferred = true end
@@ -1877,7 +1879,7 @@ local function bestAction(st, cands)
   for id, stage in pairs(st.log) do
     yi = yi + 1
     if yi % 8 == 0 then maybeYield() end
-    local m = stage == "obj" and not Q.char.skipped[id] and not P.Excluded(id)
+    local m = stage == "obj" and not failed(id) and not Q.char.skipped[id] and not P.Excluded(id)
       and not (P.dset and not P.dset[id] and not focusQ(id)) and not P.ZoneOff(id) and not P.EscortOff(id) and questMeta(id)
     if m and m.lc and st.open[id] then
       groups[id] = groupsOf(id, m, st.open[id])
@@ -1887,7 +1889,7 @@ local function bestAction(st, cands)
   -- turn-ins and objectives for quests in the (simulated) log
   for id, stage in pairs(st.log) do
     -- left out by your settings: no objectives (a finished one can still be handed in)
-    local m = not Q.char.skipped[id] and not (stage ~= "ready" and P.Excluded(id))
+    local m = not Q.char.skipped[id] and not failed(id) and not (stage ~= "ready" and P.Excluded(id))
       and not (P.dset and not P.dset[id] and not focusQ(id) and (stage ~= "ready" or P.focusOnly))   -- dungeon mode: other quests only get handed in
       and not (stage ~= "ready" and P.ZoneOff(id))                 -- zones you turned off: hand-ins only
       and not (stage ~= "ready" and P.EscortOff(id))               -- escorts turned off: hand-ins only
@@ -1969,7 +1971,7 @@ local function bestAction(st, cands)
           -- leave, it's part of the run (its spot is the entrance's, so the walk counts as a short one)
           local inHere = p and p.dungeon and not insideIt
           if inHere then t = math.min(t, 30); back = 0; townLater = false; viaHearth = nil end
-          offer({ type = "turnin", id = id, point = p, t = t, back = back, sameEnder = same and same.id, viaHearth = viaHearth },
+          offer({ type = "turnin", id = id, point = p, t = t, back = back, viaHearth = viaHearth },
             v * 1.15 / (t + back) * (townLater and 0.08 or 1) * (inHere and 50 or 1))
         end
       elseif st.udone and st.udone[id] then
@@ -2316,7 +2318,7 @@ local function lineNames(m, lines)
     if li == 0 and m.zeroParts then
       -- (the parts handed out there: Thieves' Tools)
       for _, pl in ipairs(m.lines) do if pl.part then keepName(pl.name) end end
-    elseif li == 0 and not m.dungeon then keepName(m.fromGame and "the game's quest marker" or "where progress was recorded") end
+    elseif li == 0 and not m.dungeon then keepName(m.fromGame and L["the game's quest marker"] or L["where progress was recorded"]) end
   end
   return table.concat(t, ", ")
 end
@@ -2328,7 +2330,7 @@ local function short(a)
   if a.type == "complete" then return L("do %s", title) end
   if a.type == "buy" then return L("buy %s", D:Name("i" .. (a.item or 0))) end
   if a.type == "fp" then return L("get the flight path at %s", a.node.name) end
-  if a.type == "explore" then return "explore " .. a.area.name end
+  if a.type == "explore" then return L("explore %s", a.area.name) end
   if a.type == "task" then return a.task.short or a.task.text end
   if a.type == "prep" then return a.prep.text end
   return a.type
@@ -2338,7 +2340,6 @@ local function mins(sec) return sec < 90 and (math.floor(sec + 0.5) .. " s") or 
 -- why this step, and why it beats the next best thing
 local function reasons(a, alt, st)
   local why = {}
-  local lv = st.level
   if a.type == "complete" then
     local m = questMeta(a.id)
     if a.unknown then
@@ -2349,7 +2350,7 @@ local function reasons(a, alt, st)
         local learned
         for _, how in pairs(a.together or {}) do if how == "learned" then learned = true end end
         why[#why + 1] = L("%d quests have objectives here - done in one go", n) ..
-          (learned and " (you did some of them together before)" or "")
+          (learned and L[" (you did some of them together before)"] or "")
       end
       if a.partial then
         local g = a.parts[1]
@@ -2929,7 +2930,8 @@ function P:Build()
     end
   end
   local st = newState()
-  if not st.pos then P.steps = {}; B = nil; return end      -- (B off again: a build cache left on went stale)
+  -- (cut: nobody knows what the route would be - Cleanup.lua)
+  if not st.pos then P.steps, P.cut = {}, true; B = nil; return end      -- (B off again: a build cache left on went stale)
   P.vendorUps = nil
   if Q.prefs.gear == "route" then
     local ok, ups = pcall(G.VendorUpgrades, G, st.level, st.pos, 2500)
@@ -2971,7 +2973,7 @@ function P:Build()
   end
   local function dropPins()
     for _, pin in ipairs(pins) do
-      if not pin.used and not pin.first and pin.point and st.pos and pin.point.i == st.pos.i and #steps < P.MAX_STEPS
+      if not pin.used and not pin.first and not P.later["task" .. pin.task.key] and pin.point and st.pos and pin.point.i == st.pos.i and #steps < P.MAX_STEPS
         and D.Dist(st.pos, pin.point) <= P.PIN_NEAR and not st.tasks[pin.task.key] then
         pin.used = true
         local a = { type = "task", task = pin.task, point = pin.point, t = travel(st.pos, pin.point, st.level) + (pin.t or 20) }
@@ -2996,6 +2998,10 @@ function P:Build()
     local stayIn = a.point and a.point.dungeon and st.inDungeon and P.SameDungeon(a.point.dungeon, st.inDungeon)
       and P.InWing(a.point, st.inWing)
     local via, normal = hearthTo(a)
+    local before = #steps
+    -- (what the way takes from where you are, and what is left for the thing itself)
+    local way = a.t and a.point and (via and a.viaHearth and via or travel(st.pos, a.point, st.level))
+    local work = way and math.max(0, a.t - way)
     if via then
       steps[#steps + 1] = { type = "hearth", point = st.pos, to = hs, level = st.level, quests = {}, t = F.HEARTH_T,
         key = "hearth", why = { L("Hearthing to %s saves about %s (%s instead of %s)", hs.name or L["your inn"],
@@ -3011,10 +3017,11 @@ function P:Build()
       if toDock then
         steps[#steps + 1] = { type = "fly", point = toDock.from, from = toDock.from, to = toDock.to, level = st.level, quests = {},
           t = toDock.t, key = "fly:" .. toDock.to.id, npc = toDock.from.name,
-          why = { "On the way to the " .. cross.route.kind .. ": flying is faster" } }
+          why = { cross.route.kind == "zeppelin" and L["On the way to the zeppelin: flying is faster"] or L["On the way to the boat: flying is faster"] } }
       end
       steps[#steps + 1] = { type = "boat", point = cross.from, from = cross.from, to = cross.to, route = cross.route,
-        toName = cross.toName, kind = cross.route.kind, level = st.level, quests = {}, t = cross.ride,
+        toName = cross.toName, kind = cross.route.kind, level = st.level, quests = {},
+        t = cross.ride + (toDock and 0 or travel(st.pos, cross.from, st.level)),
         key = "boat:" .. cross.route.id .. ":" .. cross.to.i,
         why = { L("The next step is on another continent: take the %s to %s", L[cross.route.kind or "boat"], L[cross.toName or ""]) } }
       st.pos = cross.to
@@ -3023,14 +3030,15 @@ function P:Build()
     local leg = not stayIn and Q.Flight and a.point and Q.Flight:Leg(st.pos, a.point, speed(st.level), P.dset ~= nil)
     if leg and #steps < P.MAX_STEPS - 1 then
       steps[#steps + 1] = { type = "fly", point = leg.from, from = leg.from, to = leg.to, level = st.level, quests = {},
-        t = leg.t, key = "fly:" .. leg.to.id, npc = leg.from.name,
+        -- (without the walk from where you land: the next step has that)
+        t = math.max(leg.fly or 0, leg.t - travel(leg.to, a.point, st.level)), key = "fly:" .. leg.to.id, npc = leg.from.name,
         why = { L("Flying saves about %s over running (%s instead of %s)", mins(leg.walk - leg.t), mins(leg.t), mins(leg.walk)) } }
     end
     -- completionist: areas of the map this walk goes through or right past. The ones a short bend
     -- reaches become steps of their own first; the ones you walk through anyway are marked explored
     -- (the step says so) - the whole zone gets uncovered on the way instead of by walking back
     local ways = a.point and a.type ~= "explore" and P.ExploreOnTheWay(st, st.pos, a.point)
-    local work = ways and a.t and math.max(0, a.t - travel(st.pos, a.point, st.level))
+    local passed = ways and work and math.max(0, way - travel(st.pos, a.point, st.level)) or 0
     if ways then
       for _, w in ipairs(ways) do
         if w.pass then
@@ -3044,9 +3052,11 @@ function P:Build()
           apply(st, ex)
         end
       end
-      if work then a.t = travel(st.pos, a.point, st.level) + work end
+      if work then a.t = travel(st.pos, a.point, st.level) + work + passed end
     end
     steps[#steps + 1] = makeStep(a, st, alt)
+    -- (the hearth, the flight and the ship have steps and times of their own: this one's is from where they set you down)
+    if work and #steps - 1 > before then steps[#steps].t = work + travel(leg and leg.to or st.pos, a.point, st.level) end
     for k = #steps, 1, -1 do if steps[k].counted then break end; elapsed = elapsed + (steps[k].t or 0); steps[k].counted = true end
     apply(st, a)
   end
@@ -3056,6 +3066,7 @@ function P:Build()
     order = { hs = hs, ups = P.vendorUps }
     for _, pin in ipairs(pins) do if pin.first then order = nil end end
   end
+  local ended = false              -- (the route came to its end, or was cut off at MAX_STEPS?)
   for n = 1, P.MAX_STEPS do
     maybeYield()
     -- (not while a first pin - a party member's focus you help with - is still to come: it goes first)
@@ -3079,7 +3090,7 @@ function P:Build()
         break
       end
     end
-    if not a then break end
+    if not a then ended = true; break end
     -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
     local fp = not pinned and beforeLeaving(st, a, n == 1, hearthTo(a) ~= nil)
     if fp then a, alt = fp, nil end
@@ -3120,6 +3131,7 @@ function P:Build()
         emit(a, same and x.alt or nil)
       end
     end
+    if #pins > 0 then dropPins() end
   end
   steps = P.FoldRuns(steps)
   -- the step that just dropped off the top was done: keep it (the guide shows it, for notes)
@@ -3130,6 +3142,7 @@ function P:Build()
     if not still then P.prevStep = old end
   end
   P.steps = steps
+  P.cut = not ended                -- (more would follow: a quest that isn't on it may still be one of the route's - Cleanup.lua)
   -- secrets mode with nothing on the route but travel (its quests aren't offered to you yet - a reputation, a
   -- dungeon): say so and go back to the normal route
   if Q.char.xmode and not P.Syncing() and not P.Paused() and Q.Secrets then
@@ -3149,7 +3162,7 @@ function P:Build()
     end
   end
   P:LogFirst(steps)
-  P.endLevel, P.endXP, P.simTime = st.level, st.xp, st.time
+  P.endLevel = st.level
   -- XP per second along the planned route (for "time to level")
   P.xpPerSec = (st.time > 60 and (st.gained or 0) > 0) and (st.gained / st.time) or nil
   P.buildMs = (debugprofilestop and debugprofilestop() or 0) - t0
@@ -3163,9 +3176,12 @@ end
 function P:LogFirst(steps)
   local s = steps[1]
   local real = s
-  if s and (s.type == "fly" or s.type == "hearth") then real = steps[2] or s end
+  -- (the way there can be several: a hearth, a flight, a boat)
+  for _, x in ipairs(steps) do
+    if x.type ~= "fly" and x.type ~= "hearth" and x.type ~= "boat" then real = x; break end
+  end
   local key = s and (s.type == "fly" and ("fly:" .. s.to.id) or s.key) or nil
-  P.stickKey = real and ((real.type == "fp" or real.type == "explore" or real.type == "task") and real.key or (real.type .. ":" .. ((real.quests and real.quests[1]) or real.item or 0))) or nil
+  P.stickKey = real and ((real.type == "fp" or real.type == "explore" or real.type == "task" or real.type == "prep") and real.key or (real.type .. ":" .. ((real.quests and real.quests[1]) or real.item or 0))) or nil
   if key == P.lastFirst then return end
   P.lastFirst = key
   if not (s and Q.char) then return end

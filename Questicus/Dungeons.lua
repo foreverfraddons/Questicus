@@ -506,7 +506,7 @@ local function journalArt()
       for _, raid in ipairs({ false, true }) do
         local i = 1
         while true do
-          local id, name, _, bg, button, _, _, _, _, _, small = EJ_GetInstanceByIndex(i, raid)
+          local id, name, _, bg, button, _, small = EJ_GetInstanceByIndex(i, raid)
           if not id then break end
           if name and not journal[name] then journal[name] = { button = button, bg = bg, small = small } end
           i = i + 1
@@ -578,6 +578,7 @@ end
 -- coin drops (a level based average for the mobs inside) + what the drops sell for (drop chances x the
 -- vendor price, for items the game has loaded)
 local function coin(lvl) return 0.025 * (lvl ^ 2.5) * 0.55 end   -- copper, the average kill (not all drop coins)
+local priceAsked = {}
 function DG:GoldPerRun(e)
   local av = Q.Runs and Q.Runs:Averages(e.area, e.wing)
   if av and av.gold > 0 then return av.gold, av.runs end
@@ -589,7 +590,7 @@ function DG:GoldPerRun(e)
   end
   local m = e.mobs
   if not (m and m.xpw and #m.xpw > 0) then return nil end
-  local coins, goods, missing = 0, 0, 0
+  local coins, goods, missing, asks = 0, 0, 0, 0
   local drops = Q.Bosses and Q.Bosses.NpcDrops
   for _, w in ipairs(m.xpw) do
     local lvl, count, rank, _, nid = w[1], w[2] or 1, w[3] or 0, w[4], w[5]
@@ -599,7 +600,8 @@ function DG:GoldPerRun(e)
       if type(price) == "number" then goods = goods + price * d[2] * count
       else
         missing = missing + 1
-        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, d[1]) end
+        -- (each item once, and not all of a big dungeon's at a time)
+        if not priceAsked[d[1]] and asks < 100 and C_Item and C_Item.RequestLoadItemDataByID then priceAsked[d[1]] = true; asks = asks + 1; pcall(C_Item.RequestLoadItemDataByID, d[1]) end
       end
     end
   end
@@ -916,7 +918,9 @@ local function qrow(i)
     local d = DG.qdata[self]
     if not d then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    for k, l in ipairs(QS:QuestTip(d.id, nil, nil)) do
+    local tip = QS:QuestTip(d.id, nil, nil)
+    QS.tipItems = tip.items
+    for k, l in ipairs(tip) do
       if k == 1 then GameTooltip:AddLine(l, 1, 0.82, 0.3) else GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
     end
     if d.inside then
@@ -986,7 +990,6 @@ function DG:QuestRows(e, lv, textH)
   end
   sort(outside); sort(inside)
   local y, n, hn = 0, 0, 0
-  local W = detail.qbody:GetWidth() or 410
   local function heading(text, icon, boxColor)
     hn = hn + 1
     local h = head(hn)

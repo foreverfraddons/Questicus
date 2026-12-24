@@ -14,6 +14,7 @@ Q.QuestItem = QI
 -- key binding names (Bindings.xml)
 BINDING_HEADER_QUESTICUS = "Questicus"
 _G["BINDING_NAME_CLICK QuesticusQuestItem:LeftButton"] = "Use quest item"
+Q:On("QC_READY", function() _G["BINDING_NAME_CLICK QuesticusQuestItem:LeftButton"] = L["Use quest item"] end)
 
 local btn
 local AREA = 40             -- yards: "at the spot where the item is used"
@@ -92,7 +93,7 @@ function QI:Pick()
   local key = npcKeyOf("target")
   if key then
     for id, item in pairs(items) do
-      if wants(id, key) then return item, id, "for " .. D:Name(key) end
+      if wants(id, key) then return item, id, L("for %s", D:Name(key) or "?") end
     end
   end
   -- 2. you're standing at a spot where the item is used: objects, places and the game's quest
@@ -108,7 +109,7 @@ function QI:Pick()
           for _, p in ipairs(m.lp[li] or {}) do
             local k = p.key
             local pmob = type(k) == "string" and k:sub(1, 1) == "c"
-            if not pmob and p.i == here.i and D.Dist(here, p) <= AREA then return item, id, "you're at the spot" end
+            if not pmob and p.i == here.i and D.Dist(here, p) <= AREA then return item, id, L["you're at the spot"] end
           end
         end
       end
@@ -159,19 +160,21 @@ local function build()
       QI.moving = true
     end
   end)
-  btn:SetScript("OnMouseUp", function(self)
-    -- a secure button can't be moved / stopped in combat: only finish a move that started out of it
-    if not QI.moving or (InCombatLockdown and InCombatLockdown()) then return end
-    QI.moving = nil
-    self:StopMovingOrSizing()
-    local p, _, _, x, y = self:GetPoint()
-    Q.db.questItem = Q.db.questItem or {}
-    Q.db.questItem.at = { p, x, y }
-  end)
+  btn:SetScript("OnMouseUp", function() QI.Drop() end)
   btn:Hide()
 end
 
 local function fight() return InCombatLockdown and InCombatLockdown() end
+-- the end of a move (a secure button can't be moved or stopped in a fight: when one starts, it's let go before that)
+function QI.Drop()
+  if not QI.moving or fight() then return end
+  QI.moving = nil
+  btn:StopMovingOrSizing()
+  local p, _, _, x, y = btn:GetPoint()
+  Q.db.questItem = Q.db.questItem or {}
+  Q.db.questItem.at = { p, x, y }
+end
+Q:On("PLAYER_REGEN_DISABLED", function() QI.Drop() end)
 
 function QI:Refresh()
   if (Q.db.questItem and Q.db.questItem.off) or (Q.CollectOnly and Q.CollectOnly()) then if btn and not fight() then btn:Hide() end return end
@@ -183,6 +186,7 @@ function QI:Refresh()
   if btn.item ~= item then
     btn:SetAttribute("item", "item:" .. item)
     btn.item = item
+    if btn.cd.Clear then btn.cd:Clear() else btn.cd:SetCooldown(0, 0) end       -- (the other item's)
     local icon = (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item)) or select(10, Q.GetItemInfo(item)) or 134400
     btn.icon:SetTexture(icon)
   end
@@ -210,7 +214,7 @@ Q:On("QC_QUESTS_CHANGED", soon)
 Q:On("QC_PLAN_UPDATED", soon)
 Q:On("QC_TARGET_CHANGED", soon)
 Q:On("BAG_UPDATE_COOLDOWN", function() QI:Cooldown() end)
-Q:On("PLAYER_REGEN_ENABLED", function() if QI.pending then QI.pending = nil; QI:Refresh() end end)
+Q:On("PLAYER_REGEN_ENABLED", function() QI.Drop(); if QI.pending then QI.pending = nil; QI:Refresh() end end)
 -- walking into / out of an objective area
 local tick = CreateFrame("Frame")
 local acc = 0
@@ -225,5 +229,5 @@ Q:Command("questitem", "the quest item button: /qc questitem off | on", function
   Q.db.questItem = Q.db.questItem or {}
   Q.db.questItem.off = (arg == "off")
   QI:Refresh()
-  Q:Print(L["quest item button "] .. (Q.db.questItem.off and "off" or "on"))
+  Q:Print(L["quest item button "] .. (Q.db.questItem.off and L["off"] or L["on"]))
 end)

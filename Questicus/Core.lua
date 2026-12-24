@@ -187,8 +187,6 @@ function Q.GetItemInfo(item)
   return f(item)
 end
 
-function Q.Round(x) return math.floor(x + 0.5) end
-
 function Q.Color(hex, text) return "|cff" .. hex .. tostring(text) .. "|r" end
 
 -- ------------------------------------------------------------------ slash

@@ -22,6 +22,7 @@ local FACTION = {
   [79095] = "H",   -- The Apothecary's Metaphysical Primer (Brill)
   [79096] = "H",   -- Ataeric: On Arcane Curiosities (The Sepulcher)
 }
+B.FACTION = FACTION
 
 local list, byQuest, isMilestone
 local function build()
@@ -117,7 +118,12 @@ local function scanBank()
   if not (C and C.GetContainerNumSlots and C.GetContainerItemID) then return end
   local set = {}
   local bags = { -1 }
-  for b = 5, 11 do bags[#bags + 1] = b end
+  local have = {}
+  for b = 5, 11 do have[b] = true; bags[#bags + 1] = b end
+  -- (the character bank's tabs, by their names)
+  for k, b in pairs(Enum and type(Enum.BagIndex) == "table" and Enum.BagIndex or {}) do
+    if type(k) == "string" and k:find("^CharacterBankTab_%d") and type(b) == "number" and not have[b] then have[b] = true; bags[#bags + 1] = b end
+  end
   for _, bag in ipairs(bags) do
     local ok, n = pcall(C.GetContainerNumSlots, bag)
     for slot = 1, (ok and n or 0) do
@@ -269,7 +275,8 @@ local function provider(st, lv, add, travel)
     if not B.Done(b, st) and not s.carry[b.quest] and not s.bank[b.quest] and (not FACTION[b.quest] or FACTION[b.quest] == fac)
       and QS:Info(b.quest) then
       local p, d = nearest(st.pos, points(b.obj))
-      local low, map = p and zoneLow(p)
+      local low, map
+      if p then low, map = zoneLow(p) end
       local here = map and Q.Planner.zoneFocus == map
       -- (the zone's level always counts - a level 10 isn't sent into a level 30 zone for a book; user 2026-12-13)
       if p and (every or d < (here and 1e5 or NEAR)) and lv >= (low or 1) then

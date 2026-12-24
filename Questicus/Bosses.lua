@@ -6,11 +6,11 @@
 -- dungeons until the data has them). The author can add fight notes ("boss:<name>").
 local Q = Questicus
 local L = Q.L
-local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
+local T, D, QS = Q.T, Q.Data, Q.Quests
 local BT = {}
 Q.Bosses = BT
 
-local GOLD, DIM = T.HEX.gold, T.HEX.dim
+local DIM = T.HEX.dim
 local function c(hex, s) return Q.Color(hex, s) end
 
 -- ------------------------------------------------------------------ Adventure Guide
@@ -247,6 +247,12 @@ function BT:KillTime(area, name)
   local k = cur and cur.kills[name:lower()]
   return k and k.t
 end
+-- is there a run of it to tick him off in?
+function BT:CanTick(area)
+  if not Q.Runs then return true end
+  local here = BT:Current()
+  return (runFor(area) or here and here.area == area) and true or false
+end
 function BT:SetKilled(area, name, v)
   if Q.Runs then
     local here = BT:Current()
@@ -471,8 +477,6 @@ function BT:Current()
   return dungeonByName(name)
 end
 -- the key of an entry (a wing is a dungeon of its own)
-local function entryKey(e) return e and (tostring(e.area) .. ":" .. tostring(e.wing or "")) end
-BT.EntryKey = entryKey
 -- a boss or mob seen inside: it tells which wing you're in (where the map and your position can't)
 local function sawWing(unit)
   if not (GetInstanceInfo and Q.Dungeons and Q.Dungeons.SawNPC) then return end

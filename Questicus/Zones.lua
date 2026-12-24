@@ -114,8 +114,8 @@ function Z:Refresh()
     r.tick:SetShown(on)
     local lvl = z.lo and Q.Color(T.HEX.dim, (" %d-%d"):format(z.lo, z.hi)) or ""
     local nm = z.name .. (z.new and Q.Color(T.HEX.good, L[" new"]) or "")
-    r.name:SetText((on and (z.fits and nm or Q.Color(T.HEX.dim, z.name)) or Q.Color(T.HEX.dim, z.name .. "  (off)")) .. lvl)
-    r.n:SetText((z.n > 0 and (z.n .. " quest" .. (z.n == 1 and "" or "s")) or "") .. (z.log > 0 and ("  - " .. z.log .. " in your log") or ""))
+    r.name:SetText((on and (z.fits and nm or Q.Color(T.HEX.dim, z.name)) or Q.Color(T.HEX.dim, z.name .. "  " .. L["(off)"])) .. lvl)
+    r.n:SetText((z.n > 0 and (z.n == 1 and L["1 quest"] or L("%d quests", z.n)) or "") .. (z.log > 0 and ("  - " .. L("%d in your log", z.log)) or ""))
     if i > 1 and list[i - 1].fits and not z.fits then y = y + 14 end     -- a gap before the zones for other levels
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("RIGHT", 0, 0); r:Show()
     y = y + 20

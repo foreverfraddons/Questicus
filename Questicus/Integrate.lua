@@ -28,7 +28,6 @@ end
 T.ApplyCommandCenter()        -- colours before any Questicus window is built
 register()
 Q:On("PLAYER_LOGIN", function() T.ApplyCommandCenter(); register() end)
-Q.WithCommandCenter = function() return registered end
 
 -- ------------------------------------------------------------------ Questicus Maps
 -- Questicus Maps (the built-in world map, from OpenMap - WorldMap\): Questicus draws on its stitched
@@ -42,7 +41,7 @@ local function openMap()
   local ev = (OM == _G.QuesticusMapAPI) and "QuesticusMap_" or "OpenMap_"
   if omHooked or type(OM) ~= "table" or not OM.CanvasFromWorldPos then return end
   omHooked = true
-  local PN, P, QS, D = Q.Pins, Q.Planner, Q.Quests, Q.Data
+  local PN, QS = Q.Pins, Q.Quests
   PN.openMap = true
   local owner = "Questicus"
   local function redraw() Q.Throttle("openmap", 0.15, function() PN:RefreshWorld() end) end
@@ -55,12 +54,12 @@ local function openMap()
     local function toggle(id, label, get, set)
       pcall(OM.RegisterMenuToggle, owner, { id = id, label = label, icon = icon, section = "Questicus", get = get, set = function(v) set(v); PN:RefreshWorld() end })
     end
-    toggle("bar", "Questicus bar", function() return Q.MapBar.On() end, function(v) Q.MapBar.Set(v) end)
-    toggle("route", "Route and steps", function() return Q.db.pins.world ~= false end, function(v) Q.db.pins.world = v end)
-    toggle("objectives", "Quest objectives", function() return Q.db.pins.objectives ~= false end, function(v) Q.db.pins.objectives = v end)
-    toggle("givers", "Quests you can pick up", function() return Q.db.pins.others == true end, function(v) Q.db.pins.others = v end)
-    toggle("areas", "Objective areas", function() return Q.db.pins.areas ~= false end, function(v) Q.db.pins.areas = v end)
-    toggle("rares", "Rares and notable drops", function() return Q.prefs.collectibles == true end, function(v) Q.prefs.collectibles = v end)
+    toggle("bar", L["Questicus bar"], function() return Q.MapBar.On() end, function(v) Q.MapBar.Set(v) end)
+    toggle("route", L["Route and steps"], function() return Q.db.pins.world ~= false end, function(v) Q.db.pins.world = v end)
+    toggle("objectives", L["Quest objectives"], function() return Q.db.pins.objectives ~= false end, function(v) Q.db.pins.objectives = v end)
+    toggle("givers", L["Quests you can pick up"], function() return Q.db.pins.others == true end, function(v) Q.db.pins.others = v end)
+    toggle("areas", L["Objective areas"], function() return Q.db.pins.areas ~= false end, function(v) Q.db.pins.areas = v end)
+    toggle("rares", L["Rares and notable drops"], function() return Q.prefs.collectibles == true end, function(v) Q.prefs.collectibles = v end)
   end
   if OM.RegisterDungeonSection and Q.Dungeons then
     pcall(OM.RegisterDungeonSection, owner, function(info)
@@ -83,14 +82,13 @@ local function openMap()
         end
       end
       if #lines == 0 then return nil end
-      lines[#lines + 1] = "|cff9d9d9d/qc dungeons - Get all quests routes you to them|r"
+      lines[#lines + 1] = "|cff9d9d9d" .. L["/qc dungeons - Get all quests routes you to them"] .. "|r"
       return L["Questicus quests"], lines
     end)
   end
   PN:RefreshWorld()
 end
 Q.OpenMapHook = openMap
-Q.MapHook = openMap
 Q:On("QC_READY", openMap)
 Q:On("ADDON_LOADED", function(name) if name == "OpenMap" then Q.After(0.5, openMap) end end)
 

@@ -375,7 +375,7 @@ function MB.Refresh()
   bar:Show()
   place()
 end
-function MB.Soon() if bar and bar:IsVisible() then Q.Throttle("mapbar", 0.15, function() if bar:IsVisible() then if wanted() then MB.Paint() else bar:Hide() end end end) end end
+function MB.Soon() if bar and bar:IsVisible() then Q.Throttle("mapbar", 0.15, function() if bar:IsVisible() then if wanted() then MB.Paint() else MB.Refresh() end end end) end end
 
 if WorldMapFrame and WorldMapFrame.HookScript then
   -- (a moment later: the map has its size and its own buttons then)

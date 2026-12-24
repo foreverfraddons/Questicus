@@ -327,7 +327,7 @@ local function build()
   end
   local function check(pg, text, get, set, tip)
     idx(pg, text, tip)
-    local b = T.Check(pg, text, get, function(v) set(v); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end, tip)
+    local b = T.Check(pg, text, get, function(v) set(v); Q:Send("QC_SETTINGS") end, tip)
     b:SetPoint("TOPLEFT", 8, pg.y)
     b:SetWidth(440)
     refresh[#refresh + 1] = function() b:Refresh() end
@@ -368,7 +368,7 @@ local function build()
     local l = T.Text(f, 12)
     l:SetPoint("LEFT")
     l:SetText(L[text])
-    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end, w or 64)
+    local seg = T.Segments(f, opts, get, function(v) set(v); Q:Send("QC_SETTINGS") end, w or 64)
     seg:SetPoint("LEFT", x or 130, 0)
     refresh[#refresh + 1] = seg.Refresh
     pg.y = pg.y - 30
@@ -414,7 +414,7 @@ local function build()
         if o[3] then GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:SetText(L[o[3]], 1, 1, 1, 1, true); GameTooltip:Show() end
       end)
       b:SetScript("OnLeave", function(s) GameTooltip:Hide(); s:SetSelected(s.on) end)
-      b:SetScript("OnClick", function() set(o[1]); mark(); Q:Send("QC_OPTION"); Q:Send("QC_SETTINGS") end)
+      b:SetScript("OnClick", function() set(o[1]); mark(); Q:Send("QC_SETTINGS") end)
       list[i] = b
     end
     refresh[#refresh + 1] = mark
@@ -1046,7 +1046,7 @@ local function build()
   -- 8. Advanced
   p = page("Advanced", "Recording and database helpers. You can leave these alone.")
   check(p, "Help fill the database", function() return db.collect ~= false end, function(v) db.collect = v end,
-    "Saves where quest objectives count up and what you looted for them. Fills map spots ForeverDB is missing, for you right away and for everyone once your recordings are synced.")
+    "Saves where quest objectives count up and what you looted for them. Fills map spots ForeverDB is missing, for you right away.")
   check(p, "Collection mode (record only, no guiding)", function() return Q.CollectOnly() end, function(v) Q.CollectMode:Set(v) end,
     "Questicus stops guiding and only records: routes you take, quests, XP and rewards, objective spots. For this character.")
   buttons(p, { { "Record a patrol", 130, function() Q.Patrol:Show() end, "Record the path of a mob that walks around (target it, then follow it). Shown as a line on the map." } })

@@ -47,6 +47,8 @@ end
 local function now() return time and time() or 0 end
 local function state()
   local s = Q.char.runNotes
+  -- (just out, or the loading screen: the last run's stay as they are)
+  if RG.inst == nil then return type(s) == "table" and s.ev and s or { ev = {}, skip = {}, seen = {}, old = {} } end
   if type(s) ~= "table" or s.inst ~= RG.inst or now() - (s.t or 0) > 7200 then
     s = { inst = RG.inst, ev = {}, skip = {}, seen = {}, old = {} }
     Q.char.runNotes = s
@@ -1159,11 +1161,12 @@ end
 
 -- ------------------------------------------------------------------ when to look again
 local function replan() if RG.On() then soon() end end
+local lookedAt                  -- (RG.inst is nil from the loading screen on: where this looked last)
 local function look()
   local inst = whereInst()
   -- (out again: the run's steps are still the route)
-  if inst ~= RG.inst or not inst and P.runSteps and P.steps == P.runSteps then
-    RG.inst = inst
+  if inst ~= RG.inst or inst ~= lookedAt or not inst and P.runSteps and P.steps == P.runSteps then
+    RG.inst, lookedAt = inst, inst
     RG.tries, lastFirst, questMemo = 0, nil, nil
     wipe(RG.mates); toldSig = nil
     -- (who has what the bosses in here need)

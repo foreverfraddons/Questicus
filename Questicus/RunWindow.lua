@@ -11,14 +11,13 @@ local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
 local RG, BT = Q.RunGuide, Q.Bosses
 local RW = {}
 Q.RunWindow = RW
-local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
+local floor, max, min = math.floor, math.max, math.min
 
 local BLUE, RED, GREEN, XP = { 0.38, 0.66, 1 }, { 1, 0.38, 0.32 }, { 0.25, 1, 0.35 }, { 0.72, 0.52, 1 }
 RW.BLUE, RW.RED, RW.GREEN = BLUE, RED, GREEN
 local CROSS, TICK = "Interface\\RaidFrame\\ReadyCheck-NotReady", "Interface\\RaidFrame\\ReadyCheck-Ready"
 local DOWN = " |T" .. Q.MEDIA .. "up:9:9:0:0:64:64:0:64:64:0|t"
 local QUEST = "Interface\\GossipFrame\\AvailableQuestIcon"
-local function c_(hex, s) return Q.Color(hex, s) end
 
 -- ------------------------------------------------------------------ when it's there, which size
 RW.SIZES = { { "small", "Small" }, { "normal", "Normal" }, { "large", "Large" } }
@@ -383,7 +382,7 @@ local function clock(c, x, y, tight, own)
   c:Card(mx, y - 3, mw, 19, { flat = true, tip = function() return Q.Runs.IncomeTip(run) end })
   c:Text(mx + 2, y, mw - 2, Q.Runs.Money(Q.Runs.Earned(run)), 12, "gold")
   local xp = run and run.xp or 0
-  c:Text(x + (tight and 122 or 146), y, 80, (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)) .. " XP", 12, XP)
+  c:Text(x + (tight and 122 or 146), y, 80, (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)) .. " " .. L["XP"], 12, XP)
   return fs
 end
 RW.ClockLine = clock

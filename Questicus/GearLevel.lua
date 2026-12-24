@@ -167,7 +167,7 @@ function GV.Scored(slot, role, lo, hi)
   end
   take(bySlot[slot])
   -- (a weapon in each hand: the one-handed ones are for both)
-  if slot == "offhand" and GG.TWO_ONE[role] then take(bySlot.onehand) end
+  if slot == "offhand" and GG.TWO_ONE[role] and G.CanDual(hi) then take(bySlot.onehand) end
   table.sort(out, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.id < b.id end)
   out.lo, out.hi = lo, hi
   if not loading then cache[key] = out end
@@ -389,6 +389,29 @@ local function collect(lo, hi, each, whole)
       local l, ld = nextOf(s, lo, hi)
       got[s] = l
       loading = loading or ld
+    end
+  end
+  -- (you hold a two-hander: each half alone is measured against all of it. The best two together may still beat it: both are
+  -- shown then, each with its part of what the pair gains)
+  local mh = GetInventoryItemLink and GetInventoryItemLink("player", 16)
+  local two = mh and select(9, Q.GetItemInfo(mh)) == "INVTYPE_2HWEAPON"
+  if two and not whole then
+    local function first(slot, not_)
+      for _, x in ipairs(GV.Options(slot, lo, hi)) do if not x.worn and sure(x) and x.id ~= not_ then return x end end
+    end
+    local a = first("onehand")
+    local b = a and first("offhand", a.id)
+    local old = a and a.score - a.gain or 0
+    local gain = a and b and a.score + b.score - old or 0
+    if gain > 0.05 and gain > max(a.gain, b.gain) then
+      for s, x in pairs({ onehand = a, offhand = b }) do
+        local y = {}
+        for k, v in pairs(x) do y[k] = v end
+        y.gain = gain * x.score / (a.score + b.score)
+        y.pull = y.gain * SURE[x.kind]
+        y.pair = s == "onehand" and b.id or a.id
+        got[s] = { y }
+      end
     end
   end
   if whole then whole(got) return loading end

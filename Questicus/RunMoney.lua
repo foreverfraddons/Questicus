@@ -4,7 +4,6 @@
 local Q = Questicus
 local L = Q.L
 local R, D, T = Q.Runs, Q.Data, Q.T
-local max, floor = math.max, math.floor
 
 -- what a vendor pays for one; nil: not known yet (asked for)
 local function sell(id)

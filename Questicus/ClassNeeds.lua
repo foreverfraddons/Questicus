@@ -222,7 +222,8 @@ function CN.Ways(item, n)
   end
   -- a dungeon's
   if #mobs == 0 and #nodes == 0 then
-    local had = #out > 0            -- (there is another way: a one-in-300 drop isn't worth a line)
+    -- (there is another way than the auction house, which may have none: then a one-in-300 drop isn't worth a line)
+    local had = vend ~= nil or type(hide) == "table" and #hide > 1
     local seen, odd = 0, nil
     for _, s in ipairs(D:ItemSources(item)) do
       if seen < 2 and not s.vendor and not s.via and (s.chance or 0) > 0 and not boxed(s.key) then

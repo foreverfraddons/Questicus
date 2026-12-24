@@ -145,13 +145,6 @@ local function registerPlugin()
   })
   EM.plugin = (ok and done) and true or false
 end
-function EM.OpenOptions(page)
-  local e = EUI()
-  if not (EM.On() and EM.plugin and e and e.OpenPlugin) then return false end
-  local ok, done = pcall(e.OpenPlugin, PLUGIN, "Questicus", page)
-  return ok and done and true or false
-end
-
 -- ------------------------------------------------------------------ Unlock Mode
 local registered
 local function register()
@@ -270,7 +263,9 @@ function EM.WatchRoute()
   end
   -- quests Questicus watched that left the route come off again (the ones you watched yourself stay):
   -- they used to pile up until the game's watch limit stopped the current step's quests being added
-  EM.watched = EM.watched or {}
+  -- (kept over a reload, as the game keeps what is watched)
+  if type(Q.char.emWatched) ~= "table" then Q.char.emWatched = {} end
+  EM.watched = Q.char.emWatched
   local now = {}
   for _, id in ipairs(order) do now[id] = true end
   for id in pairs(EM.watched) do
@@ -336,7 +331,7 @@ local function trackerRow(slot, questID)
   local step = st and st.i
   m.quest, m.step, m.now, m.kind = questID, step, now, st and st.type
   if now then
-    m.text:SetText("NOW")
+    m.text:SetText(L["NOW"])
     m.text:SetTextColor(EM.Accent())
   elseif step then
     m.text:SetText("#" .. step)

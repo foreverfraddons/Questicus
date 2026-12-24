@@ -222,8 +222,8 @@ local function lootPattern(fmt)
   lootPats[fmt] = pat
   return pat or nil
 end
-Q:On("CHAT_MSG_LOOT", function(msg)
-  if not (cfg().on and type(msg) == "string") or Q.Secret(msg) then return end
+-- is it you who got it? (nil: this client doesn't say how such a line looks)
+function Q.OwnLoot(msg)
   -- only your own loot / items handed to you ("You receive loot: ...", "You receive item: ...")
   -- the whole message against each of the game's own loot formats, so a format that starts with the item
   -- ("%s ..." in koKR / zhCN and others) or uses "%1$s" still counts as yours
@@ -234,7 +234,11 @@ Q:On("CHAT_MSG_LOOT", function(msg)
       if pat and msg:find(pat) then mine = true; break end
     end
   end
-  if not mine and (LOOT_ITEM_SELF or LOOT_ITEM_PUSHED_SELF) then return end
+  if not mine and not (LOOT_ITEM_SELF or LOOT_ITEM_PUSHED_SELF) then return nil end
+  return mine
+end
+Q:On("CHAT_MSG_LOOT", function(msg)
+  if not (cfg().on and type(msg) == "string") or Q.Secret(msg) or Q.OwnLoot(msg) == false then return end
   local itemID = tonumber(msg:match("|Hitem:(%d+)"))
   if not itemID then return end
   local qid, counted, starts = questFor(itemID)

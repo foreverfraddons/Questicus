@@ -164,7 +164,6 @@ function D:Note(key)
   if type(n) == "string" and Q.L then return Q.L[n] end
   return n
 end
-function D:Vendors(item) return DB.vend and DB.vend[item] end
 
 -- ------------------------------------------------------------------ the client's language
 -- ForeverDB is in English. On a client in another language (German, French, ...) the quest log, the
@@ -270,8 +269,6 @@ function D:QuestObjectives(id)
 end
 -- a flight master's place / a faction / a map in the client's language (nil: use the English one)
 function D:LocalTaxi(id) return D:LocText("taxi", id) end
-function D:LocalFaction(id) return D:LocText("faction", id) end
-function D:LocalMap(uiMap) return D:LocText("uimap", uiMap) end
 
 -- the English name from ForeverDB (for matching against the database's own text)
 function D:EName(key)
@@ -293,6 +290,7 @@ function D:Name(key)
   if kind == "c" then local n = DB.npc[id]; return n and n[1] or ("NPC " .. id) end
   if kind == "o" then local o = DB.obj[id]; return o and o[1] or ("object " .. id) end
   if kind == "i" then local it = DB.item[id]; return it and it[1] or ("item " .. id) end
+  if kind == "q" and id then local q = DB.quest[id]; return q and q[1] or (L["Quest "] .. id) end
   return key
 end
 
@@ -512,8 +510,9 @@ function D:IsRemoved(key, p)
 end
 local undo = {}                    -- { store, key } of this session's marks, newest last
 local function refreshSpots(key)
-  if key then pointCache[key] = nil else wipe(pointCache) end
-  if key and D.ForgetPatrol then D:ForgetPatrol(key) end
+  -- (a quest's recorded spots are kept as "s" and its number, hidden as "q" and its number)
+  if key then pointCache[key] = nil; pointCache[tostring(key):gsub("^q", "s")] = nil else wipe(pointCache) end
+  if D.ForgetPatrol then D:ForgetPatrol(key) end
   if Q.Planner then Q.Planner:Reset(); Q.Planner:Replan(0.2) end
   if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
 end
@@ -599,6 +598,7 @@ Q:Command("spots", "spots you hid with Ctrl-click (/qc spots undo shows the last
     return
   elseif arg == "reset" then
     if Q.db then Q.db.hiddenSpots = nil end
+    wipe(undo)
     refreshSpots()
     Q:Print(L["all hidden spots are back"])
     return
@@ -666,13 +666,15 @@ function D:Points(key)
   end
   -- spawns players found that the database didn't have (Spots.lua; ForeverDB merges them into spw)
   local own = QuesticusCollect and QuesticusCollect.nspawn and QuesticusCollect.nspawn[key]
+  -- (their own number is limited, not how many the database has: a mob with 60 known spots has room for a new one)
+  local most = #c + MAX_POINTS
   for _, p in ipairs(type(own) == "table" and own or {}) do
-    if #c >= MAX_POINTS then break end
+    if #c >= most then break end
     if p.i and p.x then c[#c + 1] = { i = p.i, x = p.x, y = p.y, found = true } end
   end
   -- (an NPC your characters talked to somewhere the data hasn't got: EverArrow's Sightings.lua)
   for _, p in ipairs(foundSpots(key)) do
-    if #c >= MAX_POINTS then break end
+    if #c >= most then break end
     local near = false
     for _, o in ipairs(c) do if o.i == p.i and (o.x - p.x) ^ 2 + (o.y - p.y) ^ 2 <= NEW_SPAWN * NEW_SPAWN then near = true break end end
     if not near then c[#c + 1] = { i = p.i, x = p.x, y = p.y, found = true } end
@@ -714,7 +716,8 @@ function D:QuestSpots(qid)
         if #c >= MAX_POINTS then break end
         local mx, my = pts[j] / 1000, pts[j + 1] / 1000
         local inst, x, y = D:WorldPos(tonumber(map) or map, mx, my)
-        if inst then c[#c + 1] = { i = inst, x = x, y = y, m = tonumber(map) or map, mx = mx, my = my, key = "q" .. qid } end
+        local p = inst and { i = inst, x = x, y = y, m = tonumber(map) or map, mx = mx, my = my, key = "q" .. qid }
+        if p and not D:IsRemoved(p.key, p) then c[#c + 1] = p end
       end
     end
   end
@@ -729,7 +732,7 @@ end
 -- from your own recording (/qc patrol), ForeverDB's ptl (everyone's recordings), or - for a rare /
 -- elite with many spots spread out like a trail - the spots joined in walking order.
 local patrolCache = {}
-function D:ForgetPatrol(key) patrolCache[key] = nil end
+function D:ForgetPatrol(key) if key then patrolCache[key] = nil else wipe(patrolCache) end end      -- (none: all of them)
 local function mapPath(maps)
   for map, pts in pairs(maps or {}) do
     local out = {}
@@ -999,7 +1002,6 @@ local function polyList(kind, inst)
   end
   return l
 end
-D._polyList = polyList
 -- zones along the line x = xr: even-odd fill of each zone's loops -> y intervals
 local function scanRow(list, xr)
   local out, ys = {}, {}
@@ -1092,7 +1094,6 @@ function D:SubZoneAt(i, x, y)
   local z = lookup("a", i, x, y)
   return z ~= 0 and z or nil
 end
-function D:ForgetBorders() wipe(rows); rowsN = 0; wipe(polys); wipe(hasZones); if D.ForgetWalk then D.ForgetWalk() end end
 
 -- zone border crossings: where people really walked from one zone into the next (ForeverDB zcross, minus
 -- ForeverDB zcrossDel - drawn and removed with EverArrow's tools, merged by ForeverDB's build).
@@ -1151,7 +1152,7 @@ local function bestCrossing(list, ax, ay, bx, by, best, bd)
   for j = 1, #(list or {}) - 1, 2 do
     local cx, cy = list[j], list[j + 1]
     local d = math.sqrt((ax - cx) ^ 2 + (ay - cy) ^ 2) + math.sqrt((bx - cx) ^ 2 + (by - cy) ^ 2)
-    if not bd or d < bd then best, bd = j, d; D._cx, D._cy = cx, cy end
+    if not bd or d < bd then best, bd = j, d  end
   end
   return best, bd
 end
@@ -1194,7 +1195,6 @@ local function fromNode(c, s)
   return d, pv
 end
 local walkMemo2, walkN = {}, 0
-function D.ForgetWalk() wipe(walkMemo2); walkN = 0 end
 -- walking yards from a to b through the crossings, and the first crossing on the way (nil: unknown)
 function D.ZoneWalk(a, b)
   if not (a and b) or a.i ~= b.i or not D:HasBorders(a.i) then return nil end

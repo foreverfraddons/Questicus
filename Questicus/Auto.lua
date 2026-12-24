@@ -145,6 +145,7 @@ Q.IsEscortDetail = isEscort
 
 Q:On("QUEST_DETAIL", function()
   local id = GetQuestID and GetQuestID()
+  if Q.CollectOnly and Q.CollectOnly() then return end
   -- an escort is never accepted on its own: a card beside the quest window asks first
   if id and isEscort(id) then
     Q.After(0.05, function() Q.ConfirmEscort(id) end)
@@ -194,8 +195,10 @@ function Q.ConfirmEscort(id)
   escCard:Show()
 end
 
+-- (one that costs money: the game's own button asks first)
+local function costs() local ok, n = pcall(GetQuestMoneyToGet or function() return 0 end); return ok and not Q.Secret(n) and (tonumber(n) or 0) > 0 end
 Q:On("QUEST_PROGRESS", function()
-  if paused() or not Q.prefs.autoTurnIn then return end
+  if paused() or not Q.prefs.autoTurnIn or costs() then return end
   if IsQuestCompletable and IsQuestCompletable() then after(function() CompleteQuest() end) end
 end)
 
@@ -239,7 +242,7 @@ end
 
 local rewardOpen = false          -- (a quest's reward page is up)
 Q:On("QUEST_COMPLETE", function()
-  if paused() or not Q.prefs.autoTurnIn then return end
+  if paused() or not Q.prefs.autoTurnIn or costs() then return end
   local n = GetNumQuestChoices and GetNumQuestChoices() or 0
   if n <= 1 then return after(function() GetQuestReward(n) end) end
   if not Q.prefs.autoReward then return end
@@ -334,9 +337,8 @@ Q:On("QC_READY", function()
   local isLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
   for _, name in ipairs(others) do
     if isLoaded and isLoaded(name) and (Q.prefs.autoAccept or Q.prefs.autoTurnIn) then
-      Q:Print(("|cffff6152%s is also automating quests.|r Two of them at once fight over the NPC window, so " ..
-        "quests get picked up or handed in only sometimes. Turn one off: disable %s, or Questicus' auto accept / " ..
-        "turn-in in /qc options."):format(name, name))
+      Q:Print("|cffff6152" .. L("%s is also automating quests.", name) .. "|r " ..
+        L("Two of them at once fight over the NPC window, so quests get picked up or handed in only sometimes. Turn one off: disable %s, or Questicus' auto accept / turn-in in /qc options.", name))
     end
   end
 end)

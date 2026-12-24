@@ -99,7 +99,9 @@ local function row(i)
     local d = TR.rowData[self]
     if not (d and d.id) then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    for i, l in ipairs(QS:QuestTip(d.id, nil, nil, true)) do
+    local tip = QS:QuestTip(d.id, nil, nil, true)
+    QS.tipItems = tip.items
+    for i, l in ipairs(tip) do
       if i == 1 then GameTooltip:AddLine(l, 1, 0.82, 0.3) else GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
     end
     local ri = routeIndex()[d.id]
@@ -178,6 +180,8 @@ function TR:Refresh()
     r.text:SetFont(T.FONT, data and data.header and fs or (fs - 1), "")
     r.text:SetText(text)
     r.right:SetText(right or "")
+    -- (a long title ends where the number, or Spoken's button beside it, begins)
+    if right and right ~= "" then r.text:SetPoint("RIGHT", r.right, "LEFT", -4, 0) else r.text:SetPoint("RIGHT", -4, 0) end
     if bar then
       r.bar:SetValue(bar)
       r.bar:Show()
@@ -228,7 +232,7 @@ function TR:Refresh()
     local col = diffColor(q.level)
     local title = (c.levels and ("[" .. q.level .. "] ") or "") .. (e.title or L("Quest %d", id))
     local mark = (focus == id) and Q.Color(T.HEX.gold, "> ") or ""
-    local right = e.complete and Q.Color(T.HEX.good, "done") or (q.ri < 999 and ("#" .. q.ri) or "")
+    local right = e.complete and Q.Color(T.HEX.good, L["done"]) or (q.ri < 999 and ("#" .. q.ri) or "")
     put(mark .. Q.Color(col, title), right, fs + 6, { id = id, header = true })
     local folded = (Q.char.trackCollapsed and Q.char.trackCollapsed[id]) or (c.collapseDone and e.complete)
     if not folded then
@@ -472,7 +476,6 @@ function TR:ShowOnMap(id)
   if WorldMapFrame.SetMapID then pcall(WorldMapFrame.SetMapID, WorldMapFrame, z) end
 end
 function TR:Abandon(id)
-  if Q.Cleanup and Q.Cleanup.AbandonOne then Q.Cleanup:AbandonOne(id); return end
   if C_QuestLog and C_QuestLog.SetSelectedQuest and C_QuestLog.SetAbandonQuest and C_QuestLog.AbandonQuest then
     C_QuestLog.SetSelectedQuest(id); C_QuestLog.SetAbandonQuest(); C_QuestLog.AbandonQuest()
   end
@@ -850,7 +853,11 @@ Q:On("QUEST_TURNED_IN", function(id)
   if id and Q.char.forced then Q.char.forced[id] = nil end
 end)
 Q:On("QUEST_REMOVED", function(id)
-  if id and Q.char.focus == id and not QS.log[id] then Q.char.focus = nil end
+  if not id or Q.char.focus ~= id then return end
+  -- (the log is read again a moment later: is it really gone?)
+  Q.After(0.6, function()
+    if Q.char.focus == id and not QS.log[id] then Q.char.focus = nil; P:BuildAsync(); TR:Refresh() end
+  end)
 end)
 
 Q:Command("tracker", "the quest tracker: /qc tracker (show / hide), /qc tracker options", function(arg)

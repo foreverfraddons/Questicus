@@ -531,7 +531,6 @@ runner:SetScript("OnUpdate", function(s)
   end
 end)
 CP.Runner = runner
-function CP.At() return at end
 -- counts again soon, when somebody wants to know
 local wanted = false
 function CP.Soon()
@@ -620,7 +619,7 @@ local function drawRows(c, w, y, rows, st, ofRep)
       if bar and not full then c:Bar(w - 218, y + floor(h / 2) - 3, 110, r.done / r.total, 6, "accent") end
       c:Text(w - 10, y + floor(h / 2) - 6, 92, right, 12, full and "good" or "dim", { right = true })
       y = y + h + 3
-    else hidden = hidden + 0 end
+    end
   end
   if n == 0 then c:Text(4, y + 8, w - 8, #rows > 0 and L["All done here."] or L["Nothing to show here."], 13, #rows > 0 and "good" or "dim"); y = y + 32 end
   if n >= MOST and #rows - hidden > n then c:Text(4, y + 4, w, L("and %d more", #rows - hidden - n), 12, "dim"); y = y + 24 end

@@ -222,7 +222,6 @@ function SP.Choose(entries, here, index)
   current = best
   return best
 end
-function SP.Current() return current end
 
 -- ------------------------------------------------------------------ watching what happens at the spot
 local counts = {}        -- [questID][line] = numFulfilled last seen

@@ -75,7 +75,7 @@ local function questTip(n)
   local how = GD.HowText and GD.HowText(n.id)
   if how and how ~= "" then t[#t + 1] = how end
   local dn = type(x[11]) == "number" and x[11] > 0 and D:Dungeon(x[11])
-  if dn then t[#t + 1] = L("In %s: bring a group.", dn[1]) elseif info and info.elite then t[#t + 1] = L["Elites: bring a group."] end
+  if dn then t[#t + 1] = L("In %s: bring a group.", GG.AreaName(x[11]) or dn[1]) elseif info and info.elite then t[#t + 1] = L["Elites: bring a group."] end
   if info then t[#t + 1] = L("Level %d, from level %d", info.level, info.min) end
   if n.state == "later" and info then
     local why = QS.RepBlock(n.id, info.givers)
@@ -107,7 +107,7 @@ local function leadHand(s)
     for _, p in ipairs(D:Points("c" .. s.npc)) do local d = here and D.Dist(here, p) or 0; if not bd or d < bd then bp, bd = p, d end end
     if bp then return GG.WayTo(bp, stepTitle(s)) end
   end
-  if s.area then local dn = D:Dungeon(s.area); return HB.LeadTo(s.area, dn and dn[1]) end
+  if s.area then local dn = D:Dungeon(s.area); return HB.LeadTo(s.area, GG.AreaName(s.area) or dn and dn[1]) end
 end
 -- draws rows of steps from y on, w wide; returns the y under them and where the next step is
 -- o = { shut = not open in the game yet, class = class quests }
@@ -166,7 +166,7 @@ function HB.Tree(c, y, w, rows, nxt, o)
         fn = not done and not shut and info and function() goQuest(s.id, s.wait and s or nxt, class) end or nil
         s.click = fn ~= nil and not s.wait
       else
-        title, sub = stepTitle(s.step), s.step.area and (D:Dungeon(s.step.area) or {})[1] or s.step.npc and zoneOf({ "c" .. s.step.npc }) or ""
+        title, sub = stepTitle(s.step), s.step.area and (GG.AreaName(s.step.area) or (D:Dungeon(s.step.area) or {})[1]) or s.step.npc and zoneOf({ "c" .. s.step.npc }) or ""
         local _, ic = K.ItemLook(s.step.item or s.step.icon or 0)
         icon = ic
         fn = not done and (s.step.area or s.step.npc) and function() leadHand(s.step); HB.Soon() end or nil

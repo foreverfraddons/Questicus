@@ -239,7 +239,7 @@ local function pageStats(p)
     local pl = prio()
     for i, b in ipairs(rows) do
       local k = pl[i]
-      b:SetText(("%d.  %s  v"):format(i, k and (G.STAT_NAMES[k] or k) or "-"))
+      b:SetText(("%d.  %s  v"):format(i, k and L[G.STAT_NAMES[k] or k] or "-"))
     end
   end
   -- the drop-down: every stat not already higher up the list, plus "(none)"
@@ -263,11 +263,11 @@ local function pageStats(p)
     end
     local pl = prio()
     if i > #pl + 1 then i = #pl + 1 end
-    local items = { { nil, "(none)" } }
+    local items = { { nil, L["(none)"] } }
     for _, k in ipairs(opts) do
       local used = false
       for j = 1, #pl do if j ~= i and pl[j] == k then used = true end end
-      if not used then items[#items + 1] = { k, G.STAT_NAMES[k] or k } end
+      if not used then items[#items + 1] = { k, L[G.STAT_NAMES[k] or k] } end
     end
     local cols = #items > 12 and 2 or 1
     local per = math.ceil(#items / cols)
@@ -439,7 +439,7 @@ local function pageDone(p)
       L("Style: %s", Q.Color(T.HEX.gold, L[styles[o.style] or o.style])),
       ((o.levelBelow or 0) > 0 and L("Quests up to +%d levels, down to -%d, %s", o.levelRange, o.levelBelow, L[elite or ""])
         or L("Quests up to +%d levels, %s", o.levelRange, L[elite or ""])),
-      L("Breadcrumbs: %s", L[tostring(o.breadcrumbs)]) .. (o.gray and L[", gray quests too"] or "") .. (o.allInZone and L[", finish zones"] or ""),
+      L("Breadcrumbs: %s", o.breadcrumbs == "skip" and L["skip"] or o.breadcrumbs == "all" and L["all"] or L["useful"]) .. (o.gray and L[", gray quests too"] or "") .. (o.allInZone and L[", finish zones"] or ""),
       L("Gear: %s (%s)", L[gear or ""], L[o.role and Q.Gear.RoleName(o.role) or "auto"]),
       L("Auto accept %s, auto turn-in %s", o.autoAccept and L["on"] or L["off"], o.autoTurnIn and L["on"] or L["off"]),
       "",
@@ -458,7 +458,7 @@ local function show(i)
   if pages[page].Refresh then pages[page]:Refresh() end
   frame.back:SetShown(page > 1)
   frame.skip:SetShown(page == 1)
-  frame.next:SetText(page == #pages and "Start questing" or "Next")   -- (T.Button's SetText translates)
+  frame.next:SetText(page == #pages and L["Start questing"] or L["Next"])   -- (T.Button's SetText translates)
   frame.dots:SetText(("%d / %d"):format(page, #pages))
 end
 
@@ -508,7 +508,7 @@ function SV:Finish()
   Q.char.surveyDone = true
   frame:Hide()
   Q:Send("QC_PREFS_CHANGED")
-  if Q.ShowGuide then Q:ShowGuide() end
+  if Q.ShowGuide and Q.db.guide.shown ~= false then Q:ShowGuide() end
   Q:Print(L["route ready. Follow the guide and the arrow - have fun!"])
   -- first time: arrange the windows (Questicus' layout mode, or EllesmereUI's Unlock Mode in Ellesmere mode)
   if SV.layoutAfter and Q.Layout and Q.Layout.Enter then
@@ -521,7 +521,7 @@ function SV:Skip()
   Q.db.surveyNever = true
   if frame then frame:Hide() end
   Q:Send("QC_PREFS_CHANGED")
-  if Q.ShowGuide then Q:ShowGuide() end
+  if Q.ShowGuide and Q.db.guide.shown ~= false then Q:ShowGuide() end
   Q:Print(L["Setup skipped - it won't open by itself again. /qc survey opens it any time."])
 end
 

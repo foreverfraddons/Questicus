@@ -3,7 +3,7 @@
 -- author's QuesticusAuthor saved variables and copied into AuthorNotes.lua, which ships with the
 -- addon. Everyone else only reads the shipped ones - their own QuesticusAuthor is never read.
 local Q = Questicus
-local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
+local T, QS, P = Q.T, Q.Quests, Q.Planner
 local A = {}
 Q.Author = A
 
@@ -16,6 +16,7 @@ local function hash(s)
   return x
 end
 
+A.Hash = hash
 local function who()
   local name = (UnitName and UnitName("player")) or ""
   local realm = (GetNormalizedRealmName and GetNormalizedRealmName()) or ((GetRealmName and GetRealmName()) or ""):gsub("%s", "")

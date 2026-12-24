@@ -300,9 +300,28 @@ local function forMe(s)
   return true
 end
 -- every quest of the secret for this character (also the ones no step names: they come in their own order)
+-- (yours: by race, class and side - not whether your route settings show it now: QS:Info leaves those out, and a secret with an
+-- open quest looked done)
+local function yours(q)
+  local D, qs, p = Q.Data, QS(), Q.player
+  if not (D and qs and p) then return false end
+  if qs:Info(q) then return true end
+  if not D:Quest(q) then return false end
+  local x = D:QuestExtra(q) or {}
+  local races = (qs.RACE_FIX and qs.RACE_FIX[q]) or x[1]
+  if races and races ~= 0 and qs.RaceOK and not qs.RaceOK(races, p.race, p.faction) then return false end
+  if x[2] and x[2] ~= 0 and not Q.HasBit(x[2], p.classID) then return false end
+  if x[14] and qs.HasSkill and not qs.HasSkill(x[14]) then return false end
+  local foe, any, ok = p.faction == "A" and "H" or "A", false, false
+  for _, k in ipairs(D:Givers(q) or {}) do
+    any = true
+    if tostring(k):sub(1, 1) ~= "c" or D:Faction(tonumber(tostring(k):sub(2))) ~= foe then ok = true end
+  end
+  return ok or not any and D.startItem and D.startItem[q] ~= nil
+end
 local function questsOf(e)
   local out = {}
-  for _, q in ipairs(e.quests or {}) do if qDone(q) or qLog(q) or (QS() and QS():Info(q)) then out[#out + 1] = q end end
+  for _, q in ipairs(e.quests or {}) do if qDone(q) or qLog(q) or yours(q) then out[#out + 1] = q end end
   return out
 end
 -- the secret is finished: you have what it gives, you said so, or every quest of it for you is done
@@ -788,8 +807,9 @@ local function oldPoint(t)
   local p = oldPts[t.key]
   if p == nil then
     local D = Q.Data
-    local i, x, y = D and D:WorldPos(t.map, t.x, t.y)
-    p = i and { i = i, x = x, y = y, m = t.map, mx = t.x, my = t.y } or false
+    local i, x, y
+    if D then i, x, y = D:WorldPos(t.map, t.x, t.y) end
+    p = i and x and { i = i, x = x, y = y, m = t.map, mx = t.x, my = t.y } or false
     oldPts[t.key] = p
   end
   return p or nil

@@ -22,6 +22,9 @@ end
 -- no quest route right now: the route is paused, or grind mode leads you round its mobs - or one of them just ended
 -- and the quest route is still being built (the old steps stand until it is)
 function CL.NoRoute()
+  -- (dungeon, event or secrets mode, or a leader's route: only their quests are on it)
+  local c = Q.char
+  if c.dmode ~= nil or c.emode ~= nil or c.xmode ~= nil or P.Syncing() or P.cut and P.steps and #P.steps == 0 then return true end
   return P.Idle() or P.focusOnly == true or (Q.RunGuide ~= nil and Q.RunGuide.On() ~= nil) or (P.runSteps ~= nil and P.steps == P.runSteps) or (Q.Farm ~= nil and Q.Farm.On() ~= nil) or P.steps == P.farmSteps or (Q.Grind ~= nil and Q.Grind.On() ~= nil) or P.steps == nil or P.steps == P.PAUSED
     or (P.grindSteps ~= nil and P.steps == P.grindSteps)
 end
@@ -35,12 +38,13 @@ function CL:QuestReason(id, inRoute)
   -- so a finished grey quest was ticked for abandoning - its money and reward lost)
   if e.complete then return end
   local info = QS:Info(id)
+  if e.failed then return L["failed - abandon it and take it again"], false end
   if Q.char.skipped[id] then return L["you removed it from the route"], true end
   local ex = P.Excluded and not e.complete and P.Excluded(id)
   if ex then return ex, true end
   if P.OptedOut and P.OptedOut(id) and P.Kind(id) then
     local k = P.Kind(id)
-    return (k == "pvp" and "PvP quest" or k == "escort" and "escort quest" or "cooking / recipe quest") .. " - turned off in your settings", true
+    return k == "pvp" and L["PvP quest - turned off in your settings"] or k == "escort" and L["escort quest - turned off in your settings"] or L["cooking / recipe quest - turned off in your settings"], true
   end
   local lvl = (info and info.level) or e.level
   if lvl and lvl <= QS.GreyLevel(Q.player.level) then return L["grey - gives almost no XP"], true end
@@ -52,7 +56,8 @@ function CL:QuestReason(id, inRoute)
   if info and info.level > Q.player.level + (Q.prefs.levelRange or 2) + 2 then return L["too high for now"], false end
   if not info then return L["not in the database - Questicus can't route it"], false end
   -- (paused or grinding: there's no quest route, so "not in it" says nothing about the quest)
-  if CL.NoRoute() then return end
+  -- (nor when the route was cut off at its longest: the quest may well come after that)
+  if CL.NoRoute() or P.cut then return end
   return L["not in your route"], true
 end
 
@@ -142,7 +147,6 @@ function CL:Scan()
   -- items: needed by quests you keep (unticked quests count as kept when the list is applied)
   local items = {}
   local need = neededItems(keep)
-  local seen = {}
   -- (no quest route: which items the quests ahead need isn't known, so none are offered)
   for _, b in ipairs(CL.NoRoute() and {} or bagItems()) do
     local why = CL:ItemReason(b.item, need)
@@ -156,10 +160,9 @@ function CL:Scan()
         for _, it in ipairs(xx[21] or {}) do if it == b.item then q = x end end
         if xx[18] == b.item then q = x end
       end
-      if q then why = "for " .. q.title .. L[" (goes if that quest goes)"] end
+      if q then why = L("for %s (goes if that quest goes)", q.title) end
       local name = Q.GetItemInfo(b.item) or D:Name("i" .. b.item)
       items[#items + 1] = { bag = b.bag, slot = b.slot, item = b.item, count = b.count, name = name, why = why, on = true, quest = q }
-      seen[b.item] = true
     end
   end
   table.sort(items, function(a, b) return a.name < b.name end)
@@ -203,8 +206,10 @@ end
 function CL:Apply(quests, items)
   local gone = 0
   local dropped = {}
+  -- (as it is now, not as it was when the window opened: a quest you finished meanwhile stays)
+  local inRoute = routeQuests()
   for _, q in ipairs(quests) do
-    if q.on and abandon(q.id) then gone = gone + 1; dropped[q.id] = true end
+    if q.on and CL:QuestReason(q.id, inRoute) and abandon(q.id) then gone = gone + 1; dropped[q.id] = true end
   end
   local left = {}
   for _, it in ipairs(items) do

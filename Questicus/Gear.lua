@@ -138,7 +138,7 @@ G.STAT_NAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Inte
   MP5 = L["Mana per 5"], HP5 = "Health per 5", DEF = "Defense", DODGE = "Dodge", PARRY = "Parry",
   BLOCKPCT = "Block chance", BLOCK = "Block", DPS = L["Weapon damage"],
   RDPS = "Ranged weapon damage", WDPS = "Wand damage", ODPS = "Off-hand damage" }
-G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SDMG", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
+G.STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SDMG", "HEAL", "CRIT", "HIT", "HASTE", "EXP",
   "MP5", "HP5", "SPEN", "ARMOR", "DEF", "DODGE", "PARRY", "BLOCKPCT", "BLOCK", "DPS" }
 -- (shown with a % in the explanations)
 G.PCT_STATS = { CRIT = true, HIT = true, EXP = true, DODGE = true, PARRY = true, BLOCKPCT = true }
@@ -229,7 +229,17 @@ end
 function G.StatPrio(role)
   local p = Q.prefs.statPrio
   if role ~= G:Role() then p = type(Q.prefs.statPrioBy) == "table" and Q.prefs.statPrioBy[role] or nil end
-  return type(p) == "table" and #p > 0 and p or nil
+  if type(p) ~= "table" or #p == 0 then return nil end
+  -- ("Spell power" could be picked before: the game's items have spell damage and healing instead)
+  for i, k in ipairs(p) do
+    if k == "SP" then
+      local new, has = GW.Kind(Q.player.class, role):find("heal") and "HEAL" or "SDMG", false
+      for _, o in ipairs(p) do if o == new then has = true end end
+      if has then table.remove(p, i) else p[i] = new end
+      break
+    end
+  end
+  return #p > 0 and p or nil
 end
 -- "wrong stats for me" answers count for the spec you gave them as
 local function turned(role)
@@ -249,6 +259,10 @@ function G:Weights(role)
   if mine then
     local w = {}
     for k, v in pairs(mine) do w[k] = v end
+    if w.SP then
+      local k = GW.Kind(Q.player.class, role):find("heal") and "HEAL" or "SDMG"
+      if w[k] == nil then w[k] = w.SP end
+    end
     -- (the stats you left alone: their default at your level)
     for k, v in pairs(base(role)) do if w[k] == nil then w[k] = v end end
     if mine.HIT and not mine.HITOVER then w.HITOVER = math.min(w.HITOVER or 0, w.HIT) end
@@ -285,7 +299,16 @@ end
 local ARMOR_MAX = { WARRIOR = { 3, 4 }, PALADIN = { 3, 4 }, HUNTER = { 2, 3 }, SHAMAN = { 2, 3 }, ROGUE = { 2, 2 },
   DRUID = { 2, 2 }, PRIEST = { 1, 1 }, MAGE = { 1, 1 }, WARLOCK = { 1, 1 } }
 local SHIELD = { WARRIOR = true, PALADIN = true, SHAMAN = true }
-local DUAL = { WARRIOR = true, ROGUE = true, HUNTER = true }
+local DUAL = { WARRIOR = 20, ROGUE = 10, HUNTER = 20 }
+local RELIC = { [7] = "PALADIN", [8] = "DRUID", [9] = "SHAMAN" }
+-- can you hold a weapon in each hand at this level? (trained already, or old enough by then)
+local function dual(level)
+  local from = DUAL[Q.player.class]
+  if not from then return false end
+  if IsPlayerSpell then local ok, v = pcall(IsPlayerSpell, 674); if ok and not Q.Secret(v) and v == true then return true end end
+  return (level or Q.player.level or 1) >= from
+end
+G.CanDual = dual
 -- weapon subclasses: 0 1H axe, 1 2H axe, 2 bow, 3 gun, 4 1H mace, 5 2H mace, 6 polearm, 7 1H sword, 8 2H sword,
 -- 10 staff, 13 fist, 15 dagger, 16 thrown, 18 crossbow, 19 wand
 -- (who can use what: the WoW Forever client's own weapon skills - rogues got one-handed axes, druids polearms)
@@ -370,6 +393,11 @@ function G:CanUse(it, level, plan, bare)
     return false
   end
   if (it.req or 0) > level then return false end
+  -- (made for other classes)
+  local rec = it.id and D:Item(it.id)
+  local mask = rec and tonumber(rec[9]) or 0
+  if mask > 0 and Q.player.classID and not Q.HasBit(mask, Q.player.classID) then return false end
+  if it.class == 4 and RELIC[it.sub] and RELIC[it.sub] ~= cls then return false end
   if not plan and not G:RepOK(it.id) then return false end
   local lg = learned()
   if not bare and it.class == 4 and it.sub and lg.armor[it.sub] then return false end      -- "wrong armor type for me"
@@ -615,9 +643,8 @@ local function compare(item, level, explain, forRole, plan, hand)
   if not G:CanUse(it, level, plan) then return false end
   local slots = SLOTS[it.loc]
   if not slots then return false end
-  local cls = Q.player.class
-  if it.loc == "INVTYPE_WEAPON" and not DUAL[cls] then slots = { 16 } end
-  if it.loc == "INVTYPE_WEAPONOFFHAND" and not DUAL[cls] then return false end
+  if it.loc == "INVTYPE_WEAPON" and not dual(level) then slots = { 16 } end
+  if it.loc == "INVTYPE_WEAPONOFFHAND" and not dual(level) then return false end
   if hand and slots[1] == 16 or hand and slots[1] == 17 then
     local fits
     for _, s in ipairs(slots) do fits = fits or s == hand end
@@ -839,7 +866,8 @@ function G.VendorRow(item, npc)
   local shared = D.db and D.db.vendx and D.db.vendx[npc]
   return shared and shared[item]
 end
-function G.BuyPrice(item, npc, it)
+-- the price somebody saw at this vendor (nil: nobody did)
+function G.KnownPrice(item, npc)
   local row = G.VendorRow(item, npc)
   if row and tonumber(row.p) then return tonumber(row.p) end
   for _, src in ipairs({ QuesticusCollect, CommandCenterCollect }) do
@@ -847,8 +875,8 @@ function G.BuyPrice(item, npc, it)
     local e = v and v[item]
     if type(e) == "table" and tonumber(e[1]) then return tonumber(e[1]) end
   end
-  return (it and it.sell or 0) * 4
 end
+function G.BuyPrice(item, npc, it) return G.KnownPrice(item, npc) or (it and it.sell or 0) * 4 end
 
 -- vendor upgrades near a point: list of { item, npc, pct, point }
 --  * white (and grey) items only when they're weapons
@@ -874,6 +902,13 @@ function G:VendorUpgrades(level, near, radius)
           -- can't buy it (reputation, tokens, ...): the vendor said so when it was recorded
           local row = G.VendorRow(item, npc)
           local blocked = row and (row.u == false or row.c ~= nil)
+          -- (nobody has seen his price, and it is something good, or known to cost honor or Reals: not for gold)
+          if not blocked and it then
+            local FM, GG = Q.Farm, Q.GearGuide
+            if FM and FM.COST and FM.COST[item] then blocked = true end
+            for _, s in ipairs(GG and GG.Item and (GG.Item(item) or {}).src or {}) do if s[1] == "p" then blocked = true end end
+            if not blocked and (it.quality or rec[2] or 1) >= 3 and not G.KnownPrice(item, npc) then blocked = true end
+          end
           if gain and gain > 0 and pct >= 5 and it and not plain and not blocked
             and money - G.BuyPrice(item, npc, it) >= keep then
             out[#out + 1] = { item = item, npc = npc, pct = pct, gain = gain, point = p }
@@ -957,7 +992,7 @@ function G:Explain(item)
   if b == nil then return out end
   if not b or b.c.gain <= 0 then
     local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
-    if id and learned().deny[id] then out[#out + 1] = L["You turned it down: "] .. learned().deny[id] end
+    if id and learned().deny[id] then out[#out + 1] = L["You turned it down: "] .. L[learned().deny[id]] end
     return out
   end
   local c = b.c
@@ -1028,11 +1063,6 @@ function G:Deny(item, reason)
   Q:Send("QC_REPLAN")
   return lg.deny[id]
 end
-function G:Undeny(id)
-  learned().deny[id] = nil
-  G:Reset()
-  Q:Send("QC_REPLAN")
-end
 Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function(arg)
   local lg = learned()
   if arg == "reset" then
@@ -1045,10 +1075,10 @@ Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function
     return
   end
   local n = 0
-  for id, why in pairs(lg.deny) do n = n + 1; Q:Print((Q.GetItemInfo(id) or ("item " .. id)) .. ": " .. why) end
-  for sub in pairs(lg.armor) do Q:Print(L["never: "] .. (G.ARMOR_NAMES[sub] or sub)) end
-  for sub in pairs(lg.weapon) do Q:Print(L["never: "] .. (G.WEAPON_NAMES[sub] or sub)) end
-  for k, f in pairs(turned(G:Role())) do Q:Print(L("%s counts x%.2f", G.STAT_NAMES[k] or k, f)) end
+  for id, why in pairs(lg.deny) do n = n + 1; Q:Print((Q.GetItemInfo(id) or ("item " .. id)) .. ": " .. L[why]) end
+  for sub in pairs(lg.armor) do Q:Print(L["never: "] .. (G.ARMOR_NAMES[sub] and L[G.ARMOR_NAMES[sub]] or sub)) end
+  for sub in pairs(lg.weapon) do Q:Print(L["never: "] .. (G.WEAPON_NAMES[sub] and L[G.WEAPON_NAMES[sub]] or sub)) end
+  for k, f in pairs(turned(G:Role())) do Q:Print(L("%s counts x%.2f", L[G.STAT_NAMES[k] or k], f)) end
   if n == 0 and not next(lg.armor) and not next(lg.weapon) then Q:Print(L["nothing turned down yet"]) end
 end)
 function G.ClassWeapons() return WEAPONS[Q.player.class] or {} end

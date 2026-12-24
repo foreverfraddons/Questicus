@@ -3,7 +3,6 @@
 -- paints, so a page can't show something old, and a new look (Options > Look) needs nothing but another paint.
 -- Three layers on one scrolling body: cards under texts and icons, buttons on top.
 local Q = Questicus
-local L = Q.L
 local T = Q.T
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local floor, max, min = math.floor, math.max, math.min
@@ -200,7 +199,7 @@ function K:Card(x, y, w, h, o)
   else local k = o.fill and col(o.fill) or f; b.bg:SetVertexColor(k[1], k[2], k[3], o.alpha or 0.95) end
   if o.sel then b.edge:SetVertexColor(a[1], a[2], a[3], 1)
   elseif o.flat then b.edge:SetVertexColor(0, 0, 0, 0)
-  else local k = o.line and col(o.line) or l; b.edge:SetVertexColor(k[1], k[2], k[3], o.line and 0.9 or 0.8) end
+  else local k = o.line and col(o.line) or l; b.edge:SetVertexColor(k[1], k[2], k[3], o.line and 0.9 or T.EdgeAlpha(0.8)) end
   local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil or o.item ~= nil
   b:EnableMouse(on)
   b.hl:SetAlpha(on and 1 or 0)
@@ -239,7 +238,7 @@ function K:Button(x, y, w, h, text, fn, o)
       tipOn(s)
     end)
     f:SetScript("OnLeave", function(s) s:Edge(); GameTooltip:Hide() end)
-    function f:Edge() local k = self.o and self.o.sel and T.c.accent or T.c.line; self.edge:SetVertexColor(k[1], k[2], k[3], 1) end
+    function f:Edge() local k = self.o and self.o.sel and T.c.accent or T.c.line; self.edge:SetVertexColor(k[1], k[2], k[3], k == T.c.line and T.EdgeAlpha(1) or 1) end
     return f
   end)
   b:SetFrameLevel(self.lv + 12)

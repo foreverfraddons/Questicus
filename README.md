@@ -14,16 +14,15 @@ Needs [ForeverDB](https://www.curseforge.com/wow/addons/forever-db). Author: Fat
   if any "OpenMap" is left outside the credits. Always starts from the pristine upstream files.
 - `upstream.json` - the OpenMap release Questicus Maps is built from.
 - `Locales/Questicus_<code>/` - the language packs (deDE, frFR, esES, esMX, itIT, ptBR, ruRU, koKR, zhCN,
-  zhTW). Each is its own small addon: `<code>.lua` holds `["English phrase"] = "translation"`. They are
-  not in the Questicus zip; every release uploads them to the Questicus files page as additional files
-  and attaches them to the GitHub release. To fix a translation, edit the line in `<code>.lua`.
+  zhTW). Each is its own small addon that loads on demand: `<code>.lua` holds `["English phrase"] = "translation"`,
+  `news.lua` the patch notes. They come in the same zip as Questicus. To fix a translation, edit the line in `<code>.lua`.
   `python3 tools/locales.py check` lists phrases a pack is missing (they show in English until then),
   `python3 tools/locales.py stub <code>` prints them ready to translate, `keys` lists every phrase.
   In the addon code, text goes through `L["phrase"]` or `L("text with %s", value)` (`Questicus/Locale.lua`).
 
 ## Automation
-- **Questicus Maps update** (`.github/workflows/maps.yml`, daily 09:37 UTC + by hand): when OpenMap has a new
-  release (stable `vX.Y.Z` tags), rebuild `Questicus/WorldMap`, check it, commit, then start a release.
+- **Questicus Maps update** (`.github/workflows/maps.yml`, only by hand, with the tag to build from; OpenMap is pinned):
+  rebuild `Questicus/WorldMap` from that release, check it, commit, then start a release.
 - **Release** (`.github/workflows/release.yml`, daily 10:07 UTC, by hand, or after a maps update): when the addon
   changed since the last tag, bump the version (`Questicus.toc` and `Core.lua`), tag, copy the map art from the
   pinned OpenMap release, check, package with the BigWigsMods packager and upload to CurseForge + GitHub releases.
