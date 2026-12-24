@@ -585,6 +585,21 @@ function S.Can(e)
   if e.solved == false then return true, L["Not solved yet - the known steps only"] end
   return true
 end
+-- how it stands for you, for the colour of its box (user 2026-12-23: "Done should be in green boxes, unable to do in red, available stay
+-- the same"): "done", "no" (not for you, not yet, not solved), "guide" (yours to do, only not by a route), "open"; and why
+function S.State(e)
+  if S.EntryDone(e) then return "done", L["Done"] end
+  local ok, why = S.Can(e)
+  if ok then return "open", why end
+  if e.route == "notes" and why == L["Guide only - see the steps"] then
+    if (e.minLevel or 1) > lvl() then return "no", L("From level %d", e.minLevel) end
+    local mine = #(e.steps or {}) == 0
+    for _, s in ipairs(e.steps or {}) do if forMe(s) then mine = true end end
+    if not mine then return "no", L["Not for your character"] end
+    return "guide", why
+  end
+  return "no", why
+end
 -- the quests secrets mode routes: every secret you can do (or the one you picked) and the chains to them
 -- (the library books: Books.lua's own steps - pick up, bank, hand in, rewards)
 function S.Targets(key)

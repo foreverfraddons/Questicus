@@ -23,8 +23,6 @@ local SLOT_NAMES = { head = "Head", neck = "Neck", shoulder = "Shoulders", back 
   hands = "Hands", waist = "Waist", legs = "Legs", feet = "Feet", finger = "Rings", trinket = "Trinkets", onehand = "One-handed weapons",
   offhand = "Off hand", twohand = "Two-handed weapons", ranged = "Ranged", relic = "Relic" }
 local PAGES = { { "plan", "To do" }, { "pre", "Before raids" }, { "raid", "Raids" }, { "pvp", "PvP" } }
-local PROF_NAME = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [186] = "Mining", [197] = "Tailoring",
-  [202] = "Engineering", [333] = "Enchanting" }
 
 local function side() local f = Q.player.faction; return (f == "H" or f == "Horde") and "H" or "A" end
 
@@ -143,8 +141,7 @@ function GG.SrcText(s)
     if a and a > 0 then return npcName(a) .. (z and (" - " .. z) or "") end
     return z and L("Drops in %s", z) or L["World drop"]
   elseif k == "c" then
-    local pn = L[PROF_NAME[a] or "a profession"]
-    return s.own and L("Crafted, only for the crafter: %s", pn) or L("Crafted: %s", pn)
+    return GG.CraftText(s)
   elseif k == "s" then return L["Dungeon Set 2"]
   elseif k == "r" then return s.id and Q.Farm and Q.Farm.RepText(s.id) or factionName(a) .. " - " .. L[STAND[b] or "Friendly"]
   elseif k == "v" then
@@ -163,16 +160,16 @@ function GG.Mine(s)
   end
   return true
 end
--- crafted, and only its crafter can wear it: the profession you'd need and don't have
+-- only to be had from a craft, and not for you: the profession you'd need and don't have. Its crafter alone can wear it, or none was for
+-- sale when the auction house was read (GearCraft.lua)
 function GG.OwnCraft(id)
   local r = GG.Item(id)
-  local line
+  local line, own
   for _, s in ipairs(r and r.src or {}) do
-    if s[1] ~= "c" or not s.own then return nil end
-    line = s[2]
+    if s[1] ~= "c" then return nil end
+    line, own = s[2], s.own
   end
-  local have = line and Q.Quests.Skills and Q.Quests.Skills()
-  return line and not (have and have[line]) and line or nil
+  return line and GG.LeftOut(line, own, id) or nil
 end
 -- the sources that are for you, as text
 function GG.Where(id)
@@ -431,7 +428,8 @@ function GG.Go(id)
       Q:Print(GG.Name(id) .. ": " .. GG.SrcText(s))
       if GG.WayTo(h, areaName(h.area) or L["PvP vendors"]) then return "vendor" end
     elseif k == "c" then
-      if not GG.OwnCraft(id) and GG.Shop(id, b) then return "craft" end
+      local did = not GG.OwnCraft(id) and GG.CraftGo(id, s)
+      if did then return did end
       if not s.own then say = GG.SrcText(s) end
     end
   end
@@ -575,9 +573,10 @@ local planKey, planned
 function GG.Outfit(role)
   role = role or GG.Role()
   if not (Q.Gear.Plan and Q.Gear.WornReady()) then return nil, true end
-  local n = 0
-  for _, slot in ipairs(SLOTS) do for _, e in ipairs(GG.List(role, slot, "pre")) do if GG.OwnCraft(e[1]) and not GG.Have(e[1]) then n = n + 1 end end end
-  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. n
+  -- (which crafts are left out, not how many: after a scan it can be another one)
+  local n = {}
+  for _, slot in ipairs(SLOTS) do for _, e in ipairs(GG.List(role, slot, "pre")) do if GG.OwnCraft(e[1]) and not GG.Have(e[1]) then n[#n + 1] = e[1] end end end
+  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. table.concat(n, ",")
   if planned and planKey == key then return planned, false end
   local slots = {}
   local function ids(list, slot)
@@ -1061,7 +1060,11 @@ function GG.Build1()
       local l = GG.List(role, slot, page)
       if #l > 0 then
         line("head", L[SLOT_NAMES[slot]])
-        for _, e in ipairs(l) do if itemRow(e[1], e[2]) then loading = true end end
+        local left = 0
+        for _, e in ipairs(l) do
+          if GG.OwnCraft(e[1]) then left = left + 1 elseif itemRow(e[1], e[2]) then loading = true end
+        end
+        if left > 0 then line("text", GG.LeftText(left)) end
       end
     end
     if page == "pvp" then

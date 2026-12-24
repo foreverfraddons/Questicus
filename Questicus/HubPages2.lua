@@ -580,6 +580,8 @@ HB.Page({ key = "rep", title = "Reputation", icon = ICONS .. "INV_Misc_Ribbon_01
 end })
 
 -- ------------------------------------------------------------------ Secrets
+-- (done: a green box, not possible for you: a red one, the rest as ever)
+local STATE_LOOK = { done = { line = GREEN, fill = { 0.05, 0.16, 0.07 } }, no = { line = { 0.8, 0.2, 0.16 }, fill = { 0.2, 0.06, 0.05 } } }
 HB.Page({ key = "secrets", title = "Secrets", icon = ICONS .. "INV_Misc_Book_11", draw = function(c, w)
   local S = Q.Secrets
   local xm = Q.char.xmode
@@ -599,14 +601,16 @@ HB.Page({ key = "secrets", title = "Secrets", icon = ICONS .. "INV_Misc_Book_11"
       c:Text(0, y + 4, w, L[g[2]], 13, "accent"); y = y + 26
       for i, e in ipairs(list) do
         local x, yy = ((i - 1) % 2) * (cw + 8), y + floor((i - 1) / 2) * 48
-        local ok, why = S.Can(e)
+        local ok = S.Can(e)
+        local state, why = S.State(e)
         local on = xm == e.key
-        c:Card(x, yy, cw, 43, { sel = on, tip = function() return S.TipLines(e, not ok and why or nil, on and L["Secrets mode is on for this one - click to leave it"] or ok and L["Click: the route does only this secret"] or L["Can't be routed for you right now"]) end,
+        local look = STATE_LOOK[state]
+        c:Card(x, yy, cw, 43, { sel = on, fill = look and look.fill, line = look and look.line, tip = function() return S.TipLines(e, not ok and why or nil, on and L["Secrets mode is on for this one - click to leave it"] or ok and L["Click: the route does only this secret"] or L["Can't be routed for you right now"]) end,
           fn = function() if on then S.Mode(nil) elseif ok then S.Mode(e.key) end HB.Soon() end,
           right = not e.got and function() S.MarkDone(e.key, not (Q.char.secretDone and Q.char.secretDone[e.key])); HB.Soon() end or nil })
-        c:Icon(x + 9, yy + 7, 28, S.Icon(e), true, { grey = not ok })
+        c:Icon(x + 9, yy + 7, 28, S.Icon(e), true, { grey = not ok and state ~= "done" })
         c:Text(x + 48, yy + 7, cw - 56, L[e.name], 12, on and "gold" or ok and "text" or "dim")
-        c:Text(x + 48, yy + 24, cw - 56, (e.reward and L[e.reward] or "") .. (why and "  -  " .. why or ""), 12, "dim")
+        c:Text(x + 48, yy + 24, cw - 56, (why and why .. (e.reward and "  -  " or "") or "") .. (e.reward and L[e.reward] or ""), 12, "dim")
       end
       y = y + ceil(#list / 2) * 48 + 6
     end

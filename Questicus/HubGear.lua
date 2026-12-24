@@ -1,4 +1,4 @@
--- The big window's gear pages before level 60 (user 2026-12-23): the Gearing guide's "Next upgrades" and "Best in slot", the
+-- The big window's gear pages before level 60 (user 2026-12-23): the Gearing guide's "Best in slot" (was "Next upgrades") and "All Options" (was "Best in slot"), the
 -- gauge of how well geared you are, and the options for the slot you pick on the Character page. What they show comes from
 -- GearLevel.lua; from 60 on (or under "Level 60") HubPages.lua's lists take over.
 local Q = Questicus
@@ -108,6 +108,10 @@ local function kindBar(c, x, y)
   return 30
 end
 
+function HB.NothingText()
+  return L["Nothing for your spec in these levels. Widen them, or switch more sources on."] .. (kindsOn().c and " " .. L["Crafted: only what your own professions make."] or "")
+end
+
 -- ------------------------------------------------------------------ the Character page: options for a slot
 -- the options for one or more slots within your range and kinds, best first
 function HB.OptionList(slots)
@@ -169,7 +173,7 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
     yy = yy + 42 + more
   end
   if #l == 0 then
-    local _, h = c:Text(x + 12, yy, w - 24, HB.loading and L["Loading items..."] or L["Nothing for your spec in these levels. Widen them, or switch more sources on."], 12, "dim", { wrap = true })
+    local _, h = c:Text(x + 12, yy, w - 24, HB.loading and L["Loading items..."] or HB.NothingText(), 12, "dim", { wrap = true })
     yy = yy + h + 8
   elseif #l > 10 then
     c:Button(x + 12, yy + 4, w - 24, 22, st.more and L["Show fewer"] or L("Show more (%d)", min(#l, 40) - 10), function() st.more = not st.more or nil; HB.Refresh() end)
@@ -237,7 +241,7 @@ local function slotPage(c, w, y, st)
   c:Text(w - 40, y + 36, 120, L["Upgrades only"], 12, "dim", { right = true })
   my = y + 36
   if not cur then
-    local _, h = c:Text(mx, my, mw, L["Nothing for your spec in these levels. Widen them, or switch more sources on."], 13, "dim", { wrap = true })
+    local _, h = c:Text(mx, my, mw, HB.NothingText(), 13, "dim", { wrap = true })
     return max(yy, my + h)
   end
   local inv = ({ head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, waist = 6, legs = 7, feet = 8, finger = 11, trinket = 13, onehand = 16, offhand = 17, twohand = 16, ranged = 18 })[cur]
@@ -267,13 +271,13 @@ local function slotPage(c, w, y, st)
       end
     end
   end
-  if not any then local _, h = c:Text(mx, my, mw, L["Nothing for your spec in these levels. Widen them, or switch more sources on."], 13, "dim", { wrap = true }); my = my + h end
+  if not any then local _, h = c:Text(mx, my, mw, HB.NothingText(), 13, "dim", { wrap = true }); my = my + h end
   return max(yy, my)
 end
 function HB.LevelGear(c, w, st)
   local tab = st.low or "next"
   local function go(k) return function() st.low = k; HB.canvasTop(); HB.Refresh() end end
-  local x0 = c:Tabs(w, 0, { { L["Next upgrades"], go("next"), tab == "next" }, { L["Best in slot"], go("slots"), tab == "slots" },
+  local x0 = c:Tabs(w, 0, { { L["Best in slot"], go("next"), tab == "next" }, { L["All Options"], go("slots"), tab == "slots" },
     { L["Level 60"], function() st.sixty = true; HB.canvasTop(); HB.Refresh() end, false, L["The lists for level 60: before raids, raids, PvP and enchants"] },
     { L["Change spec"], function() GG.picking = true; HB.Refresh() end, false, L["The spec everything here is for - click to pick another."] } })
   c:Text(0, 2, x0 - 10, L["Gearing guide"] .. ": " .. L[Q.Gear.RoleName(GG.Role())], 18, "accent")

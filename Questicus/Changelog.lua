@@ -20,6 +20,9 @@ Q.Changelog = {
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
     },
     changed = {
+      "Gearing guide before 60: \"Next upgrades\" is now called \"Best in slot\", and the old \"Best in slot\" is \"All Options\".",
+      "Secrets page: secrets you have done are in green boxes, the ones you can't do in red, and the reason comes first on each.",
+      "Crafted gear in the gearing guide now says what you need: if you have the profession but not the recipe, it names the pattern, and \"Get pattern\" lists every way to get it, the auction house first. Without the profession it points to the finished item in the auction house, and once you have scanned the auction house only crafts that were for sale are suggested.",
       "The icon bar beside the guide stays on the side you choose in the options and no longer jumps to the other one when you move the guide.",
       "The dungeon window can be resized by its bottom-right corner, is more see-through (with its own slider in the options), can be tucked away in its small size too, and shows the bosses as clean round portraits.",
       "\"Ready for raids\" counts what you need: gear before raids, enchants and the Onyxia Attunement. Any item among the top 5 for its slot is good enough, with a note on what's better and how to get it. Keys, quests, professions, Dungeon Set 2 and raid gear are still listed, but don't count.",

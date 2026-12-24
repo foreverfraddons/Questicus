@@ -263,7 +263,7 @@ local function getWord(id)
         local fac, stand = FM.RepOf(id)
         if fac and FM.ToGo(fac, stand) > 0 then return L["Farm rep"] end
         return L["Lead me"]
-      elseif s[1] == "c" then return L["Materials"]
+      elseif s[1] == "c" then if not GG.LeftOut(s[2], s.own, id) then return GG.CraftWord(s) end
       elseif s[1] == "d" then return (s[3] or 0) > 0 and L["Dungeon"] or L["Buy"]
       elseif s[1] == "q" or s[1] == "s" or s[1] == "p" then return L["Lead me"] end
     end
@@ -275,7 +275,7 @@ HB.GetWord = getWord
 function HB.OptionWord(x)
   local own = GV.Own(x)
   if own == "bags" then return L["Put it on"] elseif own == "bank" then return L["in your bank"] end
-  if x.kind == "a" then return L["Buy"] elseif x.kind == "d" then return L["Dungeon"] elseif x.kind == "c" then return L["Materials"]
+  if x.kind == "a" then return L["Buy"] elseif x.kind == "d" then return L["Dungeon"] elseif x.kind == "c" then local s = GG.CraftSource(x.id); return s and GG.CraftWord(s) or L["Materials"]
   elseif x.kind == "v" then return getWord(x.id) end
   return L["Lead me"]
 end
@@ -824,7 +824,15 @@ function HB.GearLists(c, w, y, st, tab)
     local INV = { head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, waist = 6, legs = 7, feet = 8, finger = 11, trinket = 13, onehand = 16, offhand = 17, twohand = 16, ranged = 18, relic = 18 }
     local worn = GG.WornAt(INV[cur])
     c:Text(mx, my, mw, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) or L["Nothing worn there yet"]), 12, "dim"); my = my + 22
-    for i, e in ipairs(GG.List(role, cur, tab)) do my = my + HB.ItemRow(c, mx, my, mw, e[1], { n = i, star = e[2], sel = i == 1 }) + 6 end
+    local i, left = 0, 0
+    for _, e in ipairs(GG.List(role, cur, tab)) do
+      if GG.OwnCraft(e[1]) then left = left + 1
+      else i = i + 1; my = my + HB.ItemRow(c, mx, my, mw, e[1], { n = i, star = e[2], sel = i == 1 }) + 6 end
+    end
+    if left > 0 then
+      local _, lh = c:Text(mx, my, mw, GG.LeftText(left), 12, "dim", { wrap = true })
+      my = my + lh + 8
+    end
   end
   local _, nh = c:Text(mx, my + 2, mw, tab == "raid" and L["What the open raids drop: Barrow Deeps (10 players), Hyjal Summit (20) and Onyxia's Lair (40)."]
     or tab == "pvp" and GG.PvpText(role) or L["Best first for your spec. * = class guides or simulator sets pick it too."], 12, "dim", { wrap = true })

@@ -74,7 +74,13 @@ function PG.Vendor(item)
   end
   if v then return v[1], v[2], v[3] end
 end
+-- (your own auction house when it was read: not another realm's or the other side's price)
 local function auction(item)
+  local _, key = PG.LastScan()
+  local h = key and _G.EyeKneedCollect.ah[key]
+  local s = h and type(h.items) == "table" and h.items[item]
+  local m = type(s) == "table" and tonumber(s.min)
+  if m and m > 0 then return m end
   local E = _G.EyeKneed
   if E and E.Prices and E.Prices.Get then
     local ok, p = pcall(E.Prices.Get, item)
@@ -104,6 +110,7 @@ function PG.When(t) return date and date("%Y-%m-%d %H:%M", t) or tostring(t) end
 Q:On("QC_READY", function()
   local function fresh()
     PG.Forget()
+    if Q.GearGuide and Q.GearGuide.Rescan then Q.GearGuide.Rescan() end
     if Q.Hub and Q.Hub.Soon then Q.Hub.Soon(0.3) end
     if Q.Hub and Q.Hub.DrawList then Q.Hub.DrawList() end
   end
@@ -171,6 +178,7 @@ local function at(r, spell)
   end
   return l
 end
+function PG.SkillAt(spell, r) return at(r, spell) end
 -- the average number of skill points a craft gives (orange always; what published WoW Forever craft counts come to)
 local function chance(r, s)
   if s < (r.y or 0) then return 1 elseif s < (r.g or 0) then return 0.75 elseif s < (r.r or 0) then return 0.45 end

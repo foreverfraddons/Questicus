@@ -76,6 +76,7 @@ Tuck.lua
 TuckRun.lua
 MapBar.lua
 HubPages.lua
+GearCraft.lua
 HubGear.lua
 HubSearch.lua
 HubPages2.lua

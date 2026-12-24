@@ -192,6 +192,10 @@ end
 local function open(x)
   local e = GV.Item(x.id)
   local out, any = {}, false
+  -- (a craft of a trade you don't have: the finished item from the auction house or nothing, never a pattern)
+  if GG.OwnCraft(x.id) then return nil end
+  local cs = e.need.c and GG.CraftSource(x.id)
+  local mine = cs and GG.CraftOf(cs).state ~= "none"
   for k, n in pairs(e.need) do
     local ok = true
     if k == "q" then
@@ -202,7 +206,10 @@ local function open(x)
     elseif k == "v" then
       ok = false
       for _, s in ipairs(e.src) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then ok = true end end
-    elseif k == "c" then ok = not GG.OwnCraft(x.id) end
+    elseif k == "c" and not mine then
+      ok = false
+      if not (cs and cs.own) and (not out.a or n < out.a) and not e.need.a then out.a = n; any = true end
+    end
     if ok then out[k] = n; any = true end
   end
   return any and out or nil
@@ -304,6 +311,8 @@ function GV.Where(x, short)
     if short and pr and how == "auction" then return L("Auction: %s", Q.ProfGuide.Coin(pr)) end
     if pr and how == "auction" then return L("Auction house: about %s", Q.ProfGuide.Coin(pr)) end
     if short then return L["Auction house"] end
+    local cs = GG.CraftSource(x.id)
+    if cs and GG.CraftOf(cs).state == "none" then return GG.CraftText(cs) end
     return x.kinds and x.kinds.c and L["Auction house, or have it crafted"] or L["Auction house, when somebody sells it"]
   end
   for _, s in ipairs(e.src) do
@@ -337,7 +346,7 @@ function GV.Go(x)
       if bp and GG.WayTo(bp, D:Name("c" .. s[2])) then return "way" end
     end
   elseif x.kind == "c" then
-    for _, s in ipairs(GV.Item(x.id).src) do if s[1] == "c" and GG.Shop(x.id, s[3]) then return "craft" end end
+    for _, s in ipairs(GV.Item(x.id).src) do if s[1] == "c" then local did = GG.CraftGo(x.id, s); if did then return did end end end
   else return GG.Go(x.id) end
   Q:Print(GG.Name(x.id) .. ": " .. GV.Where(x))
 end
