@@ -273,11 +273,20 @@ function K:Face(x, y, s, b, o)
     f.model = CreateFrame("PlayerModel", nil, f)
     f.model:SetPoint("TOPLEFT", 1, -1); f.model:SetPoint("BOTTOMRIGHT", -1, 1)
     f.model:EnableMouse(false)
+    f.round, f.mask = false, false
+    if f.CreateMaskTexture then
+      local ok, m = pcall(f.CreateMaskTexture, f)
+      if ok and m and pcall(m.SetTexture, m, "Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+        m:SetAllPoints(f.icon)
+        if pcall(f.icon.AddMaskTexture, f.icon, m) then f.mask = m end
+      end
+    end
     -- (a model set while it wasn't drawn yet stays empty; one that loads a moment later is frozen then)
     f.model:SetScript("OnShow", function(m) if f.nid then Q.Bosses.Still(m, f.nid) end end)
     pcall(f.model.SetScript, f.model, "OnModelLoaded", function(m)
       if m.FreezeAnimation then pcall(m.FreezeAnimation, m, 0, 0, 0) end
       if m.SetPaused then pcall(m.SetPaused, m, true) end
+      if f.nid and not f.round then Q.Bosses.Portrait(f, f.nid) end
     end)
     -- (above the model: it would cover plain textures)
     f.top = CreateFrame("Frame", nil, f)
@@ -286,7 +295,11 @@ function K:Face(x, y, s, b, o)
     f.hole = f.top:CreateTexture(nil, "BACKGROUND")
     f.hole:SetAllPoints(); f.hole:SetTexture(Q.MEDIA .. "hole")
     f.ring = f.top:CreateTexture(nil, "BORDER")
-    f.ring:SetPoint("TOPLEFT", -1, 1); f.ring:SetPoint("BOTTOMRIGHT", 1, -1); f.ring:SetTexture(Q.MEDIA .. "ring_thin")
+    f.ring:SetPoint("TOPLEFT", -1, 1); f.ring:SetPoint("BOTTOMRIGHT", 1, -1); f.ring:SetTexture(Q.MEDIA .. "ring_face")
+    -- (smooth: not pushed onto whole pixels, which left gaps in it)
+    for _, t in ipairs({ f.ring, f.icon }) do
+      if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+    end
     f.dot = f.top:CreateTexture(nil, "ARTWORK")
     f.dot:SetTexture(Q.MEDIA .. "disc")
     f.lock = f.top:CreateTexture(nil, "OVERLAY")
@@ -302,11 +315,12 @@ function K:Face(x, y, s, b, o)
   f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
   f:SetSize(s, s)
   Q.Bosses.Face(f, b)
-  local a = o.dead and 0.35 or 1
+  local a = o.dead and 0.5 or 1
   f.model:SetAlpha(a); f.icon:SetAlpha(a)
   if f.icon.SetDesaturated then f.icon:SetDesaturated(o.dead and true or false) end
   local k = col(o.back or "bg")
   f.hole:SetVertexColor(k[1], k[2], k[3], 1)
+  f.hole:SetShown(not f.round)
   k = col(o.ring or "line")
   f.ring:SetVertexColor(k[1], k[2], k[3], 1)
   local d = max(9, floor(s * 0.34))

@@ -268,6 +268,8 @@ end
 -- standing (not moving about)
 function BT.Still(m, nid)
   if not (m and nid and m.SetCreature) then return end
+  -- (emptied first: a model from the pool would still tell the last creature's look)
+  if m.ClearModel then pcall(m.ClearModel, m) end
   pcall(m.SetCreature, m, nid)
   if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 1) end
   if m.SetAnimation then pcall(m.SetAnimation, m, 0) end
@@ -277,13 +279,37 @@ end
 -- The picture: the creature's own portrait (its model, like the target frame's), else the Adventure Guide's picture, else a skull.
 -- f = { model, icon, nid }; the same creature isn't loaded again
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+-- The creature's round portrait, as the target frame draws it, instead of its model: a model can't be cut round (user 2026-12-23: "circles
+-- around the bosses need cleaned up they are not solid and nice looking"). The model tells which look it has; true = the portrait is up
+local looks = {}
+local function portrait(f, nid)
+  if not SetPortraitTextureFromCreatureDisplayID then return false end
+  local id = looks[nid]
+  if not id and f.model.GetDisplayInfo then
+    local ok, d = pcall(f.model.GetDisplayInfo, f.model)
+    if ok and not Q.Secret(d) and type(d) == "number" and d > 0 then id = d; looks[nid] = d end
+  end
+  if not id or not pcall(SetPortraitTextureFromCreatureDisplayID, f.icon, id) then return false end
+  local ok, tex = pcall(f.icon.GetTexture, f.icon)
+  if not ok or tex == nil then return false end
+  f.icon:SetTexCoord(0, 1, 0, 1)
+  f.icon:Show(); f.model:Hide()
+  f.round = true
+  if f.hole then f.hole:Hide() end
+  return true
+end
+BT.Portrait = portrait
 function BT.Face(f, b)
   local nid = b and b.nid
   if not nid and b and b.name then local ids = D:NPCByName(b.name); nid = ids and ids[1] end
   local key = nid or b and (b.icon or b.display) or false
   if f.face == key and f.shown then return end
-  f.face, f.nid, f.shown = key, nid, true
+  f.face, f.nid, f.shown, f.round = key, nid, true, false
+  if f.hole then f.hole:Show() end
   local function flat()
+    -- (a picture is cut round by its mask)
+    f.round = f.mask ~= nil and f.mask ~= false
+    if f.hole then f.hole:SetShown(not f.round) end
     f.model:Hide(); f.icon:Show()
     f.icon:SetTexCoord(0, 1, 0, 1)
     if b and b.icon then f.icon:SetTexture(b.icon); f.icon:SetTexCoord(0.2, 0.8, 0, 1)
@@ -291,11 +317,14 @@ function BT.Face(f, b)
     else f.icon:SetTexture(SKULL) end
   end
   if not (nid and f.model.SetCreature) then flat(); return end
+  if looks[nid] and portrait(f, nid) then return end
   f.icon:Hide(); f.model:Show()
+  -- (its portrait comes when the model is there: Kit.lua's OnModelLoaded)
   BT.Still(f.model, nid)
   -- no model came (the game doesn't have that creature to hand): a flat picture instead
   Q.After(0.8, function()
-    if f.face ~= key or not f.model:IsVisible() or not f.model.GetModelFileID then return end
+    if f.face ~= key or f.round or not f.model:IsVisible() then return end
+    if portrait(f, nid) or not f.model.GetModelFileID then return end
     local ok, fid = pcall(f.model.GetModelFileID, f.model)
     if ok and (Q.Secret(fid) or fid and fid ~= 0) then return end
     flat()

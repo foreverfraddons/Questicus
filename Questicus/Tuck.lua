@@ -39,6 +39,8 @@ local function trackerThere()
 end
 -- what it is now
 function TK.Style()
+  -- (in a dungeon the run is what's tucked away: TuckRun.lua)
+  if Q.RunWindow and Q.RunWindow.On() then return TK.RunStyle() end
   local s = TK.Picked()
   return s == "tracker" and not trackerThere() and "edge" or s
 end
@@ -112,11 +114,14 @@ TK.Chevron = chevron
 
 function TK.Menu(anchor)
   local out = { { L["Bring the guide back"], nil, function() Q:ShowGuide() end } }
-  for _, s in ipairs(TK.STYLES) do
-    out[#out + 1] = { L[s[2]], L[s[3]], function() TK.SetStyle(s[1]) end, sel = TK.Picked() == s[1] }
+  if TK.InRun() then TK.RunItems(out)
+  else
+    for _, s in ipairs(TK.STYLES) do
+      out[#out + 1] = { L[s[2]], L[s[3]], function() TK.SetStyle(s[1]) end, sel = TK.Picked() == s[1] }
+    end
   end
   out[#out + 1] = { L["Close"], L["Closes it for good: the minimap button or /qc brings it back."], function() Q:HideGuide() end }
-  if peek then peek:Hide() end
+  TK.NoPeek()
   GameTooltip:Hide()
   Q.RunWindow.Popup(anchor, out)
 end
@@ -142,11 +147,12 @@ local function wire(b)
     acc = 0
     s:Paint()
   end)
-  b:SetScript("OnDragStart", function(s) if peek then peek:Hide() end; s.over = false; s:Start() end)
+  b:SetScript("OnDragStart", function(s) TK.NoPeek(); s.over = false; s:Start() end)
   b:SetScript("OnDragStop", function(s) s:Stop() end)
   b:SetScript("OnHide", function(s) if s.dragging then s:Stop() end; s.over = false end)
 end
 
+function TK.NoPeek() if peek then peek:Hide() end; if TK.runPeek then TK.runPeek:Hide() end end
 local function screen() return UIParent:GetWidth() or 1600, UIParent:GetHeight() or 900 end
 -- the guide's place, in its own units: left, top (from the screen's top left), right
 local function guideAt()
@@ -310,6 +316,7 @@ local function round()
   return b
 end
 local MAKE = { edge = edge, line = line, round = round }
+TK.MAKE, TK.Wire, TK.GuideAt, TK.Screen = MAKE, wire, guideAt, screen
 
 -- ------------------------------------------------------------------ the quick look
 local ROWS = 3
@@ -390,6 +397,7 @@ function TK.PaintPeek()
 end
 -- next to the small thing; `lasts` = at least that many seconds, without the mouse
 function TK.Peek(a, lasts)
+  if a.run == true then return TK.RunPeek(a) end
   if not peek then makePeek() end
   peek.anchor, peek.away, peek.lasts = a, 0, lasts or false
   peek:SetScale(a:GetScale() or 1)
@@ -486,6 +494,7 @@ function TK.Paint()
   local style = on and not (Q.CollectOnly and Q.CollectOnly()) and TK.Style() or nil
   for k, c in pairs(chips) do if k ~= style then c:Hide() end end
   if peek and peek:IsShown() and (not style or peek.anchor ~= chips[style]) then peek:Hide() end
+  if TK.runPeek and TK.runPeek:IsShown() and (not style or TK.runPeek.anchor ~= chips[style]) then TK.runPeek:Hide() end
   if style and MAKE[style] then
     local c = chips[style]
     if not c then c = MAKE[style](); chips[style] = c end
@@ -576,7 +585,7 @@ Q:On("QC_PLAN_UPDATED", function()
   TK.Soon()
   if new and on and own ~= "fight" and TK.Cfg().peek ~= false then
     local c = TK.Chip()
-    if c and c:IsShown() and not (c.dragging or c.moving) and TK.Now(true).step then TK.Peek(c, 5) end
+    if c and c:IsShown() and c.run ~= true and not (c.dragging or c.moving) and TK.Now(true).step then TK.Peek(c, 5) end
   end
 end)
 for _, e in ipairs({ "QC_QUESTS_CHANGED", "QC_LOOK", "QC_SETTINGS", "QC_RUN_CHANGED", "QC_TARGET_CHANGED" }) do Q:On(e, TK.Soon) end

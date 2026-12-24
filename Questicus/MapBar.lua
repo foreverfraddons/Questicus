@@ -2,7 +2,7 @@
 -- map ... and maybe a button to access questicus from the map" - picked: "I like the bar in the map"): the step you're on, how
 -- far it is, Skip, Pause, the list of steps (it opens upwards) and an icon for every page of the big window. The arrow at its
 -- end folds it away to the Questicus button. The game's quest log beside the map stays as it is.
--- It keeps clear of what's down there already (coordinates, Questicus Maps' tabs, the quest log's button).
+-- It keeps clear of the quest log's button and of other addons' things down there; Questicus Maps' coordinates move above it.
 local Q = Questicus
 local L = Q.L
 local T, P, GD, HB, TK = Q.T, Q.Planner, Q.Guide, Q.Hub, Q.Tuck
@@ -32,58 +32,120 @@ local function wanted()
 end
 
 -- ------------------------------------------------------------------ its place
+-- along the very bottom (user 2026-12-23: "the questicus map bar should be along the bottom"). Questicus Maps' coordinates stood there:
+-- they go above the bar. Only what else is down there and can really be seen makes it shorter, or lifts it when hardly any width is left
+local coords                         -- Questicus Maps' labels: { frame, its own point }
+local function ours()
+  if coords and coords.f:GetParent() == sc then return coords end
+  coords = nil
+  for _, f in ipairs({ sc:GetChildren() }) do
+    if type(f) == "table" and type(rawget(f, "player")) == "table" and type(rawget(f, "cursor")) == "table" and rawget(f.cursor, "at") then coords = { f = f } end
+  end
+  return coords
+end
+local function isFull() local ok, v = pcall(function() return WorldMapFrame.IsMaximized and WorldMapFrame:IsMaximized() end); return ok and v == true end
+-- (full screen, the game's border runs over the map's last pixels)
+local function floorY() return isFull() and 22 or 4 end
+-- the labels over the bar while it's there, else back where they were
+local function liftCoords(up)
+  local c = ours()
+  if not c then return end
+  local p, rel, rp, x, y = c.f:GetPoint(1)
+  if type(x) ~= "number" or type(y) ~= "number" or p ~= "BOTTOMRIGHT" then return end
+  if up then
+    local want, wx = up, min(x, -46)                    -- (left of the tabs on the map's edge)
+    if y == want and x == wx then return end
+    -- (its own place, not the one it was lifted to before)
+    if not c.y or x ~= c.mx or y ~= c.my then c.x, c.y = x, y end
+    c.mx, c.my = wx, want
+    c.f:ClearAllPoints(); c.f:SetPoint(p, rel, rp, wx, want)
+  elseif c.y then
+    c.f:ClearAllPoints(); c.f:SetPoint(p, rel, rp, c.x, c.y)
+    c.x, c.y = nil, nil
+  end
+end
+-- Questicus Maps' two tabs of a dungeon's map can stay behind when that closes, empty and over its own tabs: put away (its own map shows
+-- them again when it opens)
+local function tidy()
+  local v = _G.QuesticusMapDungeonView
+  if type(v) == "table" and v.IsVisible and v:IsVisible() then return end
+  for _, f in ipairs({ WorldMapFrame:GetChildren() }) do
+    local l = type(f) == "table" and rawget(f, "list")
+    if type(l) == "table" and #l == 2 and type(l[1]) == "table" and rawget(l[1], "key") == "quests" and f:IsShown() then f:Hide() end
+  end
+end
+MB.Tidy = tidy
+-- can it be seen? (a button, or something drawn)
+local function solid(f)
+  if (f.GetEffectiveAlpha and f:GetEffectiveAlpha() or 1) < 0.1 then return false end
+  if f.IsMouseEnabled and f:IsMouseEnabled() then return true end
+  for _, r in ipairs({ f:GetRegions() }) do
+    if r:IsShown() and (r:GetAlpha() or 1) > 0.05 then
+      if r.GetText then local t = r:GetText(); if Q.Secret(t) or t and t ~= "" then return true end
+      elseif r.GetTexture and (r:GetTexture() or r.GetAtlas and r:GetAtlas()) then return true end
+    end
+  end
+  return false
+end
 -- what sits along the map's bottom, in the map's own units: { left, bottom, right, top }
 local function inTheWay()
   local out, k = {}, sc:GetEffectiveScale() or 1
   local L0, B0 = sc:GetLeft(), sc:GetBottom()
   if type(L0) ~= "number" or type(B0) ~= "number" or Q.Secret(L0) then return out end
+  local mine = ours()
   local function look(f, deep)
-    if f == bar or f == list or f == sc.Child or type(f) ~= "table" or not f.GetLeft or f.IsForbidden and f:IsForbidden() then return end
+    if f == bar or f == list or f == sc.Child or mine and f == mine.f or type(f) ~= "table" or not f.GetLeft or f.IsForbidden and f:IsForbidden() then return end
     if not f:IsShown() then return end
     local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
     if type(l) == "number" and type(b) == "number" and type(w) == "number" and type(h) == "number" and not (Q.Secret(l) or Q.Secret(b) or Q.Secret(w) or Q.Secret(h)) and w > 4 and h > 4 and w <= 340 and h <= 340 then
       local s = (f:GetEffectiveScale() or 1) / k
       l, b = l * s - L0, b * s - B0
-      if b < 110 and b > -20 then out[#out + 1] = { l, b, l + w * s, b + h * s } end
+      if b < 110 and b > -20 and solid(f) then out[#out + 1] = { l, b, l + w * s, b + h * s } end
     elseif deep and f.GetChildren then
       for _, c in ipairs({ f:GetChildren() }) do look(c, false) end
     end
   end
   for _, c in ipairs({ sc:GetChildren() }) do look(c, true) end
+  for _, c in ipairs({ WorldMapFrame:GetChildren() }) do if c ~= sc and c.GetChildren and c.arrow and c.main then for _, t in ipairs({ c:GetChildren() }) do look(t, false) end end end
   for _, c in ipairs(type(WorldMapFrame.overlayFrames) == "table" and WorldMapFrame.overlayFrames or {}) do look(c, false) end
   if type(WorldMapFrame.SidePanelToggle) == "table" then look(WorldMapFrame.SidePanelToggle, false) end
   return out
 end
--- left, right and bottom of the bar on a map W wide with those things on it: as low as it can be with nearly all the width
-function MB.Spot(W, obs)
-  local tries, best = { 8 }, nil
-  for _, o in ipairs(obs) do if o[4] + 6 > 8 and o[4] + 6 <= 60 then tries[#tries + 1] = o[4] + 6 end end
+-- left, right and bottom of the bar on a map W wide with those things on it: at the bottom, unless less than three fifths of the
+-- width is free there
+function MB.Spot(W, obs, y0)
+  y0 = y0 or 4
+  local tries, best = { y0 }, nil
+  for _, o in ipairs(obs) do if o[4] + 6 > y0 and o[4] + 6 <= y0 + 60 then tries[#tries + 1] = o[4] + 6 end end
   table.sort(tries)
   for _, y in ipairs(tries) do
-    local l, r = 10, W - 10
+    local l, r = 6, W - 6
     for _, o in ipairs(obs) do
       if o[2] < y + H and o[4] > y and o[3] > 0 and o[1] < W then
         if (o[1] + o[3]) / 2 < W / 2 then l = max(l, o[3] + 6) else r = min(r, o[1] - 6) end
       end
     end
     if not best or r - l > best[2] - best[1] + 1 then best = { l, r, y } end
-    if r - l >= W * 0.93 then break end
+    if r - l >= W * 0.6 then break end
   end
   return best[1], best[2], best[3]
 end
 local function place()
   local W, HH = sc:GetWidth(), sc:GetHeight()
   if type(W) ~= "number" or W < 200 then return end
-  local l, r, y = MB.Spot(W, inTheWay())
-  -- (the cursor's coordinates come and go: once it moved up for them it stays up, while the map keeps its size)
+  tidy()
+  local l, r, y = MB.Spot(W, inTheWay(), floorY())
+  -- (things that come and go: once it moved up for them it stays up, while the map keeps its size)
   if bar.forW == W and bar.forH == HH and bar.y and bar.y > y then l, r, y = bar.l, bar.r, bar.y end
-  if r - l < 150 then l, r = 10, W - 10 end
+  if r - l < 150 then l, r = 6, W - 6 end
+  liftCoords(not MB.Cfg().fold and y + H + 5 or nil)
   if bar.forW == W and bar.forH == HH and bar.l == l and bar.r == r and bar.y == y then return end
   bar.forW, bar.forH, bar.l, bar.r, bar.y = W, HH, l, r, y
   bar:ClearAllPoints()
   bar:SetPoint("BOTTOMLEFT", sc, "BOTTOMLEFT", l, y)
   MB.Paint()
 end
+MB.Place = place
 
 -- ------------------------------------------------------------------ the list of steps
 local function rowsFit() return max(3, min(12, floor(((sc:GetHeight() or 400) - (bar.y or 8) - H - 40) / ROW))) end
@@ -285,7 +347,10 @@ local function build()
     wait = wait + el
     if wait < 0.2 then return end
     wait = 0
-    if wanted() ~= bar:IsShown() then MB.Refresh() end
+    tidy()
+    if wanted() ~= bar:IsShown() then MB.Refresh()
+    -- (Questicus Maps puts its labels back whenever the map changes)
+    elseif bar:IsShown() and bar.y then liftCoords(not MB.Cfg().fold and bar.y + H + 5 or nil) end
   end)
   local acc, slow = 0, 0
   bar:SetScript("OnUpdate", function(_, el)
@@ -305,7 +370,7 @@ function MB.Refresh()
   if not (WorldMapFrame and WorldMapFrame.ScrollContainer) then return end
   if not WorldMapFrame:IsShown() then return end
   if not bar then build() end
-  if not wanted() then bar:Hide() return end
+  if not wanted() then bar:Hide(); liftCoords(nil) return end
   bar.forW, bar.y = false, false
   bar:Show()
   place()

@@ -60,6 +60,22 @@ function TD.Quests()
   rebuild()
 end
 
+-- only the quests in your log, whatever ran before; false: the whole route again
+function TD.LogOnly() return Q.prefs ~= nil and not P.Paused() and Q.prefs.unguided == true and not busy() and (Q.char.today == "quests" or not TD.Level()) end
+function TD.YourLog(on)
+  if P.Syncing() then return end
+  Q.prefs.unguided = on and true or false
+  -- (switched on by this button: "Do quests" ends it)
+  Q.char.logOnly = on and true or nil
+  if on then
+    TD.Menu()
+    Q.char.today, Q.char.todayDate = "quests", day()
+  end
+  Q:Print(on and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
+  Q:Send("QC_PREFS_CHANGED")
+  if Q.Guide then Q.Guide:Refresh() end
+end
+
 local function best()
   local p = Q.GearGuide and not Q.GearLevel.On() and Q.GearGuide.Progress()
   if Q.GearLevel.On() then return Q.Gear.SpecPicked() and L["Your next best pieces, slot by slot"] or L["Pick your spec: the best gear for your level, slot by slot"] end
@@ -81,7 +97,10 @@ TD.CHOICES = {
   { key = "rep", title = "Farm reputation", icon = "Interface\\Icons\\INV_Misc_Ribbon_01", sub = "Any of them, step by step. The ones with gear for you first", fn = function() Q.Farm.Show("rep") end },
   { key = "dungeon", title = "Run a dungeon", icon = Q.MEDIA .. "p_portal", sub = "Bosses, loot and quests of every dungeon",
     fn = function() Q.Dungeons:Show() end },
-  { key = "quests", title = "Do quests", icon = "Interface\\GossipFrame\\AvailableQuestIcon", sub = inLog, fn = function() TD.Quests() end },
+  { key = "quests", title = "Do quests", icon = "Interface\\GossipFrame\\AvailableQuestIcon", sub = inLog, fn = function()
+      if Q.char.logOnly then Q.char.logOnly, Q.prefs.unguided = nil, false end
+      TD.Quests()
+    end },
   { key = "prof", title = "Level a profession", icon = "Interface\\Icons\\Trade_BlackSmithing", sub = "Step by step to 300, fast or cheap",
     fn = function() Q.ProfGuide.Show() end },
   { key = "secrets", title = "Hunt for secrets", icon = "Interface\\Icons\\INV_Misc_Book_11", sub = "Hidden quests, bags, pets and toys",
@@ -173,6 +192,10 @@ local function entries()
   add({ title = "Zones", icon = "Interface\\Icons\\INV_Misc_Map_01", fn = function() Q.Zones:Show() end })
   add({ head = "Your route" })
   if TD.Level() and not P.Syncing() then add({ title = "What would you like to do today?", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", fn = TD.Menu }) end
+  -- (in a dungeon the run goes on)
+  if not P.Syncing() and not (Q.RunWindow and Q.RunWindow.On()) then
+    add({ title = TD.LogOnly() and "All quests" or "Your log", icon = "Interface\\Icons\\INV_Misc_Book_09", fn = function() TD.YourLog(not TD.LogOnly()) end })
+  end
   add({ title = P.Paused() and "Go on" or "Pause", icon = "Interface\\Icons\\Spell_Nature_TimeStop", fn = function() P.SetPaused(not P.Paused()) end })
   add({ title = "Clean up quest log", icon = "Interface\\Icons\\INV_Misc_Broom_01", fn = function() Q.Cleanup:Show() end })
   add({ head = "Settings" })

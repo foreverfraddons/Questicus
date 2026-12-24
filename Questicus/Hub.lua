@@ -370,6 +370,20 @@ function HB.Bar()
   local v = HB.Cfg().bar
   return (v == "inside" or v == "hover" or v == "off") and v or "beside"
 end
+-- which side of the guide it is on: yours to set (Options > Look), it never changes by itself (user 2026-12-23: "the side bar with the icons
+-- keeps switching sides automatically when I'm just trying to put it on the edge of the screen"). Never chosen: where it is now
+local SIDE_W = 40                                      -- (its width with the gap to the guide)
+function HB.RailSide()
+  local v = HB.Cfg().side
+  if v ~= "left" and v ~= "right" then
+    local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
+    local x = g and g:GetLeft()
+    if type(x) ~= "number" or Q.Secret(x) then return "left" end
+    v = x < SIDE_W + 2 and "right" or "left"
+    HB.Cfg().side = v
+  end
+  return v
+end
 -- how much room it takes inside the guide, under the title bar
 function HB.BarH() return HB.Bar() == "inside" and 32 or 0 end
 local function railButton(i)
@@ -384,7 +398,7 @@ local function railButton(i)
     s.icon:SetAlpha(1)
     if s.icon.SetDesaturation then s.icon:SetDesaturation(0) end
     if HB.Cfg().names == false then return end
-    GameTooltip:SetOwner(s, HB.Bar() == "beside" and "ANCHOR_RIGHT" or "ANCHOR_BOTTOM")
+    GameTooltip:SetOwner(s, HB.Bar() == "beside" and (HB.RailSide() == "left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT") or "ANCHOR_BOTTOM")
     GameTooltip:AddLine(HB.Title(HB.BY[s.key]), 1, 1, 1)
     GameTooltip:Show()
   end)
@@ -405,6 +419,11 @@ function HB.Rail()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if not g then return end
   local mode = HB.Bar()
+  -- (guide and bar stay on the screen together: the bar can stand right at its edge)
+  if g.SetClampRectInsets then
+    local s = mode == "beside" and HB.RailSide() or nil
+    g:SetClampRectInsets(s == "left" and -SIDE_W or 0, s == "right" and SIDE_W or 0, 0, 0)
+  end
   -- (the boss window as one line has no room for it)
   if mode == "off" or mode == "inside" and Q.RunWindow and Q.RunWindow.Small() then if rail then rail:Hide() end return end
   if not rail then
@@ -451,9 +470,7 @@ function HB.Rail()
   rail:SetFrameLevel((g:GetFrameLevel() or 1) + (mode == "inside" and Q.RunWindow and Q.RunWindow.shown and 40 or 5))
   if mode == "beside" then
     rail:SetSize(s + 2 * pad, long)
-    -- (on the left of the guide, on its right where the screen ends)
-    local x = g:GetLeft()
-    if type(x) == "number" and not Q.Secret(x) and x < s + 2 * pad + 6 then rail:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
+    if HB.RailSide() == "right" then rail:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
     else rail:SetPoint("TOPRIGHT", g, "TOPLEFT", -4, 0) end
   elseif mode == "inside" then rail:SetSize(long, 28); rail:SetPoint("TOPLEFT", g, "TOPLEFT", 9, -30)
   else

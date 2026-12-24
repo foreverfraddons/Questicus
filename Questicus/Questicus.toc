@@ -73,6 +73,7 @@ Kit.lua
 RunWindow.lua
 Hub.lua
 Tuck.lua
+TuckRun.lua
 MapBar.lua
 HubPages.lua
 HubGear.lua

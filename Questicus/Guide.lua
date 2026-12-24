@@ -1318,6 +1318,15 @@ local function build()
     if btn ~= "LeftButton" or frame.sizing ~= true then return end
     frame.sizing = nil
     frame:StopMovingOrSizing()
+    -- (inside a dungeon it is the boss window's size you change, not the route's)
+    if Q.RunWindow and Q.RunWindow.shown then
+      Q.RunWindow.Resized(frame:GetWidth(), frame:GetHeight())
+      local p, _, _, x, y = frame:GetPoint()
+      g.at = { p, x, y }
+      frame.ccOwnSpot = true
+      Q.RunWindow.Draw()
+      return
+    end
     -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
     g.w = math.floor(frame:GetWidth() + 0.5)
     if not GD.menuH then g.h = math.floor(frame:GetHeight() + 0.5) end
@@ -1327,7 +1336,7 @@ local function build()
     frame.scroll.byHand = nil           -- (resized: the list starts at the next step again)
     GD:Refresh()
   end)
-  grip:SetScript("OnClick", function() GD:ResetSize() end)
+  grip:SetScript("OnClick", function() if Q.RunWindow and Q.RunWindow.shown then Q.RunWindow.ResetSize() else GD:ResetSize() end end)
   grip:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L["Drag to resize"], 1, 1, 1)
@@ -1337,7 +1346,8 @@ local function build()
   grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
   frame.grip = grip
   frame:HookScript("OnSizeChanged", function(self, w)
-    if self.sizing == true then GD:Layout() end
+    if self.sizing == true and Q.RunWindow and Q.RunWindow.shown then Q.Throttle("runsizing", 0.03, function() if self.sizing == true then Q.RunWindow.Draw() end end)
+    elseif self.sizing == true then GD:Layout() end
     Q.Throttle("guideHeader", 0.1, function() GD:Refresh() end)
   end)
 
@@ -1363,23 +1373,34 @@ local function build()
   frame.pause:SetPoint("RIGHT", frame.list, "LEFT", -4, 0)
   frame.pause:SetScript("OnClick", function()
     GameTooltip:Hide()
-    -- (level 60: back to the menu, which leads nowhere either until you choose)
-    if not P.Paused() and Q.Today and Q.Today.Level() and not P.Syncing() then Q.Today.Menu(); return end
     P.SetPaused(not P.Paused())
   end)
   GD.pauseButton = frame.pause
+  -- only the quests you have (user 2026-12-23: "we need an Your log button that puts it in unguided and just routes the user through
+  -- the quests they have already in their quest log"); again: the whole route
+  frame.mylog = T.Button(frame, "Your log", 60, 18)
+  frame.mylog:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.mylog.lit = false
+  function frame.mylog:Light()
+    local a, b = T.c.accent, T.c.bg2
+    self.label:SetTextColor(unpack(self.lit and T.c.text or T.c.gold))
+    if self.lit then self.bg:SetVertexColor(a[1] * 0.45, a[2] * 0.45, a[3] * 0.45, 1) else self.bg:SetVertexColor(b[1], b[2], b[3], b[4] or 1) end
+    T.SetBorderColor(self, unpack(self.lit and a or T.c.line))
+  end
+  frame.mylog:HookScript("OnLeave", function(s) s:Light() end)
+  frame.mylog:SetScript("OnClick", function() GameTooltip:Hide(); Q.Today.YourLog(not Q.Today.LogOnly()) end)
   -- the node filter (Gather.lua): only while "Gather herbs and ore along the way" is on - a small herb button, so
   -- the row still has room for More at the usual width (330)
   frame.gather = T.IconButton(frame, "Interface\\Icons\\INV_Misc_Herb_01", 18,
     "Which herb and ore nodes the way veers to, and how far.")
-  frame.gather:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.gather:SetPoint("RIGHT", frame.mylog, "LEFT", -4, 0)
   frame.gather:SetScript("OnClick", function()
     GameTooltip:Hide()
     if Q.Gather then Q.Gather.ShowFilter() end
   end)
   frame.gather:Hide()
   frame.more = T.Button(frame, L["More"], 50, 18)
-  frame.more:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.more:SetPoint("RIGHT", frame.mylog, "LEFT", -4, 0)
   frame.more.tip = L["Show more of the route (or drag the corner to make the window bigger and scroll)"]
   frame.more:SetScript("OnClick", function()
     g.next = (g.next or 3) >= 12 and 3 or 12
@@ -1457,6 +1478,11 @@ local function barH() return Q.Hub and Q.Hub.BarH() or 0 end
 -- the route list hidden: by you, or by the side bar that only shows the step
 local function noList() return Q.db.guide.hideList or (Q.Hub ~= nil and Q.Hub.Bar() == "hover") end
 GD.ICONS = { { "clean", "Clean up quest log" }, { "dng", "Dungeons" }, { "zn", "Zones" }, { "ev", "Events" }, { "sx", "Secrets" }, { "gr", "Grind mode" }, { "gg", "Gear guide" } }
+-- a button of the bottom row as wide as its words
+function GD.Snug(b, least)
+  local tw = b.label and b.label.GetStringWidth and b.label:GetStringWidth()
+  b:SetWidth(math.max(least, type(tw) == "number" and not Q.Secret(tw) and math.floor(tw + 12.5) or 0))
+end
 -- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
 -- route until you choose something. true = the menu is drawn, nothing else to draw
 function GD.Endgame(w)
@@ -1474,6 +1500,8 @@ function GD.Endgame(w)
   frame.list:SetShown(not on and not (Q.Hub and Q.Hub.Bar() == "hover"))
   frame.pause:SetShown(not on)
   frame.pause:SetPoint("RIGHT", frame.list:IsShown() and frame.list or frame.opt, "LEFT", -4, 0)
+  frame.mylog:SetPoint("RIGHT", frame.pause:IsShown() and frame.pause or frame.opt, "LEFT", -4, 0)
+  frame.mylog:SetShown(on and not P.Syncing())
   GD.menuH = h
   -- the strip of a farm: above the step
   local s = not on and Q.Farm and Q.Farm.Strip() or nil
@@ -1531,13 +1559,19 @@ function GD:Refresh()
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()
-    local back = not on and Q.Today and Q.Today.Level() and not P.Syncing()
-    frame.pause:SetText(on and "Go on" or back and "Menu" or "Pause")
-    local tw = frame.pause.label.GetStringWidth and frame.pause.label:GetStringWidth() or 0
-    frame.pause:SetWidth(math.max(56, (tw or 0) + 16))
+    frame.pause:SetText(on and "Go on" or "Pause")
+    GD.Snug(frame.pause, 46)
     frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
-      or back and "Ends what the route is doing and asks again what you'd like to do."
       or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
+  end
+  do
+    local only = Q.Today.LogOnly()
+    -- (lit while it's on)
+    frame.mylog.lit = only
+    frame.mylog:Light()
+    GD.Snug(frame.mylog, 46); GD.Snug(frame.opt, 44)
+    frame.mylog.tip = only and "The route only follows the quests in your log. Click: new quests to pick up as well."
+      or "Unguided: the route only does and hands in the quests in your log, nothing new to pick up."
   end
   if GD.EventIcon then GD.EventIcon() end
   if Q.Hub then Q.Hub.Rail() end
@@ -1804,6 +1838,7 @@ function GD:Refresh()
   local topKey = tostring(GD.focus) .. ":" .. tostring(first and steps[first] and W_KEY(steps[first]) or "")
   if topKey ~= GD.listTop then GD.listTop = topKey; frame.scroll.byHand = nil end
   frame.list:SetText(hide and L["Show list"] or L["Hide list"])
+  GD.Snug(frame.list, 56); GD.Snug(frame.more, 40)
   -- the bottom row (Options, Hide list, Pause, Nodes, More): More only with a route to show more of and room for it -
   -- a narrow window would push it past the left edge
   local fw = frame:GetWidth() or WIDTH
@@ -1811,21 +1846,35 @@ function GD:Refresh()
   -- some room to spare, as before: 300 at the usual widths)
   local function bw(b, d) return (b:GetWidth() or d) + 4 end
   local need = 10 + 20 + (frame.opt:GetWidth() or 64) + bw(frame.list, 70) + bw(frame.pause, 56)
+  -- (no room for it in a narrow window: it's in the Menu at the top too)
+  local logOn = not P.Syncing() and fw >= need + bw(frame.mylog, 60)
+  -- (while it's on it's always there to switch it off: "Hide list" makes room)
+  local listOn = not (Q.Hub and Q.Hub.Bar() == "hover")
+  if not logOn and not P.Syncing() and Q.Today.LogOnly() then
+    logOn = true
+    if listOn then listOn = false; need = need - bw(frame.list, 70) end
+  end
+  frame.list:SetShown(listOn)
+  frame.pause:SetPoint("RIGHT", listOn and frame.list or frame.opt, "LEFT", -4, 0)
+  frame.mylog:SetShown(logOn)
+  if logOn then need = need + bw(frame.mylog, 60) end
   local gatherOn = Q.Gather and Q.Gather.On() and Q.Gather.Can() and fw >= need + bw(frame.gather, 18) or false
   frame.gather:SetShown(gatherOn)
   if gatherOn then need = need + bw(frame.gather, 18) end
   local moreOn = not hide and not g.h and not P.Paused() and fw >= need + bw(frame.more, 50) + 14
   frame.more:SetShown(moreOn)
   frame.more:ClearAllPoints()
-  frame.more:SetPoint("RIGHT", gatherOn and frame.gather or frame.pause, "LEFT", -4, 0)
-  local leftmost = moreOn and frame.more or (gatherOn and frame.gather or frame.pause)
+  local last = logOn and frame.mylog or frame.pause
+  frame.gather:ClearAllPoints(); frame.gather:SetPoint("RIGHT", last, "LEFT", -4, 0)
+  frame.more:SetPoint("RIGHT", gatherOn and frame.gather or last, "LEFT", -4, 0)
+  local leftmost = moreOn and frame.more or (gatherOn and frame.gather or last)
   frame.foot:ClearAllPoints()
   frame.foot:SetPoint("BOTTOMLEFT", 10, 9)
   frame.foot:SetPoint("RIGHT", leftmost, "LEFT", -6, 0)
   -- the footer: the long line when it fits, else just the steps, else nothing (never cut off)
   local room = fw - 10 - 6 - 20 - (frame.opt:GetWidth() or 64) - 4 - (frame.list:GetWidth() or 70) - 4
     - (frame.pause:GetWidth() or 56) - (moreOn and (4 + (frame.more:GetWidth() or 50)) or 0)
-    - (gatherOn and (4 + (frame.gather:GetWidth() or 18)) or 0)
+    - (gatherOn and (4 + (frame.gather:GetWidth() or 18)) or 0) - (logOn and bw(frame.mylog, 60) or 0)
   local foot = ""
   if #steps > 0 then
     foot = L("%d steps - about level %d by the end", #steps, P.endLevel or lv)
@@ -1954,6 +2003,7 @@ end
 -- closed, also when it was only tucked away
 function Q:HideGuide()
   Q.db.guide.shown = false
+  if Q.char then Q.char.runLent = nil end
   if frame and frame:IsShown() then frame:Hide() end
   Q.db.guide.shown = false
   Q.Tuck.Gone()

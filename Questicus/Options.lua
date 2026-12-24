@@ -473,6 +473,8 @@ local function build()
   local styles = {}
   for i, s in ipairs(TK.STYLES) do styles[i] = { s[1], s[2], s[3] } end
   choice(p, "Into", styles, TK.Picked, TK.SetStyle, 84, 88)
+  choice(p, "In a dungeon", { { "mini", "Mini tracker" }, { "round", "Round button" } }, TK.RunPicked, TK.SetRun, 126, 90)
+  choice(p, "Mini tracker", { { "h", "Horizontal" }, { "v", "Vertical" } }, function() return TK.RunTurned() and "v" or "h" end, function(v) TK.Turn(v == "v") end, 126, 90)
   choice(p, "The x", { { "tuck", "Tucks it away" }, { "close", "Closes it" } }, function() return TK.XTucks() and "tuck" or "close" end,
     function(v) TK.Cfg().x = v end, 126, 90)
   do
@@ -557,6 +559,7 @@ local function build()
     { "hover", "Icons on mouse-over", "Only the step you're on; the icons come up under it when the mouse is there. The route list is hidden.", mock("hover") } },
     HB.Bar, function(v) HB.Cfg().bar, HB.Cfg().barWas = v, v; Q.Guide:Refresh() end, 62)
   check(p, "Show the side bar", function() return HB.Bar() ~= "off" end, function(v) HB.Cfg().bar = not v and "off" or HB.Cfg().barWas; Q.Guide:Refresh(); applyLook() end)
+  choice(p, "Beside the guide, on its", { { "left", "Left" }, { "right", "Right" } }, HB.RailSide, function(v) HB.Cfg().side = v; Q.Guide:Refresh(); HB.Rail() end, 72)
   check(p, "Names on the mouse", function() return HB.Cfg().names ~= false end, function(v) HB.Cfg().names = v end, "The side bar's icons say what they are.")
   group(p, "The big window")
   slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)
@@ -806,6 +809,8 @@ local function build()
     function(v) db.bossTracker = v; Q.Guide:Refresh() end, "Inside a dungeon the guide shows the run: time, gold and XP, the bosses with their loot, what makes them come, and the next steps.")
   choice(p, "Its size", { { "small", "Small", "One line: time, gold, XP and the next bosses. Click a head for his loot." }, { "normal", "Normal", "The boss you're on with his loot, and the next steps." },
     { "large", "Large", "Every boss with his loot." } }, function() return Q.RunWindow.Size() end, function(v) Q.RunWindow.SetSize(v) end, 72)
+  slider(p, "Its transparency", 0, 0.8, 0.05, function() return 1 - Q.RunWindow.Alpha() end, function(v) Q.RunWindow.Cfg().alpha = 1 - v; Q.RunWindow.Draw() end)
+  note(p, "Drag its bottom-right corner to resize it. Right-click the corner: back to the automatic size.")
   check(p, "Step by step through dungeons", function() return Q.prefs.runGuide ~= false end,
     function(v) if v then Q.prefs.runGuide = nil else Q.prefs.runGuide = false end; Q:Send("QC_PREFS_CHANGED") end, "Inside a dungeon the route is the run itself: bosses, doors, quest spots, then the way out. EverArrow leads you and shows it on its map.")
   buttons(p, { { "Run history", 110, function() SlashCmdList.QUESTICUS("runs") end, "Every dungeon run: time, gold, XP and loot (also /qc runs)." } })

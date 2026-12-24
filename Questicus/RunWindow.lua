@@ -28,6 +28,25 @@ function RW.Cfg()
   return g
 end
 function RW.Size() local s = RW.Cfg().size; return (s == "small" or s == "large") and s or "normal" end
+-- how solid it is (user 2026-12-23: "the menu needs to be more transparent"): its own setting, whatever the other windows have
+function RW.Alpha() local a = tonumber(RW.Cfg().alpha) or 0.7; return max(0.2, min(1, a)) end
+-- the guide's window as see-through as this one while it is the dungeon's; back to its own after
+local function glass(frame, on)
+  local a = on and RW.Alpha() or 0.97 * (T.alpha or 1)
+  if frame.bg then frame.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], a) end
+  -- (its shadow lies behind all of it: it would make the glass dark)
+  if frame.shadow then frame.shadow:SetAlpha(on and max(0, (a - 0.8) * 5) or 1) end
+end
+-- the width (and for the large window the height) you gave it by its corner, for each size
+local LEAST = { small = 360, normal = 290, large = 290 }
+function RW.Width(size) size = size or RW.Size(); local w = RW.Cfg()[size .. "W"]; return type(w) == "number" and max(LEAST[size], min(800, w)) or RW.W[size] end
+function RW.Resized(w, h)
+  local g, size = RW.Cfg(), RW.Size()
+  g[size .. "W"] = floor(max(LEAST[size], min(800, w)) + 0.5)
+  if size == "large" then g.largeH = floor(max(200, h) + 0.5) end
+  RW.top = 0
+end
+function RW.ResetSize() local g, size = RW.Cfg(), RW.Size(); g[size .. "W"] = nil; if size == "large" then g.largeH = nil end; RW.top = 0; RW.Draw() end
 function RW.SetSize(s) RW.Cfg().size = s; RW.open, RW.top = nil, 0; Q.Guide:Refresh() end
 -- the window is the run's now (the run guide leads, or it is switched off and this only keeps the bosses)
 function RW.On()
@@ -120,7 +139,7 @@ local function ringOf(e, sel)
   if sel then return "accent" end
   if e.state == "next" then return "gold" end
   if e.state == "missing" then return RED end
-  return "line"
+  return e.state == "dead" and { 0.34, 0.34, 0.34 } or { 0.6, 0.5, 0.38 }
 end
 -- the short word on the right of his name
 local function stateText(e)
@@ -234,7 +253,7 @@ local function popup(anchor, items)
     pop:SetFrameStrata("DIALOG")
     pop:SetClampedToScreen(true)
     pop:EnableMouse(true)
-    T.RFill(pop, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.98 }, 6)
+    T.RFill(pop, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.88 }, 6)
     T.Border(pop, T.c.line, 6)
     pop.b = {}
     local away = 0
@@ -290,6 +309,7 @@ function RW.Past() if Q.Hub then Q.Hub.Show("dungeons", "runs") end end
 
 -- ------------------------------------------------------------------ painting
 local W = { small = 470, normal = 330, large = 330 }
+RW.W = W
 local HEADS, ROWS = 7, 9
 RW.top = 0
 local board, host, canvas          -- (board: RG.Board() of the last paint)
@@ -347,14 +367,14 @@ local function strip(c, x, y, w, list)
     else c:Rect(bx, y, bw, 4, k, s == "todo" and 0.45 or s == "off" and 0.22 or 0.6); c:Rect(bx + 1, y + 1, max(0.001, bw - 2), 2, "bg", 1) end
   end
 end
+local function now_()
+  local r = Q.Runs and Q.Runs:Current()
+  if not r then return "0:00" end
+  return Q.Runs.Clock(r.done or ((r.ended or (GetServerTime or time)()) - r.start))
+end
 local function clock(c, x, y, tight)
   local run = Q.Runs and Q.Runs:Current()
   c:Icon(x, y, 13, Q.MEDIA .. "clock", nil, { color = "accent" })
-  local function now_()
-    local r = Q.Runs and Q.Runs:Current()
-    if not r then return "0:00" end
-    return Q.Runs.Clock(r.done or ((r.ended or (GetServerTime or time)()) - r.start))
-  end
   local fs = c:Text(x + 18, y, 52, now_(), 12, "text")
   RW.tick = function() fs:SetText(now_()) end
   c:Text(x + (tight and 62 or 72), y, tight and 60 or 74, Q.Runs.Money(run and run.money or 0), 12, "gold")
@@ -458,7 +478,7 @@ local function card(c, y, w, e)
   c:Button(w - 11, y, 0, 20, L["More"], function() local en = BT:Current(); if en then BT:ShowBoss(en, e.b) end end, { right = true, tip = { L["All his loot, recipes, the fight and your runs"] } })
   y = y + 28
   c:Rect(0, y, w, 1, "accent", 0.9)
-  c:Rect(0, y0, w, y - y0, back, (T.alpha or 1), true)
+  c:Rect(0, y0, w, y - y0, back, RW.Alpha() * 0.85, true)
   return y + 1
 end
 -- the next steps: click = the arrow goes there first
@@ -549,7 +569,7 @@ local function over(c, y, w)
 end
 
 -- the window's frame over the guide's
-local PARTS = { "bar", "foot", "opt", "grip", "xp" }
+local PARTS = { "bar", "foot", "opt", "xp" }
 local REST = { "scroll", "prev", "strip", "list", "pause", "more", "gather" }
 local function make(frame)
   host = CreateFrame("Frame", "QuesticusRunWindow", frame)
@@ -570,7 +590,7 @@ local function make(frame)
   host:SetScript("OnDragStop", stop)
   host:SetScript("OnMouseUp", function(s, btn) if btn == "RightButton" then popup(s, RW.MenuItems()) end end)
   -- (closed by you: it isn't only there for the run any more)
-  host:SetScript("OnHide", function() if not Q.Guide.tucking and not Q.loggingOut and UIParent:IsShown() and not frame:IsShown() and Q.char then Q.char.runLent = nil end end)
+  host:SetScript("OnHide", function() if not Q.Guide.tucking and not Q.Tuck.On() and not Q.loggingOut and UIParent:IsShown() and not frame:IsShown() and Q.char then Q.char.runLent = nil end end)
   canvas = T.Kit.New(host, 330)
   canvas.scroll:SetAllPoints(host)
   -- (a drag that starts on the board moves the window too)
@@ -591,22 +611,34 @@ function RW.Wheel(d)
   elseif board and #board.list > HEADS and RW.Size() ~= "small" then RW.Turn(-d) end
 end
 
+-- the next heads (few bosses: all of them; alive: only those who live), how many more there are
+function RW.Heads(board, alive)
+  local list, more = {}, 0
+  if #board.list <= 4 and not alive then return board.list, 0 end
+  for _, e in ipairs(board.list) do
+    if e.state == "next" or e.state == "todo" or e.state == "skipped" and #list > 0 then if #list < 3 then list[#list + 1] = e else more = more + 1 end end
+  end
+  -- (nothing in here is for you: the first that still live)
+  if #list == 0 then for _, e in ipairs(board.list) do if e.state ~= "dead" then if #list < 3 then list[#list + 1] = e else more = more + 1 end end end end
+  if #list == 0 and not alive then for i = max(1, #board.list - 2), #board.list do list[#list + 1] = board.list[i] end end
+  return list, more
+end
+-- for the run tucked away (TuckRun.lua): the time, a head without a click, the blocks, a boss's word
+RW.Time, RW.Strip, RW.StateText = now_, strip, stateText
+function RW.Head(c, x, y, s, e)
+  local mark, lock = markOf(e)
+  return c:Face(x, y, s, look(e), { dead = e.state == "dead", ring = ringOf(e), mark = mark, lock = lock })
+end
 local function paintSmall(c, w)
   clock(c, 11, 13, true)
-  local bx = w - 9 - sizeButton(c, w - 9, 9) - 8
-  -- the next heads (few bosses: all of them)
-  local list, more = {}, 0
-  if #board.list <= 4 then list = board.list
-  else
-    for _, e in ipairs(board.list) do
-      if e.state == "next" or e.state == "todo" or e.state == "skipped" and #list > 0 then if #list < 3 then list[#list + 1] = e else more = more + 1 end end
-    end
-    if #list == 0 then for i = max(1, #board.list - 2), #board.list do list[#list + 1] = board.list[i] end end
-  end
+  c:Card(w - 27, 10, 18, 18, { flat = true, fn = function() Q.Tuck.Tuck() end, tip = { L["Tuck away"] } })
+  c:Rect(w - 23, 20, 10, 2, "dim", 1)
+  local bx = w - 32 - sizeButton(c, w - 32, 9) - 8
+  local list, more = RW.Heads(board)
   if more > 0 then c:Text(bx, 13, 26, "+" .. more, 12, "dim", { right = true }); bx = bx - 28 end
   for i = #list, 1, -1 do head(c, bx - 28, 5, 27, list[i]); bx = bx - 32 end
   c:Text(bx - 4, 13, max(20, bx - 206), countText(), 12, "dim", { right = true })
-  strip(c, 11, 40, w - 22, board.list)
+  strip(c, 11, 40, w - 34, board.list)
   local y = 52
   local e
   for _, x in ipairs(board.list) do if x.b.name == RW.open then e = x end end
@@ -628,7 +660,7 @@ local function paint(c, w)
   local size = RW.Size()
   if size == "small" then return paintSmall(c, w) end
   -- the title line
-  c:Rect(2, 2, w - 4, 24, "head1", T.alpha or 1, true)
+  c:Rect(2, 2, w - 4, 24, "head1", RW.Alpha() * 0.9, true)
   c:Rect(2, 26, w - 4, 1, "line", 1)
   c:Card(w - 24, 5, 18, 18, { flat = true, fn = Q.Guide.Close, tip = { Q.Tuck.XTucks() and L["Tuck away"] or L["Close"] } })
   c:Icon(w - 20, 9, 10, Q.MEDIA .. "i_close", nil, { color = "dim" })
@@ -677,11 +709,15 @@ local function paint(c, w)
     -- (as many lines as the screen has room for: the wheel shows the rest)
     local f, high = Q.Guide.Frame(), UIParent:GetHeight()
     local room = type(high) == "number" and high > 0 and high * 0.92 / (f and f:GetScale() or 1) or 900
+    -- (you made it lower by its corner: fewer lines, the wheel shows the rest)
+    local mine = RW.Cfg().largeH
+    if f and f.sizing == true then mine = f:GetHeight() end
+    if type(mine) == "number" and not Q.Secret(mine) then room = min(room, max(200, mine)) end
     local function lines(more) return floor((room - y - 41 - 20 - more) / 32) end
     local fit = lines(#other > 0 and min(3, #other) * 23 + 4 or 0)
     -- (hardly any: the bosses first, the other steps are in the normal size)
     if fit < 3 and #other > 0 then other = {}; fit = lines(0) end
-    fit = max(1, min(ROWS, fit))
+    fit = max(1, min(type(mine) == "number" and 30 or ROWS, fit))
     RW.fit = fit
     RW.top = max(0, min(max(0, #rows - fit), RW.top or 0))
     for i = RW.top + 1, min(#rows, RW.top + fit) do
@@ -716,6 +752,39 @@ local function paint(c, w)
   return y + 29
 end
 
+-- the run's name, and to each boss of the board the others by name (his card's helpers) and the guide book's picture of him
+local function dress(board)
+  RW.name = (RG.DungeonName())
+  if board.part.title then RW.name = RW.name .. " - " .. L[board.part.title] end
+  local of = {}
+  for _, e in ipairs(board.list) do of[e.b.name] = e; e.of = of end
+  if not RW.pics or RW.pics.inst ~= RG.inst then
+    RW.pics = { inst = RG.inst }
+    local en = BT:Current()
+    for _, b in ipairs(en and BT:List(en) or {}) do RW.pics[b.name] = b end
+  end
+  for _, e in ipairs(board.list) do
+    local b = RW.pics[e.b.name]
+    e.nid, e.loot = e.b.nid, b and b.loot
+    if b then e.icon, e.display = b.icon, b.display end
+  end
+  return board
+end
+-- the board as it is now, without the window (nil: not in a dungeon run)
+function RW.Board()
+  if not RW.On() then return nil end
+  local b = RG.Board()
+  return b and #b.list > 0 and dress(b) or nil
+end
+-- the window with this boss picked
+function RW.Pick(name)
+  Q:ShowGuide()
+  if not RW.shown then return end
+  RW.pick = name
+  if RW.Size() == "small" then RW.open = name end
+  RW.Draw()
+end
+
 local lastNext
 -- draws it over the guide's window: true = the guide has nothing to draw
 function RW.Draw()
@@ -729,6 +798,8 @@ function RW.Draw()
       host:Hide()
       if pop then pop:Hide() end
       for _, k in ipairs(PARTS) do if frame[k] then frame[k]:Show() end end
+      glass(frame, false)
+      if frame.grip then frame.grip:SetFrameLevel((frame:GetFrameLevel() or 1) + 10) end
       if frame.SetResizeBounds then frame:SetResizeBounds(260, 140, 800, 1000) end
       if Q.Hub then Q.Hub.Rail() end
     end
@@ -744,26 +815,19 @@ function RW.Draw()
   if cur then cur:Hide() end
   host:SetFrameLevel((frame:GetFrameLevel() or 1) + 10)
   host:Show()
+  glass(frame, true)
+  -- (the corner to resize it by, over what the board draws)
+  if frame.grip then frame.grip:SetFrameLevel((frame:GetFrameLevel() or 1) + 60); frame.grip:Show() end
   -- (his turn is over: back to the one you're on)
   local nx = board.next and board.next.b.name or false
   if nx ~= lastNext then if RW.pick == lastNext or RW.pick == nx then RW.pick = nil end; lastNext, RW.from = nx, nil end
-  RW.name = (RG.DungeonName())
-  if board.part.title then RW.name = RW.name .. " - " .. L[board.part.title] end
-  -- (his card's helpers: the other bosses by name; the guide book's picture of him)
-  local of = {}
-  for _, e in ipairs(board.list) do of[e.b.name] = e; e.of = of end
-  if not RW.pics or RW.pics.inst ~= RG.inst then
-    RW.pics = { inst = RG.inst }
-    local en = BT:Current()
-    for _, b in ipairs(en and BT:List(en) or {}) do RW.pics[b.name] = b end
-  end
-  for _, e in ipairs(board.list) do
-    local b = RW.pics[e.b.name]
-    e.nid, e.loot = e.b.nid, b and b.loot
-    if b then e.icon, e.display = b.icon, b.display end
-  end
+  dress(board)
   local size = RW.Size()
-  local w = W[size]
+  local w = RW.Width(size)
+  if frame.sizing == true then
+    local now = frame:GetWidth()
+    if type(now) == "number" and not Q.Secret(now) then w = max(LEAST[size], min(800, now)) end
+  end
   local c = canvas
   c.w = w
   c.body:SetWidth(w)
@@ -790,7 +854,7 @@ function RW.Soon(sec)
   -- (after a click: not behind a repaint that waits)
   Q.Throttle((sec or 0.2) < 0.1 and "runwinnow" or "runwin", sec or 0.2, function()
     local f = Q.Guide.Frame and Q.Guide.Frame()
-    if not (f and f:IsShown()) then return end
+    if not (f and f:IsShown()) then if Q.Tuck.On() then Q.Tuck.RunDirty() end return end
     if RW.shown and RW.On() then RW.Draw() elseif RW.shown or RW.On() then Q.Guide:Refresh() end
   end)
 end
@@ -809,6 +873,7 @@ function RW.Bring()
 end
 -- into a dungeon with the guide closed: it opens for the run, and closes again after it (as the boss bar did)
 function RW.Enter(inst)
+  Q.Tuck.Soon()                                  -- (tucked away: it looks different in a dungeon)
   RW.pics = nil
   lastNext = nil
   RW.Forget()

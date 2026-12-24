@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     new = {
+      "Tucked away inside a dungeon, the window becomes a mini tracker with the time, the next bosses and how many are dead. A button on it turns it horizontal or vertical. Or pick a round button with the next boss and a ring that fills up kill by kill (Options > General).",
+      "\"Your log\" at the bottom of the guide (and in its Menu): the route only does and hands in the quests you already have, nothing new to pick up. The same button brings the whole route back.",
       "PvP gearing for every spec: the PvP tab lists only what honor, marks, battlegrounds and the Darkspear Islands give, ranked with PvP stat weights (Stamina counts a lot more), with the price and the rank for each piece. The Enchants tab has PvP enchants of their own.",
       "Questicus on the world map: a bar along the bottom shows the step you're on and how far it is, with Skip, Pause, the list of steps and a button for every Questicus page. The arrow at its end folds it away; Options > Map & minimap turns it off.",
       "More in Options > General: a key that tucks the guide away and brings it back, whether the x tucks or closes, and tucking away by itself in a fight, while the map is open, or in cities and inns.",
@@ -17,6 +19,8 @@ Q.Changelog = {
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
     },
     changed = {
+      "The icon bar beside the guide stays on the side you choose in the options and no longer jumps to the other one when you move the guide.",
+      "The dungeon window can be resized by its bottom-right corner, is more see-through (with its own slider in the options), can be tucked away in its small size too, and shows the bosses as clean round portraits.",
       "\"Ready for raids\" counts what you need: gear before raids, enchants and the Onyxia Attunement. Any item among the top 5 for its slot is good enough, with a note on what's better and how to get it. Keys, quests, professions, Dungeon Set 2 and raid gear are still listed, but don't count.",
       "Stat weights are more balanced. Healers get a mana goal for a 5-minute boss fight: up to it mana counts as much as bigger heals. Damage dealers get more for hit and expertise until the cap, tanks for Defense. The Character page shows how far you are.",
       "Gear scores count set bonuses: a piece that breaks one loses its points, and \"Why this gear\" and the item tooltip say which bonus is won or lost. For level 60 the best outfit is worked out as a whole, so sets, hit and mana fit together.",
@@ -24,6 +28,8 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "World map: Questicus' bar sits along the very bottom, its side tabs no longer overlap, and the one without a picture has its icon.",
+      "The Pause button is back at the bottom of the guide at level 60.",
       "Items with only a few points of hit rating were rated as if they gave several percent of hit. Mana per 5 seconds on items now counts in the lists too.",
       "Character page: the item at the top of the right side shows its tooltip with the mouse over it, like every other item.",
       "Before the route hearths you away, it now gets the flight path close by even when it lies the other way.",
