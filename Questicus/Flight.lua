@@ -366,6 +366,12 @@ function F:Port(here, p)
   end
 end
 
+-- every flight master of your side: { node, known }
+function F:All()
+  local out = {}
+  for _, n in ipairs(load()) do if mine(n) and (F:Known(n.id) or not F.Gone(n)) then out[#out + 1] = { n = n, known = F:Known(n.id) } end end
+  return out
+end
 -- unknown flight masters of your faction near a point (for "get the flight path")
 function F:Unknown(p, radius)
   local out = {}

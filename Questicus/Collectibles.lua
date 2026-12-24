@@ -316,6 +316,7 @@ local function entries(kind)
   return out
 end
 
+C.Entries = entries
 local function row(i)
   local r = rows[i]
   if r then return r end

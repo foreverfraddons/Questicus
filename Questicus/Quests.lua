@@ -698,6 +698,28 @@ function QS:CanEverTake(id)
   everCache[id] = ok
   return ok
 end
+-- does a quest count for "everything there is to do" (Complete.lua)? Whatever your settings leave out of the route: "zone", "class",
+-- "dungeon" (with its area), or nil = repeatable, seasonal, a profession's you don't have, another side's, not in the game
+function QS.Counts(id)
+  if not QS:CanEverTake(id) then return nil end
+  local done = QS.done and QS.done[id]
+  if not done and (QS.Replaced(id) or D.Moved(id)) then return nil end
+  local x = D:QuestExtra(id) or {}
+  local fl = D.db.qflag and D.db.qflag[id]
+  if x[13] and x[13] % 2 == 1 or type(fl) == "string" and fl:find("p", 1, true) or QS.RepTurnIn(id, x) then return nil end
+  if Q.Events and Q.Events.Of(id) then return nil end
+  local sort = x[11]
+  -- (16941: the Craftsman's Writs, a new one every time)
+  if x[14] and not QS.HasSkill(x[14]) or sort == 16941 then return nil end
+  if #(D:Enders(id) or {}) == 0 then return nil end
+  -- (a quest that only sends you to another one can't be had any more once you have that)
+  if not done and type(x[6]) == "number" and x[6] > 0 then return nil end
+  if type(sort) == "number" and sort < 0 then
+    if CLASS_SORT[sort] then return CLASS_SORT[sort] == Q.player.class and "class" or nil end
+    if SEASONAL_SORT[sort] or SKIP_SORT[sort] then return nil end
+  elseif sort and (RAID[sort] or D.RAID_AREA[sort] or DUNGEON[sort] or D:Dungeon(sort)) then return "dungeon", sort end
+  return "zone"
+end
 -- Quests started AND handed in at the same object (Locked Cabinet, Corrupted Songflower, Crystal
 -- Pylons ...) that list items: those items open / use the object - you can't take the quest without
 -- them (Locked Away needs the Dalson Cabinet Key). Returns the item list, else nil.

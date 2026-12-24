@@ -1649,6 +1649,7 @@ function P.ExploreTargets(map)
           if i then
             out[#out + 1] = { key = map .. ":" .. e.key, name = cname or names[e.key] or L["an unexplored area"], map = map,
               point = { i = i, x = x, y = y, m = map, mx = e.x, my = e.y } }
+          else out.blind = (out.blind or 0) + 1                          -- (not seen yet, but no place for the arrow either)
           end
         end
       end

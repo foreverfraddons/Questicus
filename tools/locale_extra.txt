@@ -1029,3 +1029,34 @@ Up to here every bit of hit from gear counts: your spells or abilities stop miss
 Up to here expertise counts: past it a raid boss no longer dodges you.
 With this much Defense from gear (and 5 points in Anticipation) a raid boss can't land critical hits on you.
 Mana your gear gives over a boss fight of 5 minutes while you keep casting: Intellect, Spirit, mana per 5 seconds and what your crits give back. Below the goal mana counts as much as bigger heals; past it, healing and crit count more.
+Level 60
+What a level 60 does: gear, attunements, the last dungeons, raids and quests.
+Reputations
+Exalted with everybody who'll have you.
+Every quest in the world this character can do once, by zone.
+Legacy challenges
+Each gives a Legacy Point, once for all your characters.
+The last boss of every dungeon and every boss of the raids, once.
+Exploration
+Every area of every zone uncovered on your map.
+Flight paths
+Every flight master of your side.
+Yours, cooking, fishing and first aid to 300.
+Attunements and keys
+What opens the raids and dungeons.
+Hidden quests, bags, pets and toys.
+Books lying around the world, for your side's librarian.
+Little friends that follow you.
+Everything you could ride.
+Fun things that stay in your toy box.
+Completion
+Zones
+Your class
+Adventure
+PvP ranks
+Battleground reputations
+Field of Honor
+On other characters
+Levels 15 to 25
+Levels 26 to 45
+Levels 46 to 60

@@ -84,6 +84,7 @@ HubNews.lua
 HubList.lua
 Attune.lua
 HubPages3.lua
+Complete.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua

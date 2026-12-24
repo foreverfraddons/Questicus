@@ -1489,9 +1489,11 @@ function GD.Endgame(w)
   local TD = Q.Today
   local on = TD and TD.On() or false
   if TD and TD.Level() and not P.Paused() then
-    local p = Q.GearGuide and Q.GearGuide.Progress()
-    frame.lvl:SetText(p and (w >= 400 and L("Raid ready %d%%", p.pct) or p.pct .. "%") or "")
-    frame.xp:SetValue(p and p.total > 0 and p.done / p.total or 0)
+    -- (the same number as in the big window: everything there is to do, Complete.lua)
+    local p = Q.Complete and Q.Complete.Part()
+    local n = p and math.floor(p * 100)
+    frame.lvl:SetText(n and (w >= 400 and L("Endgame %d%%", n) or n .. "%") or "")
+    frame.xp:SetValue(p or 0)
   end
   local h = TD and TD.Draw(frame, on, 34 + barH())
   cur:SetShown(not on)

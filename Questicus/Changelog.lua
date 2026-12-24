@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     new = {
+      "Completion, a new page of the big window: everything there is to do on your character. Level 60 content, every reputation to Exalted, every quest in the world by zone, Legacy challenges, dungeons and raids, exploration, flight paths, professions, attunements, secrets, books, companions, mounts and toys. The Endgame bar now counts all of it, and a click on it opens the page.",
       "Tucked away inside a dungeon, the window becomes a mini tracker with the time, the next bosses and how many are dead. A button on it turns it horizontal or vertical. Or pick a round button with the next boss and a ring that fills up kill by kill (Options > General).",
       "\"Your log\" at the bottom of the guide (and in its Menu): the route only does and hands in the quests you already have, nothing new to pick up. The same button brings the whole route back.",
       "PvP gearing for every spec: the PvP tab lists only what honor, marks, battlegrounds and the Darkspear Islands give, ranked with PvP stat weights (Stamina counts a lot more), with the price and the rank for each piece. The Enchants tab has PvP enchants of their own.",

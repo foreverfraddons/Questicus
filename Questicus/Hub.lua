@@ -113,9 +113,9 @@ local function drawNav()
   end
   for i = #list + 1, #win.rows do win.rows[i]:Hide() end
   -- the endgame percentage under the pages
-  local pr = D:Ready() and (Q.player.level or 1) >= 60 and Q.GearGuide and Q.GearGuide.Progress() or nil
-  win.pct:SetShown(pr ~= nil); win.pctBar:SetShown(pr ~= nil); win.pctName:SetShown(pr ~= nil)
-  if pr then win.pct:SetText(pr.pct .. "%"); win.pctBar:SetValue(pr.total > 0 and pr.done / pr.total or 0) end
+  local pr = D:Ready() and (Q.player.level or 1) >= 60 and Q.Complete and Q.Complete.Part() or nil
+  win.pct:SetShown(pr ~= nil); win.pctBar:SetShown(pr ~= nil); win.pctName:SetShown(pr ~= nil); win.all:SetShown(pr ~= nil)
+  if pr then win.pct:SetText(floor(pr * 100) .. "%"); win.pctBar:SetValue(pr) end
 end
 -- the step you're on, at the bottom of every page
 local function drawFoot()
@@ -196,9 +196,21 @@ local function build()
   ln:SetTexture("Interface\\Buttons\\WHITE8x8"); ln:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(ln, T.c.line)
   ln:SetPoint("TOPRIGHT"); ln:SetPoint("BOTTOMRIGHT"); ln:SetWidth(1)
   win.pctName = T.Text(win.nav, 12, T.c.dim); win.pctName:SetPoint("BOTTOMLEFT", 10, 20); win.pctName:SetWidth(HB.NAV - 60)
-  win.pctName:SetJustifyH("LEFT"); win.pctName:SetWordWrap(false); win.pctName:SetText(L["Raids"])
+  win.pctName:SetJustifyH("LEFT"); win.pctName:SetWordWrap(false); win.pctName:SetText(L["Endgame"])
   win.pct = T.Text(win.nav, 12, T.c.text); win.pct:SetPoint("BOTTOMRIGHT", -10, 20)
   win.pctBar = T.Bar(win.nav, HB.NAV - 20, 5); win.pctBar:SetPoint("BOTTOMLEFT", 10, 10)
+  -- (everything there is to do: a click shows what, Complete.lua)
+  win.all = CreateFrame("Button", nil, win.nav)
+  win.all:SetPoint("BOTTOMLEFT", 0, 0); win.all:SetPoint("BOTTOMRIGHT", 0, 0); win.all:SetHeight(42)
+  local ah = win.all:CreateTexture(nil, "HIGHLIGHT"); ah:SetAllPoints(); ah:SetColorTexture(1, 1, 1, 0.07)
+  win.all:SetScript("OnClick", function() GameTooltip:Hide(); HB.Show("all") end)
+  win.all:SetScript("OnEnter", function(s)
+    GameTooltip:SetOwner(s, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["Everything there is to do"], 1, 1, 1)
+    GameTooltip:AddLine(L["Quests, reputations, Legacy, dungeons and raids, exploration, professions, secrets and collections on this character. Click: what's left."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  win.all:SetScript("OnLeave", function() GameTooltip:Hide() end)
   -- the page
   win.host = CreateFrame("Frame", nil, win)
   win.host:SetPoint("TOPLEFT", HB.NAV + 18, -40); win.host:SetPoint("BOTTOMRIGHT", -18, 46)
