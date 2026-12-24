@@ -21,6 +21,8 @@ Q.Changelog = {
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
     },
     changed = {
+      "Dungeon runs: the money of a run now includes what a vendor pays for your loot, grey items too. Point at the amount for the breakdown: coins, quest rewards, trades, grey items, other loot, the most valuable pieces, and what the auction house could bring.",
+      "Gearing guide, PvP: next to honor gear you now see what dungeons, quests, crafting and reputations give for fighting players, ranked together for your spec, with the stun and escape trinkets PvP guides name. Stamina for casters and healers counts less than before, between what the published PvP guides use.",
       "Gearing guide before 60: \"Next upgrades\" is now called \"Best in slot\", and the old \"Best in slot\" is \"All Options\".",
       "Secrets page: secrets you have done are in green boxes, the ones you can't do in red, and the reason comes first on each.",
       "Crafted gear in the gearing guide now says what you need: if you have the profession but not the recipe, it names the pattern, and \"Get pattern\" lists every way to get it, the auction house first. Without the profession it points to the finished item in the auction house, and once you have scanned the auction house only crafts that were for sale are suggested.",

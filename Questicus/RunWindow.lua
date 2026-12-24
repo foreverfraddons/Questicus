@@ -372,15 +372,21 @@ local function now_()
   if not r then return "0:00" end
   return Q.Runs.Clock(r.done or ((r.ended or (GetServerTime or time)()) - r.start))
 end
-local function clock(c, x, y, tight)
+-- own: another board than the window's, which moves its time itself (the quick look of the tucked window); returns the time's text
+local function clock(c, x, y, tight, own)
   local run = Q.Runs and Q.Runs:Current()
   c:Icon(x, y, 13, Q.MEDIA .. "clock", nil, { color = "accent" })
   local fs = c:Text(x + 18, y, 52, now_(), 12, "text")
-  RW.tick = function() fs:SetText(now_()) end
-  c:Text(x + (tight and 62 or 72), y, tight and 60 or 74, Q.Runs.Money(run and run.money or 0), 12, "gold")
+  if not own then RW.tick = function() fs:SetText(now_()) end end
+  -- (the mouse over the amount: where it comes from)
+  local mx, mw = x + (tight and 60 or 70), tight and 60 or 74
+  c:Card(mx, y - 3, mw, 19, { flat = true, tip = function() return Q.Runs.IncomeTip(run) end })
+  c:Text(mx + 2, y, mw - 2, Q.Runs.Money(Q.Runs.Earned(run)), 12, "gold")
   local xp = run and run.xp or 0
   c:Text(x + (tight and 122 or 146), y, 80, (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)) .. " XP", 12, XP)
+  return fs
 end
+RW.ClockLine = clock
 local function countText() return L("%d of %d", board.dead, board.all) end
 local function sizeButton(c, x, y)
   local _, b = c:Button(x, y, 0, 19, L["Size"] .. DOWN, function(s) popup(s, RW.SizeItems()) end, { right = true, tip = { L["Size"], L["Small: one line. Normal: the boss you're on. Large: every boss."] } })
@@ -550,9 +556,10 @@ local function over(c, y, w)
   y = y + 26
   if run then
     local av = Q.Runs:Averages(run.area, run.wing)
-    local rows = { { L["Time"], t and Q.Runs.Clock(t) or "-", av and av.time and L("usually %s", Q.Runs.Clock(av.time)) }, { L["Gold"], Q.Runs.Money(run.money), av and L("usually %s", Q.Runs.Money(av.gold)) },
+    local rows = { { L["Time"], t and Q.Runs.Clock(t) or "-", av and av.time and L("usually %s", Q.Runs.Clock(av.time)) }, { L["Gold"], Q.Runs.Money(Q.Runs.Earned(run)), av and L("usually %s", Q.Runs.Money(av.gold)) },
       { L["XP"], BreakUpLargeNumbers and BreakUpLargeNumbers(run.xp or 0) or tostring(run.xp or 0), av and L("usually %s", BreakUpLargeNumbers and BreakUpLargeNumbers(floor(av.xp)) or tostring(floor(av.xp))) } }
-    for _, r in ipairs(rows) do
+    for i, r in ipairs(rows) do
+      if i == 2 then c:Card(8, y - 2, w - 16, 18, { flat = true, tip = function() return Q.Runs.IncomeTip(run) end }) end
       c:Text(12, y, 80, r[1], 12, "dim"); c:Text(96, y, 90, r[2], 12, "text")
       if r[3] then c:Text(w - 12, y, 130, r[3], 12, "dim", { right = true }) end
       y = y + 19

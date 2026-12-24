@@ -245,8 +245,9 @@ function TK.RunPeek(a)
     T.Border(peek, T.c.line, 6)
     peek.c = T.Kit.New(peek, PW)
     peek.c.scroll:SetAllPoints(peek)
-    peek.away = 0
+    peek.away, peek.time = 0, false
     peek:SetScript("OnUpdate", function(s, el)
+      if s.time then s.time:SetText(RW.Time()) end
       local x = s.anchor
       if s:IsMouseOver() or x and x:IsShown() and x:IsMouseOver() then s.away = 0 else s.away = s.away + el end
       if not (x and x:IsShown()) or s.away > 0.4 then s:Hide() end
@@ -259,10 +260,13 @@ function TK.RunPeek(a)
   for _, e in ipairs(board.list) do
     if e.state ~= "dead" and (e.state ~= "off" or not any) then if #rows < MOST then rows[#rows + 1] = e else more = more + 1 end end
   end
-  local h = 10 + max(1, #rows) * 34 + (more > 0 and 20 or 0)
+  -- (time, money and XP on top, as in the window: the mouse over the money says where it comes from - user 2026-12-24 "for all modes")
+  local h = 38 + max(1, #rows) * 34 + (more > 0 and 20 or 0)
   peek:SetSize(PW, h)
   draw(peek.c, PW, h, function(c)
-    local y = 5
+    peek.time = RW.ClockLine(c, 12, 10, false, true)
+    c:Rect(10, 30, PW - 20, 1, "line", 1)
+    local y = 33
     if #rows == 0 then c:Text(12, y + 9, PW - 24, L["Run done"], 13, "accent") end
     for _, e in ipairs(rows) do
       c:Card(4, y, PW - 8, 33, { flat = e.state ~= "next", sel = e.state == "next", fn = function() RW.Pick(e.b.name) end })
@@ -291,3 +295,7 @@ function TK.RunPeek(a)
   end
   peek:Show()
 end
+-- (money or loot while it's open: painted again)
+Q:On("QC_RUN_CHANGED", function()
+  if peek and peek:IsShown() and peek.anchor then Q.Throttle("runpeek", 0.3, function() if peek:IsShown() and peek.anchor:IsShown() then TK.RunPeek(peek.anchor) end end) end
+end)

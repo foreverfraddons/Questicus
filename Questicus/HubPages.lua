@@ -264,11 +264,14 @@ local function getWord(id)
         if fac and FM.ToGo(fac, stand) > 0 then return L["Farm rep"] end
         return L["Lead me"]
       elseif s[1] == "c" then if not GG.LeftOut(s[2], s.own, id) then return GG.CraftWord(s) end
-      elseif s[1] == "d" then return (s[3] or 0) > 0 and L["Dungeon"] or L["Buy"]
-      elseif s[1] == "q" or s[1] == "s" or s[1] == "p" then return L["Lead me"] end
+      elseif s[1] == "d" then
+        if (s[3] or 0) > 0 and D:Dungeon(s[3]) then return L["Dungeon"] end
+        -- (somebody out in the world; a drop from anywhere: the auction house)
+        return (s[2] or 0) > 0 and L["Lead me"] or (s[3] or 0) > 0 and L["Dungeon"] or L["Buy"]
+      elseif s[1] == "s" or s[1] == "p" or s[1] == "q" and (Q.Quests:Info(s[2]) or GG.GiverOf(s[2])) then return L["Lead me"] end
     end
   end
-  return L["Lead me"]
+  -- (nowhere to go that anybody knows of: no button that does nothing)
 end
 HB.GetWord = getWord
 -- the same for an option of the lists by level
@@ -354,7 +357,8 @@ function HB.ItemRow(c, x, y, w, id, o)
   c:Icon(tx, y + floor(h / 2) - 16, 32, icon, col)
   tx = tx + 42
   local right = x + w - 8
-  if not o.plain and g ~= "worn" then right = right - c:Button(right, y + floor(h / 2) - 12, o.bw or 0, 24, X and HB.OptionWord(X) or getWord(id), go, { right = true }) - 8 end
+  local word = X and HB.OptionWord(X) or not X and getWord(id) or nil
+  if not o.plain and g ~= "worn" and word then right = right - c:Button(right, y + floor(h / 2) - 12, o.bw or 0, 24, word, go, { right = true }) - 8 end
   local val = g == "worn" and L["you wear it"] or g == nil and "..." or type(g) == "number" and gainText(g) or ""
   c:Text(right, y + floor(h / 2) - (pts and 15 or 7), g == "worn" and 100 or 56, val, 12, GREEN, { right = true })
   if pts then c:Text(right, y + floor(h / 2) + 2, 100, L("score %s", num(pts)), 12, "dim", { right = true }) end
@@ -544,7 +548,8 @@ end, draw = function(c, w)
       if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
       para(GG.Where(pick.better), "text")
       local own = GG.Have(pick.better)
-      c:Button(dx + 12, yy, detW - 24, 26, own and L["Put it on"] or getWord(pick.better), function() if not (own and HB.Wear(pick.better)) then HB.Go(pick.better) end HB.Soon(0.5) end); yy = yy + 32
+      local word = own and L["Put it on"] or getWord(pick.better)
+      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if not (own and HB.Wear(pick.better)) then HB.Go(pick.better) end HB.Soon(0.5) end); yy = yy + 32 end
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(pick.better, GG.Role()) end); yy = yy + 38
     elseif pick.done then para(L["As good as the list, or on it"], "good")
     elseif pick.empty then para(L["Nothing worn there yet"], GREEN)
@@ -566,7 +571,8 @@ end, draw = function(c, w)
     if not pick.done then
       if pick.pair then para(L("Together with: %s", (K.ItemLook(pick.pair))), "text") end
       para(GG.Where(id), "text")
-      c:Button(dx + 12, yy, detW - 24, 26, pick.have and L["Put it on"] or getWord(id), function() if not (pick.have and HB.Wear(id)) then HB.Go(id) end HB.Soon(0.5) end); yy = yy + 32
+      local word = pick.have and L["Put it on"] or getWord(id)
+      if word then c:Button(dx + 12, yy, detW - 24, 26, word, function() if not (pick.have and HB.Wear(id)) then HB.Go(id) end HB.Soon(0.5) end); yy = yy + 32 end
       c:Button(dx + 12, yy, detW - 24, 26, L["Why is it better?"], function() Q.GearWhy:Show(id, GG.Role()) end); yy = yy + 38
     end
     -- the next best ones for this slot
@@ -740,7 +746,7 @@ HB.Page({ key = "gear", title = "Gearing guide", icon = ICONS .. "INV_Chest_Plat
   c:Text(0, 2, x0 - 10, L["Gearing guide"] .. ": " .. specName(), 18, "accent")
   local y = 38
   local role = GG.Role()
-  if tab ~= "ench" then y = y + HB.AuctionNote(c, 0, y - 4, w); if tab == "plan" or tab == "pre" then y = y + HB.BudgetBar(c, 0, y, w, true) end end
+  if tab ~= "ench" then y = y + HB.AuctionNote(c, 0, y - 4, w); if tab ~= "raid" then y = y + HB.BudgetBar(c, 0, y, w, true) end end
   if tab == "plan" then
     local e = GG.Endgame()
     if e.loading then HB.loading = true end
@@ -947,7 +953,7 @@ local function runsPage(c, w, y)
   end
   for i = 1, min(#l, 60) do
     local r = l[i]
-    c:Card(0, y, w, 42, { fn = function() R:ShowRun(r) end, tip = L["Click: its bosses and loot"] })
+    c:Card(0, y, w, 42, { fn = function() R:ShowRun(r) end, tip = function() local t = R.IncomeTip(r); t[#t + 1] = " "; t[#t + 1] = L["Click: its bosses and loot"]; return t end })
     local nb = 0
     for _ in pairs(r.kills or {}) do nb = nb + 1 end
     c:Text(12, y + 7, 300, r.name or "?", 13, "gold")
@@ -1071,7 +1077,7 @@ local function bossPage(c, w, y, e, b, ups)
       c:Card(x2 + 3, by, w2 - 6, 20, { flat = true, fn = function() R:ShowRun(r) end, tip = { date and r.start and date("%Y-%m-%d %H:%M", r.start) or "?", L["Click: its bosses and loot"] } })
       c:Text(x2 + 11, by + 3, 60, date and r.start and date("%m-%d", r.start) or "", 12, "dim")
       c:Text(x2 + 62, by + 3, 60, r.done and R.Clock(r.done) or "-", 12, "text")
-      c:Text(x2 + 118, by + 3, 70, R.Money(r.money), 12, "gold")
+      c:Text(x2 + 118, by + 3, 70, R.Money(R.Earned(r)), 12, "gold")
       c:Text(x2 + w2 - 11, by + 3, w2 - 200, (BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp or 0) or tostring(r.xp or 0)) .. " XP", 12, "text", { right = true })
       by = by + 20
     end

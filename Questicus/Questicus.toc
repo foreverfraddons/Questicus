@@ -64,6 +64,7 @@ Tracker.lua
 Collection.lua
 Bosses.lua
 Runs.lua
+RunMoney.lua
 QuestItem.lua
 Marks.lua
 Way.lua

@@ -27,6 +27,8 @@ local function store()
 end
 R.store = store
 function R:Current() return Q.char and Q.char.runCur end
+local inside                                      -- the dungeon entry you're in (Dungeons list entry), or nil
+function R.Inside() return inside end
 local function changed() Q:Send("QC_RUN_CHANGED") end
 
 -- the copy of the dungeon (instance ID) from a creature's GUID: Creature-0-server-map-copy-npc-spawn
@@ -52,7 +54,6 @@ local function readMoney()
 end
 
 local lastXP, lastMax, lastLevel, lastMoney
-local inside                                      -- the dungeon entry you're in (Dungeons list entry), or nil
 
 -- start / resume the run for dungeon e
 function R:Begin(e)
@@ -64,7 +65,7 @@ function R:Begin(e)
     return cur
   end
   if cur and not cur.ended then R:Finish(cur) end
-  cur = { area = e.area, wing = e.wing, name = e.title or e.name, start = t, seen = t, xp = 0, money = 0, kills = {}, loot = {},
+  cur = { area = e.area, wing = e.wing, name = e.title or e.name, start = t, seen = t, xp = 0, money = 0, kills = {}, loot = {}, got = {},
     level = Q.player.level, bosses = 0 }
   local list = Q.Bosses and Q.Bosses:List(e)
   -- (those not in every run - rare, or only when somebody brings something - don't count)
@@ -79,7 +80,8 @@ function R:Finish(run)
   run = run or R:Current()
   if not run or run.ended then return end
   run.ended = run.seen or now()
-  local any = (run.xp or 0) > 0 or (run.money or 0) > 0 or next(run.kills) ~= nil or #run.loot > 0
+  R.CloseBooks(run)
+  local any = (run.xp or 0) > 0 or R.Earned(run) > 0 or next(run.kills) ~= nil or #run.loot > 0
   if any then
     local h = store()
     table.insert(h, 1, run)
@@ -193,9 +195,9 @@ end
 local function patterns()
   if lootPats then return lootPats end
   lootPats = {}
-  local function add(g, self) local p = pattern(_G[g]); if p then lootPats[#lootPats + 1] = { p, self } end end
+  local function add(g, self, pushed) local p = pattern(_G[g]); if p then lootPats[#lootPats + 1] = { p, self, pushed } end end
   add("LOOT_ITEM_SELF_MULTIPLE", true); add("LOOT_ITEM_SELF", true)
-  add("LOOT_ITEM_PUSHED_SELF_MULTIPLE", true); add("LOOT_ITEM_PUSHED_SELF", true)
+  add("LOOT_ITEM_PUSHED_SELF_MULTIPLE", true, true); add("LOOT_ITEM_PUSHED_SELF", true, true)
   add("LOOT_ITEM_MULTIPLE", false); add("LOOT_ITEM", false)
   if #lootPats == 0 then
     lootPats = { { "^You receive loot: (.+)x(%d+)%.$", true }, { "^You receive loot: (.+)%.$", true },
@@ -203,12 +205,13 @@ local function patterns()
   end
   return lootPats
 end
+-- -> who, link, how many, handed to you ("You receive item": bought, traded, a quest's) instead of looted
 function R.ParseLoot(text)
   if type(text) ~= "string" then return end
   for _, p in ipairs(patterns()) do
     local a, b, c = text:match(p[1])
     if a then
-      if p[2] then return Q.UnitName and Q.UnitName("player") or "you", a, tonumber(b) or 1 end
+      if p[2] then return Q.UnitName and Q.UnitName("player") or "you", a, tonumber(b) or 1, p[3] end
       return a, b, tonumber(c) or 1
     end
   end
@@ -216,10 +219,24 @@ end
 local function onLoot(text)
   local cur = R:Current()
   if not (cur and inside) then return end
-  local who, link, n = R.ParseLoot(plain(text))
+  local who, link, n, pushed = R.ParseLoot(plain(text))
   if not link then return end
+  -- (bought, bought back, out of the mail: not loot; traded: counted with the trade)
+  if pushed and R.MoneyFrom() then return end
   local id = tonumber(link:match("item:(%d+)"))
   if not id then return end
+  -- (all you pick up, for what the run is worth: RunMoney.lua; a run begun before that was counted has only part of it)
+  if Q.UnitName and who == Q.UnitName("player") then
+    if not cur.got then
+      cur.got, cur.part = {}, true
+      for _, l in ipairs(cur.loot) do if l.who == who then cur.got[l.id] = (cur.got[l.id] or 0) + (l.n or 1) end end
+    end
+    -- (one like it is on you already: that one isn't this one)
+    if not cur.got[id] and Q.Gear and Q.Gear.IsWornID and Q.Gear.IsWornID(id) then cur.had = cur.had or {}; cur.had[id] = true end
+    cur.got[id] = (cur.got[id] or 0) + n
+    cur.seen = now()
+    changed()
+  end
   local q = select(3, Q.GetItemInfo(id))
   if q and q < 2 then return end                                    -- greys and whites: not worth a line
   -- which boss it came from: the corpse being looted, else the boss killed in the last few minutes
@@ -255,7 +272,9 @@ local function onMoney()
   local m = readMoney()
   if not m then return end
   local cur = R:Current()
-  if cur and inside and lastMoney and m > lastMoney then
+  local from = R.MoneyFrom()
+  if cur and inside and lastMoney and m > lastMoney and from ~= "sold" and from ~= "mail" then
+    if from == "trade" then cur.trade = (cur.trade or 0) + (m - lastMoney) end
     cur.money = cur.money + (m - lastMoney)
     cur.seen = now()
     changed()
@@ -390,7 +409,7 @@ function R:Averages(area, wing)
   for _, r in ipairs(store()) do
     if r.area == area and (wing == nil or (r.wing or false) == wing) then
       n = n + 1
-      gsum, xsum = gsum + (r.money or 0), xsum + (r.xp or 0)
+      gsum, xsum = gsum + R.Earned(r), xsum + (r.xp or 0)
       if r.done then tn, tsum = tn + 1, tsum + r.done end
     end
   end
@@ -416,7 +435,7 @@ function R:Summary(run)
   run = run or R:Current()
   if not run then return "" end
   local t = run.done or ((run.ended or now()) - run.start)
-  return ("%s   %s   %s XP"):format(R.Clock(t), R.Money(run.money), (BreakUpLargeNumbers and BreakUpLargeNumbers(run.xp or 0)) or tostring(run.xp or 0))
+  return ("%s   %s   %s XP"):format(R.Clock(t), R.Money(R.Earned(run)), (BreakUpLargeNumbers and BreakUpLargeNumbers(run.xp or 0)) or tostring(run.xp or 0))
 end
 
 -- ------------------------------------------------------------------ history window
@@ -497,7 +516,7 @@ function R:ShowHistory(area)
     local when = date and date("%b %d %H:%M", r.start) or tostring(r.start)
     row.top:SetText(("%s  %s"):format(Q.Color(T.HEX.gold, r.name), Q.Color(T.HEX.dim, when)))
     row.sub:SetText(L("%s%s   %s   %s XP   %d/%d bosses   loot: %d",
-      r.done and "" or Q.Color(T.HEX.dim, L["unfinished "]), R.Clock(r.done or ((r.ended or now()) - r.start)), R.Money(r.money), r.xp or 0,
+      r.done and "" or Q.Color(T.HEX.dim, L["unfinished "]), R.Clock(r.done or ((r.ended or now()) - r.start)), R.Money(R.Earned(r)), r.xp or 0,
       kills, r.bosses or 0, #(r.loot or {})))
     row:ClearAllPoints(); row:SetPoint("TOPLEFT", 0, -y); row:SetPoint("RIGHT", 0, 0); row:Show()
     y = y + 34
@@ -525,8 +544,13 @@ function R:ShowRun(run)
   detail.title:SetText(Q.Color(T.HEX.accent, run.name) .. Q.Color(T.HEX.dim, date and ("  " .. date("%b %d %H:%M", run.start)) or ""))
   local out = {}
   out[#out + 1] = Q.Color(T.HEX.dim, L["Time: "]) .. R.Clock(run.done or ((run.ended or now()) - run.start)) .. (run.done and "" or Q.Color(T.HEX.dim, L["  (not every boss was killed)"]))
-  out[#out + 1] = Q.Color(T.HEX.dim, L["Gold: "]) .. R.Money(run.money) .. Q.Color(T.HEX.dim, "    XP: ") .. (run.xp or 0)
+  out[#out + 1] = Q.Color(T.HEX.dim, L["Gold: "]) .. R.Money(R.Earned(run)) .. Q.Color(T.HEX.dim, "    XP: ") .. (run.xp or 0)
     .. Q.Color(T.HEX.dim, L("    level %d", run.level or 0))
+  do
+    local t, p = R.Income(run), {}
+    for _, x in ipairs({ { L["Coins"], t.coins }, { L["Quest rewards"], t.quest }, { L["Trades"], t.trade }, { L["Loot"], t.junk + t.items } }) do if x[2] > 0 then p[#p + 1] = x[1] .. " " .. R.Money(x[2]) end end
+    if #p > 1 then out[#out + 1] = Q.Color(T.HEX.dim, "  " .. table.concat(p, ", ")) end
+  end
   out[#out + 1] = " "
   out[#out + 1] = Q.Color(T.HEX.gold, L["Bosses"])
   local ks = {}

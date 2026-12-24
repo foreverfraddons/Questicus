@@ -186,11 +186,14 @@ GW.AT60.SHAMAN.melee.FROST = 0.7         -- (as before specs could be picked)
 -- PvP (user 2026-12-23: "do some reasearch for pvp bis lists for each class and spec"): made from the raid numbers. There is no resilience
 -- in WoW: Forever, so class guides put Stamina first for casters, healers and tanks (a point of healing is worth 0.6 of a point of it),
 -- and after hit, Strength and crit for a warrior, after Agility for a hunter or rogue. Fights are short: haste, Spirit and mana
--- per 5 count half, a big Intellect stays. Estimates, like every PvP list
+-- per 5 count half, a big Intellect stays. Nobody can measure these (Blizzard gives none, no simulator fights players): each guide sets them
+-- by hand. Ours lie between the published ones, December 2026: foreverdb.net's per spec (Stamina as much as spell power or healing, .9 of a
+-- warrior's Strength and a rogue's Agility, .8 of a hunter's, 1.1 for a cat and shamans) and conquestcapped's (Stamina first: for a healer
+-- a point of healing is worth .6 of it)
 GW.PVP = {
   STA = { ["WARRIOR:arms"] = 1.7, ["WARRIOR:fury"] = 1.7, ["WARRIOR:fury2h"] = 1.7, ["WARRIOR:prot"] = 1.6, ["PALADIN:prot"] = 1.6, ["PALADIN:ret"] = 2.0,
-    ["SHAMAN:enh"] = 2.2, ["DRUID:cat"] = 2.0, ["DRUID:bear"] = 1.6 },
-  KIND = { melee = 1.7, agile = 1.7, ranged = 1.9, caster = 1.6, heal = 1.6, tank = 1.6 },
+    ["SHAMAN:enh"] = 2.2, ["DRUID:cat"] = 2.4, ["DRUID:bear"] = 1.6 },
+  KIND = { melee = 1.7, agile = 1.7, ranged = 1.9, caster = 1.2, heal = 1.35, tank = 1.6 },
   HALF = { HASTE = 0.5, SPI = 0.5, MP5 = 0.5, REGEN = 0.5, DEF = 0.4, HP5 = 0.5 },
 }
 for class, t in pairs(GW.AT60) do

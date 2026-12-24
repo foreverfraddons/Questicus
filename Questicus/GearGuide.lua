@@ -383,6 +383,24 @@ function GG.Dungeon(area)
   Q:Print(L("Dungeon mode: %s - the route does its quests, then takes you there.", areaName(area) or ""))
   if P.Paused() then Q:Print(L["Your route is paused - press Go on in the guide."]) end
 end
+-- somebody or something out in the world ("c123", "o123"): the nearest spot; nil: none known
+function GG.SpotOf(key)
+  local here, best, bd = D:PlayerPos(), nil, nil
+  for _, p in ipairs(D:Points(key)) do
+    if p.i == 0 or p.i == 1 then local d = here and D.Dist(here, p) or 0; if not bd or d < bd then best, bd = p, d end end
+  end
+  return best
+end
+-- the arrow there; false: no spot known
+function GG.LeadTo(npc)
+  local key = type(npc) == "number" and "c" .. npc or npc
+  local p = key and GG.SpotOf(key)
+  return p ~= nil and GG.WayTo(p, D:Name(key)) and true or false
+end
+-- a quest the route doesn't do (one you can repeat, like the Darkmoon Faire's): who gives it, when he's somewhere to go to
+function GG.GiverOf(q)
+  for _, key in ipairs(D:Givers(q) or {}) do if GG.SpotOf(key) then return key end end
+end
 function GG.Go(id)
   local r = GG.Item(id)
   local say
@@ -409,6 +427,7 @@ function GG.Go(id)
     if k == "q" and GG.Mine(s) and Q.Quests:Info(a) and not Q.Quests.done[a] then
       GG.Focus(a)
       return "quest"
+    elseif k == "q" and GG.Mine(s) and not Q.Quests:Info(a) and GG.LeadTo(GG.GiverOf(a)) then return "way"
     elseif k == "s" then
       for _, st in ipairs(GG.STEPS) do
         local state, q = "none", nil
@@ -418,6 +437,7 @@ function GG.Go(id)
     elseif k == "d" and b and b > 0 and D:Dungeon(b) then
       GG.Dungeon(b)
       return "dungeon"
+    elseif k == "d" and (a or 0) > 0 and GG.LeadTo(a) then return "way"
     elseif k == "v" and not ((b == 1 and side() == "H") or (b == 2 and side() == "A")) then
       -- (out in the world, not the one inside a battleground)
       for _, p in ipairs(D:Points("c" .. a)) do
@@ -1009,7 +1029,7 @@ end
 -- what the PvP page is about, for a spec
 function GG.PvpText(role)
   local cap = Q.GearWeights.HitCap(Q.player.class, role, 60)
-  local t = L["Only what PvP gives: honor, marks, battleground and Darkspear Islands reputation. Get the insignia first, it frees you from a stun."]
+  local t = L["Honor gear side by side with what dungeons, quests, crafting and reputations give, ranked for fighting players. Get the insignia first, it frees you from a stun. * = PvP or class guides name it."]
   if cap > 0 then t = t .. " " .. L("Against players hit from gear counts up to %d%%.", cap) end
   if Q.Gear.CustomWeights((role:gsub("@pvp$", ""))) then t = t .. " " .. L["Your own stat weights are for dungeons and raids, they don't count here."] end
   return t
