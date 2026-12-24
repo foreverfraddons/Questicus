@@ -460,7 +460,7 @@ local function build()
   slider(p, "Size", 0.6, 1.8, 0.05, function() return db.guide.scale or 1 end, function(v)
     db.guide.scale = v
     local f = Q.Guide.Frame()
-    if f then f:SetScale(v) end
+    if f then Q.T.Scale(f, v) end
     Q.Tuck.Soon()
   end)
   -- tucked away instead of closed (Tuck.lua)
@@ -562,7 +562,7 @@ local function build()
   slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)
     HB.Cfg().scale = v
     -- (not while the slider in it is held: the window would run away under the mouse)
-    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then f:SetScale(HB.Cfg().scale or 1) end end)
+    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then Q.T.Scale(f, HB.Cfg().scale or 1) end end)
   end)
   check(p, "Each guide in a window of its own", function() return HB.Cfg().own == true end, function(v) HB.Cfg().own = v or nil end,
     "The gear guide, professions, farming, dungeons, secrets and the options open as separate windows, the way they did before the big window.")

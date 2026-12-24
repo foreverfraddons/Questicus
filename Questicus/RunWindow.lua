@@ -285,7 +285,7 @@ local function popup(anchor, items)
   pop.anchor = anchor
   pop:ClearAllPoints()
   pop:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -2)
-  pop:SetScale(min(1.5, (Q.db.guide.scale or 1)))
+  Q.T.Scale(pop, min(1.5, (Q.db.guide.scale or 1)))
   pop:Show()
 end
 RW.Popup = popup

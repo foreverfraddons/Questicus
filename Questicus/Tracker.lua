@@ -122,7 +122,7 @@ function TR:Refresh()
   if Q.Ellesmere and Q.Ellesmere.UseTheirTracker() then frame:Hide(); if Q.Tuck then Q.Tuck.Soon() end return end
   frame:Show()
   if not TR.sizing then frame:SetWidth(c.width) end
-  if not (Q.Layout and Q.Layout:Active()) then frame:SetScale(c.scale or 1) end
+  if not (Q.Layout and Q.Layout:Active()) then Q.T.Scale(frame, c.scale or 1) end
   frame.bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], (c.alpha or 1) * (T.alpha or 1))
   local ri = routeIndex()
   local list = {}
@@ -736,7 +736,7 @@ function TR:Build()
   if frame then return end
   local c = cfg()
   frame = T.Window("QuesticusTracker", c.width, 200, "Quests", c)
-  frame:SetScale(c.scale or 1)
+  Q.T.Scale(frame, c.scale or 1)
   frame.close:Hide()
   if not c.at then frame:ClearAllPoints(); frame:SetPoint("RIGHT", UIParent, "RIGHT", -40, 60) end
   -- buttons in the title: add a quest, settings, fold all

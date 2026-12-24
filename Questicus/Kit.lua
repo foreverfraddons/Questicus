@@ -155,6 +155,9 @@ function K:Rect(x, y, w, h, color, alpha, under)
   local k = col(color)
   t:SetVertexColor(k[1], k[2], k[3], alpha or 1)
   t:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  -- (thin lines: whole pixels, or they are missing here and there)
+  if h > 0 and h <= 2 then h = T.Px(h, self.body) end
+  if w >= 0.5 and w <= 2 then w = T.Px(w, self.body) end
   t:SetSize(max(0.001, w), h)
   return t
 end
@@ -202,6 +205,21 @@ function K:Card(x, y, w, h, o)
   b:EnableMouse(on)
   b.hl:SetAlpha(on and 1 or 0)
   return b
+end
+-- the mouse wheel over a part of the board: fn(1 / -1); the mouse itself goes through to what lies under it. over: on top of another one
+function K:Wheel(x, y, w, h, fn, over)
+  local f = self:Take("wheel", function(c)
+    local z = CreateFrame("Frame", nil, c.body)
+    z:SetScript("OnMouseWheel", function(s, d) if s.fn then s.fn(d) end end)
+    z:EnableMouse(false)
+    z:EnableMouseWheel(true)
+    return z
+  end)
+  f:SetFrameLevel(self.lv + (over and 16 or 14))
+  f.fn = fn
+  f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  f:SetSize(w, h)
+  return f
 end
 -- a button; w 0 = as wide as its text; o = { sel, tip, dim }; returns its width
 function K:Button(x, y, w, h, text, fn, o)

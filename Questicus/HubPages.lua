@@ -944,26 +944,6 @@ local function wingUps(r, e)
   return n, rest
 end
 local function sameDg(a, b) return a and b and a.area == b.area and a.wing == b.wing end
-local function runsPage(c, w, y)
-  local R = Q.Runs
-  local l = R.store()
-  if #l == 0 then
-    local _, h = c:Text(0, y, w, L["No runs yet: Questicus writes one down each time you go into a dungeon - its time, gold, XP and loot."], 13, "dim", { wrap = true })
-    return y + h
-  end
-  for i = 1, min(#l, 60) do
-    local r = l[i]
-    c:Card(0, y, w, 42, { fn = function() R:ShowRun(r) end, tip = function() local t = R.IncomeTip(r); t[#t + 1] = " "; t[#t + 1] = L["Click: its bosses and loot"]; return t end })
-    local nb = 0
-    for _ in pairs(r.kills or {}) do nb = nb + 1 end
-    c:Text(12, y + 7, 300, r.name or "?", 13, "gold")
-    c:Text(12, y + 23, 300, date and r.start and date("%Y-%m-%d %H:%M", r.start) or "", 12, "dim")
-    c:Text(330, y + 14, w - 340, R:Summary(r), 12, "text")
-    c:Text(w - 12, y + 14, 130, L("%d of %d bosses", nb, max(nb, r.bosses or 0)), 12, "accent", { right = true })
-    y = y + 46
-  end
-  return y
-end
 -- one boss: everything he drops, the fight, your runs (user 2026-12-23: "build the whole boss breakdown, quests items recipes etc etc into the big
 -- display window so its not a seperate pop out")
 local function lootBox(c, x, y, w, title, list, note, sub)
@@ -1159,7 +1139,8 @@ local function before(c, x, y, w, e, bosses)
 end
 HB.Page({ key = "dungeons", title = "Dungeons", icon = Q.MEDIA .. "p_portal", enter = function(e)
   local st = HB.St("dungeons")
-  if e == "runs" then st.tab, st.boss = "runs", nil
+  if e == "runs" then st.tab, st.boss, st.runArea = "runs", nil, nil
+  elseif type(e) == "table" and e.runs then st.tab, st.boss = "runs", nil
   elseif type(e) == "table" then
     st.boss = e.boss
     st.pick = { area = e.area, wing = e.wing }; if st.tab == "runs" then st.tab = nil end; st.jump = true end
@@ -1176,7 +1157,7 @@ end, draw = function(c, w)
   else c:Tabs(w, 0, { { L["For you"], to("you"), tab == "you" }, { L["All"], to("all"), tab == "all" }, { L["Your runs"], to("runs"), tab == "runs" } }) end
   c:Text(0, 2, w - 280, boss and DG.Title(one) or L["Dungeons"], 18, "accent")
   local y = 38
-  if tab == "runs" and not st.boss then return runsPage(c, w, y) end
+  if tab == "runs" and not st.boss then return HB.RunsPage(c, w, y) end
   local lv = Q.player.level or 1
   GG.Hold(true)
   local ups, loading = upgrades()

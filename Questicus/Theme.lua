@@ -163,10 +163,10 @@ function T.Apply()
     end
   end
   -- corners: rounded (as drawn) or nearly square (always square in Ellesmere mode, as its panels are)
-  local square = T.Square() or em
+  local square = (T.Square() or em) and true or false
   for _, s in ipairs(allSets) do
     local want = square and math.min(2, s.r0) or s.r0
-    if s.r ~= want then s.r = want; pcall(s.Layout, s) end
+    if s.r ~= want or s.sq ~= square then s.r, s.sq = want, square; pcall(s.Layout, s) end
   end
   for _, b in ipairs(bars) do pcall(b.paint) end
   if Q.Send and Q.ready then Q:Send("QC_LOOK") end
@@ -228,16 +228,55 @@ local SLICE = {
   BL = { 0, RC, 1 - RC, 1 }, B = { RC, 1 - RC, 1 - RC, 1 }, BR = { 1 - RC, 1, 1 - RC, 1 },
 }
 T.RADIUS = 6
--- a set of 9 textures that acts like one: :SetVertexColor, :Show, :Hide, :SetShown
+-- n pixels of the screen in the units of frame f: a thinner line falls between two pixels and is gone on one side or the other
+-- (user 2026-12-24: "clean up the borders of boxes")
+local function scaleOf(f)
+  local s = f and f.GetEffectiveScale and f:GetEffectiveScale()
+  return type(s) == "number" and not Q.Secret(s) and s > 0 and s or 1
+end
+function T.Px(n, f)
+  local _, h = nil, nil
+  if GetPhysicalScreenSize then _, h = GetPhysicalScreenSize() end
+  local one = 768 / (type(h) == "number" and h > 0 and h or 768) / scaleOf(f)
+  return math.max(1, math.floor((n or 1) / one + 0.5)) * one
+end
+-- a set of 9 textures that acts like one: :SetVertexColor, :Show, :Hide, :SetShown. Square corners (sq): the picture isn't pressed
+-- into two units, a border is four plain lines of whole pixels and a fill one plain surface.
 local Set = {}
 Set.__index = Set
-function Set:SetVertexColor(r, g, b, a) for _, t in pairs(self.p) do t:SetVertexColor(r, g, b, a or 1) end end
-function Set:SetShown(on) for _, t in pairs(self.p) do t:SetShown(on) end end
+local LINES = { T = true, B = true, L = true, R = true }
+function Set:Uses(k) if not self.sq then return true end if self.p.C then return k == "C" end return LINES[k] == true end
+function Set:SetVertexColor(r, g, b, a)
+  -- (the window got another size by its scale: a pixel is something else now)
+  if self.sq and not self.p.C and scaleOf(self.f) ~= self.scale then self:Layout() end
+  for _, t in pairs(self.p) do t:SetVertexColor(r, g, b, a or 1) end
+end
+function Set:SetShown(on) self.on = on and true or false; for k, t in pairs(self.p) do t:SetShown(self.on and self:Uses(k)) end end
 function Set:Show() self:SetShown(true) end
 function Set:Hide() self:SetShown(false) end
 function Set:GetVertexColor() local t = self.p.TL or self.p.T; if t then return t:GetVertexColor() end end
 function Set:Layout()
   local f, r, i, p = self.f, self.r, self.inset, self.p
+  self.scale = scaleOf(f)
+  if self.sq ~= self.was then
+    self.was = self.sq
+    for k, t in pairs(p) do
+      if self.sq then t:SetTexture(WHITE); t:SetTexCoord(0, 1, 0, 1)
+      else local tc = SLICE[k]; t:SetTexture(Q.MEDIA .. self.file); t:SetTexCoord(tc[1], tc[2], tc[3], tc[4]) end
+    end
+    self:SetShown(self.on)
+  end
+  if self.sq then
+    for k, t in pairs(p) do if self:Uses(k) then t:ClearAllPoints() end end
+    if p.C then p.C:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i); p.C:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i) return end
+    local th = T.Px(self.thick, f)
+    p.T:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i); p.T:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i); p.T:SetHeight(th)
+    p.B:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i); p.B:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i); p.B:SetHeight(th)
+    -- (between the two: see-through corners aren't drawn twice)
+    p.L:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i - th); p.L:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i + th); p.L:SetWidth(th)
+    p.R:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i - th); p.R:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i + th); p.R:SetWidth(th)
+    return
+  end
   local w, h = f:GetWidth() or 0, f:GetHeight() or 0
   if w > 0 and h > 0 then r = math.max(1, math.min(r, math.floor(math.min(w, h) / 2))) end
   local function P(t, ...) if t then t:ClearAllPoints(); t:SetPoint(...) end end
@@ -253,7 +292,7 @@ function Set:Layout()
   if p.C then p.C:SetPoint("TOPLEFT", p.TL, "BOTTOMRIGHT"); p.C:SetPoint("BOTTOMRIGHT", p.BR, "TOPLEFT") end
 end
 local function slices(f, file, layer, sub, radius, inset, noCenter)
-  local s = setmetatable({ f = f, r = radius or T.RADIUS, inset = inset or 0, p = {} }, Set)
+  local s = setmetatable({ f = f, r = radius or T.RADIUS, inset = inset or 0, p = {}, file = file, thick = file == "redge2" and 2 or 1, on = true, was = false }, Set)
   for k, tc in pairs(SLICE) do
     if not (noCenter and k == "C") then
       local t = f:CreateTexture(nil, layer, nil, sub)
@@ -263,13 +302,25 @@ local function slices(f, file, layer, sub, radius, inset, noCenter)
     end
   end
   s.r0 = s.r
-  if T.Square() or (Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) then s.r = math.min(2, s.r0) end
+  s.sq = (T.Square() or Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) and true or false
+  if s.sq then s.r = math.min(2, s.r0) end
   allSets[#allSets + 1] = s
   s:Layout()
   if f.HookScript then f:HookScript("OnSizeChanged", function() s:Layout() end) end
   return s
 end
 T.Slices = slices
+-- the lines measured again: a window got another scale (only those it changed), or the screen another size (all)
+function T.Measure(all)
+  for _, s in ipairs(allSets) do if s.sq and not s.p.C and (all or scaleOf(s.f) ~= s.scale) then pcall(s.Layout, s) end end
+end
+for _, e in ipairs({ "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do Q:On(e, function() Q.Throttle("pixels", 0.5, function() T.Measure(true) end) end) end
+-- a window's scale: always through here, for the lines in it
+function T.Scale(f, v)
+  local was = f.GetScale and f:GetScale()
+  f:SetScale(v)
+  if type(was) ~= "number" or math.abs(was - v) > 0.001 then Q.Throttle("measure", 0.05, function() T.Measure() end) end
+end
 
 -- rounded fill (returns a set that takes SetVertexColor like a texture)
 function T.RFill(f, color, radius, layer, sub, inset)
@@ -348,6 +399,9 @@ function T.Window(name, w, h, title, store)
   -- header band: rounded top row + gradient body
   local h1, h2 = T.c.head1 or T.c.bg2, T.c.head2 or T.c.bg
   local cap = slices(bar, "rfill", "ARTWORK", 0, 6, 2)
+  -- (always the rounded pieces: with square corners they are away and the band begins at the top)
+  cap.sq, cap.r = false, cap.r0
+  cap:Layout()
   for _, k in ipairs({ "L", "C", "R", "BL", "B", "BR" }) do cap.p[k]:Hide() end
   for _, k in ipairs({ "TL", "T", "TR" }) do cap.p[k]:SetVertexColor(h1[1], h1[2], h1[3], 1) end
   cap.Layout = function() end   -- only the top row is used: keep it as built
@@ -370,9 +424,13 @@ function T.Window(name, w, h, title, store)
       pcall(bt.SetGradient, bt, "VERTICAL", CreateColor(t2[1], t2[2], t2[3], a), CreateColor(t1[1], t1[2], t1[3], a))
     end
     acc:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], T.c.line[4] or 1)
+    local sq = T.Square() or Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look() or false
+    for _, k in ipairs({ "TL", "T", "TR" }) do cap.p[k]:SetShown(not sq) end
+    bt:SetPoint("TOPLEFT", 2, sq and -2 or -8)
   end
+  f.cap, f.band = cap, bt
   bars[#bars + 1] = { paint = paint }
-  if see then paint() end
+  paint()
   f.title = T.Text(bar, 13, T.c.gold)
   f.title:SetPoint("LEFT", 12, 0)
   f.title:SetText(Q.L[title or ""])

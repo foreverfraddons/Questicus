@@ -182,7 +182,7 @@ local function build()
   -- (the same layer as the world map, step details and the guides' own windows: what you open last is in front)
   win:SetFrameStrata("MEDIUM")
   if win.SetToplevel then win:SetToplevel(true) end
-  win:SetScale(cfg.scale or 1)
+  Q.T.Scale(win, cfg.scale or 1)
   if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusHub") end
   win.rows = {}
   win.who = T.Text(win.bar, 12, T.c.dim)

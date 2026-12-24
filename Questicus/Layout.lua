@@ -52,7 +52,7 @@ local function plainApply(e)
   local f = e.frame()
   if not f then return end
   pcall(function()
-    f:SetScale(scaleOf(e))
+    Q.T.Scale(f, scaleOf(e))
     f:ClearAllPoints()
     local at = spot(e)
     if at then f:SetPoint(at[1], UIParent, at[1], at[2], at[3])
@@ -67,7 +67,7 @@ local function attach(e)
   local f, m = e.frame(), movers[e.key]
   if not (f and m and m:IsShown() and f:IsShown()) then return end
   pcall(function()
-    f:SetScale(scaleOf(e))
+    Q.T.Scale(f, scaleOf(e))
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", m, "TOPLEFT", 0, 0)
   end)
@@ -117,7 +117,7 @@ local function paintMover(m)
   local e = m.elem
   local w, h = e.size()
   m:SetSize(w, h)
-  m:SetScale(scaleOf(e))
+  Q.T.Scale(m, scaleOf(e))
   m.label:SetText(L[e.label])
   m.pct:SetText(e.scaleKey and (math.floor(scaleOf(e) * 100 + 0.5) .. "%") or "")
 end

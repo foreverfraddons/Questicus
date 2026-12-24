@@ -112,23 +112,24 @@ end
 -- draws rows of steps from y on, w wide; returns the y under them and where the next step is
 -- o = { shut = not open in the game yet, class = class quests }
 function HB.Tree(c, y, w, rows, nxt, o)
-  local BH, GAP = 46, 20
+  -- (room between the boxes, for the lines: user 2026-12-24 "in the right space it out a little bit")
+  local BH, GAP, SIDE, UNDER = 46, 32, 18, 14
   local shut, class = o and o.shut, o and o.class
   local at, hot = {}, nil
   -- (the lines first: the boxes lie on them)
   local yy = y
   for _, row in ipairs(rows) do
     local n = #row
-    local bw = n == 1 and min(320, w) or floor((w - (min(n, 3) - 1) * 10) / min(n, 3))
+    local bw = n == 1 and min(320, w) or floor((w - (min(n, 3) - 1) * SIDE) / min(n, 3))
     -- (more than three side by side: a second line)
     local lines = math.ceil(n / 3)
     for i, s in ipairs(row) do
       local l = floor((i - 1) / 3)
       local inLine = min(3, n - l * 3)
-      local x0 = floor((w - (inLine * bw + (inLine - 1) * 10)) / 2)
-      at[s] = { x = x0 + ((i - 1) % 3) * (bw + 10), y = yy + l * (BH + 8), w = bw }
+      local x0 = floor((w - (inLine * bw + (inLine - 1) * SIDE)) / 2)
+      at[s] = { x = x0 + ((i - 1) % 3) * (bw + SIDE), y = yy + l * (BH + UNDER), w = bw, up = l > 0 and UNDER or GAP }
     end
-    yy = yy + lines * (BH + 8) - 8 + GAP
+    yy = yy + lines * (BH + UNDER) - UNDER + GAP
   end
   for _, row in ipairs(rows) do
     for _, s in ipairs(row) do
@@ -139,7 +140,7 @@ function HB.Tree(c, y, w, rows, nxt, o)
           local col = p.state == "done" and GREEN or LINE
           local x1, x2 = b.x + floor(b.w / 2), a.x + floor(a.w / 2)
           local y1, y2 = b.y + BH, a.y
-          local mid = y2 - floor(GAP / 2)
+          local mid = y2 - floor(a.up / 2)
           c:Rect(x1 - 1, y1, 2, max(1, mid - y1), col, 0.9, true)
           if x1 ~= x2 then c:Rect(min(x1, x2) - 1, mid - 1, math.abs(x2 - x1) + 2, 2, col, 0.9, true) end
           c:Rect(x2 - 1, mid, 2, max(1, y2 - mid), col, 0.9, true)

@@ -400,7 +400,7 @@ function TK.Peek(a, lasts)
   if a.run == true then return TK.RunPeek(a) end
   if not peek then makePeek() end
   peek.anchor, peek.away, peek.lasts = a, 0, lasts or false
-  peek:SetScale(a:GetScale() or 1)
+  Q.T.Scale(peek, a:GetScale() or 1)
   local w = a == chips.line and max(260, a:GetWidth() or 300) or 300
   peek:SetWidth(w); peek.text:SetWidth(w - 54); peek.sub:SetWidth(w - 54)
   peek:ClearAllPoints()
@@ -498,7 +498,7 @@ function TK.Paint()
   if style and MAKE[style] then
     local c = chips[style]
     if not c then c = MAKE[style](); chips[style] = c end
-    c:SetScale(Q.db.guide.scale or 1)
+    Q.T.Scale(c, Q.db.guide.scale or 1)
     if not (c.dragging or c.moving) then c:Place() end
     c:Paint()
     c:Show()

@@ -287,7 +287,7 @@ function TK.RunPeek(a)
     if more > 0 then c:Text(12, y + 2, PW - 24, more == 1 and L["and 1 more boss"] or L("and %d more bosses", more), 12, "dim"); y = y + 20 end
     if out then Q.RunOut.Draw(c, #rows == 0 and y + 34 or y, PW) end
   end)
-  peek:SetScale(a:GetScale() or 1)
+  Q.T.Scale(peek, a:GetScale() or 1)
   peek:ClearAllPoints()
   local lying = a:GetName() == "QuesticusTuckRun" and not TK.RunTurned()
   local _, sh = units(a)

@@ -749,7 +749,7 @@ local function build()
     frame.ccOwnSpot = true
     frame.__fromDock = nil
   end)
-  frame:SetScale(g.scale or 1)
+  Q.T.Scale(frame, g.scale or 1)
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
   -- tuck it away (Tuck.lua): the "-" next to the x, and the x itself unless you want it to close
   frame.tuck = CreateFrame("Button", nil, frame.bar)

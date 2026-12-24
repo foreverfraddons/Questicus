@@ -22,6 +22,7 @@ Q.Changelog = {
       "Inside a dungeon the guide's window is now the boss window: time, gold and XP of your run, every boss's head with the dead ticked off, the loot of the one you're on, and the next steps. The boss bar and boss pop-out are gone. A \"Size\" button makes it one line, normal, or a list of every boss.",
     },
     changed = {
+      "Your runs, made new: every run is one line with its date, time, money, money per hour, XP and bosses in columns, and you sort by clicking a heading. A click folds the run open: the boss times, your loot with names, where the money came from and what the others got. Long lists scroll with the mouse wheel, and every run opens to the same size. The old separate run windows are gone.",
       "Dungeon runs: the money of a run now includes what a vendor pays for your loot, grey items too. Point at the amount for the breakdown: coins, quest rewards, trades, grey items, other loot, the most valuable pieces, and what the auction house could bring.",
       "Gearing guide, PvP: next to honor gear you now see what dungeons, quests, crafting and reputations give for fighting players, ranked together for your spec, with the stun and escape trinkets PvP guides name. Stamina for casters and healers counts less than before, between what the published PvP guides use.",
       "Gearing guide before 60: \"Next upgrades\" is now called \"Best in slot\", and the old \"Best in slot\" is \"All Options\".",
@@ -36,6 +37,7 @@ Q.Changelog = {
       "An NPC is only left out when several characters found nobody at the spot. Once anyone has been seen there, that spot stays for good, and an NPC you talk to somewhere else gets that place as one more spot.",
     },
     fixed = {
+      "Box borders: with square corners every box has all four sides now, always whole screen pixels thin. The quest chains on the class and Attunements pages have more room between their boxes.",
       "The row of icons in the guide sits in the middle, with the same space on both sides.",
       "No more error, and no missing new route, when the game can't tell where you are for a moment, like on a loading screen.",
       "Boss loot no longer lists finished crafted helms (such as Brawler's Leather Helm) as drops: the boss drops their pattern, and that is what's shown. The gearing guide doesn't send you into a dungeon for them either.",
