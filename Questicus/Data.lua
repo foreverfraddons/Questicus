@@ -38,10 +38,22 @@ function D:Meta() return DB and DB.meta end
 
 -- a table by its keys, lowest first (numbers, or names). Lua's own order changes from one login to the next: wherever the first of several equals
 -- wins, the same character got another route each time
+-- (keys of mixed kinds, from saved or shared data: by kind, then by value; a plain sort would be an error)
+local function mixedKeys(a, b)
+  local ta, tb = type(a), type(b)
+  if ta ~= tb then return ta < tb end
+  if ta == "number" or ta == "string" then return a < b end
+  return tostring(a) < tostring(b)
+end
 function D.Ordered(t)
-  local ks, n = {}, 0
-  for k in pairs(t or {}) do n = n + 1; ks[n] = k end
-  if n > 1 then table.sort(ks) end
+  local ks, n, kind, mixed = {}, 0, nil, false
+  for k in pairs(t or {}) do
+    n = n + 1; ks[n] = k
+    local tk = type(k)
+    kind = kind or tk
+    if tk ~= kind or (tk ~= "number" and tk ~= "string") then mixed = true end
+  end
+  if n > 1 then if mixed then table.sort(ks, mixedKeys) else table.sort(ks) end end
   local i = 0
   return function()
     while i < n do
@@ -784,7 +796,7 @@ function D:QuestSpots(qid)
   if pointCache[key] then return pointCache[key] end
   local c = {}
   local function add(maps)
-    for map, pts in pairs(maps or {}) do
+    for map, pts in D.Ordered(maps) do
       for j = 1, #pts - 1, 2 do
         if #c >= MAX_POINTS then break end
         local mx, my = pts[j] / 1000, pts[j + 1] / 1000
@@ -866,7 +878,7 @@ function D:QuestSources(qid)
   local out, seen = {}, {}
   for _, k in ipairs(DB.qsrc and DB.qsrc[qid] or {}) do if not seen[k] then seen[k] = true; out[#out + 1] = k end end
   local own = QuesticusCollect and QuesticusCollect.qsrc and QuesticusCollect.qsrc[qid]
-  for k, n in pairs(own or {}) do
+  for k, n in D.Ordered(own) do
     k = k:gsub(":", "")
     -- (twice at least: one kill that happened to come before some progress isn't a source)
     if n >= 2 and not seen[k] then seen[k] = true; out[#out + 1] = k end
