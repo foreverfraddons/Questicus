@@ -2923,4 +2923,5 @@ QuesticusLocales.zhCN = {
   ["It can be made once a day."] = "每天可以制作一次。",
   ["The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach."] = "结构图在黑石深渊的地上，傀儡统帅阿格曼奇附近。",
   ["The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris."] = "配方是塔纳利斯任务“Dirge's Kickin' Chimaerok Chops”的奖励。",
+  ["Needs %s"] = "需要：%s",
 }

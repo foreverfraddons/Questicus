@@ -2923,4 +2923,5 @@ QuesticusLocales.ruRU = {
   ["It can be made once a day."] = "Можно делать раз в день.",
   ["The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach."] = "Чертёж лежит на полу в Глубинах Черной горы, рядом с повелителем големов Аргелмахом.",
   ["The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris."] = "Рецепт дают за задание «Dirge's Kickin' Chimaerok Chops» в Танарисе.",
+  ["Needs %s"] = "Нужно: %s",
 }

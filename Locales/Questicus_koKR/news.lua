@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need."] = "평판이 필요한 장비는 이제 어디서나 그 사실을 알려 줍니다: 전쟁노래 협곡 보급 장교의 18레벨과 20레벨 장비에 빠져 있던 평판 단계를 넣었고, 목록은 판매자보다 평판을 먼저 보여 주며, 아이템 툴팁은 아직 얼마나 필요한지 알려 줍니다."
+t["Item tooltips: pressing Shift shows which stats make the difference right away, without moving the mouse off the item and back."] = "아이템 툴팁: Shift를 누르면 어떤 능력치가 차이를 만드는지 바로 보입니다. 마우스를 아이템에서 뗐다가 다시 올릴 필요가 없습니다."
 t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first. A quest that goes on in several parts, like Hidden Enemies, stays in until you hand in the last one."] = "던전 모드에는 이제 그 던전의 퀘스트와 바깥에서 이어지는 퀘스트만 들어갑니다. 다른 던전이 먼저 필요한 퀘스트는 빠집니다. Hidden Enemies처럼 여러 단계로 이어지는 퀘스트는 마지막 단계를 완료할 때까지 남아 있습니다."
 t["Dungeon mode's bar could be missing over the step while its room stayed empty."] = "던전 모드 표시줄이 단계 위에 나타나지 않고 자리만 비어 있을 수 있었습니다."
 t["A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows."] = "던전 안에서 완료하는 집중 퀘스트(예: Dire Maul의 Anthion's Old Friend)가 이제 정말 먼저 나옵니다. 경로가 그 던전으로 안내하고, 안에서는 길이 열리는 대로 가장 먼저 NPC에게 안내합니다."

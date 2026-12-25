@@ -2923,4 +2923,5 @@ QuesticusLocales.frFR = {
   ["It can be made once a day."] = "On peut le fabriquer une fois par jour.",
   ["The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach."] = "Le schéma est posé au sol dans les profondeurs de Rochenoire, près du Seigneur golem Argelmach.",
   ["The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris."] = "La recette est la récompense de la quête « Dirge's Kickin' Chimaerok Chops » à Tanaris.",
+  ["Needs %s"] = "Nécessite %s",
 }

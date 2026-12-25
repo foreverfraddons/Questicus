@@ -16,7 +16,7 @@ LB.INST, LB.AREA, LB.KEY = 429, 2557, 18249
 LB.PICK = 300                                     -- a rogue's lockpicking for these doors
 LB.KEEPERS = { c16032 = true, c14368 = true, c14381 = true, c14382 = true, c14383 = true, c14371 = true }
 -- the doors outside (the game's own area triggers) and the south door's spot inside
-LB.SOUTH, LB.NORTH = { i = 1, x = -3981.6, y = 771.2 }, { i = 1, x = -3520.6, y = 1068.7 }
+LB.SOUTH, LB.NORTH = { i = 1, x = -3981.6, y = 771.2, z = 161 }, { i = 1, x = -3520.6, y = 1068.7, z = 161.1 }
 LB.OUT = { x = -201.11, y = -328.66 }
 LB.LEDGE = { x = 333, y = 40 }                    -- under the wall left of the stairs
 LB.TASK = "dm-key"
@@ -122,7 +122,7 @@ local function keyStep(kind, quest, level)
     end
     add(c(DIM, L["It opens the north door and the library."]))
   else
-    point = { i = LB.SOUTH.i, x = LB.SOUTH.x, y = LB.SOUTH.y }
+    point = { i = LB.SOUTH.i, x = LB.SOUTH.x, y = LB.SOUTH.y, z = LB.SOUTH.z }
     add(c(DIM, L("You have no %s yet: it opens the north door and the library.", name)))
     add(c(DIM, L["Go in by the south door of the east wing: that one is open to everybody."]))
     add(c(DIM, L["In a group one key opens the doors for all of you: if somebody has it, skip this step."]))
@@ -141,7 +141,7 @@ function LB.Route(steps)
     if isLib(s) then
       at = at or k
       s.lib = true
-      s.point = { i = LB.NORTH.i, x = LB.NORTH.x, y = LB.NORTH.y, dungeon = s.point.dungeon, key = s.point.key }
+      s.point = { i = LB.NORTH.i, x = LB.NORTH.x, y = LB.NORTH.y, z = LB.NORTH.z, dungeon = s.point.dungeon, key = s.point.key }
     end
   end
   local quest = at and steps[at].quests[1]

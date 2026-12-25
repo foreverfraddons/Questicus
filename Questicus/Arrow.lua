@@ -215,6 +215,21 @@ local function clearNow(ea)
   nilSince = nil
   if handed then pcall(ea.ClearTarget, ea, "Questicus", true); handed = nil end
 end
+-- the height of a dungeon's door, from EverArrow's list: one of Dire Maul's lies in a tunnel 40 yards under the grass
+local function doorZ(ea, p)
+  if p.z then return p.z end
+  local DG = Q.Dungeons
+  if not (p.dungeon and type(ea.Doors) == "function" and DG and DG.InstanceOf) then return nil end
+  local ok, l = pcall(function() local inst = DG.InstanceOf(p.dungeon); return inst and ea.Doors(inst) end)
+  local z, bd
+  for _, d in ipairs(ok and type(l) == "table" and l or {}) do
+    if d.i == p.i and d.z and d.x and d.y then
+      local far = (d.x - p.x) ^ 2 + (d.y - p.y) ^ 2
+      if far < 40 * 40 and (not bd or far < bd) then z, bd = d.z, far end
+    end
+  end
+  return z
+end
 local function handTo(ea, p, s, title, isCorpse)
   if not p then
     if not handed then nilSince = nil; return end
@@ -245,7 +260,7 @@ local function handTo(ea, p, s, title, isCorpse)
   handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os, id = stepId(s), corpse = isCorpse or nil }
   local npcName = s and (s.type == "accept" or s.type == "turnin" or s.type == "buy") and s.npc ~= "?" and s.npc or nil
   if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
-  local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, title = title,
+  local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, wz = doorZ(ea, p), title = title,
     key = key, npcName = npcName, icon = s and Q.Guide.StepIcon and Q.Guide.StepIcon(s) or nil,
     data = stepData(s, title), priority = s and 60 or 95, stay = true, quiet = true })
   if not (ok and done) then handed = nil end

@@ -208,6 +208,10 @@ rep(729, 730, 7, 19308, 19312); rep(729, 730, 7, 19315, 19315); rep(729, 730, 7,
 rep(889, 890, 5, 19510, 19541); rep(889, 890, 6, 19542, 19573); rep(889, 890, 7, 19578, 19578); rep(889, 890, 7, 19580, 19584)
 rep(889, 890, 7, 19587, 19587); rep(889, 890, 7, 19589, 19590); rep(889, 890, 7, 19595, 19597); rep(889, 890, 7, 22651, 22651)
 rep(889, 890, 7, 22673, 22676); rep(889, 890, 7, 22740, 22741); rep(889, 890, 7, 22747, 22753)
+-- (the level 18 pieces ask for what the same piece asks for at 28 to 58; the runes: Friendly)
+for _, id in ipairs({ 20426, 20427, 20428, 20429, 20431, 20439, 20442, 20444 }) do rep(889, 890, 5, id, id) end
+for _, id in ipairs({ 20425, 20430, 20434, 20437, 20438, 20440, 20441, 20443 }) do rep(889, 890, 6, id, id) end
+rep(889, 890, 4, 21565, 21568)
 local BG = {
   [729] = { map = "Alterac Valley", word = "Alterac", ways = { "Towers, graveyards and mines your team takes, the captain and the general", "Marks of Honor handed in at the battlemasters' quests: 100 to 150 each time" } },
   [889] = { map = "Warsong Gulch", word = "Warsong", ways = { "35 for every flag your team captures", "Marks of Honor handed in: 50 to 100 each time" } },
@@ -751,7 +755,7 @@ local function newRow(i)
   r:SetScript("OnEnter", function(self)
     if not (self.item or self.tip) then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    if self.item then GameTooltip:SetHyperlink("item:" .. self.item); GameTooltip:AddLine(" ") end
+    if self.item then Q.GearWhy.Quiet(function() GameTooltip:SetHyperlink("item:" .. self.item) end); GameTooltip:AddLine(" ") end
     for _, l in ipairs(self.tip or {}) do GameTooltip:AddLine(l, 0.85, 0.85, 0.85, true) end
     GameTooltip:Show()
   end)

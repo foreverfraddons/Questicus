@@ -1118,7 +1118,7 @@ local function build()
   st:SetScript("OnClick", function() GameTooltip:Hide(); local f = Q.char.farm; Q.Farm.Show(f and f.kind or "reals", f and f.fac) end)
   st:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    if self.item then GameTooltip:SetHyperlink("item:" .. self.item); GameTooltip:AddLine(" ") else GameTooltip:AddLine(self.name:GetText() or "", 1, 1, 1) end
+    if self.item then Q.GearWhy.Quiet(function() GameTooltip:SetHyperlink("item:" .. self.item) end); GameTooltip:AddLine(" ") else GameTooltip:AddLine(self.name:GetText() or "", 1, 1, 1) end
     GameTooltip:AddLine(self.sub:GetText() or "", 1, 0.82, 0, true)
     GameTooltip:AddLine(L["Click: the farming window"], 0.6, 0.6, 0.6, true)
     GameTooltip:Show()

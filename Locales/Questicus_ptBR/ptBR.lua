@@ -2923,4 +2923,5 @@ QuesticusLocales.ptBR = {
   ["It can be made once a day."] = "Pode ser feito uma vez por dia.",
   ["The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach."] = "O diagrama está no chão do Abismo Rocha Negra, perto do Lorde Golem Argelmach.",
   ["The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris."] = "A receita é a recompensa da missão \"Dirge's Kickin' Chimaerok Chops\" em Tanaris.",
+  ["Needs %s"] = "Requer %s",
 }

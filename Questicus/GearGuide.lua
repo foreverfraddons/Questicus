@@ -182,7 +182,13 @@ function GG.SrcText(s)
     -- (what it costs beyond gold: Reals, a standing)
     local cost = s.id and Q.Farm and Q.Farm.COST[s.id]
     local rep = s.id and not cost and Q.Farm and Q.Farm.RepText(s.id)
-    return L("Sold by %s", npcName(a)) .. (cost and " - " .. L("%d Reals", cost) or rep and " - " .. rep or "")
+    -- (a standing you still need comes first: a narrow row cuts off the end)
+    if rep then
+      local fac, stand = Q.Farm.RepOf(s.id)
+      local who = L("Sold by %s", npcName(a))
+      return Q.Farm.ToGo(fac, stand) > 0 and rep .. " - " .. who or who .. " - " .. rep
+    end
+    return L("Sold by %s", npcName(a)) .. (cost and " - " .. L("%d Reals", cost) or "")
   elseif k == "p" then return pvpText(a, b) end
 end
 -- is a source for your side? (a quest: by the races that can take it)
@@ -922,7 +928,7 @@ local function newRow(i)
   r:SetScript("OnEnter", function(self)
     if self.item then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetHyperlink("item:" .. self.item)
+      Q.GearWhy.Quiet(function() GameTooltip:SetHyperlink("item:" .. self.item) end)
       GameTooltip:AddLine(" ")
       GameTooltip:AddLine(GG.Where(self.item), 0.8, 0.8, 0.8, true)
       if self.star then GameTooltip:AddLine(L["* = class guides or simulator sets pick it for this role too"], T.c.gold[1], T.c.gold[2], T.c.gold[3], true) end

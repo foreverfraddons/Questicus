@@ -2923,4 +2923,5 @@ QuesticusLocales.koKR = {
   ["It can be made once a day."] = "하루에 한 번 만들 수 있습니다.",
   ["The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach."] = "설계도는 검은바위 나락 바닥, 골렘 군주 아르젤마크 근처에 있습니다.",
   ["The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris."] = "제조법은 타나리스의 퀘스트 'Dirge's Kickin' Chimaerok Chops' 보상입니다.",
+  ["Needs %s"] = "필요: %s",
 }

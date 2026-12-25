@@ -19,7 +19,11 @@ local function tipOn(self)
   local o = self.o
   if not o or not (o.tip or o.item) then return end
   GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  if o.item then GameTooltip:SetHyperlink(o.link or "item:" .. o.item) end
+  if o.item then
+    local function set() GameTooltip:SetHyperlink(o.link or "item:" .. o.item) end
+    -- (a card with words of its own says where it's from)
+    if o.tip then Q.GearWhy.Quiet(set) else set() end
+  end
   local t = type(o.tip) == "function" and o.tip() or o.tip
   if type(t) == "string" then t = { t } end
   if o.item and t and t[1] then GameTooltip:AddLine(" ") end

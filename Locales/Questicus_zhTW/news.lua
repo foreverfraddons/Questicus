@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need."] = "需要聲望的裝備現在到處都會說明：戰歌峽谷補給軍官的18級和20級裝備之前沒有顯示所需聲望，列表現在先寫聲望再寫出售者，物品提示會寫出你還差多少。"
+t["Item tooltips: pressing Shift shows which stats make the difference right away, without moving the mouse off the item and back."] = "物品提示：按下Shift會立即顯示是哪些屬性造成了差別，不用把滑鼠移開再移回來。"
 t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first. A quest that goes on in several parts, like Hidden Enemies, stays in until you hand in the last one."] = "地城模式現在只包含該地城的任務和外面的前置任務，不再包含需要先去另一個地城的任務。像 Hidden Enemies 這樣分多個部分的任務，會保留到你交完最後一部分。"
 t["Dungeon mode's bar could be missing over the step while its room stayed empty."] = "地城模式的提示條可能不顯示，步驟上方卻留著空位。"
 t["A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows."] = "設為焦點的任務如果要在地城裡交（例如 Dire Maul 的 Anthion's Old Friend），現在真的會排在最前面：路線會帶你去那個地城，進去後只要路通，就先帶你找 NPC。"

@@ -192,7 +192,21 @@ local function place(it, slot, score, role)
     end
   end
 end
--- lines for an item: text, or { left, right }
+local quiet
+-- a standing you have to reach before somebody of your side sells it to you (not: the other side's, or a quest's reward)
+local function repNeed(id)
+  local FM, GG = Q.Farm, Q.GearGuide
+  local fac, stand = FM.RepOf(id)
+  if not fac or not FM.Yours(fac) or FM.ToGo(fac, stand) <= 0 then return false end
+  local g = GG.Item(id)
+  for _, s in ipairs(g and g.src or {}) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then return true end end
+  -- (the item itself asks for it)
+  local r = Q.Data:Item(id)
+  return r ~= nil and (r[13] or 0) == fac and (r[14] or 0) >= 4
+end
+Y.RepNeed = repNeed
+local function shift() return IsShiftKeyDown and IsShiftKeyDown() or false end
+-- lines for an item: text, or { left, right }; .hint / .stats: the two texts of the last line, without Shift and with it
 function Y.TipLines(link)
   local it = G.ItemInfo(link)
   if not (it and EQUIP[it.class]) then return nil end
@@ -230,20 +244,49 @@ function Y.TipLines(link)
       end
     end
   end
+  -- a standing it's sold at that you don't have yet (our own lists say it where they say who sells it)
+  if not worn and not quiet and Q.Farm then
+    if repNeed(it.id) then out[#out + 1] = Q.Color("ffb060", (#out > 0 and "  " or "") .. L("Needs %s", Q.Farm.RepText(it.id))) end
+  end
   if #out == 0 then return nil end
   if b and not worn then
-    if IsShiftKeyDown and IsShiftKeyDown() then
-      local n = 0
-      for _, r in ipairs(b.rows) do
-        if n < 6 and abs(r.pts) >= 0.05 then
-          n = n + 1
-          out[#out + 1] = { r.set and "  " .. L("Set bonus: %s", G.RowName(r.k)) or ("  %s %s x %.2f"):format(G.StatText(r.k, r.dv, true), G.RowName(r.k), r.w), hue(r.pts, signed(r.pts)) }
-        end
+    -- (one line for both: Shift swaps it where it stands)
+    local t = {}
+    for _, r in ipairs(b.rows) do
+      if #t < 6 and abs(r.pts) >= 0.05 then
+        t[#t + 1] = "  " .. hue(r.pts, signed(r.pts)) .. "  " .. (r.set and L("Set bonus: %s", G.RowName(r.k)) or ("%s %s x %.2f"):format(G.StatText(r.k, r.dv, true), G.RowName(r.k), r.w))
       end
-    else out[#out + 1] = Q.Color("909090", "  " .. L["Shift: which stats make the difference"]) end
+    end
+    if #t > 0 then
+      out.hint, out.stats = Q.Color("909090", "  " .. L["Shift: which stats make the difference"]), table.concat(t, "\n")
+      out[#out + 1] = shift() and out.stats or out.hint
+    end
   end
   return out
 end
+-- fn builds one of our own tooltips
+function Y.Quiet(fn)
+  quiet = true
+  local ok, e = pcall(fn)
+  quiet = false
+  if not ok then error(e, 0) end
+end
+-- Shift pressed or let go while an item's tooltip is up: its last Questicus line changes, nothing else does (user report T-0037: "the tooltip
+-- wont update until you mouse away and back"). shown[tip] = { n = the line, hint, stats }
+local shown = {}
+function Y.Swap(tip)
+  local s = shown[tip]
+  if not s then return end
+  local fs = tip.IsShown and tip:IsShown() and _G[(tip:GetName() or "") .. "TextLeft" .. s.n]
+  local text = fs and fs:GetText()
+  -- (another tooltip by now)
+  if type(text) ~= "string" or Q.Secret(text) or text ~= s.hint and text ~= s.stats then shown[tip] = nil; return end
+  local want = shift() and s.stats or s.hint
+  if want ~= text then fs:SetText(want); tip:Show() end
+end
+Q:On("MODIFIER_STATE_CHANGED", function(key)
+  if key == "LSHIFT" or key == "RSHIFT" then for tip in pairs(shown) do pcall(Y.Swap, tip) end end
+end)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
     if tip ~= GameTooltip and tip ~= ItemRefTooltip then return end
@@ -253,9 +296,12 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
       local link = data and data.hyperlink
       if link == nil and tip.GetItem then link = select(2, tip:GetItem()) end
       if link == nil or Q.Secret(link) then return end
-      for _, l in ipairs(Y.TipLines(link) or {}) do
+      shown[tip] = nil
+      local lines = Y.TipLines(link) or {}
+      for _, l in ipairs(lines) do
         if type(l) == "table" then tip:AddDoubleLine(l[1], l[2], 0.82, 0.76, 0.6, 1, 1, 1) else tip:AddLine(l, 0.82, 0.76, 0.6) end
       end
+      if lines.hint then shown[tip] = { n = tip:NumLines(), hint = lines.hint, stats = lines.stats } end
     end)
   end)
 end
