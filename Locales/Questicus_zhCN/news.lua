@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "“购买”和其他所有“带我去”现在真正选择最近的目标：商人、训练师、地下城入口和任务给予者都按路上所需时间比较。之前列表中缺少的商人（例如奥格瑞玛卖线的商人）也已加入。"
 t["EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click."] = "大窗口旁的EyeKneed购物清单：同一物品的两个版本，例如“of the Bear”和“of Healing”，会显示完整名称，点x只移除你点的那个。"
 t["Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need."] = "需要声望的装备现在到处都会说明：战歌峡谷补给军官的18级和20级装备之前没有显示所需声望，列表现在先写声望再写出售者，物品提示会写出你还差多少。"
 t["Item tooltips: pressing Shift shows which stats make the difference right away, without moving the mouse off the item and back."] = "物品提示：按下Shift会立即显示是哪些属性造成了差别，不用把鼠标移开再移回来。"

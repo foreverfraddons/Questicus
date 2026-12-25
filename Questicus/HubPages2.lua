@@ -259,8 +259,7 @@ local function repPage(c, w, y, st, s0, lw)
         local npc, spots = FM.Quarter(cur.fac)
         if npc then
           c:Button(dx + dw, ry + 2, 0, 22, L["Lead me there"], function()
-            local here, bp, bd = D:PlayerPos(), nil, nil
-            for _, p in ipairs(spots) do local d = here and D.Dist(here, p) or 0; if not bd or d < bd then bp, bd = p, d end end
+            local bp = Q.Planner.NearestPoint(spots)
             if bp then GG.WayTo(bp, D:Name("c" .. npc)) end
           end, { right = true, tip = { D:Name("c" .. npc) } })
         end

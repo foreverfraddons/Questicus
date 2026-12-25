@@ -386,8 +386,7 @@ function GV.Go(x)
     if s and x.kind == "q" then GG.Focus(s[2]); return "quest"
     elseif s and x.kind == "d" then GG.Dungeon(s[3]); return "dungeon"
     elseif s and (s[2] or 0) > 0 then
-      local here, bp, bd = D:PlayerPos(), nil, nil
-      for _, p in ipairs(D:Points("c" .. s[2])) do local d = here and D.Dist(here, p) or 0; if not bd or d < bd then bp, bd = p, d end end
+      local bp = Q.Planner.NearestPoint(D:Points("c" .. s[2]))
       if bp and GG.WayTo(bp, D:Name("c" .. s[2])) then return "way" end
     end
   elseif x.kind == "c" then

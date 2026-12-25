@@ -19,16 +19,17 @@ local LINE = { 0.42, 0.4, 0.38 }
 
 -- ------------------------------------------------------------------ steps as a tree
 local function zoneOf(keys)
-  for _, k in ipairs(keys or {}) do
-    local p = D:Points(k)[1]
-    if p then
-      local m = D:MapPos(p)
-      local i = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
-      if i and i.name then return i.name end
-    end
-  end
+  -- (where the arrow would lead: the nearest)
+  local p = Q.Planner.NearestOf(keys)
+  local m = p and D:MapPos(p)
+  local i = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+  return i and i.name or nil
 end
-local function nameOf(keys) for _, k in ipairs(keys or {}) do return D:Name(k) end end
+local function nameOf(keys)
+  if not (keys and keys[1]) then return nil end
+  local k = #keys > 1 and select(2, Q.Planner.NearestOf(keys)) or keys[1]
+  return D:Name(k)
+end
 -- names in the game's own language where it has them
 local function placeOf(e)
   local n = e.zone and C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(e.zone)
@@ -47,24 +48,22 @@ local function stepTitle(t)
 end
 -- (QS:Info leaves out quests that aren't for the route)
 local function titleOf(id, info) return info and info.title or D:LocalName("q" .. id) or (D:Quest(id) or {})[1] or "?" end
+-- (asked from another window while this one is closed: in the chat)
+local function say(text, sec) if not HB.Say(text, sec) then Q:Print(text) end end
 -- why step n can't be started yet (everything it needs is a step of its own before it: Attune.lua), and: is there a way there all the same?
 local function whyNot(n, shut)
   if shut then return L["not open yet"] end
   local info = QS:Info(n.id)
   if info and (Q.player.level or 1) < (info.min or 1) then return L("needs level %d", info.min) end
   -- (one the route leaves out - a raid's, say: who gives it. Else its giver had nothing for you, and nobody knows what is missing)
-  return not info and "" or QS.RepBlock(n.id, info.givers) or L["not offered yet"], true
+  local rep = info and QS.RepBlock(n.id, info.givers)
+  -- (somebody hostile: no use going there)
+  return not info and "" or rep or L["not offered yet"], rep == nil
 end
 -- the arrow to who gives a quest the route can't take; false: no spot known
 local function leadGiver(id)
   local info = QS:Info(id)
-  local here, best, bd, who = D:PlayerPos(), nil, nil, nil
-  for _, k in ipairs(info and info.givers or D:Givers(id) or {}) do
-    for _, p in ipairs(D:Points(k)) do
-      local d = here and D.Dist(here, p) or 0
-      if not bd or d < bd then best, bd, who = p, d, k end
-    end
-  end
+  local best, who = Q.Planner.NearestOf(info and info.givers or D:Givers(id) or {})
   if best then return GG.WayTo(best, D:Name(who)) ~= false end
   local a = (D:QuestExtra(id) or {})[11]
   local dn = type(a) == "number" and a > 0 and D:Dungeon(a)
@@ -76,14 +75,29 @@ local leadHand
 -- level is said. class: a class quest (the option that keeps them out of the route goes on)
 local function goQuest(id, nxt, class)
   if class and not Q.prefs.classQuests then Q.prefs.classQuests = true; QS.cache = {}; Q:Send("QC_PREFS_CHANGED") end
+  local info = nxt and nxt.id and QS:Info(nxt.id)
   if nxt and nxt.kind == "hand" then leadHand(nxt.step)
+  elseif nxt and nxt.wait and info and (Q.player.level or 1) < (info.min or 1) then
+    -- (too low: said, and it comes first as soon as you can - the route levels you up until then)
+    say(titleOf(nxt.id, info) .. ": " .. whyNot(nxt), 6)
+    if Q.char.focus ~= (id or nxt.id) then
+      if Q.char.today == "menu" then Q.Today.Quests() end
+      GG.FocusOnly(id or nxt.id)
+    end
   elseif nxt and nxt.wait then
     local why, way = whyNot(nxt)
     way = way and leadGiver(nxt.id)
     local name = titleOf(nxt.id, QS:Info(nxt.id))
-    HB.Say(way and L("%s: the arrow leads you to who gives it.", name) .. (why ~= "" and " (" .. why .. ")" or "") or name .. ": " .. (why ~= "" and why or L["nobody knows yet where it starts"]), 6)
-  elseif id then GG.Focus(id) end
+    say(way and L("%s: the arrow leads you to who gives it.", name) .. (why ~= "" and " (" .. why .. ")" or "") or name .. ": " .. (why ~= "" and why or L["nobody knows yet where it starts"]), 6)
+  elseif id or nxt and nxt.id then GG.FocusOnly(id or nxt.id) end
   HB.Soon()
+end
+-- a quest from any other page that can't be begun yet: its first step. false: nothing stands in its way
+function HB.StepFirst(id)
+  local _, nxt, goal = AT.Quest(id)
+  if not nxt or nxt.kind == "quest" and not nxt.wait then return false end
+  goQuest(goal or id, nxt, false)
+  return true
 end
 local STATE = { done = "done", log = "in your log", now = "can get now", later = "not yet" }
 local function questTip(n)
@@ -122,16 +136,24 @@ end
 local function handTip(n)
   local s = n.step
   local t = { stepTitle(s), L[STATE[n.state]], L[s.text] }
-  if s.lost then t[#t + 1] = L["Nobody has recorded yet where it comes from."] end
-  if n.state ~= "done" and s.rep then t[#t + 1] = L["Click: farm this reputation"] elseif n.state ~= "done" and (s.area or s.npc) then t[#t + 1] = L["Click: lead me there"] end
+  if s.from then t[#t + 1] = L("From: %s", s.from) end
+  if s.lost then t[#t + 1] = s.from and L["nobody knows yet where it is"] or L["Nobody has recorded yet where it comes from."] end
+  if n.state ~= "done" and s.rep then t[#t + 1] = L["Click: farm this reputation"] elseif n.state ~= "done" and (s.area or s.npc or s.keys) then t[#t + 1] = L["Click: lead me there"] end
   return t
 end
 leadHand = function(s)
-  if s.rep then return Q.Farm.Rep(s.rep, s.stand) end
-  if s.lost then return HB.Say(stepTitle(s) .. ": " .. L["Nobody has recorded yet where it comes from."], 6) end
+  if s.rep then
+    if not Q.Farm.BestWay(s.rep) then say(stepTitle(s) .. ": " .. L["nothing Questicus can lead you to for it yet"], 6); return end
+    return Q.Farm.Rep(s.rep, s.stand)
+  end
+  if s.keys then
+    local bp, k = Q.Planner.NearestOf(s.keys)
+    if bp then return GG.WayTo(bp, D:Name(k)) end
+  end
+  if s.lost and s.from then return say(stepTitle(s) .. ": " .. L("From: %s", s.from) .. ". " .. L["nobody knows yet where it is"], 6) end
+  if s.lost then return say(stepTitle(s) .. ": " .. L["Nobody has recorded yet where it comes from."], 6) end
   if s.npc then
-    local here, bp, bd = D:PlayerPos(), nil, nil
-    for _, p in ipairs(D:Points("c" .. s.npc)) do local d = here and D.Dist(here, p) or 0; if not bd or d < bd then bp, bd = p, d end end
+    local bp = Q.Planner.NearestPoint(D:Points("c" .. s.npc))
     if bp then return GG.WayTo(bp, stepTitle(s)) end
   end
   if s.area then local dn = D:Dungeon(s.area); return HB.LeadTo(s.area, GG.AreaName(s.area) or dn and dn[1]) end
@@ -190,15 +212,16 @@ function HB.Tree(c, y, w, rows, nxt, o)
         sub = s.skipped and L["done another way"] or (nameOf(e or g) or "") .. (z and ", " .. z or "")
         if s.wait or shut then local why = whyNot(s, shut); if why ~= "" then sub = why end end
         icon = s.state == "log" and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon"
-        fn = not done and not shut and (info or s.wait) and function() goQuest(s.id, s.wait and s or nxt, class) end or nil
+        -- (one you can do now: that one, whatever else comes next)
+        fn = not done and not shut and function() goQuest(info and s.id or nil, not now and (s.wait and s or nxt) or nil, class) end or nil
         s.click = fn ~= nil and not s.wait
         s.lead_ = fn ~= nil and s.wait and select(2, whyNot(s)) or false
       else
-        title, sub = stepTitle(s.step), s.step.area and (GG.AreaName(s.step.area) or (D:Dungeon(s.step.area) or {})[1]) or s.step.npc and zoneOf({ "c" .. s.step.npc }) or ""
+        title, sub = stepTitle(s.step), s.step.area and (GG.AreaName(s.step.area) or (D:Dungeon(s.step.area) or {})[1]) or zoneOf(s.step.keys or s.step.npc and { "c" .. s.step.npc }) or ""
         if s.step.rep then sub = L("%s to go", Q.Farm.Num((Q.Farm.ToGo(s.step.rep, s.step.stand)))) elseif s.step.lost then sub = L["nobody knows yet where it is"] end
         local _, ic = K.ItemLook(s.step.item or s.step.icon or 0)
         icon = s.step.rep and ICONS .. "INV_Misc_Ribbon_01" or ic
-        fn = not done and not shut and (s.step.area or s.step.npc or s.step.rep) and function() leadHand(s.step); HB.Soon() end or nil
+        fn = not done and not shut and (s.step.area or s.step.npc or s.step.rep or s.step.keys or s.step.lost) and function() leadHand(s.step); HB.Soon() end or nil
       end
       c:Card(a.x, a.y, a.w, BH, { line = done and GREEN or s == nxt and "accent" or nil, sel = s == nxt, fill = done and { 0.06, 0.16, 0.08 } or nil,
         fn = fn, tip = function() return s.kind == "quest" and questTip(s) or handTip(s) end })
@@ -322,7 +345,7 @@ end, draw = function(c, w, _, s, sw, top)
   local btn, fn, on, tip
   if not cur.all and e.open ~= false then
     local n = cur.next
-    if n and n.kind == "hand" and (n.step.area or n.step.npc or n.step.rep) then btn, fn = L["Lead me there"], function() leadHand(n.step); HB.Soon() end
+    if n and n.kind == "hand" and (n.step.area or n.step.npc or n.step.rep or n.step.keys) then btn, fn = L["Lead me there"], function() leadHand(n.step); HB.Soon() end
     elseif cur.goal and n and n.kind == "quest" then
       on = AT.Focused(cur.rows)
       btn = on and L["Stop"] or L["Lead me through it"]

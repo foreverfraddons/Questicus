@@ -2940,4 +2940,5 @@ QuesticusLocales.frFR = {
   ["This item starts the quest. How often it turns up isn't known."] = "Cet objet lance la quête. On ne sait pas à quelle fréquence il apparaît.",
   ["The quest can't be taken without it."] = "Sans lui, impossible de prendre la quête.",
   ["The quest needs this reputation first."] = "La quête demande d'abord cette réputation.",
+  ["nothing Questicus can lead you to for it yet"] = "Questicus ne connaît encore aucun chemin pour ça",
 }

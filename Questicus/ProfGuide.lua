@@ -51,7 +51,7 @@ local function reachable(npc)
   local v = spotOf[npc]
   if v == nil then
     v = false
-    for _, p in ipairs(D:Points("c" .. npc)) do if p.i and not p.dungeon and not (D.INSTANCE_AREA and D.INSTANCE_AREA[p.i]) then v = true; break end end
+    for _, p in ipairs(D:Points("c" .. npc)) do if D.Open(p) then v = true; break end end
     spotOf[npc] = v
   end
   return v
@@ -62,21 +62,43 @@ function PG.Vendor(item)
   local v = vendorOf[item]
   if v == nil then
     v = false
-    for _, npc in ipairs(D.db.vend and D.db.vend[item] or {}) do
+    for _, npc in ipairs(D:Sellers(item)) do
       local n = type(npc) == "number" and D.db.npc[npc]
       if n and mine(npc) and reachable(npc) and not tostring(n[2] or ""):find("Quartermaster", 1, true) then
         local lim = D.db.vlim and D.db.vlim[npc] and D.db.vlim[npc][item]
         local p = D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
         local c = p and p[1] and p[1] / math.max(1, p[2] or 1) or (D.db.iprice and D.db.iprice[item] and D.db.iprice[item][1])
         if c and c > 0 then
-          local e = { c, npc, lim ~= nil }
+          local e = { c, npc, lim ~= nil or Q.Events ~= nil and Q.Events.Away(npc), lim ~= nil }
           if not v or (v[3] and not e[3]) or (v[3] == e[3] and c < v[1]) then v = e end
         end
       end
     end
     vendorOf[item] = v
   end
-  if v then return v[1], v[2], v[3] end
+  -- (3rd: not to be counted on, 4th: because he has only a few)
+  if v then return v[1], v[2], v[3], v[4] end
+end
+-- the nearest one of your side who sells it and has enough of it (a few in stock, or somebody who only comes with an event: only when there is
+-- nobody else; a reputation the item needs is for the caller to say): npc, spot, seconds
+function PG.Seller(item, n)
+  local lots, few = {}, {}
+  for _, npc in ipairs(D:Sellers(item)) do
+    local r = D.db.npc[npc]
+    if r and mine(npc) and reachable(npc) and not HIDDEN[npc] and not tostring(r[2] or ""):find("Quartermaster", 1, true) then
+      local lim = D.db.vlim and D.db.vlim[npc] and D.db.vlim[npc][item]
+      local has = type(lim) == "table" and tonumber(lim[1]) or nil
+      local t = (lim and (has or 1) < (n or 1) or Q.Events and Q.Events.Away(npc)) and few or lots
+      t[#t + 1] = "c" .. npc
+    end
+  end
+  local P = Q.Planner
+  local function pick(l) return P.NearestOf(l, D.Open) end
+  local p, k, t = pick(lots)
+  if not p then p, k, t = pick(few) end
+  -- (only somebody you have to do something for first, or a quartermaster)
+  if not p then local _, npc = PG.Vendor(item); if npc then p, k, t = pick({ "c" .. npc }) end end
+  if p then return tonumber(k:sub(2)), p, t end
 end
 -- (your own auction house when it was read: not another realm's or the other side's price)
 local function auction(item)
@@ -203,7 +225,7 @@ function PG.Learn(spell, r)
   if known(spell) then return "known" end
   if r.t and teachers(r) then return "trainer" end
   for _, it in ipairs(r.i or {}) do
-    local c, npc, lim = PG.Vendor(it)
+    local c, npc, _, lim = PG.Vendor(it)
     -- (one that needs a standing with someone first is no step of a guide)
     local rec = D:Item(it)
     if c and not (rec and (rec[13] or 0) > 0 and (rec[14] or 0) > 0) then return "vendor", it, c, npc, lim end
@@ -436,10 +458,10 @@ function PG.Rank(line, skill, max)
   local rank = math.floor((max + 74) / 75) + 1
   if rank > 4 then return nil end
   local want = RANK[rank]
-  if rank == 3 and BOOK[line] then local c, npc = PG.Vendor(BOOK[line]); return rank, { c or 10000, 125, 0 }, npc, want, BOOK[line] end
+  if rank == 3 and BOOK[line] then local c, npc = PG.Vendor(BOOK[line]); return rank, { c or 10000, 125, 0 }, PG.Seller(BOOK[line]) or npc, want, BOOK[line] end
   if rank == 4 and QUEST[line] then return rank, { 0, 225, 35 }, nil, want, nil, QUEST[line][side()] end
-  local here = D:PlayerPos()
-  local bn, bd, need, inside
+  local bn, need, inside
+  local out = {}
   for npc, t in pairs(D.db.ptrn or {}) do
     if type(t) == "table" and t[rank] and mine(npc) and PG.Teaches(npc, line) then
       need = need or t[rank]
@@ -447,14 +469,15 @@ function PG.Rank(line, skill, max)
         -- (the only one there is may stand in a dungeon: Annora in Uldaman)
         for _, p in ipairs(D:Points("c" .. npc)) do if p.dungeon and (not inside or npc < inside) then inside = npc end end
       else
-      for _, p in ipairs(D:Points("c" .. npc)) do
-        local d = D.Dist(here, p)
-        if not bd or d < bd then bn, bd = npc, d end
-      end
+        out[#out + 1] = "c" .. npc
       end
     end
   end
-  bn = bn or inside
+  table.sort(out)
+  do
+    local _, k = Q.Planner.NearestOf(out, function(p) return not p.dungeon end)
+    bn = k and tonumber(k:sub(2)) or inside
+  end
   return rank, need or ({ nil, { 500, 50, 10 }, { 5000, 125, 20 }, { 50000, 200, 35 } })[rank], bn, want
 end
 -- an NPC's name, with the dungeon it stands in; a quest's name
@@ -545,15 +568,8 @@ function PG.Buy(item, n, key)
   local c, npc = PG.Vendor(item)
   local _, how = PG.Price(item)
   if c and npc and (how == "vendor" or key == "recipe") then
-    local here, bp, bd = D:PlayerPos(), nil, nil
-    for _, v in ipairs(D.db.vend[item] or {}) do
-      if type(v) == "number" and mine(v) and reachable(v) then
-        for _, p in ipairs(D:Points("c" .. v)) do
-          local d = D.Dist(here, p)
-          if not bd or d < bd then bp, bd, npc = p, d, v end
-        end
-      end
-    end
+    local who, bp = PG.Seller(item, n)
+    npc = who or npc
     if bp and Q.GearGuide and Q.GearGuide.WayTo(bp, L("%s: buy %d %s", D:Name("c" .. npc), n, D:Name("i" .. item))) then return "vendor", npc end
   end
   local E = _G.EyeKneed
@@ -745,7 +761,7 @@ local function matRow(m, indent, line0, key)
     .. (have > 0 and Q.Color(T.HEX.dim, "  " .. L("(%d there)", have)) or "") .. (toLearn and Q.Color(T.HEX.accent, "  " .. L["learn it from a trainer"]) or ""), nil, missing > 0 and coin(price * missing) .. (how == "guess" and "?" or "") or Q.Color(T.HEX.good, L["done"]),
     iconOf(item), indent)
   r.item = item
-  r.tip = { how == "vendor" and L("Sold by %s", D:Name("c" .. (select(2, PG.Vendor(item)) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
+  r.tip = { how == "vendor" and L("Sold by %s", D:Name("c" .. (PG.Seller(item) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
     or L["Price: a guess - no auction price seen yet"], m.made and L["You make these yourself with the same profession."] or nil }
   local farm = missing > 0 and PG.FarmFor(item, missing, line0)
   r.buy:SetShown(missing > 0); r.farm:SetShown(farm ~= nil and farm ~= false)
@@ -782,14 +798,13 @@ function PG.FarmMat(item, n, line0)
 end
 function PG.MatTip(m)
   local _, how = PG.Price(m[1])
-  return { how == "vendor" and L("Sold by %s", D:Name("c" .. (select(2, PG.Vendor(m[1])) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
+  return { how == "vendor" and L("Sold by %s", D:Name("c" .. (PG.Seller(m[1], m[2]) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
     or L["Price: a guess - no auction price seen yet"], m.made and L["You make these yourself with the same profession."] or nil }
 end
 -- to the next rank: its quest, or its trainer / the vendor of its book
 function PG.GoRank(npc, quest, ready)
   if quest then if ready and Q.GearGuide then Q.GearGuide.Focus(quest) end return end
-  local here, bp, bd = D:PlayerPos(), nil, nil
-  for _, p in ipairs(npc and D:Points("c" .. npc) or {}) do local d = D.Dist(here, p); if not bd or d < bd then bp, bd = p, d end end
+  local bp = Q.Planner.NearestPoint(npc and D:Points("c" .. npc))
   if bp and Q.GearGuide then Q.GearGuide.WayTo(bp, D:Name("c" .. npc)) end
 end
 -- the way to 300 from this skill, worked out once for a skill and a method
@@ -858,11 +873,20 @@ function PG.Tools(line0, skill)
     end
   end
 end
+-- what this one asks for it, as far as somebody saw it; else the usual price
+function PG.PriceAt(item, npc)
+  local p = D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
+  return p and p[1] and p[1] > 0 and p[1] / math.max(1, p[2] or 1) or (PG.Vendor(item))
+end
 function PG.VendorText(st)
-  local p = st.npc and D:Points("c" .. st.npc)[1]
+  -- (the one "Buy" leads to)
+  local npc, p = nil, nil
+  if st.item then npc, p = PG.Seller(st.item, 1) end
+  npc = npc or st.npc
+  p = p or npc and D:Points("c" .. npc)[1]
   local m = p and D:MapPos(p)
   local info = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
-  return D:Name("c" .. (st.npc or 0)) .. (info and info.name and (", " .. info.name) or "")
+  return D:Name("c" .. (npc or 0)) .. (info and info.name and (", " .. info.name) or "")
 end
 
 function PG.Build()

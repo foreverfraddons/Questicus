@@ -2940,4 +2940,5 @@ QuesticusLocales.deDE = {
   ["This item starts the quest. How often it turns up isn't known."] = "Dieser Gegenstand startet die Quest. Wie oft er auftaucht, ist nicht bekannt.",
   ["The quest can't be taken without it."] = "Ohne ihn kann die Quest nicht angenommen werden.",
   ["The quest needs this reputation first."] = "Die Quest braucht zuerst diesen Ruf.",
+  ["nothing Questicus can lead you to for it yet"] = "dafür kennt Questicus noch kein Ziel",
 }

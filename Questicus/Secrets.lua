@@ -383,17 +383,7 @@ function S.StepPoint(e, i)
   local nearest = false
   if D and D.Points then
     local P = Q.Planner
-    local here = D.PlayerPos and D:PlayerPos()
-    local best, bd
-    for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
-      for _, pt in ipairs((k and D:Points(k)) or {}) do
-        local onMap = not s.m or not (P and P.MapOf) or P.MapOf(pt) == s.m
-        if onMap then
-          local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
-          if not bd or d < bd then best, bd = pt, d end
-        end
-      end
-    end
+    local best = P.NearestOf({ s.npc and ("c" .. s.npc) or "o" .. (s.obj or 0), s.npc and s.obj and ("o" .. s.obj) or nil }, function(pt) return not s.m or not P.MapOf or P.MapOf(pt) == s.m end)
     if best then p = { i = best.i, x = best.x, y = best.y, dungeon = best.dungeon }; nearest = true end
   end
   if not p and D and s.m and s.x and s.y and D.WorldPos then
@@ -402,14 +392,7 @@ function S.StepPoint(e, i)
   end
   -- (none on the step's map and no waypoint of the guide's own: where the database has it anywhere)
   if not p and D and D.Points and s.m then
-    local here = D.PlayerPos and D:PlayerPos()
-    local best, bd
-    for _, k in ipairs({ s.npc and ("c" .. s.npc), s.obj and ("o" .. s.obj) }) do
-      for _, pt in ipairs((k and D:Points(k)) or {}) do
-        local d = (here and pt.i == here.i) and D.Dist(here, pt) or 1e9
-        if not bd or d < bd then best, bd = pt, d end
-      end
-    end
+    local best = Q.Planner.NearestOf({ s.npc and ("c" .. s.npc) or "o" .. (s.obj or 0), s.npc and s.obj and ("o" .. s.obj) or nil })
     if best then p = { i = best.i, x = best.x, y = best.y, dungeon = best.dungeon }; nearest = true end
   end
   -- (a spot that depends on where you are isn't kept)

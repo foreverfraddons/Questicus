@@ -170,7 +170,7 @@ end
 local function nearest(from, pts)
   local best, bd
   for _, p in ipairs(pts) do
-    local d = (from and p.i == from.i) and D.Dist(from, p) or (1e6 + (p.x or 0) * 0)
+    local d = from and (p.i == from.i and D.Dist(from, p) or 1e6 + Q.Flight:Rough(from, p)) or 1e6
     if not bd or d < bd then best, bd = p, d end
   end
   return best, bd

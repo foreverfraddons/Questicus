@@ -268,6 +268,23 @@ local function usable(r)
   local f = Q.player and Q.player.faction
   return not r.faction or not f or r.faction == f
 end
+-- about how far b is from a, in yards: a straight line, on another continent by the ship your side can take (its ride as the way you would
+-- run meanwhile). For picking the nearest of many; what is left is timed properly (P.NearestPoint)
+function F:Rough(a, b)
+  if a.i == b.i then return D.Dist(a, b) end
+  local best
+  for _, r in ipairs(F.ROUTES) do
+    if usable(r) then
+      local from, to = r.A, r.B
+      if from.i ~= a.i then from, to = to, from end
+      if from.i == a.i and to.i == b.i then
+        local d = D.Dist(a, from) + RIDE * 7 + D.Dist(to, b)
+        if not best or d < best then best = d end
+      end
+    end
+  end
+  return best or 1e6
+end
 -- getting from a to b on another continent: walk / fly to the best dock, take the ship, then on
 -- from where it lands. { route, from, to, toName, t, ride } or nil
 function F:Cross(a, b, speed, eager)
@@ -283,7 +300,8 @@ function F:Cross(a, b, speed, eager)
     p._dv = F.version
     local v = p._dk[key]
     if v then return v end
-    local walk = D.Dist(p, q) / speed
+    -- (on foot round the mountains, as on one continent: a straight line made far cities look near the docks)
+    local walk = Q.Planner.FootYd(p, q) / speed
     local l = F:Leg(p, q, speed, eager)
     v = l and math.min(l.t, walk) or walk
     p._dk[key] = v

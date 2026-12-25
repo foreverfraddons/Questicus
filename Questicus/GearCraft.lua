@@ -88,11 +88,7 @@ function GG.CraftWord(s)
 end
 
 local function nearest(key)
-  local here, best, bd = D:PlayerPos(), nil, nil
-  for _, p in ipairs(D:Points(key)) do
-    if (p.i == 0 or p.i == 1) then local d = here and D.Dist(here, p) or 0; if not bd or d < bd then best, bd = p, d end end
-  end
-  return best
+  return (Q.Planner.NearestPoint(D:Points(key), function(p) return p.i == 0 or p.i == 1 end))
 end
 local function wayTo(key) local p = nearest(key); return p and GG.WayTo(p, D:Name(key)) or false end
 -- every way to get a pattern: { { text, tip, fn -> what was done }, ... }, the surest first
@@ -106,6 +102,7 @@ function GG.PatternWays(item)
   end
   local fac, stand = Q.Farm.RepOf(item)
   local cost, npc = PG.Vendor(item)
+  npc = npc and PG.Seller(item) or npc
   if fac and Q.Farm.ToGo(fac, stand) > 0 then add(Q.Farm.RepText(item), function() Q.Farm.Rep(fac, stand, item); return "rep" end)
   elseif npc then add(L("Sold by %s", D:Name("c" .. npc)) .. (cost and ", " .. PG.Coin(cost) or ""), function() return wayTo("c" .. npc) and "vendor" or nil end) end
   local drops = {}
@@ -149,16 +146,10 @@ function GG.CraftGo(id, s)
     if GG.LeftOut(s[2], s.own, id) then return nil end
     return GG.Shopping(id, 1) and "shop" or nil
   elseif c.state == "trainer" then
-    local best, bd
-    local here = D:PlayerPos()
-    for _, npc in ipairs(c.rec.t or {}) do
-      if D:Faction(npc) ~= (Q.player.faction == "A" and "H" or "A") then
-        local p = nearest("c" .. npc)
-        local d = p and here and D.Dist(here, p) or p and 0
-        if d and (not bd or d < bd) then best, bd = npc, d end
-      end
-    end
-    if best and wayTo("c" .. best) then return "trainer" end
+    local keys = {}
+    for _, npc in ipairs(c.rec.t or {}) do if D:Faction(npc) ~= (Q.player.faction == "A" and "H" or "A") then keys[#keys + 1] = "c" .. npc end end
+    local p, k = Q.Planner.NearestOf(keys, function(q) return q.i == 0 or q.i == 1 end)
+    if p and GG.WayTo(p, D:Name(k)) then return "trainer" end
   elseif c.state == "pattern" then
     local items = {}
     for _, w in ipairs(GG.PatternWays(c.pattern)) do

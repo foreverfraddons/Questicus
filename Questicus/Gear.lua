@@ -884,10 +884,11 @@ function G.BuyPrice(item, npc, it) return G.KnownPrice(item, npc) or (it and it.
 function G:VendorUpgrades(level, near, radius)
   local out = {}
   if not D.db.vend then return out end
+  local all = D:VendorTable()
   radius = radius or 400
   local money = GetMoney and GetMoney() or 0
   local keep = G.TrainingCost(level + 1)
-  for item, npcs in pairs(D.db.vend) do
+  for item, npcs in pairs(all) do
     local rec = D:Item(item)
     local req = rec and rec[3] or 0
     if req <= level and req >= level - 6 and (rec and (rec[2] or 1) >= 1) then

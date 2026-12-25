@@ -88,16 +88,18 @@ local function oneOf(l)
   end
 end
 -- what quest `id` waits for that isn't a quest: an item that starts it or opens its spot, a reputation; { steps }, nil: nothing
-local function wants(id)
+local function wants(id, after)
   if QS.done[id] or QS.log and QS.log[id] then return nil end
   local out = {}
   local function item(it, text)
     local s = { key = "item:" .. it, item = it, named = true, title = (D:Item(it) or {})[1] or "?", text = text }
     for _, src in ipairs(D:ItemSources(it, 8) or {}) do
-      local npc = tonumber(tostring(src.key):match("^c(%d+)$"))
-      if npc and not s.npc and #D:Points(src.key) > 0 then s.npc = npc end
+      s.from = s.from or D:Name(src.key)
+      if #D:Points(src.key) > 0 then s.keys = s.keys or {}; s.keys[#s.keys + 1] = src.key end
     end
-    if not s.npc then s.lost = true end
+    if not s.keys then s.lost = true end
+    -- (nobody knows a source, and another quest comes before: that one gives it, as far as anybody can say)
+    if s.lost and not s.from and after then return end
     out[#out + 1] = s
   end
   local it = AT.StartItem(id)
@@ -107,7 +109,7 @@ local function wants(id)
   local x = info and info.x or {}
   local FM = Q.Farm
   local function rep(fac, stand)
-    if FM and FM.Standing(fac) and FM.ToGo(fac, stand) > 0 then out[#out + 1] = { key = "rep:" .. fac, rep = fac, stand = stand, text = "The quest needs this reputation first." } end
+    if FM and FM.ToGo(fac, stand) > 0 then out[#out + 1] = { key = "rep:" .. fac, rep = fac, stand = stand, text = "The quest needs this reputation first." } end
   end
   if type(x[19]) == "table" and x[19][1] then
     for s = 3, 7 do if (FM.NEED[s] or 0) >= (x[19][2] or 0) then rep(x[19][1], s); break end end
@@ -118,7 +120,7 @@ end
 -- required before it". A set of quests with every quest that comes before them (whatever kind it is), and what else they wait for:
 -- the new set, { [id] = steps }, { [id] = how many there are to choose from, when one of several is enough }
 function AT.Fill(set)
-  local out, hands, many = {}, {}, {}
+  local out, hands, many, reps = {}, {}, {}, {}
   for id, p in pairs(set) do local l = {}; for i, q in ipairs(p) do l[i] = q end; out[id] = l end
   local state, fill = {}, nil
   local function need(id, q, depth)
@@ -145,7 +147,13 @@ function AT.Fill(set)
         if #any > 1 and not QS.done[q] and not (QS.log and QS.log[q]) then many[q] = #any end
       end
     end
-    hands[id] = wants(id)
+    local w = wants(id, #out[id] > 0)
+    -- (a reputation: once, before the first quest that asks for it)
+    for i = w and #w or 0, 1, -1 do
+      local r = w[i].rep and w[i].key .. ":" .. w[i].stand
+      if r and reps[r] then table.remove(w, i) elseif r then reps[r] = true end
+    end
+    hands[id] = w and w[1] and w or nil
     state[id] = 2
   end
   local ids = {}
@@ -262,7 +270,11 @@ function AT.States(rows, all, goal)
       else
         local ready = true
         for _, p in ipairs(n.parents) do if p.state ~= "done" then ready = false end end
-        if n.kind == "hand" and ready then n.state = "now" end
+        if n.kind == "hand" and ready and not n.step.lost then n.state = "now" end
+        -- (the game's own rules know nothing of one before it that the route can't take - a raid's, say)
+        if n.kind == "quest" and n.state == "now" then
+          for _, p in ipairs(n.parents) do if p.kind == "quest" and p.state ~= "done" and not QS:Info(p.id) then n.state = "later" end end
+        end
         -- (all before it done, but not to be had yet: your level, a reputation)
         n.wait = n.state == "later" and ready or nil
         -- (one you can do now before one that waits for something)
@@ -283,8 +295,10 @@ function AT.Goal(rows, n, goal)
     for _, m in ipairs(row) do
       for _, p in ipairs(m.parents) do if on[p] then on[m] = true end end
       if on[m] and m.kind == "quest" and m.state ~= "done" then
-        if m.id == goal then return goal end
-        best = m.id
+        -- (the route goes only as far back as it can: one that wouldn't begin with this step isn't it)
+        if m ~= n and n.kind == "quest" and not (Q.Planner.NeedChain(m.id) or {})[n.id] then -- not that far
+        elseif m.id == goal then return goal
+        else best = m.id end
       end
     end
   end
@@ -306,6 +320,14 @@ function AT.WithClass(fn, ...)
   pr.classQuests, QS.cache = was, cache
   if not out[1] then error(out[2], 0) end
   return unpack(out, 2, 6)
+end
+-- one quest by itself, with all that comes before it: its rows and the next step
+function AT.Quest(id)
+  local set, hands, many = AT.Fill({ [id] = {} })
+  local rows = AT.Rows(set, nil, hands)
+  AT.Many(rows, many)
+  local _, _, nxt = AT.States(rows, false, id)
+  return rows, nxt, AT.Goal(rows, nxt, id)
 end
 -- (quests of which one of several is enough: node.many)
 function AT.Many(rows, many)

@@ -318,6 +318,58 @@ function D:CraftedOnly(item)
   only[item] = v
   return v
 end
+-- who sells what: { [item] = { npc, ... } }. ForeverDB's `vend` stops at 30 sellers an item, the lowest numbers first (Coarse Thread: nobody in
+-- Orgrimmar - user 2026-12-25 "routing me to grom gol, when obviously there is vendors in orgrimmar"); the prices seen at each vendor, his
+-- limited stock and what you saw yourself name the others
+-- summoned by a player, there for ten minutes: nobody to send you to
+D.SUMMONED = { [14337] = true, [254695] = true, [279949] = true }
+-- out in the open world (2991: Zephras Isle): not in a dungeon, a raid or a battleground
+function D.Open(p)
+  return p ~= nil and p.i ~= nil and not p.dungeon and (p.i == 0 or p.i == 1 or p.i == 2991)
+end
+local sellers, sellersOf, sellersHas
+function D:VendorTable()
+  if sellers and sellersOf == DB then return sellers end
+  local out, own, has = {}, {}, {}
+  for item, l in pairs(DB.vend or {}) do
+    out[item] = l
+    for _, n in ipairs(l) do
+      if D.SUMMONED[n] then
+        local c, h = {}, {}
+        for _, m in ipairs(l) do if not D.SUMMONED[m] then c[#c + 1] = m; h[m] = true end end
+        out[item], own[item], has[item] = c, true, h
+        break
+      end
+    end
+  end
+  local function add(item, npc)
+    if type(item) ~= "number" or type(npc) ~= "number" or not (DB.npc and DB.npc[npc]) or D.SUMMONED[npc] then return end
+    local l = out[item]
+    if not own[item] then
+      -- (a list of our own: the database's stays as it is)
+      local c, h = {}, {}
+      for i, n in ipairs(l or {}) do c[i] = n; h[n] = true end
+      out[item], own[item], has[item], l = c, true, h, c
+    end
+    if not has[item][npc] then has[item][npc] = true; l[#l + 1] = npc; return true end
+  end
+  sellersHas = add
+  local function mine(c, k) local t = type(c) == "table" and c[k]; return type(t) == "table" and t or {} end
+  for _, t in ipairs({ DB.vp or {}, DB.vlim or {}, DB.vendx or {}, mine(QuesticusCollect, "vend"), mine(rawget(_G, "CommandCenterCollect"), "vend") }) do
+    for npc, l in pairs(t) do if type(l) == "table" then for item in pairs(l) do add(item, npc) end end end
+  end
+  for npc, l in pairs(mine(QuesticusCollect, "vendx")) do if type(l) == "table" and type(l.i) == "table" then for item in pairs(l.i) do add(item, npc) end end end
+  sellers, sellersOf = out, DB
+  return out
+end
+-- you stand at one: what he sells is known from now on
+function D:VendorSeen(npc, rows)
+  if not (sellers and sellersOf == DB) then return end
+  local new
+  for item in pairs(rows) do if sellersHas(item, npc) then new = true end end
+  if new and Q.ProfGuide then Q.ProfGuide.Forget() end
+end
+function D:Sellers(item) return D:VendorTable()[item] or {} end
 function D:ItemSources(item, limit)
   local out = {}
   for _, pair in ipairs({ { "drop", "c" }, { "odrop", "o" } }) do
@@ -333,7 +385,7 @@ function D:ItemSources(item, limit)
     end
   end
   -- bought from a vendor
-  for _, npc in ipairs(DB.vend and DB.vend[item] or {}) do
+  for _, npc in ipairs(D:Sellers(item)) do
     out[#out + 1] = { key = "c" .. npc, chance = 1, vendor = true }
   end
   -- found inside another item (a crate, a satchel ...): that item's sources
@@ -865,7 +917,8 @@ function D:QuestWaypoint(qid)
 end
 
 -- the player's world position
-function D:PlayerPos()
+-- (D.lastPos: where you were when the game last told, for the moments it doesn't)
+local function playerPos()
   local x, y, _, inst = UnitPosition("player")
   -- (a secret position - the game hides it in some places: as if unknown; comparing one errors, T-0033)
   local secret = Q.Secret(x) or Q.Secret(y) or Q.Secret(inst)
@@ -881,6 +934,13 @@ function D:PlayerPos()
       if i then return { i = i, x = wx, y = wy, m = map, mx = mx, my = my } end
     end
   end
+end
+
+function D:PlayerPos()
+  local p = playerPos()
+  -- (in a dungeon, a raid or a battleground: the last place outside stays)
+  if p and D.Open(p) then D.lastPos = p end
+  return p
 end
 
 -- distance in yards; different continents count as very far
@@ -938,6 +998,14 @@ function D.Nearest(from, pts)
   for _, p in ipairs(pts) do
     local d = D.Dist(from, p)
     if not bd or d < bd then best, bd = p, d end
+  end
+  -- (all of them on another continent: the one that is the least way behind the ship, not the first in the list)
+  if from and bd == D.FAR and #pts > 1 and Q.Flight and Q.Flight.Rough then
+    local rd
+    for _, p in ipairs(pts) do
+      local d = Q.Flight:Rough(from, p)
+      if not rd or d < rd then best, rd = p, d end
+    end
   end
   return best, bd or D.FAR
 end

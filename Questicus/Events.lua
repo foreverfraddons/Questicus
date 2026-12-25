@@ -83,6 +83,13 @@ local function byWords(title)
   end
 end
 
+-- somebody who is only there while an event runs, and none of his is running now (one nobody can tell the time of: away)
+function EV.Away(npc)
+  local l = D.db and D.db.nevent and D.db.nevent[npc]
+  if not l then return false end
+  for _, g in ipairs(l) do if GEV[g] and EV.Active(GEV[g]) then return false end end
+  return true
+end
 -- the event a quest belongs to (nil = an ordinary quest)
 function EV.Of(id)
   local c = cache[id]

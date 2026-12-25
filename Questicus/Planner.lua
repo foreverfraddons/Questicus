@@ -89,6 +89,65 @@ local function travel(a, b, level)
   return walk
 end
 
+-- ------------------------------------------------------------------ the nearest one
+-- user 2026-12-25: "make sure this isn't happening for anything else in the addon ... users rely on this information to be accurate". Everything
+-- that leads you to "the nearest" of something asks here. Where you are: in a dungeon its entrance, and while the game doesn't tell the last
+-- place it told
+function P.From()
+  local here = D:PlayerPos() or D.lastPos
+  local area = here and D.INSTANCE_AREA and D.INSTANCE_AREA[here.i]
+  local e = area and (D:Entrance(area) or {})[1]
+  if e and e.i then return { i = e.i, x = e.x, y = e.y } end
+  -- (a raid, a battleground: where you were before)
+  return here and not D.Open(here) and D.lastPos or here
+end
+-- of a list of { p = point, ... }: the one you get to first, and in how many seconds
+local TRY = 8
+function P.NearestOfList(l, from)
+  from = from or P.From()
+  if #l == 0 then return nil end
+  if not from then return l[1], 0 end
+  local F = Q.Flight
+  local near, far = {}, {}
+  for i, e in ipairs(l) do
+    local t = e.p.i == from.i and near or far
+    t[#t + 1] = { e = e, d = F and F.Rough and F:Rough(from, e.p) or D.Dist(from, e.p), n = i }
+  end
+  local function by(a, b) if a.d ~= b.d then return a.d < b.d end return a.n < b.n end
+  table.sort(near, by); table.sort(far, by)
+  local best, bt
+  local lv = Q.player.level
+  for i = 1, math.min(TRY, #near) do
+    local t = travel(from, near[i].e.p, lv)
+    if not bt or t < bt then best, bt = near[i].e, t end
+  end
+  -- (a ship alone takes longer than a short walk: not looked at then)
+  if not bt or bt > 200 then
+    for i = 1, math.min(TRY, #far) do
+      local t = travel(from, far[i].e.p, lv)
+      if not bt or t < bt then best, bt = far[i].e, t end
+    end
+  end
+  return best, bt
+end
+-- the nearest of some points; ok(point): only these
+function P.NearestPoint(points, ok, from)
+  local l = {}
+  for _, p in ipairs(points or {}) do if p.i and p.x and (not ok or ok(p)) then l[#l + 1] = { p = p } end end
+  local e, t = P.NearestOfList(l, from)
+  return e and e.p, t
+end
+-- the nearest of some creatures / objects ("c123", "o123"): its spot, who, seconds
+function P.Outside(p) return (p.i == 0 or p.i == 1) and not p.dungeon end
+function P.NearestOf(keys, ok, from)
+  local l = {}
+  for _, k in ipairs(keys or {}) do
+    for _, p in ipairs(D:Points(k) or {}) do if p.i and p.x and (not ok or ok(p)) then l[#l + 1] = { p = p, k = k } end end
+  end
+  local e, t = P.NearestOfList(l, from)
+  return e and e.p, e and e.k, t
+end
+
 -- ------------------------------------------------------------------ objective times
 -- How many of a thing an objective needs: the live quest log, what was seen before (any character),
 -- else a typical number.

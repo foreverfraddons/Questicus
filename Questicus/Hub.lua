@@ -45,11 +45,7 @@ function HB.St(key) local s = HB.state[key]; if not s then s = {}; HB.state[key]
 -- ------------------------------------------------------------------ helpers for the pages
 -- the arrow to the nearest way into a dungeon
 function HB.LeadTo(area, name)
-  local here, bp, bd = D:PlayerPos(), nil, nil
-  for _, p in ipairs(D:Entrance(area) or {}) do
-    local d = here and D.Dist(here, p) or 0
-    if not bd or d < bd then bp, bd = p, d end
-  end
+  local bp = Q.Planner.NearestPoint(D:Entrance(area))
   if bp and Q.GearGuide.WayTo(bp, name) then return true end
   Q:Print(L("%s: its entrance isn't known yet.", name or "?"))
   return false

@@ -2940,4 +2940,5 @@ QuesticusLocales.ptBR = {
   ["This item starts the quest. How often it turns up isn't known."] = "Este item inicia a missão. Não se sabe com que frequência aparece.",
   ["The quest can't be taken without it."] = "Sem ele não dá para aceitar a missão.",
   ["The quest needs this reputation first."] = "A missão exige antes esta reputação.",
+  ["nothing Questicus can lead you to for it yet"] = "o Questicus ainda não conhece um destino para isso",
 }

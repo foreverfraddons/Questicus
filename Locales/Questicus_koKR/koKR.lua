@@ -2940,4 +2940,5 @@ QuesticusLocales.koKR = {
   ["This item starts the quest. How often it turns up isn't known."] = "이 아이템으로 퀘스트가 시작됩니다. 얼마나 자주 나오는지는 알려지지 않았습니다.",
   ["The quest can't be taken without it."] = "이것이 없으면 퀘스트를 받을 수 없습니다.",
   ["The quest needs this reputation first."] = "퀘스트를 받으려면 먼저 이 평판이 필요합니다.",
+  ["nothing Questicus can lead you to for it yet"] = "아직 Questicus가 안내할 수 있는 곳이 없습니다",
 }

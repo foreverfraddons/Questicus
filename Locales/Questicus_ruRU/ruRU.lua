@@ -2940,4 +2940,5 @@ QuesticusLocales.ruRU = {
   ["This item starts the quest. How often it turns up isn't known."] = "Этот предмет начинает задание. Как часто он попадается, неизвестно.",
   ["The quest can't be taken without it."] = "Без него задание не взять.",
   ["The quest needs this reputation first."] = "Для задания сначала нужна эта репутация.",
+  ["nothing Questicus can lead you to for it yet"] = "Questicus пока не знает, куда для этого вести",
 }

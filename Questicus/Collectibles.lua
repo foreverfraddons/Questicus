@@ -103,12 +103,22 @@ function C.Sources(item)
   for _, q in ipairs(rewardQuests(item) or {}) do
     if QS:Info(q) then out[#out + 1] = { kind = "quest", quest = q } end
   end
-  for _, s in ipairs(D:ItemSources(item, 6)) do
+  -- (who sells it: your side's, the nearest first - then whoever has it)
+  local shops, rest = {}, {}
+  local here = Q.Planner.From()
+  for i, s in ipairs(D:ItemSources(item)) do
     local kind = s.vendor and "vendor" or (s.key:sub(1, 1) == "o" and "object" or "drop")
-    if not s.vendor or D:Faction(tonumber(s.key:sub(2))) ~= (Q.player.faction == "A" and "H" or "A") then
-      out[#out + 1] = { kind = kind, key = s.key, chance = s.chance }
+    local npc = s.vendor and tonumber(s.key:sub(2))
+    if not npc then rest[#rest + 1] = { kind = kind, key = s.key, chance = s.chance, n = i }
+    elseif D:Faction(npc) ~= (Q.player.faction == "A" and "H" or "A") then
+      local d
+      for _, p in ipairs(D:Points(s.key)) do local e = here and D.Open(p) and Q.Flight:Rough(here, p); if e and (not d or e < d) then d = e end end
+      shops[#shops + 1] = { kind = kind, key = s.key, chance = s.chance, n = i, d = (d or 1e8) + (Q.Events.Away(npc) and 1e7 or 0) }
     end
   end
+  table.sort(shops, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.n < b.n end)
+  table.sort(rest, function(a, b) local x, y = a.chance or 0, b.chance or 0; if x ~= y then return x > y end return a.n < b.n end)
+  for _, l in ipairs({ shops, rest }) do for i = 1, math.min(6, #l) do out[#out + 1] = l[i] end end
   return out
 end
 
@@ -156,7 +166,7 @@ local function vendorPets()
   local db = D.db
   if not (db and db.vend and db.item) then pets = nil; return {} end
   local fac = Q.player and Q.player.faction
-  for item, npcs in pairs(db.vend) do
+  for item, npcs in pairs(D:VendorTable()) do
     local it = db.item[item]
     if it and it[5] == 15 and it[6] == 2 then
       for _, n in ipairs(npcs) do
@@ -177,7 +187,7 @@ local function nearestOf(st, key, maxd)
   if not list then list = D:Points(key) or {}; pts[key] = list end
   local best, bd
   for _, pt in ipairs(list) do
-    local d = (st.pos and pt.i == st.pos.i) and D.Dist(st.pos, pt) or 1e6
+    local d = st.pos and Q.Flight:Rough(st.pos, pt) or 1e6
     if not bd or d < bd then best, bd = pt, d end
   end
   if best and maxd and bd > maxd then return nil end

@@ -199,7 +199,7 @@ Q:On("CHAT_MSG_LOOT", function(text)
 end)
 
 -- ------------------------------------------------------------------ reputation
-FM.NEED = { [4] = 3000, [5] = 9000, [6] = 21000, [7] = 42000 }     -- from Neutral, in all (4 Friendly ... 7 Exalted)
+FM.NEED = { [3] = 0, [4] = 3000, [5] = 9000, [6] = 21000, [7] = 42000 }     -- from Neutral, in all (4 Friendly ... 7 Exalted)
 -- battleground quartermasters: what their gear needs (not in the game's item data)
 local REP = {}
 local function rep(h, a, stand, from, to) for id = from, to do REP[id] = { H = h, A = a, stand = stand } end end
@@ -441,15 +441,20 @@ function FM.Rewards(fac)
   goods[fac] = out
   return out
 end
--- its quartermaster with a spot in the world, or nil
+-- its nearest quartermaster with a spot in the world, or nil
 function FM.Quarter(fac)
   local r = D.db.repnpc and D.db.repnpc[fac]
+  local all, keys = {}, {}
   for _, npc in ipairs(r and r.q or {}) do
     local spots = {}
     local s = D.db.nfac and D.db.nfac[npc]
     if s == nil or s == "AH" or s == side() then for _, q in ipairs(D:Points("c" .. npc)) do if q.i == 0 or q.i == 1 then spots[#spots + 1] = q end end end
-    if #spots > 0 then return npc, spots end
+    if #spots > 0 then all["c" .. npc] = { npc, spots }; keys[#keys + 1] = "c" .. npc end
   end
+  if #keys == 0 then return nil end
+  local _, k = P.NearestOf(keys, P.Outside)
+  local e = all[k or keys[1]]
+  return e[1], e[2]
 end
 -- can you join a battleground yet? (as the game says; nil = it doesn't say)
 local BGID = { ["Alterac Valley"] = 1, ["Warsong Gulch"] = 2, ["Arathi Basin"] = 3 }
@@ -561,12 +566,8 @@ end
 Q:On("QC_QUESTS_CHANGED", function() again() end)
 Q:On("PLAYER_LEVEL_UP", function() again(true) end)
 local function nearest(points)
-  local here, bp, bd = D:PlayerPos(), nil, nil
-  for _, p in ipairs(points or {}) do
-    local d = here and here.i == p.i and D.Dist(here, p) or 1e7
-    if not bd or d < bd then bp, bd = p, d end
-  end
-  return bp, bd
+  local p, t = P.NearestPoint(points)
+  return p, t and t * 7
 end
 local function step(key, text, short, point, lines, tex)
   local task = { key = "farm:" .. key, farm = true, tex = tex, text = text, short = short, lines = lines, why = {} }
@@ -618,7 +619,8 @@ local function route()
       local left, all = FM.Left(d)
       if left > 0 then                             -- (those you took off the route: FM.Steps)
         local p, dist = nearest(D:Entrance(d.area))
-        list[#list + 1] = { d = d, left = left, all = all, p = p, i = i, here = here == d.area, far = (dist or 1e7) >= 1e7 }
+        local me = P.From()
+        list[#list + 1] = { d = d, left = left, all = all, p = p, i = i, here = here == d.area, far = not (p and me and me.i == p.i), way = dist }
       end
     end
     -- (the dungeon you're in, then the ones on your continent, most Reals first)
@@ -647,7 +649,7 @@ local function route()
     local p
     if f.item then
       local spots = {}
-      for _, npc in ipairs(D.db.vend and D.db.vend[f.item] or {}) do
+      for _, npc in ipairs(D:Sellers(f.item)) do
         local s = D.db.nfac and D.db.nfac[npc]
         if s == nil or s == "AH" or s == side() then for _, q in ipairs(D:Points("c" .. npc)) do if q.i == 0 or q.i == 1 then spots[#spots + 1] = q end end end
       end
@@ -735,8 +737,10 @@ function FM.Strip()
   end
   local go, v = FM.ToGo(f.fac, f.stand)
   return { icon = icon or "Interface\\Icons\\INV_BannerPVP_0" .. (side() == "H" and 1 or 2), name = f.item and Q.GearGuide.Name(f.item) or FM.FacName(f.fac), item = f.item,
-    part = min(1, max(0, v) / (FM.NEED[f.stand] or 42000)),
-    sub = L("%s: %s of %s for %s", FM.FacName(f.fac), FM.Num(max(0, v)), FM.Num(FM.NEED[f.stand] or 0), L[Q.Gear.STANDING[f.stand]]) .. (go > 0 and "" or " - " .. L["you have it"]) }
+    part = f.stand == 3 and (go > 0 and max(0, 1 - go / 6000) or 1) or min(1, max(0, v) / (FM.NEED[f.stand] or 42000)),
+    -- (up to Neutral from below: the way still to go)
+    sub = f.stand == 3 and FM.FacName(f.fac) .. ", " .. L[Q.Gear.STANDING[3]] .. ": " .. (go > 0 and L("%s to go", FM.Num(go)) or L["you have it"])
+      or L("%s: %s of %s for %s", FM.FacName(f.fac), FM.Num(max(0, v)), FM.Num(FM.NEED[f.stand] or 0), L[Q.Gear.STANDING[f.stand]]) .. (go > 0 and "" or " - " .. L["you have it"]) }
 end
 
 -- ------------------------------------------------------------------ the window: "Reals" (what to buy, bosses of the day), "Reputation"

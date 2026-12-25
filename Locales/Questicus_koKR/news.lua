@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "\"구매\"를 비롯한 모든 안내가 이제 정말 가장 가까운 곳을 고릅니다. 상인, 전문 기술 교관, 던전 입구, 퀘스트를 주는 인물을 이동 시간으로 비교합니다. 목록에 빠져 있던 상인(예: 오그리마의 실 상인)도 들어갔습니다."
 t["EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click."] = "큰 창 옆의 EyeKneed 구매 목록: \"of the Bear\"와 \"of Healing\"처럼 한 아이템의 두 버전이 전체 이름으로 표시되고, x는 클릭한 것만 지웁니다."
 t["Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need."] = "평판이 필요한 장비는 이제 어디서나 그 사실을 알려 줍니다: 전쟁노래 협곡 보급 장교의 18레벨과 20레벨 장비에 빠져 있던 평판 단계를 넣었고, 목록은 판매자보다 평판을 먼저 보여 주며, 아이템 툴팁은 아직 얼마나 필요한지 알려 줍니다."
 t["Item tooltips: pressing Shift shows which stats make the difference right away, without moving the mouse off the item and back."] = "아이템 툴팁: Shift를 누르면 어떤 능력치가 차이를 만드는지 바로 보입니다. 마우스를 아이템에서 뗐다가 다시 올릴 필요가 없습니다."

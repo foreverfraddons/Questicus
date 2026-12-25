@@ -880,7 +880,7 @@ local function onMerchant()
       end
     end
   end
-  if next(rows) then c.vendx[id] = { t = time(), i = rows } end
+  if next(rows) then c.vendx[id] = { t = time(), i = rows }; D:VendorSeen(id, rows) end
   if next(list) and not ccRecords() then list.t = time(); c.vend[id] = list end
 end
 Q:On("MERCHANT_SHOW", function() Q.After(0.3, function() pcall(onMerchant) end) end)

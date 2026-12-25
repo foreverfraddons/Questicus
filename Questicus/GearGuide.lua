@@ -407,7 +407,18 @@ end
 
 -- ------------------------------------------------------------------ leading you there
 -- the route goes to this quest first (a second click keeps it so: Tracker's focus is a switch)
+-- a quest that can't be begun yet, nor any before it: its first step instead - an item, a reputation, who gives it (HB.StepFirst)
 function GG.Focus(id)
+  local go = not Q.Quests.log[id] and Q.Hub and Q.Hub.StepFirst
+  if go then
+    for q in pairs(P.NeedChain(id) or {}) do
+      if Q.Quests.log[q] or Q.Quests:Available(q) and not Q.Attune.StartItem(q) then go = nil; break end
+    end
+  end
+  if go and go(id) then return end
+  GG.FocusOnly(id)
+end
+function GG.FocusOnly(id)
   local S = Q.Party
   if Q.char.focus == id or (S and S.Asks and S.Asks() and S.SyncFocus and S.SyncFocus() == id) then
     Q:Print(L["The route goes there first already."])
@@ -425,11 +436,7 @@ function GG.Dungeon(area)
 end
 -- somebody or something out in the world ("c123", "o123"): the nearest spot; nil: none known
 function GG.SpotOf(key)
-  local here, best, bd = D:PlayerPos(), nil, nil
-  for _, p in ipairs(D:Points(key)) do
-    if p.i == 0 or p.i == 1 then local d = here and D.Dist(here, p) or 0; if not bd or d < bd then best, bd = p, d end end
-  end
-  return best
+  return (P.NearestPoint(D:Points(key), function(p) return p.i == 0 or p.i == 1 end))
 end
 -- the arrow there; false: no spot known
 function GG.LeadTo(npc)
@@ -481,9 +488,8 @@ function GG.Go(id)
     elseif k == "d" and (a or 0) > 0 and GG.LeadTo(a) then return "way"
     elseif k == "v" and not ((b == 1 and side() == "H") or (b == 2 and side() == "A")) then
       -- (out in the world, not the one inside a battleground)
-      for _, p in ipairs(D:Points("c" .. a)) do
-        if (p.i == 0 or p.i == 1) and GG.WayTo(p, D:Name("c" .. a)) then return "vendor" end
-      end
+      local p = GG.SpotOf("c" .. a)
+      if p and GG.WayTo(p, D:Name("c" .. a)) then return "vendor" end
     elseif k == "p" then
       local h = GG.PVPHALL[side()]
       Q:Print(GG.Name(id) .. ": " .. GG.SrcText(s))

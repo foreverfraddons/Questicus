@@ -56,20 +56,11 @@ local function placeOf(key)
   return ok and p.i ~= 0 and p.i ~= 1 and type(z) == "string" and z ~= "" and z or nil, p.i ~= 0 and p.i ~= 1
 end
 local function nearest(keys)
-  local here, bp, bd, bk = D:PlayerPos(), nil, nil, nil
   -- (somebody in a dungeon: its entrance, when nobody stands outside)
   for _, inside in ipairs({ false, true }) do
-    for _, k in ipairs(keys) do
-      for _, p in ipairs(D:Points(k)) do
-        if p.i and (p.dungeon ~= nil) == inside and D:MapPos(p) then
-          local d = here and D.Dist(here, p) or 0
-          if not bd or d < bd then bp, bd, bk = p, d, k end
-        end
-      end
-    end
-    if bp then break end
+    local bp, bk = Q.Planner.NearestOf(keys, function(p) return (p.dungeon ~= nil) == inside and D:MapPos(p) ~= nil end)
+    if bp then return bp, bk end
   end
-  return bp, bk
 end
 local function leadTo(keys, tip) return nearest(keys) and { L["Lead me there"], PW.Lead(keys), tip } or nil end
 function PW.Lead(keys) return function() local p, k = nearest(keys); if p then GG.WayTo(p, D:Name(k)) end end end
@@ -116,10 +107,13 @@ local function getRecipe(spell, r)
     return L("The recipe is sold by %s.", names) .. (how == "vendor" and cost and cost > 0 and " " .. L("It costs %s.", PG.Coin(cost)) or "") .. (need and " " .. need or ""), { leadTo(keys, need) }
   elseif best.rank == 2 then
     local go = FM.ToGo(best.fac, best.stand)
-    local where = placeOf(best.sold[1].key)
-    local text = L("The recipe is sold by %s.", D:Name(best.sold[1].key) .. (where and ", " .. where or "")) .. " " .. FM.RepText(it)
+    local keys = {}
+    for i, s in ipairs(best.sold) do keys[i] = s.key end
+    local who = select(2, nearest(keys)) or keys[1]
+    local where = placeOf(who)
+    local text = L("The recipe is sold by %s.", D:Name(who) .. (where and ", " .. where or "")) .. " " .. FM.RepText(it)
     if go > 0 then return text, { { L["Farm rep"], function() FM.Rep(best.fac, best.stand, it); HB.Soon() end } } end
-    return text, { leadTo({ best.sold[1].key }) }
+    return text, { leadTo({ who }) }
   elseif best.rank == 3 then
     local s = best.drops[1]
     -- (from many: all in one place, or anywhere)

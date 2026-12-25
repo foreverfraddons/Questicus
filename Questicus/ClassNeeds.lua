@@ -108,12 +108,12 @@ local function placeOf(p)
 end
 -- the nearest spot of somebody out in the world, and how far; how many spots
 local function nearest(key)
-  local here, best, bd, n = D:PlayerPos(), nil, nil, 0
+  local here, best, bd, n = Q.Planner.From(), nil, nil, 0
   for _, p in ipairs(D:Points(key) or {}) do
     if (p.i == 0 or p.i == 1) and not p.dungeon then
       n = n + 1
-      -- (another continent: far away)
-      local d = here and (here.i == p.i and D.Dist(here, p) or 50000) or 0
+      -- (another continent: by the ship)
+      local d = here and Q.Flight:Rough(here, p) or 0
       if not bd or d < bd then best, bd = p, d end
     end
   end
@@ -159,14 +159,13 @@ function CN.Ways(item, n)
       function() shop(function() return GG.Shopping(item, n) end) end)
   end
   -- somebody who sells it
-  local vend, mobs, nodes = nil, {}, {}
+  local vend, mobs, nodes, shops = nil, {}, {}, {}
   local foe = Q.player.faction == "A" and "H" or "A"
   local lv = Q.player.level or 1
   for _, s in ipairs(D:ItemSources(item)) do
     local id = tonumber(s.key:sub(2))
     if s.vendor then
-      local p, d = nearest(s.key)
-      if p and D:Faction(id) ~= foe and (not vend or d < vend.d) then vend = { key = s.key, d = d, p = p } end
+      if D:Faction(id) ~= foe then shops[#shops + 1] = s.key end
     elseif not s.via then
       local p, d, spots = nearest(s.key)
       if p and s.key:sub(1, 1) == "o" then
@@ -181,20 +180,21 @@ function CN.Ways(item, n)
       end
     end
   end
-  -- (the cheapest one, when he is as near)
+  -- (the nearest who sells it to everybody, else the nearest at all)
   do
-    local _, who = PG.Vendor(item)
-    local p, d
-    if who then p, d = nearest("c" .. who) end
-    if p and (not vend or d < vend.d + 1500) then vend = { key = "c" .. who, d = d, p = p } end
+    local who, p, t = PG.Seller(item, n)
+    if who then vend = { key = "c" .. who, d = t * 7, p = p }
+    else
+      local q, k, s = Q.Planner.NearestOf(shops, Q.Planner.Outside)
+      if q then vend = { key = k, d = s * 7, p = q } end
+    end
   end
   if vend then
-    local cost, who = PG.Vendor(item)
-    if vend.key ~= "c" .. tostring(who) then cost = nil end
+    local cost = PG.PriceAt(item, tonumber(vend.key:sub(2)))
     -- (some sell it only to friends of theirs)
     local fac, stand = Q.Farm.RepOf(item)
     local rep = fac and Q.Farm.ToGo(fac, stand) > 0 and Q.Farm.RepText(item) or nil
-    add(L("Sold by %s", D:Name(vend.key) or "?") .. (cost and ", " .. PG.Coin(cost * n) or ""), (placeOf(vend.p) or "") .. (rep and "\n" .. rep or "") .. "\n" .. L["Click: lead me there"], function() lead(vend.key) end)
+    add(L("Sold by %s", D:Name(vend.key) or "?") .. (cost and ", " .. PG.Coin(cost * n) or ""), (placeOf(vend.p) or "") .. (rep and "\n" .. rep or "") .. "\n" .. L["Click: lead me there"], function() GG.WayTo(vend.p, D:Name(vend.key)) end)
   end
   -- (how long it takes: the way there, and the kills)
   local function cost(m) return m.d / 7 + (n / max(0.05, m.r)) * 25 end

@@ -2940,4 +2940,5 @@ QuesticusLocales.zhTW = {
   ["This item starts the quest. How often it turns up isn't known."] = "這件物品會開啟任務。出現的幾率未知。",
   ["The quest can't be taken without it."] = "沒有它就無法接取任務。",
   ["The quest needs this reputation first."] = "任務需要先達到這個聲望。",
+  ["nothing Questicus can lead you to for it yet"] = "Questicus 目前還沒有可以帶你去的地方",
 }

@@ -569,9 +569,10 @@ local function lead(p, name)
   if GG.WayTo(p, name) then HB.Say(L("The arrow leads you to %s.", name)) else Q:Print(L["EverArrow can't show the way there."]) end
 end
 local function nearest(list)
-  local here, best, bd = D:PlayerPos(), nil, nil
-  for _, m in ipairs(list) do local d = here and D.Dist(here, m.point) or 0; if not bd or d < bd then best, bd = m, d end end
-  return best
+  local l = {}
+  for _, m in ipairs(list) do if m.point then l[#l + 1] = { p = m.point, m = m } end end
+  local e = Q.Planner.NearestOfList(l)
+  return e and e.m or list[1]
 end
 local function questRow(c, y, w, id)
   local q, info = D:Quest(id) or {}, QS:Info(id)
