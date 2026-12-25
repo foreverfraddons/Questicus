@@ -404,10 +404,15 @@ function MU.Both()
   local m = ourMap()
   return muLoaded() and not Q.mapStandalone and m ~= nil and m.enabled ~= false
 end
+-- ... and Questicus Maps is really the one drawing now (not in dungeons, not with the game's gamepad interface)
+function MU.Drawing()
+  local OM = _G.QuesticusMapAPI
+  return OM and OM.IsStitched and OM.IsStitched() and true or false
+end
 -- the map's scale is another one than Questicus Maps set
 function MU.Held()
-  local OM, sc = _G.QuesticusMapAPI, WorldMapFrame and WorldMapFrame.ScrollContainer
-  if not (OM and OM.IsStitched and OM.IsStitched() and sc and sc.Child) or InCombatLockdown() then return false end
+  local sc = WorldMapFrame and WorldMapFrame.ScrollContainer
+  if not (MU.Drawing() and sc and sc.Child) or InCombatLockdown() then return false end
   local want, have = sc.currentScale, sc.Child:GetScale()
   if Q.Secret(want) or Q.Secret(have) or type(want) ~= "number" or type(have) ~= "number" or want <= 0 then return false end
   return math.abs(have - want) > want * 0.01
@@ -418,9 +423,12 @@ local function fightFirst()
   Q:Print(L["Not in combat."])
   return true
 end
-function MU.Ours()
+-- (what the button said when it was drawn, whatever was changed in MapUtils since: zoomOnly = its map zoom goes off,
+-- else MapUtils itself. WORLDMAPZOOM is its other wheel zoom, which takes over when One Map is off)
+function MU.Ours(zoomOnly)
   if fightFirst() then return end
-  if MU.OneMap() then _G.MAUTTAB.ONEMAP = false
+  if zoomOnly then
+    if type(_G.MAUTTAB) == "table" then _G.MAUTTAB.ONEMAP, _G.MAUTTAB.WORLDMAPZOOM = false, false end
   else
     local off = C_AddOns and C_AddOns.DisableAddOn or DisableAddOn
     if off then off("MapUtils") end
@@ -457,11 +465,11 @@ function MU.Ask()
     end
   end
   local one = MU.OneMap()
-  w.text:SetText(L["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] .. "\n\n" .. L["Which one should zoom it? Your interface reloads after the click."])
-  w.b[1]:SetText(one and L["Questicus Maps (turns off One Map in MapUtils)"] or L["Questicus Maps (turns MapUtils off)"])
+  w.text:SetText((one and "" or L["One Map is off, but MapUtils still holds the map's zoom."] .. "\n\n") .. L["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] .. "\n\n" .. L["Which one should zoom it? Your interface reloads after the click."])
+  w.b[1]:SetText(one and L["Questicus Maps (turns the zoom in MapUtils off)"] or L["Questicus Maps (turns MapUtils off)"])
   w.b[2]:SetText(L["MapUtils (turns Questicus Maps off)"])
   w.b[3]:SetText(L["Leave both on"])
-  w.b[1]:SetScript("OnClick", MU.Ours)
+  w.b[1]:SetScript("OnClick", function() MU.Ours(one) end)
   w.b[2]:SetScript("OnClick", MU.Theirs)
   w.b[3]:SetScript("OnClick", MU.Leave)
   local h = w.text:GetStringHeight()
@@ -470,7 +478,7 @@ function MU.Ask()
 end
 local muAsked, muHeld = false, 0
 local function muLook()
-  if muAsked or Q.db.mapClash == "both" or not MU.Both() or InCombatLockdown() then return end
+  if muAsked or Q.db.mapClash == "both" or not MU.Both() or not MU.Drawing() or InCombatLockdown() then return end
   if not (WorldMapFrame and WorldMapFrame:IsShown()) or (IsInInstance and IsInInstance()) then return end
   if not MU.OneMap() then
     -- (half a second of it: a zoom step of ours can be seen half done)
@@ -493,7 +501,10 @@ Q:On("PLAYER_LOGIN", function()
   end)
 end)
 Q:Command("mapzoom", "choose which addon zooms the world map when MapUtils is on too", function()
-  if MU.Both() then MU.Ask() else Q:Print(L["Only one addon zooms your world map: nothing to choose."]) end
+  local m = ourMap()
+  if MU.Both() and (MU.OneMap() or MU.Held()) then MU.Ask()
+  elseif m and m.enabled == false then Q:Print(L["Questicus Maps is off. /qc map turns it on again."])
+  else Q:Print(L["Only one addon zooms your world map: nothing to choose."]) end
 end)
 
 -- ------------------------------------------------------------------ map zoom trace (/qc maptrace)
