@@ -1826,7 +1826,7 @@ QuesticusLocales.zhTW = {
   ["Protection"] = "防護",
   ["Holy"] = "神聖",
   ["Retribution"] = "惩戒",
-  ["Beast Mastery"] = "野獸控製",
+  ["Beast Mastery"] = "野獸控制",
   ["Marksmanship"] = "射擊",
   ["Survival"] = "生存",
   ["Survival (melee)"] = "生存（近戰）",
@@ -2949,7 +2949,7 @@ QuesticusLocales.zhTW = {
   ["Both stay on. /qc mapzoom asks again."] = "兩個都保持開啟。輸入 /qc mapzoom 可再次詢問。",
   ["Only one addon zooms your world map: nothing to choose."] = "只有一個插件在縮放你的世界地圖：無需選擇。",
   ["Two addons zoom your map"] = "兩個插件在縮放你的地圖",
-  ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map 已關閉，但 MapUtils 仍在控製地圖縮放。",
+  ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map 已關閉，但 MapUtils 仍在控制地圖縮放。",
   ["Questicus Maps (turns the zoom in MapUtils off)"] = "Questicus Maps（關閉 MapUtils 的縮放）",
   ["Questicus Maps is off. /qc map turns it on again."] = "Questicus Maps 已關閉。輸入 /qc map 可重新開啟。",
 }
