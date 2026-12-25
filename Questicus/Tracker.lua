@@ -64,17 +64,6 @@ local function row(i)
   if r then return r end
   r = CreateFrame("Button", nil, body)
   if r.RegisterForClicks then r:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-  -- (dungeon mode: the dungeon's quests sit on a purple band)
-  r.tint = r:CreateTexture(nil, "BACKGROUND")
-  r.tint:SetAllPoints()
-  r.tint:SetColorTexture(0.55, 0.3, 0.85, 0.14)
-  r.tint:Hide()
-  r.edge = r:CreateTexture(nil, "BORDER")
-  r.edge:SetPoint("TOPLEFT", 0, 0)
-  r.edge:SetPoint("BOTTOMLEFT", 0, 0)
-  r.edge:SetWidth(2)
-  r.edge:SetColorTexture(0.75, 0.45, 1, 0.9)
-  r.edge:Hide()
   r.text = T.Text(r, 12, T.c.text)
   r.text:SetPoint("LEFT", 4, 0)
   r.text:SetPoint("RIGHT", -4, 0)
@@ -158,23 +147,14 @@ function TR:Refresh()
   local bandTop, bandBottom
   -- one purple band behind the whole dungeon group, with a solid line down its left side
   if not TR.band then
-    TR.band = body:CreateTexture(nil, "BACKGROUND")
-    TR.band:SetColorTexture(0.55, 0.3, 0.85, 0.14)
-    -- a line down the left, along the bottom and up the right (open at the top, under the name)
-    TR.bandEdge = body:CreateTexture(nil, "BORDER")
-    TR.bandEdge:SetColorTexture(0.75, 0.45, 1, 0.9)
-    TR.bandEdge:SetWidth(2)
-    TR.bandRight = body:CreateTexture(nil, "BORDER")
-    TR.bandRight:SetColorTexture(0.75, 0.45, 1, 0.9)
-    TR.bandRight:SetWidth(2)
-    TR.bandBottom = body:CreateTexture(nil, "BORDER")
-    TR.bandBottom:SetColorTexture(0.75, 0.45, 1, 0.9)
-    TR.bandBottom:SetHeight(2)
+    TR.band = CreateFrame("Frame", nil, body)
+    TR.band:SetFrameLevel(body:GetFrameLevel() or 1)
+    T.RFill(TR.band, { 0.55, 0.3, 0.85, 0.14 }, 4)
+    T.Border(TR.band, { 0.75, 0.45, 1, 0.9 }, 4)
   end
   local function put(text, right, h, data, bar)
     n = n + 1
     local r = row(n)
-    r.tint:Hide(); r.edge:Hide()
     TR.rowData[r] = data
     r:SetHeight(h)
     r.text:SetFont(T.FONT, data and data.header and fs or (fs - 1), "")
@@ -275,16 +255,10 @@ function TR:Refresh()
   end
   if band then bandBottom = y end
   band = false
-  for _, t in ipairs({ TR.band, TR.bandEdge, TR.bandRight, TR.bandBottom }) do t:ClearAllPoints(); t:SetShown(bandTop ~= nil and bandBottom ~= nil) end
+  TR.band:ClearAllPoints(); TR.band:SetShown(bandTop ~= nil and bandBottom ~= nil)
   if bandTop and bandBottom then
     TR.band:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -bandTop)
     TR.band:SetPoint("BOTTOMRIGHT", body, "TOPRIGHT", 0, -bandBottom)
-    TR.bandEdge:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -bandTop)
-    TR.bandEdge:SetPoint("BOTTOMLEFT", body, "TOPLEFT", 0, -bandBottom)
-    TR.bandRight:SetPoint("TOPRIGHT", body, "TOPRIGHT", 0, -bandTop)
-    TR.bandRight:SetPoint("BOTTOMRIGHT", body, "TOPRIGHT", 0, -bandBottom)
-    TR.bandBottom:SetPoint("BOTTOMLEFT", body, "TOPLEFT", 0, -bandBottom)
-    TR.bandBottom:SetPoint("BOTTOMRIGHT", body, "TOPRIGHT", 0, -bandBottom)
   end
   if #added > 0 then
     put(Q.Color(T.HEX.dim, L["Added to your route"]), nil, fs + 6, nil)

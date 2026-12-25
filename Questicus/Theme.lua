@@ -34,7 +34,7 @@ T.ToHex = tohex
 -- ------------------------------------------------------------------ the look you pick (Options > Look)
 -- Everything drawn in a theme colour is remembered (fills, borders, texts, window headers) and
 -- recoloured when the look changes: a theme, the borders, the corners, the transparency or a colour of
--- your own from the colour wheel. Q.db.look = { theme, border, square, alpha, colors = { [role] = {r, g, b} } }.
+-- your own from the colour wheel. Q.db.look = { theme, border, corners, alpha, colors = { [role] = {r, g, b} } }.
 local BASE = {}
 for k, v in pairs(T.c) do BASE[k] = { v[1], v[2], v[3], v[4] } end
 local function theme(t)
@@ -45,7 +45,7 @@ end
 T.THEMES = {
   -- (user 2026-12-22: "make the ellesmere theme the main theme ... and the classic questicus can stay")
   { "ellesmere", "EllesmereUI", "Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.",
-    theme({ bg = "131210", bg2 = "1d1e20", line = "3a3632", accent = "e0a87f", gold = "f0c060", text = "ffffff", dim = "a6a6a6", good = "40ff59", head1 = "0c0b0a", head2 = "070707" }), square = true },
+    theme({ bg = "131210", bg2 = "1d1e20", line = "3a3632", accent = "e0a87f", gold = "f0c060", text = "ffffff", dim = "a6a6a6", good = "40ff59", head1 = "0c0b0a", head2 = "070707" }), corners = "slight" },
   { "classic", "Classic", "Questicus' warm look - or Command Center's colours when it's installed." },
   { "midnight", "Midnight", nil, theme({ bg = "0c121d", bg2 = "141d2e", line = "2f4a6b", accent = "6cc5ff", gold = "9ed0ff", text = "e6eefc", dim = "8ea3bf", head1 = "1b2a42", head2 = "0e1522" }) },
   { "forest", "Forest", nil, theme({ bg = "0e1810", bg2 = "16241a", line = "3d5c3a", accent = "d9c36a", gold = "d9c36a", text = "e8f0dc", dim = "9db08f", head1 = "22381f", head2 = "101b11" }) },
@@ -62,17 +62,24 @@ T.ROLES = {
 T.SEE_THROUGH = { QuesticusGuide = true, QuesticusTracker = true, QuesticusCollectibles = true,
   QuesticusDetails = true, QuesticusDungeons = true, QuesticusDungeon = true }
 local skinned, allSets, bars = setmetatable({}, { __mode = "k" }), {}, {}
+local roundIcons, corners = {}, nil          -- (icons with rounded corners; the corners drawn now)
 local ccColors
 T.CLASSIC = BASE
 T.MAIN = "ellesmere"
 function T.ThemeKey() return T.Look().theme or T.MAIN end
--- square corners: what you picked, else what the theme has
-function T.Square()
+-- the corners: what you picked, else what the theme has. "slight" (user 2026-12-24: "add a slight rounding to all corners across the whole
+-- addon, I don't like the sharp corners look"), "round" or "square"
+T.CORNERS = { { "slight", "Slight" }, { "round", "Rounded" }, { "square", "Square" } }
+function T.Corners()
   local look = T.Look()
-  if look.square ~= nil then return look.square and true or false end
-  for _, t in ipairs(T.THEMES) do if t[1] == T.ThemeKey() then return t.square == true end end
-  return false
+  for _, c in ipairs(T.CORNERS) do if look.corners == c[1] then return c[1] end end
+  -- (a choice from before there were three)
+  if look.square ~= nil then return look.square and "square" or "round" end
+  if Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look() then return "slight" end
+  for _, t in ipairs(T.THEMES) do if t[1] == T.ThemeKey() then return t.corners or "round" end end
+  return "round"
 end
+function T.SetCorners(v) local look = T.Look(); look.corners, look.square = v, nil end
 function T.Look()
   local db = Q.db
   if not db then return {} end
@@ -100,7 +107,7 @@ function T.Apply()
   for k, v in pairs(BASE) do src[k] = v end
   local th
   for _, t in ipairs(T.THEMES) do if t[1] == T.ThemeKey() then th = t[4] end end
-  -- Ellesmere mode: EllesmereUI's look (its accent colour, flat dark panels, its font, square corners)
+  -- Ellesmere mode: EllesmereUI's look (its accent colour, flat dark panels, its font)
   local em = Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()
   if em then th = Q.Ellesmere.Colors() end
   for k, v in pairs(th or ccColors or {}) do src[k] = v end
@@ -162,12 +169,10 @@ function T.Apply()
       end
     end
   end
-  -- corners: rounded (as drawn) or nearly square (always square in Ellesmere mode, as its panels are)
-  local square = (T.Square() or em) and true or false
-  for _, s in ipairs(allSets) do
-    local want = square and math.min(2, s.r0) or s.r0
-    if s.r ~= want or s.sq ~= square then s.r, s.sq = want, square; pcall(s.Layout, s) end
-  end
+  -- corners
+  corners = T.Corners()
+  for _, s in ipairs(allSets) do pcall(s.Layout, s) end
+  for _, m in pairs(roundIcons) do T.RoundIcon(m.icon, m.edge, m.plain) end
   for _, b in ipairs(bars) do pcall(b.paint) end
   if Q.Send and Q.ready then Q:Send("QC_LOOK") end
 end
@@ -210,14 +215,13 @@ end
 
 local function rgba(t) return t[1], t[2], t[3], t[4] or 1 end
 
--- Rounded corners, the same way Command Center draws them: a 9-slice of Media\rfill (fill) and
--- Media\redge1 / redge2 (border), 64px textures with a 24px corner region.
-local RC = 24 / 64
-local SLICE = {
-  TL = { 0, RC, 0, RC }, T = { RC, 1 - RC, 0, RC }, TR = { 1 - RC, 1, 0, RC },
-  L = { 0, RC, RC, 1 - RC }, C = { RC, 1 - RC, RC, 1 - RC }, R = { 1 - RC, 1, RC, 1 - RC },
-  BL = { 0, RC, 1 - RC, 1 }, B = { RC, 1 - RC, 1 - RC, 1 }, BR = { 1 - RC, 1, 1 - RC, 1 },
-}
+-- A box with rounded corners is put together from pieces. A fill: four corners, a strip between the upper two, one between the lower two, and
+-- the middle. A border: four plain lines of whole screen pixels and four arcs just as thick. Media/corners (tools/draw_corners.py) has every
+-- corner from 1 to 24 pixels in its own size (a column each; first row filled, then arcs 1 to 7 pixels thick), so a corner is drawn pixel for
+-- pixel: nothing is blurred, no side goes missing. (Bigger ones: the 24 enlarged; its rim keeps what's beside it out.)
+local MOST = 24
+local FLIP = { TL = { false, false }, TR = { true, false }, BL = { false, true }, BR = { true, true } }
+local FILL, EDGE = { "C", "T", "B", "TL", "TR", "BL", "BR" }, { "T", "B", "L", "R", "TL", "TR", "BL", "BR" }
 T.RADIUS = 6
 -- n pixels of the screen in the units of frame f: a thinner line falls between two pixels and is gone on one side or the other
 -- (user 2026-12-24: "clean up the borders of boxes")
@@ -225,76 +229,98 @@ local function scaleOf(f)
   local s = f and f.GetEffectiveScale and f:GetEffectiveScale()
   return type(s) == "number" and not Q.Secret(s) and s > 0 and s or 1
 end
-function T.Px(n, f)
+local function pixel(f)
   local _, h = nil, nil
   if GetPhysicalScreenSize then _, h = GetPhysicalScreenSize() end
-  local one = 768 / (type(h) == "number" and h > 0 and h or 768) / scaleOf(f)
+  return 768 / (type(h) == "number" and h > 0 and h or 768) / scaleOf(f)
+end
+function T.Px(n, f)
+  local one = pixel(f)
   return math.max(1, math.floor((n or 1) / one + 0.5)) * one
 end
--- a set of 9 textures that acts like one: :SetVertexColor, :Show, :Hide, :SetShown. Square corners (sq): the picture isn't pressed
--- into two units, a border is four plain lines of whole pixels and a fill one plain surface.
+-- a set of textures that acts like one: :SetVertexColor, :Show, :Hide, :SetShown
 local Set = {}
 Set.__index = Set
-local LINES = { T = true, B = true, L = true, R = true }
-function Set:Uses(k) if not self.sq then return true end if self.p.C then return k == "C" end return LINES[k] == true end
+function Set:Uses(k) if self.n > 0 then return true end if self.fill then return k == "C" end return #k == 1 end
 function Set:SetVertexColor(r, g, b, a)
   -- (the window got another size by its scale: a pixel is something else now)
-  if self.sq and not self.p.C and scaleOf(self.f) ~= self.scale then self:Layout() end
+  if scaleOf(self.f) ~= self.scale then self:Layout() end
   for _, t in pairs(self.p) do t:SetVertexColor(r, g, b, a or 1) end
 end
+function Set:SetAlpha(a) for _, t in pairs(self.p) do t:SetAlpha(a) end end
 function Set:SetShown(on) self.on = on and true or false; for k, t in pairs(self.p) do t:SetShown(self.on and self:Uses(k)) end end
 function Set:Show() self:SetShown(true) end
 function Set:Hide() self:SetShown(false) end
-function Set:GetVertexColor() local t = self.p.TL or self.p.T; if t then return t:GetVertexColor() end end
-function Set:Layout()
-  local f, r, i, p = self.f, self.r, self.inset, self.p
-  self.scale = scaleOf(f)
-  if self.sq ~= self.was then
-    self.was = self.sq
-    for k, t in pairs(p) do
-      if self.sq then t:SetTexture(WHITE); t:SetTexCoord(0, 1, 0, 1)
-      else local tc = SLICE[k]; t:SetTexture(Q.MEDIA .. self.file); t:SetTexCoord(tc[1], tc[2], tc[3], tc[4]) end
-    end
-    self:SetShown(self.on)
-  end
-  if self.sq then
-    for k, t in pairs(p) do if self:Uses(k) then t:ClearAllPoints() end end
-    if p.C then p.C:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i); p.C:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i) return end
-    local th = T.Px(self.thick, f)
-    p.T:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i); p.T:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i); p.T:SetHeight(th)
-    p.B:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i); p.B:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i); p.B:SetHeight(th)
-    -- (between the two: see-through corners aren't drawn twice)
-    p.L:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i - th); p.L:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i + th); p.L:SetWidth(th)
-    p.R:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i - th); p.R:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i + th); p.R:SetWidth(th)
-    return
-  end
-  local w, h = f:GetWidth() or 0, f:GetHeight() or 0
-  if w > 0 and h > 0 then r = math.max(1, math.min(r, math.floor(math.min(w, h) / 2))) end
-  local function P(t, ...) if t then t:ClearAllPoints(); t:SetPoint(...) end end
-  P(p.TL, "TOPLEFT", f, "TOPLEFT", i, -i); p.TL:SetSize(r, r)
-  P(p.TR, "TOPRIGHT", f, "TOPRIGHT", -i, -i); p.TR:SetSize(r, r)
-  P(p.BL, "BOTTOMLEFT", f, "BOTTOMLEFT", i, i); p.BL:SetSize(r, r)
-  P(p.BR, "BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i); p.BR:SetSize(r, r)
-  for _, k in ipairs({ "T", "B", "L", "R", "C" }) do if p[k] then p[k]:ClearAllPoints() end end
-  p.T:SetPoint("TOPLEFT", p.TL, "TOPRIGHT"); p.T:SetPoint("BOTTOMRIGHT", p.TR, "BOTTOMLEFT")
-  p.B:SetPoint("TOPLEFT", p.BL, "TOPRIGHT"); p.B:SetPoint("BOTTOMRIGHT", p.BR, "BOTTOMLEFT")
-  p.L:SetPoint("TOPLEFT", p.TL, "BOTTOMLEFT"); p.L:SetPoint("BOTTOMRIGHT", p.BL, "TOPRIGHT")
-  p.R:SetPoint("TOPLEFT", p.TR, "BOTTOMLEFT"); p.R:SetPoint("BOTTOMRIGHT", p.BR, "TOPRIGHT")
-  if p.C then p.C:SetPoint("TOPLEFT", p.TL, "BOTTOMRIGHT"); p.C:SetPoint("BOTTOMRIGHT", p.BR, "TOPLEFT") end
+function Set:GetVertexColor() local t = self.p.C or self.p.T; if t then return t:GetVertexColor() end end
+-- how round, in the frame's units
+function Set:Radius()
+  corners = corners or T.Corners()
+  if corners == "square" then return 0 elseif corners == "slight" then return self.r0 >= 9 and 5 or math.min(4, self.r0) end
+  return self.r0
 end
-local function slices(f, file, layer, sub, radius, inset, noCenter)
-  local s = setmetatable({ f = f, r = radius or T.RADIUS, inset = inset or 0, p = {}, file = file, thick = file == "redge2" and 2 or 1, on = true, was = false }, Set)
-  for k, tc in pairs(SLICE) do
-    if not (noCenter and k == "C") then
-      local t = f:CreateTexture(nil, layer, nil, sub)
-      t:SetTexture(Q.MEDIA .. file)
-      t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
-      s.p[k] = t
+function Set:Layout()
+  local f, i, p = self.f, self.inset, self.p
+  -- (px: a pixel of the screen; one: a thin line, on a big screen two or three of them)
+  local px, r = pixel(f), self:Radius()
+  -- (three at most: the arcs of a thick border go up to 7 pixels)
+  local k = math.min(3, math.floor(T.Px(1, f) / px + 0.5))
+  local one = k * px
+  -- (in screen pixels; a small box: no more than half of it)
+  local n = r > 0 and math.max(2 * k, math.floor(r / px + 0.5)) or 0
+  local w, h = f:GetWidth(), f:GetHeight()
+  if type(w) == "number" and type(h) == "number" and not Q.Secret(w) and not Q.Secret(h) and w > 0 and h > 0 then
+    n = math.max(0, math.min(n, math.floor((math.min(w, h) / 2 - i) / px + 0.001)))
+    if n < 2 * k then n = 0 end
+  end
+  -- (its pieces hang on the frame's sides: another size alone changes nothing)
+  local scale = scaleOf(f)
+  if self.n == n and self.scale == scale and self.one == one then return end
+  self.n, self.scale, self.one = n, scale, one
+  r = n * px
+  self.rr = r
+  local lines = n > 0 and n <= self.thick * k and 1 or self.thick
+  local th = lines * one
+  local m = math.max(1, math.min(n, MOST))
+  local row = self.fill and 0 or math.max(1, math.min(7, math.floor(lines * k * m / math.max(n, 1) + 0.5)))
+  local u0, v0 = (m * (m - 1) / 2 + 2 * (m - 1) + 1) / 512, (row * 32 + 1) / 256
+  local u1, v1 = u0 + m / 512, v0 + m / 256
+  for part, t in pairs(p) do
+    t:ClearAllPoints()
+    if FLIP[part] and n > 0 then
+      local x, y = FLIP[part][1], FLIP[part][2]
+      t:SetTexCoord(x and u1 or u0, x and u0 or u1, y and v1 or v0, y and v0 or v1)
+      t:SetSize(r, r)
     end
   end
-  s.r0 = s.r
-  s.sq = (T.Square() or Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look()) and true or false
-  if s.sq then s.r = math.min(2, s.r0) end
+  if n > 0 then
+    p.TL:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i); p.TR:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i)
+    p.BL:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i); p.BR:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i)
+  end
+  if self.fill then
+    p.C:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i - r); p.C:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i + r)
+    p.T:SetPoint("TOPLEFT", f, "TOPLEFT", i + r, -i); p.T:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i - r, -i); p.T:SetHeight(math.max(one, r))
+    p.B:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i + r, i); p.B:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i - r, i); p.B:SetHeight(math.max(one, r))
+  else
+    -- (square: the lines at the sides stand between the other two, see-through corners aren't drawn twice)
+    local e = n > 0 and r or th
+    local x = n > 0 and r or 0
+    p.T:SetPoint("TOPLEFT", f, "TOPLEFT", i + x, -i); p.T:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i - x, -i); p.T:SetHeight(th)
+    p.B:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i + x, i); p.B:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i - x, i); p.B:SetHeight(th)
+    p.L:SetPoint("TOPLEFT", f, "TOPLEFT", i, -i - e); p.L:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", i, i + e); p.L:SetWidth(th)
+    p.R:SetPoint("TOPRIGHT", f, "TOPRIGHT", -i, -i - e); p.R:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -i, i + e); p.R:SetWidth(th)
+  end
+  self:SetShown(self.on)
+end
+-- kind: "fill", or how many pixels thick the border is
+-- on: the frame that draws it, where f is only the place
+local function slices(f, kind, layer, sub, radius, inset, on)
+  local fill = kind == "fill"
+  local s = setmetatable({ f = f, r0 = radius or T.RADIUS, inset = inset or 0, p = {}, fill = fill, thick = fill and 1 or kind, on = true, n = -1 }, Set)
+  for _, k in ipairs(fill and FILL or EDGE) do
+    local t = (on or f):CreateTexture(nil, layer, nil, sub)
+    t:SetTexture(FLIP[k] and Q.MEDIA .. "corners" or WHITE)
+    s.p[k] = t
+  end
   allSets[#allSets + 1] = s
   s:Layout()
   if f.HookScript then f:HookScript("OnSizeChanged", function() s:Layout() end) end
@@ -303,7 +329,7 @@ end
 T.Slices = slices
 -- the lines measured again: a window got another scale (only those it changed), or the screen another size (all)
 function T.Measure(all)
-  for _, s in ipairs(allSets) do if s.sq and not s.p.C and (all or scaleOf(s.f) ~= s.scale) then pcall(s.Layout, s) end end
+  for _, s in ipairs(allSets) do if all or scaleOf(s.f) ~= s.scale then pcall(s.Layout, s) end end
 end
 for _, e in ipairs({ "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do Q:On(e, function() Q.Throttle("pixels", 0.5, function() T.Measure(true) end) end) end
 -- a window's scale: always through here, for the lines in it
@@ -315,22 +341,63 @@ end
 
 -- rounded fill (returns a set that takes SetVertexColor like a texture)
 function T.RFill(f, color, radius, layer, sub, inset)
-  local s = slices(f, "rfill", layer or "BACKGROUND", sub or -8, radius, inset)
+  local s = slices(f, "fill", layer or "BACKGROUND", sub or -8, radius, inset)
   s:SetVertexColor(rgba(color))
   skin(s, color)
   return s
 end
 
+-- a row or button lights up under the mouse: rounded too; returns the set (its colour can be changed)
+function T.Glow(f, alpha, radius, inset)
+  local s = slices(f, "fill", "HIGHLIGHT", 0, radius or 4, inset)
+  s:SetVertexColor(1, 1, 1, alpha or 0.07)
+  return s
+end
+
 -- rounded border (thick = 2 for windows, like Command Center)
 function T.Border(f, color, radius, thick)
-  local s = slices(f, (thick and thick >= 2) and "redge2" or "redge1", "BORDER", 7,
-    radius or ((thick and thick >= 2) and 8 or T.RADIUS), 0, true)
+  local s = slices(f, thick and thick >= 2 and 2 or 1, "BORDER", 7, radius or ((thick and thick >= 2) and 8 or T.RADIUS), 0)
   s:SetVertexColor(rgba(color or T.c.line))
   skin(s, color or T.c.line)
   f.__border = { s }
   return s
 end
 
+-- an icon with an edge of its own: rounded corners by a mask as big as it is. Called again when the corners change; does nothing twice
+local MASK = Q.MEDIA .. "box"
+-- the part of its picture an icon shows: always through here for a rounded one (the client doesn't let it change under a mask)
+function T.IconCoord(icon, l, r, t, b)
+  local e = roundIcons[icon]
+  if not e then icon:SetTexCoord(l, r, t, b); return end
+  local c = e.coord
+  if c and c[1] == l and c[2] == r and c[3] == t and c[4] == b then return end
+  local on = e.on
+  if on and pcall(icon.RemoveMaskTexture, icon, e.mask) then e.on = false end
+  if pcall(icon.SetTexCoord, icon, l, r, t, b) then e.coord = { l, r, t, b } end
+  if on and not e.on and pcall(icon.AddMaskTexture, icon, e.mask) then e.on = true end
+end
+-- (a small plain square: rounded the same way)
+function T.BoxTexture() corners = corners or T.Corners(); return corners == "square" and WHITE or MASK end
+-- edge: the black square behind it; plain: this time without (a board's pictures are used again for other things)
+function T.RoundIcon(icon, edge, plain)
+  local e = roundIcons[icon]
+  edge = edge or e and e.edge
+  if edge then edge:SetTexture(T.BoxTexture()) end
+  if not e then
+    if plain then return end
+    local f = icon.GetParent and icon:GetParent()
+    if not (f and f.CreateMaskTexture and icon.AddMaskTexture) then return end
+    local ok, m = pcall(f.CreateMaskTexture, f)
+    if not ok or not m or not pcall(m.SetTexture, m, MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then return end
+    m:SetAllPoints(icon)
+    e = { icon = icon, mask = m, on = false, edge = edge }
+    roundIcons[icon] = e
+  end
+  corners = corners or T.Corners()
+  e.plain = plain
+  local want = corners ~= "square" and not plain
+  if e.on ~= want and pcall(want and icon.AddMaskTexture or icon.RemoveMaskTexture, icon, e.mask) then e.on = want end
+end
 function T.SetBorderColor(f, r, g, b, a)
   for _, l in ipairs(f.__border or {}) do l:SetVertexColor(r, g, b, a or 1) end
 end
@@ -385,22 +452,23 @@ function T.Window(name, w, h, title, store)
   T.Border(f, T.c.line, 8, 2)
   local outer = CreateFrame("Frame", nil, f)
   outer:SetPoint("TOPLEFT", -1, 1); outer:SetPoint("BOTTOMRIGHT", 1, -1)
-  slices(outer, "redge1", "BORDER", 6, 9, 0, true):SetVertexColor(0, 0, 0, 1)
+  slices(outer, 1, "BORDER", 6, 9, 0):SetVertexColor(0, 0, 0, 1)
   f.outer = outer
   local bar = CreateFrame("Frame", nil, f)
   bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(24)
   -- header band: rounded top row + gradient body
   local h1, h2 = T.c.head1 or T.c.bg2, T.c.head2 or T.c.bg
-  local cap = slices(bar, "rfill", "ARTWORK", 0, 6, 2)
-  -- (always the rounded pieces: with square corners they are away and the band begins at the top)
-  cap.sq, cap.r = false, cap.r0
-  cap:Layout()
-  for _, k in ipairs({ "L", "C", "R", "BL", "B", "BR" }) do cap.p[k]:Hide() end
+  local cap = slices(bar, "fill", "ARTWORK", 0, 6, 2)
+  -- (only its top row: under it the band's own surface)
+  function cap:Uses(k) return self.n > 0 and (k == "T" or k == "TL" or k == "TR") end
+  cap:SetShown(true)
   for _, k in ipairs({ "TL", "T", "TR" }) do cap.p[k]:SetVertexColor(h1[1], h1[2], h1[3], 1) end
-  cap.Layout = function() end   -- only the top row is used: keep it as built
   local bt = bar:CreateTexture(nil, "ARTWORK")
   bt:SetTexture(WHITE); bt:SetVertexColor(rgba(T.c.bg2))
-  bt:SetPoint("TOPLEFT", 2, -8); bt:SetPoint("BOTTOMRIGHT", -2, 0)
+  bt:SetPoint("BOTTOMRIGHT", -2, 0)
+  local lay = cap.Layout
+  function cap:Layout() lay(self); bt:SetPoint("TOPLEFT", 2, -2 - (self.rr or 0)) end
+  cap:Layout()
   if CreateColor and bt.SetGradient then
     pcall(bt.SetGradient, bt, "VERTICAL", CreateColor(h2[1], h2[2], h2[3], 1), CreateColor(h1[1], h1[2], h1[3], 1))
   end
@@ -417,9 +485,6 @@ function T.Window(name, w, h, title, store)
       pcall(bt.SetGradient, bt, "VERTICAL", CreateColor(t2[1], t2[2], t2[3], a), CreateColor(t1[1], t1[2], t1[3], a))
     end
     acc:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], T.c.line[4] or 1)
-    local sq = T.Square() or Q.Ellesmere and Q.Ellesmere.Look and Q.Ellesmere.Look() or false
-    for _, k in ipairs({ "TL", "T", "TR" }) do cap.p[k]:SetShown(not sq) end
-    bt:SetPoint("TOPLEFT", 2, sq and -2 or -8)
   end
   f.cap, f.band = cap, bt
   bars[#bars + 1] = { paint = paint }
@@ -516,9 +581,7 @@ function T.IconButton(parent, icon, size, tip)
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetAllPoints()
   b.icon:SetTexture(icon)
-  b:SetHighlightTexture(WHITE)
-  local hl = b:GetHighlightTexture()
-  if hl then hl:SetVertexColor(1, 1, 1, 0.15) end
+  T.Glow(b, 0.15, 3)
   b.tip = tip
   b:SetScript("OnEnter", function(s)
     if s.tip then
@@ -663,12 +726,9 @@ function T.Swatch(parent, label, get, set, reset, w, snapshot)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   local box = CreateFrame("Frame", nil, b)
   box:SetSize(20, 20); box:SetPoint("LEFT", 0, 0)
-  local chk = box:CreateTexture(nil, "BACKGROUND")
-  chk:SetTexture(WHITE); chk:SetVertexColor(0, 0, 0, 1); chk:SetAllPoints()
-  b.color = box:CreateTexture(nil, "ARTWORK")
-  b.color:SetTexture(WHITE)
-  b.color:SetPoint("TOPLEFT", 2, -2); b.color:SetPoint("BOTTOMRIGHT", -2, 2)
-  T.Border(box, T.c.line, 3)
+  T.RFill(box, { 0, 0, 0, 1 }, 4)
+  b.color = T.RFill(box, { 1, 1, 1, 1 }, 3, "ARTWORK", 0, 2)
+  T.Border(box, T.c.line, 4)
   b.label = T.Text(b, 11)
   b.label:SetPoint("LEFT", box, "RIGHT", 6, 0)
   b.label:SetText(Q.L[label])
@@ -701,14 +761,17 @@ function T.Bar(parent, w, h)
   local f = CreateFrame("Frame", nil, parent)
   f:SetSize(w, h)
   T.RFill(f, { T.c.bg[1] * 0.5, T.c.bg[2] * 0.5, T.c.bg[3] * 0.5, 1 }, math.max(1, math.floor(h / 2)))
-  f.fill = f:CreateTexture(nil, "ARTWORK")
-  f.fill:SetTexture(WHITE)
+  local part = CreateFrame("Frame", nil, f)
+  part:EnableMouse(false)
+  -- (follows the look: theme, your colours, Ellesmere mode; drawn on the bar itself, so words on the bar stay on top)
+  f.fill = slices(part, "fill", "ARTWORK", 0, math.max(1, math.floor(h / 2)), 0, f)
   f.fill:SetVertexColor(rgba(T.c.accent))
-  skin(f.fill, T.c.accent)             -- (follows the look: theme, your colours, Ellesmere mode)
-  f.fill:SetPoint("TOPLEFT"); f.fill:SetPoint("BOTTOMLEFT")
+  skin(f.fill, T.c.accent)
+  part:SetPoint("TOPLEFT"); part:SetPoint("BOTTOMLEFT")
   function f:SetValue(p)
     p = math.max(0, math.min(1, p or 0))
-    self.fill:SetWidth(math.max(0.001, (self:GetWidth() or w) * p))
+    part:SetWidth(math.max(0.001, (self:GetWidth() or w) * p))
+    self.fill:SetShown(p > 0)
   end
   f:SetValue(0)
   return f

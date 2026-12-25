@@ -741,7 +741,7 @@ local page, rows, nRow, y = "reals", {}, 0, 0
 FM.fold = {}
 local function newRow(i)
   local r = CreateFrame("Button", nil, win.body)
-  r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.06)
+  r.hl = T.Glow(r, 0.06)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.name = T.Text(r, 12, T.c.text); r.name:SetWordWrap(false)
   r.sub = T.Text(r, 10, T.c.dim); r.sub:SetWordWrap(false)

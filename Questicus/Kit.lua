@@ -125,8 +125,9 @@ end
 -- a texture on the ink layer; o = { coord = {l, r, t, b}, color, alpha, grey, h = height, sub }
 function K:Icon(x, y, s, tex, border, o)
   if border then
-    local b = self:Take("edge", function(c) local t = c.ink:CreateTexture(nil, "BACKGROUND"); t:SetTexture(WHITE); return t end)
+    local b = self:Take("edge", function(c) return c.ink:CreateTexture(nil, "BACKGROUND") end)
     local k = border == true and { 0, 0, 0, 1 } or col(border)
+    b:SetTexture(T.BoxTexture())
     b:SetVertexColor(k[1], k[2], k[3], o and o.alpha or 1)
     b:SetPoint("TOPLEFT", self.body, "TOPLEFT", x - 1, -y + 1)
     b:SetSize(s + 2, (o and o.h or s) + 2)
@@ -134,11 +135,12 @@ function K:Icon(x, y, s, tex, border, o)
   -- (sub: which one lies on top where pictures overlap - the pieces of a map, its pins)
   local sub = o and o.sub or 0
   local t = self:Take("icon" .. sub, function(c) return c.ink:CreateTexture(nil, "ARTWORK", nil, sub) end)
+  T.RoundIcon(t, nil, not border)
   t:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
   local c = o and o.coord
-  if c then t:SetTexCoord(c[1], c[2], c[3], c[4])
-  elseif border then t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  else t:SetTexCoord(0, 1, 0, 1) end
+  if c then T.IconCoord(t, c[1], c[2], c[3], c[4])
+  elseif border then T.IconCoord(t, 0.08, 0.92, 0.08, 0.92)
+  else T.IconCoord(t, 0, 1, 0, 1) end
   local k = o and o.color and col(o.color)
   t:SetVertexColor(k and k[1] or 1, k and k[2] or 1, k and k[3] or 1, 1)
   t:SetAlpha(o and o.alpha or 1)
@@ -160,16 +162,35 @@ function K:Rect(x, y, w, h, color, alpha, under)
   t:SetSize(max(0.001, w), h)
   return t
 end
+-- a small surface with rounded corners, under the ink and over the cards; line: the colour of its border
+function K:Round(x, y, w, h, color, alpha, line)
+  local f = self:Take("round", function(c)
+    local z = CreateFrame("Frame", nil, c.body)
+    z:EnableMouse(false)
+    z.bg = T.RFill(z, { 0, 0, 0, 0 }, 4)
+    z.edge = T.Border(z, { 0, 0, 0, 0 }, 4)
+    return z
+  end)
+  f:SetFrameLevel(self.lv + 7)
+  f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  f:SetSize(w, h)
+  f:SetAlpha(1)
+  local k = col(color)
+  f.bg:SetVertexColor(k[1], k[2], k[3], alpha or 1)
+  k = line and col(line)
+  f.edge:SetShown(k and true or false)
+  if k then f.edge:SetVertexColor(k[1], k[2], k[3], 1) end
+  return f
+end
 function K:Bar(x, y, w, v, h, color)
   h = h or 5
-  self:Rect(x, y, w, h, { 0, 0, 0 }, 0.75)
+  self:Round(x, y, w, h, { 0, 0, 0 }, 0.75)
   self:Rect(x + 1, y + 1, max(0.001, (w - 2) * max(0, min(1, v or 0))), h - 2, color or "accent")
 end
 function K:Tick(x, y, on, s)
   s = s or 13
   if on then return self:Icon(x, y, s, "Interface\\RaidFrame\\ReadyCheck-Ready") end
-  self:Rect(x + 1, y + 1, s - 2, s - 2, "dim", 0.75)
-  return self:Rect(x + 2, y + 2, s - 4, s - 4, "bg", 1)
+  return self:Round(x + 1, y + 1, s - 2, s - 2, "bg", 1, "dim")
 end
 -- a panel; o = { sel, fn, right, tip, item, flat = no fill, alpha, line = border colour, fill, under }
 function K:Card(x, y, w, h, o)
@@ -179,9 +200,7 @@ function K:Card(x, y, w, h, o)
     f:SetFrameLevel(c.lv + 3)
     f.bg = T.RFill(f, { 0, 0, 0, 0 })
     f.edge = T.Border(f, { 0, 0, 0, 0 })
-    f.hl = f:CreateTexture(nil, "HIGHLIGHT")
-    f.hl:SetPoint("TOPLEFT", 1, -1); f.hl:SetPoint("BOTTOMRIGHT", -1, 1)
-    f.hl:SetColorTexture(1, 1, 1, 0.06)
+    f.hl = T.Glow(f, 0.06, nil, 1)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:SetScript("OnClick", click)
     f:SetScript("OnEnter", tipOn)
@@ -202,7 +221,7 @@ function K:Card(x, y, w, h, o)
   else local k = o.line and col(o.line) or l; b.edge:SetVertexColor(k[1], k[2], k[3], o.line and 0.9 or T.EdgeAlpha(0.8)) end
   local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil or o.item ~= nil
   b:EnableMouse(on)
-  b.hl:SetAlpha(on and 1 or 0)
+  b.hl:SetShown(on)
   return b
 end
 -- the mouse wheel over a part of the board: fn(1 / -1); the mouse itself goes through to what lies under it. over: on top of another one
@@ -276,7 +295,7 @@ end
 -- a switch: on / off
 function K:Switch(x, y, on, fn)
   self:Card(x, y, 32, 16, { fn = fn, fill = on and { T.c.accent[1] * 0.75, T.c.accent[2] * 0.75, T.c.accent[3] * 0.75 } or "bg", line = "line" })
-  self:Rect(on and x + 18 or x + 3, y + 3, 11, 10, on and "text" or "dim", 1)
+  self:Round(on and x + 18 or x + 3, y + 3, 11, 10, on and "text" or "dim", 1)
 end
 -- a field to type in: text as it stands, fn(text) when it's done (Enter, a click elsewhere), Escape: as it was; o = { hint, tip }. While it's
 -- being typed in, a paint leaves its text alone

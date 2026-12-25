@@ -629,11 +629,10 @@ local function isGather(line) return line == 182 or line == 186 or line == 393 e
 
 local function newRow(i)
   local r = CreateFrame("Button", nil, win.body)
-  r.hl = r:CreateTexture(nil, "HIGHLIGHT")
-  r.hl:SetAllPoints()
-  r.hl:SetColorTexture(1, 1, 1, 0.06)
+  r.hl = T.Glow(r, 0.06)
   r.icon = r:CreateTexture(nil, "ARTWORK")
   r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  T.RoundIcon(r.icon)
   r.name = T.Text(r, 12, T.c.text)
   r.sub = T.Text(r, 10, T.c.dim)
   r.sub:SetWordWrap(false)

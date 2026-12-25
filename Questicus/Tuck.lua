@@ -426,7 +426,7 @@ function TK.DrawTracker(body)
   if not top then
     top = CreateFrame("Button", "QuesticusTuckTracker", body)
     top:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    local bg = top:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetTexture(WHITE); bg:SetVertexColor(T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.9); T.Skin(bg, T.c.bg2)
+    local bg = T.RFill(top, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.9 }, 4); T.Skin(bg, T.c.bg2, nil, 0.9)
     top.head = T.Text(top, 12, T.c.gold); top.head:SetPoint("TOPLEFT", 6, -6); top.head:SetText(L["Your route"]); top.head:SetWordWrap(false)
     top.back = T.Button(top, "Pop out", 62, 18); top.back:SetPoint("TOPRIGHT", -4, -3)
     top.back.tip = "Bring the guide back"

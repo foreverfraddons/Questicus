@@ -75,9 +75,7 @@ local function row(i)
   if r then return r end
   r = CreateFrame("Button", nil, win.body)
   r:SetHeight(20)
-  r:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
-  local hl = r:GetHighlightTexture()
-  if hl then hl:SetVertexColor(1, 1, 1, 0.06) end
+  T.Glow(r, 0.06)
   r.box = r:CreateTexture(nil, "ARTWORK")
   r.box:SetSize(14, 14)
   r.box:SetPoint("LEFT", 6, 0)
@@ -109,7 +107,7 @@ function Z:Refresh()
     local r = row(i)
     r.z = z
     local on = not off[z.map]
-    r.box:SetTexture("Interface\\Buttons\\WHITE8x8")
+    r.box:SetTexture(T.BoxTexture())
     r.box:SetVertexColor(0.12, 0.1, 0.08, 1)
     r.tick:SetShown(on)
     local lvl = z.lo and Q.Color(T.HEX.dim, (" %d-%d"):format(z.lo, z.hi)) or ""

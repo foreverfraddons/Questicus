@@ -135,6 +135,7 @@ local function build()
   btn.icon = btn:CreateTexture(nil, "ARTWORK")
   btn.icon:SetPoint("TOPLEFT", 3, -3); btn.icon:SetPoint("BOTTOMRIGHT", -3, 3)
   if btn.icon.SetTexCoord then btn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+  T.RoundIcon(btn.icon)
   T.Border(btn, T.c.gold, 6, 2)
   btn.glow = btn:CreateTexture(nil, "BACKGROUND")
   btn.glow:SetPoint("TOPLEFT", -14, 14); btn.glow:SetPoint("BOTTOMRIGHT", 14, -14)

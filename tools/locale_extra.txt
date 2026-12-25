@@ -1046,3 +1046,6 @@ Weights: your own (Options > Stat weights)
 The route only follows the quests in your log. Click: new quests to pick up as well.
 Unguided: the route only does and hands in the quests in your log, nothing new to pick up.
 Take the ledge past the ogres to the library door
+Slight
+Rounded
+Square

@@ -123,10 +123,10 @@ function OS.Attach(frame, side, index, pages, show)
   local glow
   local function light(pg, y)
     if not glow then
-      glow = pg:CreateTexture(nil, "BACKGROUND")
-      glow:SetColorTexture(T.c.accent[1], T.c.accent[2], T.c.accent[3], 1)
+      glow = CreateFrame("Frame", nil, pg)
+      T.RFill(glow, T.c.accent, 4)
     end
-    glow:SetParent(pg)
+    glow:SetParent(pg); glow:SetFrameLevel(pg:GetFrameLevel() or 1)
     glow:ClearAllPoints()
     glow:SetPoint("TOPLEFT", pg, "TOPLEFT", 0, y + 2)
     glow:SetSize(pg:GetWidth() - 4, 26)
@@ -538,7 +538,7 @@ local function build()
   end
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
   group(p, "Theme")
-  cards(p, themes, T.ThemeKey, function(v) look().theme = v; look().square = nil; applyLook() end, 62)
+  cards(p, themes, T.ThemeKey, function(v) look().theme = v; T.SetCorners(nil); applyLook() end, 62)
   local HB = Q.Hub
   group(p, "Side bar")
   local function mock(kind) return function(b)
@@ -568,8 +568,7 @@ local function build()
     "A line on the Today page when Blizzard has posted something new about WoW: Forever.")
   group(p, "Borders and corners")
   choice(p, "Borders", borders, function() return look().border or "theme" end, function(v) look().border = v; applyLook() end, 64)
-  choice(p, "Corners", { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
-    function(v) look().square = v; applyLook() end, 80)
+  choice(p, "Corners", T.CORNERS, T.Corners, function(v) T.SetCorners(v); applyLook() end, 80)
   slider(p, "Transparency", 0, 0.8, 0.05, function() return 1 - (look().alpha or 1) end, function(v) look().alpha = 1 - v; T.Apply() end)
   note(p, "Transparency is for the windows you look through while playing: the guide, the quest tracker, bosses, collectibles.", 2)
   group(p, "Colours of your own")
@@ -605,7 +604,7 @@ local function build()
     { "Reset colours", 120, function() look().colors = nil; applyLook() end, "Back to the theme's own colours." },
     { "Reset the look", 120, function()
       local lk = look()
-      lk.theme, lk.border, lk.square, lk.alpha, lk.colors = nil, "theme", nil, 1, nil
+      lk.theme, lk.border, lk.square, lk.corners, lk.alpha, lk.colors = nil, "theme", nil, nil, 1, nil
       applyLook()
     end, "The main theme with its own borders and corners, no transparency, no colours of your own." },
     { "Edit layout and look", 180, function() Q.Layout:Enter() end, "Move and resize the guide, the arrow, the quest tracker and the pop-ups on a grid, and change how each looks (also /qc layout)." },

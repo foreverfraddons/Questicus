@@ -42,7 +42,7 @@ function HB.Gauge(c, x, y, w, fn)
   c:Text(x + w - 14, y + 13, w - 262, L("Item level %.1f", g.avg) .. "  -  " .. L("Score %s of %s", num(g.score), num(g.best)), 12, "text", { right = true })
   local bx, bw, by = x + 14, w - 28, y + 38
   -- (the zones faint, what you have in full)
-  c:Rect(bx, by, bw, 9, { 0, 0, 0 }, 0.75)
+  c:Round(bx, by, bw, 9, { 0, 0, 0 }, 0.75)
   local from = 0
   for _, k in ipairs(COLORS) do
     local to = min(1, k[1])

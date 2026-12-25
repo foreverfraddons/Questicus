@@ -2892,4 +2892,5 @@ QuesticusLocales.zhTW = {
   ["You have the %s: head out and go round to the north door"] = "你有了%s：出去再繞到北門",
   ["Your %s is in your bank: head out and fetch it"] = "你的%s在銀行裡：出去取",
   ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "戰場的聲望和任務、戰場軍需官以及榮譽。關閉後，PvP 物品只在 PvP 頁面推薦。",
+  ["Slight"] = "輕微",
 }

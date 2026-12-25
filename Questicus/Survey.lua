@@ -382,8 +382,7 @@ local function pageLook(p)
   seg:SetPoint("TOPLEFT", 170, at)
   w[#w + 1] = seg
   at = row("Corners")
-  seg = T.Segments(p, { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
-    function(v) look().square = v; T.Apply() end, 86)
+  seg = T.Segments(p, T.CORNERS, T.Corners, function(v) T.SetCorners(v); T.Apply() end, 86)
   seg:SetPoint("TOPLEFT", 170, at)
   w[#w + 1] = seg
   local n = T.Text(p, 11, T.c.dim)

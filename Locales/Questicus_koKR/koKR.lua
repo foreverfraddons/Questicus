@@ -2892,4 +2892,5 @@ QuesticusLocales.koKR = {
   ["You have the %s: head out and go round to the north door"] = "%s 획득: 밖으로 나가서 북쪽 문으로 돌아가세요",
   ["Your %s is in your bank: head out and fetch it"] = "은행에 있습니다: %s. 나가서 가져오세요",
   ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "전장의 평판과 퀘스트, 보급 장교, 명예. 끄면 PvP 아이템은 PvP 페이지에서만 추천됩니다.",
+  ["Slight"] = "약간",
 }

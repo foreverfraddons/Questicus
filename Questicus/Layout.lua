@@ -155,18 +155,8 @@ local function makeMover(e)
   m:SetClampedToScreen(true)
   m:RegisterForDrag("LeftButton")
   m:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  m.fill = m:CreateTexture(nil, "BACKGROUND")
-  m.fill:SetAllPoints()
-  m.fill:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], e.preview and 0.08 or 0.22)
-  m.edges = {}
-  for i, p in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 2 },
-    { "TOPLEFT", "BOTTOMLEFT", 2, nil }, { "TOPRIGHT", "BOTTOMRIGHT", 2, nil } }) do
-    local t = m:CreateTexture(nil, "BORDER")
-    t:SetColorTexture(EDGE[1], EDGE[2], EDGE[3], 0.95)
-    t:SetPoint(p[1]); t:SetPoint(p[2])
-    if p[3] then t:SetWidth(p[3]) else t:SetHeight(p[4]) end
-    m.edges[i] = t
-  end
+  m.fill = T.RFill(m, { EDGE[1], EDGE[2], EDGE[3], e.preview and 0.08 or 0.22 }, 4)
+  m.edge = T.Border(m, { EDGE[1], EDGE[2], EDGE[3], 0.95 }, 4, 2)
   m.label = m:CreateFontString(nil, "OVERLAY")
   m.label:SetFont(T.FONT, 12, "OUTLINE")
   m.label:SetPoint("BOTTOMLEFT", m, "TOPLEFT", 1, 3)
@@ -316,8 +306,7 @@ local function lookRows(F)
   for i, b in ipairs(T.BORDERS) do borders[i] = { b[1], b[2] } end
   F.seg("Theme", themes, function() return T.ThemeKey() end, function(v) look().theme = v end, 94)
   F.seg("Borders", borders, function() return look().border or "theme" end, function(v) look().border = v end, 70)
-  F.seg("Corners", { { false, "Rounded" }, { true, "Square" } }, function() return T.Square() end,
-    function(v) look().square = v end, 100)
+  F.seg("Corners", T.CORNERS, T.Corners, T.SetCorners, 100)
   F.slider("Transparency", 0, 0.8, 0.05, function() return 1 - (look().alpha or 1) end, function(v) look().alpha = 1 - v end)
 end
 local BUILD = {}
@@ -390,7 +379,7 @@ function LM:Select(key)
   for k, m in pairs(movers) do
     local on = k == key and optOpen == key
     local c = on and T.c.gold or EDGE
-    for _, t in ipairs(m.edges) do t:SetColorTexture(c[1], c[2], c[3], 0.95) end
+    m.edge:SetVertexColor(c[1], c[2], c[3], 0.95)
   end
 end
 

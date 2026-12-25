@@ -2892,4 +2892,5 @@ QuesticusLocales.ptBR = {
   ["You have the %s: head out and go round to the north door"] = "Você já tem: %s. Saia e dê a volta até a porta norte",
   ["Your %s is in your bank: head out and fetch it"] = "Está no seu banco: %s. Saia para buscar",
   ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "Reputações e missões dos campos de batalha, seus oficiais de suprimentos e honra. Desligado: itens JxJ só são sugeridos na página JxJ.",
+  ["Slight"] = "Leves",
 }

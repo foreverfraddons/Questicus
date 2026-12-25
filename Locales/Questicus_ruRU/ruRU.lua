@@ -2892,4 +2892,5 @@ QuesticusLocales.ruRU = {
   ["You have the %s: head out and go round to the north door"] = "У вас есть: %s. Выйдите и обойдите к северной двери",
   ["Your %s is in your bank: head out and fetch it"] = "Лежит в вашем банке: %s. Выйдите и заберите",
   ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "Репутация и задания полей боя, их интенданты и честь. Выключено: предметы PvP предлагаются только на странице PvP.",
+  ["Slight"] = "Слегка",
 }

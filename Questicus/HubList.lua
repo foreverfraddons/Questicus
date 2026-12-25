@@ -57,7 +57,7 @@ local function draw()
     if not there then win.wait = true end
     local n, new = left(e), glow[e.item]
     c:Card(0, y, w, 44, { item = e.item, line = new and "good" or nil })
-    if new and hot then win.lit[#win.lit + 1] = c:Rect(1, y + 1, w - 2, 42, "good", 0.45) end
+    if new and hot then win.lit[#win.lit + 1] = c:Round(1, y + 1, w - 2, 42, "good", 0.45) end
     c:Icon(7, y + 7, 30, icon, q)
     c:Text(46, y + 7, w - 76, name, 12, n > 0 and q or "dim")
     c:Text(46, y + 24, w - 76, (n > 0 and L("%d of %d", (tonumber(e.want) or 1) - n, tonumber(e.want) or 1) or L["done"])
