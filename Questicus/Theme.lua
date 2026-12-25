@@ -401,7 +401,7 @@ function T.RoundIcon(icon, edge, plain)
 end
 -- A small picture, sharp (user 2026-12-25: "clean up these icons they are a bit blurry/ pixelated"). The client has no smaller versions of a
 -- .tga, and the game's ! and ? are 32 pixels: squeezed or enlarged they break up. So the file drawn for as many pixels as the picture has on the
--- screen is taken (tools/draw_small.py), again when the scale changes. The game's own icons have their smaller versions: blended here.
+-- screen is taken (tools/draw_small.py), again when the scale changes. The game's own icons have their smaller versions.
 -- size: its height in the frame's units (else its own). crop: a step's picture - an item's icon loses its worn edge, a sign is shown whole
 local GOSSIP = "Interface\\GossipFrame\\"
 T.SIGN = { [GOSSIP .. "AvailableQuestIcon"] = "s_accept", [GOSSIP .. "ActiveQuestIcon"] = "s_turnin" }
@@ -423,11 +423,9 @@ function T.PicFile(path, px)
 end
 local function dress(t, e)
   local path = e.path
-  if not sizesOf(path) then
-    if type(path) == "number" or type(path) == "string" and path:lower():find("^interface\\icons\\") then t:SetTexture(path, nil, nil, "TRILINEAR")
-    else t:SetTexture(path) end
-    return
-  end
+  -- (the game's own pictures always plainly, never with a filter of their own: SetTexture(icon, nil, nil, "TRILINEAR") crashed the game while it
+  -- read the icon's file - user 2026-12-25, #366, twice at login on the pocket watch; CC Messenger and ForeverLevelingBiS had the same)
+  if not sizesOf(path) then t:SetTexture(path) return end
   local size = e.size or t.GetHeight and t:GetHeight()
   if type(size) ~= "number" or Q.Secret(size) or size <= 0 then size = 16 end
   -- (a file that came with an update isn't there until the game is started again: the old picture until then)
