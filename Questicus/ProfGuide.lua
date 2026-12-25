@@ -1047,13 +1047,34 @@ end
 function PG.Toggle() if Q.Hub and Q.Hub.Flip("prof") then return end if win and win:IsShown() then win:Hide() else PG.Show() end end
 -- a button on the game's profession window: this guide, for the profession that's open
 local tab
+-- is it there to see (a skin or a setting can leave it shown at alpha 0)?
+local function seen(r)
+  if not (r and r.GetAlpha and r.IsShown) then return false end
+  local a = r:GetAlpha()
+  return r:IsShown() and not (type(a) == "number" and not Q.Secret(a) and a < 0.05) and true or false
+end
+-- in its title bar (20 high), left: after the game's round "i" (its ring ends at 94), else after the round icon,
+-- else at the edge
+local function placeTab(f)
+  local bar = f.TitleContainer
+  local pic = f.PortraitContainer and (f.PortraitContainer.portrait or f.PortraitContainer) or f.portrait
+  local x = seen(f.CraftingPage and f.CraftingPage.TutorialButton) and 96 or seen(pic) and 62 or 8
+  tab:ClearAllPoints()
+  tab:SetPoint("TOPLEFT", f, "TOPLEFT", x, -2)
+  -- (the bar and its border are drawn far above the window's own things)
+  tab:SetFrameLevel(((bar and bar.GetFrameLevel and bar:GetFrameLevel()) or f:GetFrameLevel()) + 5)
+  local w = tab.label:GetStringWidth()
+  tab:SetWidth(type(w) == "number" and not Q.Secret(w) and w > 0 and math.ceil(w) + 16 or 130)
+end
 Q:On("TRADE_SKILL_SHOW", function()
   Q.After(0.1, function()
     local f = _G.ProfessionsFrame or _G.TradeSkillFrame
-    if not f or tab or (InCombatLockdown and InCombatLockdown()) then return end
+    if not f or (InCombatLockdown and InCombatLockdown()) then return end
     if f.IsForbidden and f:IsForbidden() then return end
-    tab = T.Button(f, "Profession guide", 130, 20)
-    tab:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 60, 2)
+    if tab then return placeTab(f) end
+    -- (a child of the window itself: EllesmereUI's own tabs in the title bar make room for those)
+    tab = T.Button(f, "Profession guide", 130, 18)
+    placeTab(f)
     tab.tip = "Questicus: from your skill to 300 step by step, fast or cheap."
     tab:SetScript("OnClick", function()
       local C, id = C_TradeSkillUI, nil
@@ -1063,6 +1084,8 @@ Q:On("TRADE_SKILL_SHOW", function()
       end
       PG.Show(NAME[id] and id or nil)
     end)
+    local PT = type(_G.EllesmereUI) == "table" and _G.EllesmereUI.ProfessionTabs
+    if type(PT) == "table" and PT.Refresh then pcall(PT.Refresh) end
   end)
 end)
 local function again() if win and win:IsShown() then Q.Throttle("profguide", 0.5, PG.Refresh) end end
