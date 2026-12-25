@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "티리스팔 숲의 \"후방 경비\": 게임에서 아직 주지 않는 10레벨 전에 경로가 두 번째 퀘스트로 안내할 수 있었습니다. 이제 10레벨까지 기다립니다."
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "작은 아이콘이 더 선명해졌습니다. 경로 목록, 안내 창, 큰 창의 !와 ?, 던전 표시가 더 이상 흐릿하거나 깨져 보이지 않습니다."
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "MapUtils도 켜져 있을 때 세계 지도가 다른 배율로 튀고 아이콘 크기가 잘못되던 문제: 두 애드온이 함께 지도를 확대/축소하고 있었습니다. 이제 Questicus가 어느 쪽이 맡을지 물어봅니다."
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "다른 변화가 없으면 접속할 때마다 경로가 바뀌지 않습니다. 똑같이 좋은 길이 두 개면 이제 Questicus가 항상 같은 길을 고릅니다."

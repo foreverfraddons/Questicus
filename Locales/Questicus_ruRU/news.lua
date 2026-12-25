@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.ruRU or {}
 QuesticusLocales.ruRU = t
+t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "«Патруль в арьергарде» в Тирисфальских лесах: маршрут мог отправить вас ко второй части до 10-го уровня, когда игра её ещё не выдаёт. Теперь он ждёт 10-го уровня."
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "Мелкие значки стали чётче: ! и ? и знак подземелья в списке маршрута, в гиде и в большом окне больше не размыты и не в «лесенку»."
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "Карта мира прыгала на другой масштаб, а значки были неправильного размера, если включён и MapUtils: масштаб меняли оба аддона. Теперь Questicus спрашивает, какой из них должен это делать."
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "Маршрут больше не меняется от входа к входу, если ничего другого не изменилось: из двух одинаково хороших путей Questicus теперь всегда выбирает один и тот же."

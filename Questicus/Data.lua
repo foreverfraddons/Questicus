@@ -15,6 +15,19 @@ local function loadAddon(name)
   if LoadAddOn then return LoadAddOn(name) end
 end
 
+-- Levels the game asks for that the database has too low: the route sent you to a quest you couldn't take yet (user 2026-12-25: "Telling me
+-- to grab this quest but I'm under level", the second Rear Guard Patrol at level 9, 6 in the data). Only ever raised: a level corrected in
+-- ForeverDB stays. One line per quest that was checked, never a guess.
+D.MIN_FIX = {
+  [99156] = 10,        -- Rear Guard Patrol (Riptear's Heart): Wowhead "Requires level 10"; our recordings first saw it offered at 12
+}
+local function fixLevels(quests)
+  for id, lv in pairs(D.MIN_FIX) do
+    local q = quests[id]
+    if type(q) == "table" and (tonumber(q[3]) or 0) < lv then q[3] = lv end
+  end
+end
+
 function D:Load()
   if not _G.ForeverDB then pcall(loadAddon, "ForeverDB") end
   DB = _G.ForeverDB
@@ -28,6 +41,7 @@ function D:Load()
     return false
   end
   D.db = DB
+  fixLevels(DB.quest)
   if Q.SecretsPatch then pcall(Q.SecretsPatch, DB) end      -- (Secrets.lua: hidden quest chains)
   D:Index()
   return true

@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.frFR or {}
 QuesticusLocales.frFR = t
+t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "Patrouille d'arrière-garde dans les clairières de Tirisfal : l'itinéraire pouvait vous envoyer à la deuxième partie avant le niveau 10, alors que le jeu ne la donne pas encore. Il attend désormais le niveau 10."
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "Petites icônes plus nettes : le ! et le ? ainsi que le symbole de donjon dans la liste de l'itinéraire, le guide et la grande fenêtre ne sont plus flous ni crénelés."
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "La carte du monde qui sautait d'un zoom à l'autre et les icônes à la mauvaise taille quand MapUtils est aussi activé : les deux addons zoomaient la carte. Questicus demande maintenant lequel doit le faire."
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "L'itinéraire ne change plus d'une connexion à l'autre quand rien d'autre n'a changé : entre deux chemins aussi bons, Questicus prend maintenant toujours le même."

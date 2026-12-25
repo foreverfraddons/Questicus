@@ -1091,7 +1091,7 @@ function QS:NotOffered(npcKey, offered)
         QuesticusCollect.qna = QuesticusCollect.qna or {}
         QuesticusCollect.qna[id] = { npc = npcKey, lv = Q.player.level, n = ((QuesticusCollect.qna[id] or {}).n or 0) + 1 }
       end
-      Q:Print((L["%s isn't offered here yet - it probably needs an earlier quest first. Route updated."])
+      Q:Print((L["%s isn't offered here yet - it probably needs a higher level or an earlier quest first. Route updated."])
         :format(s.title or ("quest " .. id)))
     end
   end
