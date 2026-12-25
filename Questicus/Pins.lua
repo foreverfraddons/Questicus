@@ -11,6 +11,23 @@ local ICON = Q.Guide.ICON
 local DOT = Q.MEDIA .. "dot"
 
 -- ------------------------------------------------------------------ pools
+-- a pin's tooltip lines, with the texts of up to `room` of its quests; returns the lines (nil: it has none)
+local function tipLines(s, room)
+  local tip = s.tip
+  if not tip and s.tipFn then tip = s.tipFn(s) end        -- built only when you point at it
+  if not tip then return nil end
+  for i, l in ipairs(tip) do
+    if i == 1 then GameTooltip:AddLine(l, 1, 0.82, 0.3, true) else GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
+  end
+  -- the quest's objective text and id (a step pin: each of its quests)
+  local qs = (not tip.hasId) and (s.quests or (s.quest and { s.quest })) or {}
+  for k, qid in ipairs(qs) do
+    if k > room then break end
+    if #qs > 1 then local i = QS:Info(qid); GameTooltip:AddLine(i and i.title or (L["Quest "] .. qid), 1, 0.82, 0.3, true) end
+    for _, l in ipairs(QS:TipExtra(qid)) do GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
+  end
+  return tip
+end
 local function pool(parent, size)
   local p = { used = 0, list = {}, parent = parent, size = size }
   function p:Get()
@@ -19,31 +36,27 @@ local function pool(parent, size)
     if not b then
       b = CreateFrame("Button", nil, self.parent)
       b:SetSize(self.size, self.size)
-      b.step = false
+      b.step, b.more, b.stacked, b.quest, b.quests, b.tip, b.tipFn = false, false, false, false, false, false, false
       b.tex = b:CreateTexture(nil, "ARTWORK")
       b.tex:SetAllPoints()
       b.num = T.Text(b, 9, T.c.text, "OUTLINE")
       b.num:SetPoint("BOTTOMRIGHT", 3, -2)
       b:SetScript("OnEnter", function(s)
-        local tip = s.tip
-        if not tip and s.tipFn then tip = s.tipFn(s) end        -- built only when you point at it
-        if not tip then return end
+        if not (s.tip or s.tipFn) then return end
         GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+        local tip = tipLines(s, 3)
+        if not tip then GameTooltip:Hide(); return end
         QS.tipItems = tip.items
-        for i, l in ipairs(tip) do
-          if i == 1 then GameTooltip:AddLine(l, 1, 0.82, 0.3, true) else GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
-        end
-        -- the quest's objective text and id (a step pin: each of its quests)
-        local qs = (not tip.hasId) and (s.quests or (s.quest and { s.quest })) or {}
-        for k, qid in ipairs(qs) do
-          if k > 3 then break end
-          if #qs > 1 then local i = QS:Info(qid); GameTooltip:AddLine(i and i.title or (L["Quest "] .. qid), 1, 0.82, 0.3, true) end
-          for _, l in ipairs(QS:TipExtra(qid)) do GameTooltip:AddLine(l, 0.9, 0.9, 0.9, true) end
-        end
         -- (left-click: focus the pin's quest)
         local qid = PN.QuestOf and PN.QuestOf(s)
-        if qid then PN.FocusTip(qid) end
+        if qid then PN.FocusTip(qid)
+        elseif s.clickTip == true then GameTooltip:AddLine(L["Click to point the arrow here"], 0.9, 0.9, 0.9, true) end
         if s.spot or s.spotK then GameTooltip:AddLine(D:SpotClickTip(), 0.6, 0.6, 0.6, true) end
+        -- (the other steps of your route on this spot)
+        for _, o in ipairs(s.more or {}) do
+          GameTooltip:AddLine(" ")
+          tipLines(o, 2)
+        end
         GameTooltip:Show()
       end)
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -78,8 +91,9 @@ local function pool(parent, size)
   function p:Release()
     for i = 1, #self.list do
       local b = self.list[i]
-      b:Hide(); b.tip = nil; b.step = false; b.spot = nil; b.quest = nil; b.quests = nil; b.thin = nil
-      b.tipFn, b.spotK, b.spotP, b.ta, b.tb, b.tc, b.td = nil, nil, nil, nil, nil, nil, nil
+      b:Hide(); b.tip = false; b.step = false; b.spot = nil; b.quest = false; b.quests = false; b.thin = nil
+      b.more, b.ring, b.index, b.stacked, b.clickTip = false, false, false, false, false
+      b.tipFn, b.spotK, b.spotP, b.ta, b.tb, b.tc, b.td = false, nil, nil, nil, nil, nil, nil
     end
     self.used = 0
   end
@@ -316,6 +330,7 @@ function PN:RefreshWorld(force)
     PN.draws = (PN.draws or 0) + 1
   end
   wpool:Release()
+  wipe(PN.stepPins)
   PN:ReleasePatrolHits()
   PN:ReleaseAreas()
   for _, l in ipairs(PN.lines) do l.bg:Hide(); l.fg:Hide() end
@@ -477,24 +492,28 @@ function PN:RefreshWorld(force)
       if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
       ring:EnableMouse(false)    -- (only a picture: clicks and pointing go to the icons around and under it)
       place(ring, x, y)
-      ring:SetFrameLevel(ring:GetFrameLevel() + 1)
-      ring.lvlOff = 6
+      -- (two steps close together: the earlier one on top)
+      local up = (3 - k) * 3
+      ring:SetFrameLevel(ring:GetFrameLevel() + 1 + up)
+      ring.lvlOff = 6 + up
       local b = wpool:Get()
       local icon, def = stepKind(s)
       if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
       style(b, icon, size * (k == 1 and 1.3 or 1.0), 1, 1, 1, 1, tostring(e.index), def)
       if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon, PN.leg.step, PN.leg.art, PN.leg.size = ring, b, s, icon, size * 1.3 end
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
-      b.lvlOff = 8
+      b.lvlOff = 8 + up
+      b.ring, b.index = ring, e.index
+      PN.stepPins[#PN.stepPins + 1] = b
       b.tip = { Q.Guide.StepText(s), L[PN.LABELS[k]] .. L[" - step "] .. e.index .. L[" of your route"] }
       if s.type == "fly" or s.type == "boat" or not (s.quests and s.quests[1]) then
-        b.tip[#b.tip + 1] = L["Click to point the arrow here"]
+        b.clickTip = true
       end
       if pt.key and (pt.key:sub(1, 1) == "c" or pt.key:sub(1, 1) == "o") then b.spot = { pt.key, pt } end
       local note = D:Note(pt.key)
       if note then table.insert(b.tip, 2, note) end
       b.step = e.index
-      b.quests = (s.type ~= "fly" and s.type ~= "boat") and s.quests or nil
+      b.quests = (s.type ~= "fly" and s.type ~= "boat") and s.quests or false
       place(b, x, y)
       -- (a smaller icon of the same NPC or thing right under it: one is enough. Not for the spots of an objective: the icon walks on)
       if s.type ~= "complete" then
@@ -514,6 +533,50 @@ function PN:RefreshWorld(force)
   for i = li + 1, #PN.lines do PN.lines[i].bg:Hide(); PN.lines[i].fg:Hide() end
   PN:Thin(cs)
   PN:DrawLeg()
+  PN:Stack(cs)
+end
+
+-- Steps of the route on one spot (hand in here, then take the next one): one icon, the earliest step's, with all their
+-- numbers, and pointing at it tells about each. Before, the last one drawn hid the others (user 2026-12-25: a hand-in under
+-- an exclamation mark, "when hovering it it should show both steps"). By the icons' size on the screen: zoomed in far
+-- enough they stand apart again. Runs after every draw, every zoom and when the first icon moves.
+PN.stepPins = {}
+local function numbers(b)
+  local t, last, from = nil, b.index, b.index
+  for i = 1, #b.more + 1 do
+    local n = b.more[i] and b.more[i].index
+    if n ~= last + 1 then
+      local part = from == last and tostring(from) or (from .. "-" .. last)
+      t = t and (t .. ", " .. part) or part
+      from = n
+    end
+    last = n
+  end
+  return t
+end
+function PN:Stack(cs)
+  if not canvas then return end
+  cs = cs or lastScale or 1
+  local cw, ch = lastW or canvas:GetWidth(), lastH or canvas:GetHeight()
+  local pins = PN.stepPins
+  for i, b in ipairs(pins) do
+    local on
+    for j = 1, i - 1 do
+      local o = pins[j]
+      if not o.stacked then
+        local dx, dy = (b.qx - o.qx) * cw * cs, (b.qy - o.qy) * ch * cs
+        local need = ((b:GetWidth() or 18) + (o:GetWidth() or 18)) * 0.5
+        if dx * dx + dy * dy < need * need then on = o; break end
+      end
+    end
+    b.more, b.stacked = false, on ~= nil
+    b.ring.stacked = b.stacked      -- (hidden, but moved along with the zoom)
+    b:SetShown(not on); b.ring:SetShown(not on)
+    if on then on.more = on.more or {}; on.more[#on.more + 1] = b end
+  end
+  for _, b in ipairs(pins) do
+    if not b.stacked then b.num:SetText(b.more and numbers(b) or tostring(b.index)) end
+  end
 end
 
 -- Objective spots never touch or overlap (user 2026-12-08): in drawing order (the step you're on
@@ -588,6 +651,7 @@ function PN:DrawLeg()
             b:SetPoint("CENTER", canvas, "TOPLEFT", nx * L.cw * cs, -ny * L.ch * cs)
           end
         end
+        PN:Stack(cs)
       end
     end
   end
@@ -1110,7 +1174,7 @@ function PN:Rescale(cs)
   lastScale = cs
   local cw, ch = lastW or canvas:GetWidth(), lastH or canvas:GetHeight()
   local function fix(b)
-    if (b:IsShown() or b.thin == true) and b.qx then
+    if (b:IsShown() or b.thin == true or b.stacked == true) and b.qx then
       b:SetScale(1 / cs)
       b:ClearAllPoints()
       b:SetPoint("CENTER", canvas, "TOPLEFT", b.qx * cw * cs, -b.qy * ch * cs)
@@ -1118,6 +1182,7 @@ function PN:Rescale(cs)
   end
   if wpool then for i = 1, wpool.used do fix(wpool.list[i]) end end
   PN:Thin(cs)
+  PN:Stack(cs)
   for i = 1, hitsUsed do fix(hits[i]) end
   for _, l in ipairs(PN.lines) do
     if l.px and l.fg:IsShown() then
@@ -1336,6 +1401,14 @@ function MMTIP.step(b)
   return t
 end
 
+-- the route steps' icons of this draw, and what one hidden under another would have said (kept, not made again each time)
+local mmSteps, mmUnder = {}, { {}, {}, {} }
+local function mmSame(x, y, w)
+  for _, o in ipairs(mmSteps) do
+    local dx, dy, need = x - o.mx, y - o.my, (w + (o:GetWidth() or w)) * 0.5
+    if dx * dx + dy * dy < need * need then return o end
+  end
+end
 local function mmHideLines()
   PN.mmLines = mlineN
   for i = mlineN + 1, #mlines do mlines[i].bg:Hide(); mlines[i].fg:Hide() end
@@ -1480,6 +1553,7 @@ function PN:RefreshMinimap(force)
     mmMobs(here, Q.Marks.need, false)
   end
   local prev, prevX, prevY = here, 0, 0
+  wipe(mmSteps)
   local patrolled = PN.mmPatrolled or {}
   PN.mmPatrolled = patrolled
   for k, e in ipairs(route) do
@@ -1545,11 +1619,19 @@ function PN:RefreshMinimap(force)
       end
     end
     local x, y, inside = minimapXY(here, pt, k == 1)
-    if x then
+    local on = x and mmSame(x, y, 11)
+    if on then
+      -- (on the same spot as an earlier step: that one's icon tells about both)
+      local u = mmUnder[k]
+      u.tipFn, u.ta, u.tb, u.tc, u.td = MMTIP.step, s, k, e.index, pt.key
+      on.more = on.more or {}
+      on.more[#on.more + 1] = u
+    elseif x then
       local ring = mpool:Get()
       style(ring, DOT, k == 1 and 20 or 15, col[1], col[2], col[3], 0.9)
       if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
       ring:EnableMouse(false)    -- (only a picture: clicks and pointing go to the icons around and under it)
+      ring:SetFrameLevel(ring:GetFrameLevel() + (3 - k) * 3)      -- (close together: the earlier one on top)
       mmPut(ring, x, y)
       local b = mpool:Get()
       local icon, def = stepKind(s)
@@ -1559,6 +1641,8 @@ function PN:RefreshMinimap(force)
       b.tipFn, b.ta, b.tb, b.tc, b.td = MMTIP.step, s, k, e.index, pt.key
       if pt.key and (pt.key:sub(1, 1) == "c" or pt.key:sub(1, 1) == "o") then b.spotK, b.spotP = pt.key, pt end
       mmPut(b, x, y)
+      -- (an icon at the minimap's edge only shows the way to its step: nothing is on its spot)
+      if inside then b.mx, b.my = x, y; mmSteps[#mmSteps + 1] = b end
     end
     if not lines and not inside then break end   -- dotted trail: nothing beyond the edge
     prev, prevX, prevY = pt, x or prevX, y or prevY

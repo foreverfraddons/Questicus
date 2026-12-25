@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?."] = "路線中的兩個步驟在同一地點時，例如在同一個NPC處交任務再接下一個任務：地圖和小地圖只顯示一個圖示，即前一個步驟的圖示，滑鼠指向它會顯示兩個步驟。地圖上的圖示帶有兩個編號。以前後一個步驟的 ! 會蓋住 ?。"
 t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "提里斯法林地的“巡查後方”：路線可能在10級之前就帶你去接第二部分，而那時遊戲還不給這個任務。現在路線會等到10級。"
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "小圖示更清晰：路線列表、指南和大視窗中的 ! 與 ? 以及地城標誌不再模糊或出現鋸齒。"
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "同時啟用 MapUtils 時世界地圖會跳到其他縮放、圖示大小出錯：兩個插件都在縮放地圖。現在 Questicus 會詢問由哪一個來負責。"

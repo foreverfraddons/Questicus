@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?."] = "같은 NPC에게 퀘스트를 완료하고 다음 퀘스트를 받는 것처럼 경로의 두 단계가 같은 곳에 있으면, 지도와 미니맵에 첫 단계의 아이콘 하나만 표시되고 마우스를 올리면 두 단계가 모두 나옵니다. 지도에서는 두 번호가 함께 표시됩니다. 전에는 뒤 단계의 !가 ?를 가렸습니다."
 t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "티리스팔 숲의 \"후방 경비\": 게임에서 아직 주지 않는 10레벨 전에 경로가 두 번째 퀘스트로 안내할 수 있었습니다. 이제 10레벨까지 기다립니다."
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "작은 아이콘이 더 선명해졌습니다. 경로 목록, 안내 창, 큰 창의 !와 ?, 던전 표시가 더 이상 흐릿하거나 깨져 보이지 않습니다."
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "MapUtils도 켜져 있을 때 세계 지도가 다른 배율로 튀고 아이콘 크기가 잘못되던 문제: 두 애드온이 함께 지도를 확대/축소하고 있었습니다. 이제 Questicus가 어느 쪽이 맡을지 물어봅니다."
