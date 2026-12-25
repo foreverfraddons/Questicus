@@ -2871,4 +2871,5 @@ QuesticusLocales.itIT = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "La spedizione non lo dice. Puoi cambiarlo dopo nel Menu della finestra della spedizione.",
   ["%s is inside %s."] = "%s si trova dentro %s.",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modalità spedizione: al momento non resta nessuna missione da fare per %s - si torna al percorso normale",
+  ["Leave"] = "Esci",
 }

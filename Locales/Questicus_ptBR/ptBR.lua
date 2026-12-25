@@ -2871,4 +2871,5 @@ QuesticusLocales.ptBR = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "A masmorra não diz qual é. Você pode mudar depois no Menu da janela da masmorra.",
   ["%s is inside %s."] = "%s está dentro de %s.",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "modo masmorra: nenhuma missão para fazer em %s agora - de volta à rota normal",
+  ["Leave"] = "Sair",
 }

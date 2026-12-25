@@ -2871,4 +2871,5 @@ QuesticusLocales.koKR = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "던전에서는 알 수 없습니다. 나중에 던전 창의 메뉴에서 바꿀 수 있습니다.",
   ["%s is inside %s."] = "%s - %s 안에 있습니다.",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "던전 모드: 지금 %s에서 할 수 있는 퀘스트가 없습니다 - 일반 경로로 돌아갑니다",
+  ["Leave"] = "종료",
 }

@@ -176,8 +176,11 @@ end
 local drop
 local function entries()
   local lv = Q.player.level or 1
-  local out = { { head = "What to do" } }
+  local out = {}
   local function add(e) out[#out + 1] = e end
+  -- (the way out of dungeon mode: first of all)
+  if Q.Dungeons.ModeName() then add({ title = "Leave dungeon mode", icon = "Interface\\Icons\\Spell_Shadow_SacrificialShield", on = true, fn = Q.Dungeons.LeaveMode }) end
+  add({ head = "What to do" })
   for _, c in ipairs(TD.CHOICES) do
     if c.key == "quests" then
       if TD.Level() then add({ title = c.title, icon = c.icon, fn = c.fn, on = Q.char.today == "quests" and not busy() })

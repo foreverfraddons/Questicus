@@ -210,14 +210,34 @@ function TR:Refresh()
   local runN = 0
   for id in pairs(inRun) do runN = runN + 1 end
   local wasRun
+  -- the dungeon's heading, with the way out of dungeon mode on its right (hidden at the end when nobody drew it: hiding it with
+  -- each repaint would lose the click you're making)
+  local headed = false
+  local function dungeonHead()
+    put("|T" .. Q.MEDIA .. "i_dungeon:13|t " .. Q.Color("c08cff", dname or L["Dungeon"]) ..
+      (runN > 0 and "  " .. Q.Color(T.HEX.dim, runN == 1 and L["1 quest"] or L("%d quests", runN)) or ""), nil, math.max(fs + 8, 20), nil)
+    local r, b = rows[n], TR.leave
+    if not b then
+      b = T.Button(body, "Leave", 50, 16)
+      b.tip = "Leave dungeon mode"
+      b:SetScript("OnClick", function() Q.Dungeons.LeaveMode() end)
+      TR.leave = b
+    end
+    Q.Guide.Snug(b, 40)
+    b:ClearAllPoints(); b:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+    b:SetFrameLevel(r:GetFrameLevel() + 3)
+    b:Show(); headed = true
+    r.text:SetPoint("RIGHT", b, "LEFT", -6, 0)
+  end
+  -- (none of its quests in your log yet)
+  if dmode and runN == 0 then dungeonHead(); y = y + 6 end
   for _, q in ipairs(list) do
     local id, e = q.id, q.e
     -- headings between the dungeon's quests and the rest
     if dmode and inRun[id] and wasRun == nil then
       band = true
       bandTop = y
-      put("|T" .. Q.MEDIA .. "i_dungeon:13|t " .. Q.Color("c08cff", dname or L["Dungeon"]),
-        Q.Color(T.HEX.dim, runN == 1 and L["1 quest"] or L("%d quests", runN)), fs + 8, nil)
+      dungeonHead()
       wasRun = true
     elseif dmode and not inRun[id] and wasRun ~= false then
       band = false
@@ -274,7 +294,8 @@ function TR:Refresh()
       put("  " .. Q.Color(T.HEX.gold, (info and info.title) or (q and q[1]) or L("Quest %d", id)), "#" .. (ri[id] or "?"), fs + 4, { id = id, header = true })
     end
   end
-  if n == 0 then put(Q.Color(T.HEX.dim, L["No quests in your log"]), nil, fs + 6, nil) end
+  if TR.leave and not headed then TR.leave:Hide() end
+  if n == 0 or headed and n == 1 then put(Q.Color(T.HEX.dim, L["No quests in your log"]), nil, fs + 6, nil) end
   for i = n + 1, #rows do rows[i]:Hide(); TR.rowData[rows[i]] = nil end
   body:SetHeight(math.max(1, y))
   -- folded: just the title bar. A size you dragged stays (the list scrolls); else it fits the list

@@ -295,6 +295,8 @@ function RW.SizeItems()
 end
 function RW.MenuItems()
   local out = {}
+  -- (in here the guide's own bar and menu are away: the way out of dungeon mode is here)
+  if Q.Dungeons.ModeName() then out[1] = { L["Leave dungeon mode"], L["Back to your normal route"], Q.Dungeons.LeaveMode } end
   local s = P.steps and P.steps[1]
   if RG.On() and s and s.run then RG.MenuItems(s, function(a, b, f) out[#out + 1] = { a, b, f } end) end
   out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() Q.Runs:NewRun() end }
@@ -632,7 +634,7 @@ end
 
 -- the window's frame over the guide's
 local PARTS = { "bar", "foot", "opt", "xp" }
-local REST = { "scroll", "prev", "strip", "list", "pause", "mylog", "more", "gather" }
+local REST = { "scroll", "prev", "strip", "modebar", "list", "pause", "mylog", "more", "gather" }
 local function make(frame)
   host = CreateFrame("Frame", "QuesticusRunWindow", frame)
   host:SetAllPoints()

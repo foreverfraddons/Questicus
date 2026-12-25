@@ -743,12 +743,25 @@ local function modeTitle(e)
   end
   return e and DG.Title(e) or ""
 end
+-- the name of the dungeon (and wing) dungeon mode is on for, or nil. Following a leader: his route goes, the mode waits
+function DG.ModeName()
+  local d = Q.char.dmode and not P.Syncing() and D:Dungeon(Q.char.dmode)
+  return d and d[1] .. (Q.char.dwing and " - " .. Q.char.dwing or "") or nil
+end
+-- off again: the bar over the step, the tracker's heading, the menu, the portal (user 2026-12-24: "Need easier more obvious ways to
+-- leave dungeon mode")
+function DG.LeaveMode()
+  if not Q.char.dmode then return end
+  GameTooltip:Hide()
+  P:DungeonMode(nil)
+  if Q.Guide then Q.Guide.focus = 1 end
+  Q:Print(L["dungeon mode off"])
+  -- (gone at once, not when the new route is ready)
+  if Q.Guide and Q.Guide.Frame and Q.Guide.Frame() then Q.Guide:Refresh() end
+  if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
+end
 function DG.ToggleMode()
-  if Q.char.dmode then
-    P:DungeonMode(nil)
-    Q:Print(L["dungeon mode off"])
-    return false
-  end
+  if Q.char.dmode then DG.LeaveMode() return false end
   local e = DG.LastMode()
   if not e then
     Q:Print(L["Pick a dungeon first: click one and press \"Get all quests\"."])
@@ -1300,4 +1313,4 @@ Q:On("PLAYER_ENTERING_WORLD", check)
 Q:On("ZONE_CHANGED_NEW_AREA", check)
 
 Q:Command("dungeons", "every dungeon: levels, quests, XP, clear time - and dungeon mode (get all its quests)", function() DG:Show() end)
-Q:Command("dungeonoff", "leave dungeon mode", function() if Q.char.dmode then P:DungeonMode(nil); Q:Print(L["dungeon mode off"]) end end)
+Q:Command("dungeonoff", "leave dungeon mode", DG.LeaveMode)

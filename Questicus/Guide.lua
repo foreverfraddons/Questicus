@@ -592,7 +592,7 @@ function menuItems(index)
   end
   if Q.Author then Q.Author:MenuItems(s, index, add) end
   if Q.char.dmode then
-    add(L["Leave dungeon mode"], L["Back to your normal route"], function() P:DungeonMode(nil); GD.focus = 1 end)
+    add(L["Leave dungeon mode"], L["Back to your normal route"], function() Q.Dungeons.LeaveMode() end)
   end
   if Q.char.emode and Q.Events then
     add(L["Leave event mode"], L["Back to your normal route"], function() Q.Events.Mode(nil); GD.focus = 1 end)
@@ -1121,6 +1121,26 @@ local function build()
   -- the strip of a farm (Farm.lua): the item it's for, how much is missing, how long it takes
   local st = CreateFrame("Button", nil, frame)
   frame.strip = st
+  -- dungeon mode: which dungeon, and the way out of it
+  local mb = CreateFrame("Frame", nil, frame)
+  mb:SetHeight(24)
+  T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
+  T.Border(mb, { 0.75, 0.45, 1, 0.9 })
+  mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); mb.icon:SetTexture(Q.MEDIA .. "i_dungeon")
+  mb.leave = T.Button(mb, "Leave dungeon mode", 120, 18)
+  mb.leave:SetPoint("RIGHT", -3, 0)
+  mb:EnableMouse(true)
+  mb:SetScript("OnEnter", function(s)
+    GameTooltip:SetOwner(s, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. (Q.Dungeons.ModeName() or ""), 0.75, 0.55, 1)
+    GameTooltip:Show()
+  end)
+  mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  mb.leave:SetScript("OnClick", function() Q.Dungeons.LeaveMode() end)
+  mb.name = T.Text(mb, 12, T.c.text); mb.name:SetPoint("LEFT", mb.icon, "RIGHT", 6, 0); mb.name:SetPoint("RIGHT", mb.leave, "LEFT", -8, 0)
+  mb.name:SetJustifyH("LEFT"); mb.name:SetWordWrap(false)
+  mb:Hide()
+  frame.modebar = mb
   st:SetPoint("TOPLEFT", 8, -34); st:SetPoint("TOPRIGHT", -8, -34)
   st:SetHeight(40)
   T.RFill(st, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.95 }, 6)
@@ -1546,6 +1566,21 @@ function GD.Snug(b, least)
 end
 -- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
 -- route until you choose something. true = the menu is drawn, nothing else to draw
+-- dungeon mode's bar: the whole name goes first; the button says it all where there's room, else just "Leave"
+function GD.ModeBar()
+  local b = frame.modebar
+  if not b:IsShown() then return end
+  local measure = b.name.GetUnboundedStringWidth or b.name.GetStringWidth
+  local tw = measure and measure(b.name)
+  tw = type(tw) == "number" and not Q.Secret(tw) and tw or 120
+  b.leave:SetText("Leave dungeon mode")
+  b.leave.tip = "Back to your normal route"
+  GD.Snug(b.leave, 60)
+  if 27 + tw + 8 + b.leave:GetWidth() + 3 > (frame:GetWidth() or WIDTH) - 16 then
+    b.leave:SetText("Leave"); b.leave.tip = "Leave dungeon mode"
+    GD.Snug(b.leave, 44)
+  end
+end
 function GD.Endgame(w)
   local TD = Q.Today
   local on = TD and TD.On() or false
@@ -1569,8 +1604,18 @@ function GD.Endgame(w)
   -- the strip of a farm: above the step
   local s = not on and Q.Farm and Q.Farm.Strip() or nil
   frame.strip:SetShown(s ~= nil)
-  GD.top = (s and 78 or 34) + barH()
-  frame.strip:SetPoint("TOPLEFT", 8, -34 - barH()); frame.strip:SetPoint("TOPRIGHT", -8, -34 - barH())
+  -- dungeon mode's bar: above both
+  local dm = not on and Q.Dungeons and Q.Dungeons.ModeName() or nil
+  frame.modebar:SetShown(dm ~= nil)
+  local y = 34 + barH()
+  if dm then
+    frame.modebar:SetPoint("TOPLEFT", 8, -y); frame.modebar:SetPoint("TOPRIGHT", -8, -y)
+    frame.modebar.name:SetText(dm)
+    GD.ModeBar()
+    y = y + 30
+  end
+  GD.top = (s and 44 or 0) + y
+  frame.strip:SetPoint("TOPLEFT", 8, -y); frame.strip:SetPoint("TOPRIGHT", -8, -y)
   cur:SetPoint("TOPLEFT", 8, -GD.top)
   if s then
     frame.strip.item = s.item
@@ -1600,9 +1645,10 @@ function GD:Refresh()
     local ps = P.prevStep
     frame.prev.text:SetText(ps and (Q.Color(T.HEX.good, L["Last step: "]) .. GD.StepText(ps, true)) or "")
   end
-  local dm = Q.char.dmode and D:Dungeon(Q.char.dmode)
-  local em = not dm and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
-  local xm = not dm and not em and Q.char.xmode and Q.Secrets and Q.Secrets.ModeName(Q.char.xmode)
+  -- (dungeon mode: its bar has the name)
+  local dm = Q.char.dmode and not Q.Dungeons.ModeName() and D:Dungeon(Q.char.dmode)
+  local em = not Q.char.dmode and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
+  local xm = not Q.char.dmode and not em and Q.char.xmode and Q.Secrets and Q.Secrets.ModeName(Q.char.xmode)
   -- (a narrow window: just "Secrets", the name would run under the buttons)
   if xm and (frame:GetWidth() or WIDTH) < 360 then xm = L["Secrets"] end
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
@@ -1988,6 +2034,7 @@ function GD:Layout()
       frame:SetHeight(fixed + shown * 20)
     end
   end
+  GD.ModeBar()                          -- (its button's label goes by the width)
   frame.scroll:SetShown(not noList())
   -- the list's area: what the window has left under the step box (at least one row)
   local room = (frame:GetHeight() or 0) - ((GD.top or 34) + (cur:GetHeight() or 60) + 20) - 30

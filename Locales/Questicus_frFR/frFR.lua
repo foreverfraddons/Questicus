@@ -2871,4 +2871,5 @@ QuesticusLocales.frFR = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Le donjon ne le dit pas. Vous pourrez changer plus tard dans le Menu de la fenêtre de donjon.",
   ["%s is inside %s."] = "%s se trouve dans %s.",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "mode donjon : plus aucune quête à faire pour %s en ce moment - retour à l'itinéraire normal",
+  ["Leave"] = "Quitter",
 }

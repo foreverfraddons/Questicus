@@ -2871,4 +2871,5 @@ QuesticusLocales.zhCN = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地下城本身无法区分。之后可以在地下城窗口的菜单里更改。",
   ["%s is inside %s."] = "%s在%s里面。",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "地下城模式：%s 目前没有可做的任务了 - 回到普通路线",
+  ["Leave"] = "退出",
 }

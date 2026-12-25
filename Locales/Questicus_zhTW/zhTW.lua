@@ -2871,4 +2871,5 @@ QuesticusLocales.zhTW = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "地城本身無法區分。之後可以在地城視窗的選單裡更改。",
   ["%s is inside %s."] = "%s在%s裡面。",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "地城模式：%s 目前沒有可做的任務了 - 回到普通路線",
+  ["Leave"] = "退出",
 }

@@ -2871,4 +2871,5 @@ QuesticusLocales.ruRU = {
   ["The dungeon doesn't say which one. You can change it later in the dungeon window's Menu."] = "Подземелье этого не сообщает. Позже можно изменить в меню окна подземелья.",
   ["%s is inside %s."] = "%s находится внутри: %s.",
   ["dungeon mode: no quest for %s left to do right now - back to the normal route"] = "режим подземелья: сейчас для %s нет заданий, которые можно выполнить - возврат к обычному маршруту",
+  ["Leave"] = "Выйти",
 }
