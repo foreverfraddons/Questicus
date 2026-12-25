@@ -16,6 +16,7 @@ local ICON = {
   use = "Interface\\Icons\\INV_Misc_Gear_01",
   explore = "Interface\\Icons\\INV_Misc_Map_01",
   buy = "Interface\\Icons\\INV_Misc_Coin_02",
+  talk = "Interface\\GossipFrame\\GossipGossipIcon",
   fly = "Interface\\Icons\\Ability_Mount_Wyvern_01",
   hearth = "Interface\\Icons\\INV_Misc_Rune_01",
   fp = "Interface\\Icons\\INV_Misc_Map02",
@@ -53,16 +54,43 @@ function GD.DungeonOf(s)
   end
 end
 GD.ESCORT_ICON = "Interface\\Icons\\Spell_Holy_SealOfProtection"   -- a shield: someone to protect
+-- what a step sends you for right now: "kill", "loot", "use", "explore", "buy", "accept", "turnin" ... - the icon on the maps, in the guide
+-- and on the arrow (user 2026-12-24: "the pin in routes should change based on what we are being routed to, kills, loot, objects, quests")
+function GD.WhatKind(s)
+  if not s then return nil end
+  if s.type == "task" then return s.task and s.task.icon or "loot" end
+  if s.type == "prep" then return "kill" end
+  if s.type ~= "complete" then return s.type end
+  -- (the spot the arrow leads to decides; else the first thing still open)
+  local of = GD.targetOf
+  local id, li
+  if of and of.id and of.li and P.steps and P.steps[GD.focus] == s then
+    -- (it may still be the step's before)
+    for _, part in ipairs(s.parts or {}) do
+      if part.id == of.id then for _, l in ipairs(part.lines or {}) do if l == of.li then id, li = of.id, of.li end end end
+    end
+  end
+  if not id then
+    for _, part in ipairs(s.parts or {}) do
+      local m, e = P.Meta(part.id), QS.log[part.id]
+      if m and not (e and e.complete) then
+        local live = e and P.OpenLines(part.id, m)
+        for _, l in ipairs(part.lines or {}) do if not live or live[l] then id, li = part.id, l; break end end
+      end
+      if id then break end
+    end
+  end
+  local q = id or (s.quests or {})[1]
+  local m = q and P.Meta(q)
+  local l = m and m.lines and m.lines[li or 1]
+  return l and l.kind or "kill"
+end
 local function W_KEY(s) return (s.type or "") .. ":" .. table.concat(s.quests or {}, ",") .. ":" .. tostring(s.key or "") end
 local function stepIcon(s)
   if s.run and s.task.tex then return s.task.tex end
   if GD.DungeonOf(s) then return Q.MEDIA .. "i_dungeon" end
   if GD.EscortOf(s) then return GD.ESCORT_ICON end
-  if s.type == "complete" then
-    local m = P.Meta(s.quests[1])
-    local first = m and m.lines and m.lines[1]
-    return ICON[first and first.kind or "kill"] or ICON.kill
-  end
+  if s.type == "complete" then return ICON[GD.WhatKind(s)] or ICON.kill end
   if s.type == "boat" then return ICON[s.kind or "boat"] or ICON.boat end
   if s.type == "prep" then return ICON.kill end
   if s.type == "task" then return (s.task and (s.task.tex or ICON[s.task.icon or "loot"])) or ICON.loot end
@@ -385,7 +413,14 @@ function GD:TargetNow(index, s)
   best = best or D.Nearest(here or s.point, pts)
   local e = best and of[best]
   local tof = e and { id = e.id, li = e.li, key = best.key } or nil
-  if (index or GD.focus) == GD.focus then GD.targetOf = tof end
+  if (index or GD.focus) == GD.focus then
+    GD.targetOf = tof
+    -- (the arrow moved on to another objective: the guide's icon with it)
+    if cur and cur.art and s.type == "complete" and GD.iconFor == s then
+      local art = stepIcon(s)
+      if art ~= cur.art then cur.art = art; cur.icon:SetTexture(art) end
+    end
+  end
   return best or s.point, s, tof
 end
 
@@ -1752,7 +1787,8 @@ function GD:Refresh()
     cur.obj:SetHeight(0)
     if cur.obj.SetMaxLines then cur.obj:SetMaxLines(0) end
   else
-    cur.icon:SetTexture(stepIcon(s))
+    cur.art, GD.iconFor = stepIcon(s), s
+    cur.icon:SetTexture(cur.art)
     cur.num:SetText(GD.focus == 1 and "NOW" or ("#" .. GD.focus))
     cur.text:SetText(GD.StepText(s))
     local dArea, dName = GD.DungeonOf(s)

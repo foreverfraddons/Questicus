@@ -42,7 +42,7 @@ IC.KINDS = {
     "Interface\\Icons\\INV_Misc_Gear_01", "Interface\\CURSOR\\Interact", "Q:object",
     RT .. "4", "Interface\\CURSOR\\Pickup" } },
   { "explore", "Places to explore", "Objectives where you go somewhere.", {
-    "Interface\\Icons\\INV_Misc_Map_01", "Interface\\WorldMap\\WorldMap-Icon", "Q:event",
+    "@Waypoint-MapPin-Tracked|Interface\\Icons\\INV_Misc_Map_01", "Interface\\WorldMap\\WorldMap-Icon", "Q:event",
     RT .. "6", "Interface\\Icons\\INV_Misc_Spyglass_02" } },
   { "buy", "Things to buy", "Objectives where you buy something from a vendor.", {
     "Interface\\Icons\\INV_Misc_Coin_02", GOSSIP .. "VendorGossipIcon", "Q:coin",

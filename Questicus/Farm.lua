@@ -220,6 +220,7 @@ local BG = {
 BG[2799] = { map = "Darkspear Islands", word = "Darkspear Islands", ways = { "Every match, more for a win", "Marks of Honor handed in: 50 to 100 each time" } }
 BG[730], BG[890], BG[509], BG[2798] = BG[729], BG[889], BG[510], BG[2799]
 FM.BG = BG
+function FM.IsBG(id) return REP[id] end                 -- (one of the battlegrounds' list: the same id for both sides there)
 -- the standing an item asks for: faction, standing (4 Friendly ... 7 Exalted)
 local repItem
 function FM.RepOf(id)

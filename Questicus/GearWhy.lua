@@ -200,6 +200,7 @@ local function repNeed(id)
   if not fac or not FM.Yours(fac) or FM.ToGo(fac, stand) <= 0 then return false end
   local g = GG.Item(id)
   for _, s in ipairs(g and g.src or {}) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then return true end end
+  for _, s in ipairs(Q.Data:ItemSources(id)) do if s.vendor and Q.ProfGuide.Ours(tonumber(s.key:match("%d+")) or 0) then return FM.IsBG(id) == nil end end
   -- (the item itself asks for it)
   local r = Q.Data:Item(id)
   return r ~= nil and (r[13] or 0) == fac and (r[14] or 0) >= 4

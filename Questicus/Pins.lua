@@ -19,6 +19,7 @@ local function pool(parent, size)
     if not b then
       b = CreateFrame("Button", nil, self.parent)
       b:SetSize(self.size, self.size)
+      b.step = false
       b.tex = b:CreateTexture(nil, "ARTWORK")
       b.tex:SetAllPoints()
       b.num = T.Text(b, 9, T.c.text, "OUTLINE")
@@ -77,7 +78,7 @@ local function pool(parent, size)
   function p:Release()
     for i = 1, #self.list do
       local b = self.list[i]
-      b:Hide(); b.tip = nil; b.step = nil; b.spot = nil; b.quest = nil; b.quests = nil; b.thin = nil
+      b:Hide(); b.tip = nil; b.step = false; b.spot = nil; b.quest = nil; b.quests = nil; b.thin = nil
       b.tipFn, b.spotK, b.spotP, b.ta, b.tb, b.tc, b.td = nil, nil, nil, nil, nil, nil, nil
     end
     self.used = 0
@@ -104,10 +105,16 @@ end
 -- the kind of a route step's icon, and its Questicus picture
 local TRAVEL = { fly = true, fp = true, boat = true, zeppelin = true, hearth = true }
 local function stepKind(s)
-  local t = s.type
+  -- (a picture of its own: a dungeon, a run's boss, a secret)
+  if s.type == "task" and s.task and s.task.tex then return s.task.tex end
+  if Q.Guide.DungeonOf(s) then return Q.MEDIA .. "i_dungeon" end
+  local t = Q.Guide.WhatKind(s)
+  if t == "kill" or t == "loot" or t == "use" then return "#" .. t, ICON[t] end
   if t == "accept" or t == "turnin" or t == "buy" or t == "explore" then return "#" .. t, ICON[t] end
   if TRAVEL[t] then return "#travel", ICON[t] end
-  if ICON[t] and t ~= "kill" then return ICON[t] end
+  if ICON[t] then return ICON[t] end
+  -- (something else to do at a spot)
+  if s.type == "task" then return "#use", ICON.use end
   return "#kill", ICON.kill
 end
 PN.StepKind = stepKind
@@ -476,7 +483,7 @@ function PN:RefreshWorld(force)
       local icon, def = stepKind(s)
       if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
       style(b, icon, size * (k == 1 and 1.3 or 1.0), 1, 1, 1, 1, tostring(e.index), def)
-      if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon = ring, b end
+      if k == 1 and PN.leg then PN.leg.ring, PN.leg.icon, PN.leg.step, PN.leg.art, PN.leg.size = ring, b, s, icon, size * 1.3 end
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.lvlOff = 8
       b.tip = { Q.Guide.StepText(s), L[PN.LABELS[k]] .. L[" - step "] .. e.index .. L[" of your route"] }
@@ -489,6 +496,16 @@ function PN:RefreshWorld(force)
       b.step = e.index
       b.quests = (s.type ~= "fly" and s.type ~= "boat") and s.quests or nil
       place(b, x, y)
+      -- (a smaller icon of the same NPC or thing right under it: one is enough. Not for the spots of an objective: the icon walks on)
+      if s.type ~= "complete" then
+        -- (another quest of the same NPC keeps its own)
+        local mineToo = {}
+        for _, q in ipairs(s.quests or {}) do mineToo[q] = true end
+        for j = 1, wpool.used do
+          local o = wpool.list[j]
+          if o ~= b and o ~= ring and not o.step and o.quest and mineToo[o.quest] and o.qx and math.abs(o.qx - x) < 1e-4 and math.abs(o.qy - y) < 1e-4 then o:Hide() end
+        end
+      end
       px, py, prevPt = x, y, pt
     else
       px, py, prevPt = nil, nil, nil            -- next leg starts on another map: no line across
@@ -558,6 +575,11 @@ function PN:DrawLeg()
       local nx, ny = onMap(now, L.mapID)
       if nx then
         L.pt = now
+        -- (the nearest spot is of another objective now: another icon)
+        if L.icon and L.step and not Q.Guide.EscortOf(L.step) then
+          local art, def = stepKind(L.step)
+          if art ~= L.art then L.art = art; style(L.icon, art, L.size, 1, 1, 1, 1, L.icon.num:GetText(), def) end
+        end
         local cs = lastScale or 1
         for _, b in ipairs({ L.ring, L.icon }) do
           if b and b:IsShown() then
@@ -581,8 +603,10 @@ end
 
 -- A waypoint marker (the game's, or Questicus Maps' own on its stitched map) put exactly where
 -- the step you're on is - EverArrow pins the target it leads to - hides the step's icon and number.
--- The marker drawn over it is made see-through (and click-through) while it sits on the icon, and
--- comes back as soon as it doesn't. Found by place on screen: Questicus Maps' marker isn't reachable
+-- Beside it as well: in a camp EverArrow lets its pin stand while the nearest spot moves on (user 2026-12-24: "if there is
+-- already an icon there just route to that icon, I don't like that yellow pin you add all the time for everything").
+-- The marker is made see-through (and click-through) while it marks the route's target, and
+-- comes back as soon as it marks something else. Found by place on screen: Questicus Maps' marker isn't reachable
 -- any other way.
 local covered = {}
 local function hasWaypointArt(f)
@@ -647,15 +671,46 @@ local function hasUserWaypoint()
   end
   return false
 end
+-- the game's own pin marks the step you're on (within 45 yd: as far as EverArrow lets it stand off): where it is on this map, 0-1
+PN.PIN_NEAR = 45
+-- a pin you put there yourself (true), EverArrow's (false), nil: can't tell
+local function ownPin()
+  local W = type(_G.EverArrow) == "table" and _G.EverArrow.Waypoint
+  if not (type(W) == "table" and type(W.IsOurs) == "function" and C_Map and C_Map.GetUserWaypoint) then return nil end
+  local ok, wp = pcall(C_Map.GetUserWaypoint)
+  if not ok or not wp then return nil end
+  local okW, ours = pcall(W.IsOurs, W)
+  if okW then return not ours end
+end
+local function routePin()
+  local L = PN.leg
+  local wp = L and L.pt and L.pt.i and C_Map and C_Map.GetUserWaypoint and C_Map.GetUserWaypoint()
+  if type(wp) ~= "table" or not wp.position or Q.Secret(wp.uiMapID) then return end
+  if ownPin() then return end
+  local x, y = wp.position.x, wp.position.y
+  if wp.position.GetXY then x, y = wp.position:GetXY() end
+  if type(x) ~= "number" or Q.Secret(x) or type(y) ~= "number" or Q.Secret(y) then return end
+  local i, wx, wy = D:WorldPos(wp.uiMapID, x, y)
+  if i ~= L.pt.i or not wx or (wx - L.pt.x) ^ 2 + (wy - L.pt.y) ^ 2 > PN.PIN_NEAR ^ 2 then return end
+  return onMap({ i = i, x = wx, y = wy }, L.mapID)
+end
+PN.RoutePin = routePin
 function PN:UncoverStep()
   local ic = PN.leg and PN.leg.icon
   local keep = uncoverKeep
   wipe(keep)
   -- no waypoint / quest being followed: nothing of the game's to move out of the way
-  if ic and ic:IsVisible() and WorldMapFrame and WorldMapFrame:IsShown() and hasUserWaypoint() then
+  if ic and ic:IsVisible() and WorldMapFrame and WorldMapFrame:IsShown() and hasUserWaypoint() and not ownPin() then
     local ix, iy, iw = screenCenter(ic)
     if ix then
       local near = math.max(10, iw * 0.6)
+      -- (the pin's own place on the screen, from the icon's)
+      local px, py = ix, iy
+      local okP, rx, ry = pcall(routePin)
+      local ck = canvas and canvas:GetEffectiveScale()
+      if okP and rx and ic.qx and type(ck) == "number" and not S(ck) then
+        px, py = ix + (rx - ic.qx) * canvas:GetWidth() * ck, iy - (ry - ic.qy) * canvas:GetHeight() * ck
+      end
       -- only the map's own frames (the markers are all on it), not every frame in the game
       uncoverN = 0
       uncoverWalk(WorldMapFrame, 0)
@@ -664,7 +719,7 @@ function PN:UncoverStep()
         local f = uncoverList[j]
         if f ~= ic and f.IsVisible and f:IsVisible() then
           local x, y, w = screenCenter(f)
-          if x and w < 80 and math.abs(x - ix) < near and math.abs(y - iy) < near and f:GetParent() ~= PN.overlay
+          if x and w < 80 and (math.abs(x - ix) < near and math.abs(y - iy) < near or math.abs(x - px) < near and math.abs(y - py) < near) and f:GetParent() ~= PN.overlay
             and f.GetRegions and hasWaypointArt(f) then
             keep[f] = true
             if not covered[f] then
@@ -737,7 +792,10 @@ function PN:Objectives(mapID, size, place)
                 placed[#placed + 1] = { x, y }
                 local b = wpool:Get()
                 local kind = (l and l.kind) or "explore"
-                style(b, PN.OBJ_ICON[kind] and ("#" .. kind) or "#explore", size * 0.6, 1, 1, 1, 0.9)
+                -- (the yellow pin is the route's: a place of another quest has the map)
+                local art = PN.OBJ_ICON[kind] and ("#" .. kind) or "#explore"
+                if art == "#explore" and Q.Icons and Q.Icons.Pick("explore") == 1 then art = PN.OBJ_ICON.explore end
+                style(b, art, size * 0.6, 1, 1, 1, 0.9)
                 b.tip = { title, prog or (l and l.name) or L["Objective"], pt.key and D:Name(pt.key) or nil }
                 if pt.key and pt.key:sub(1, 1) ~= "t" then b.spot = { pt.key, pt } end
                 b.quest = id

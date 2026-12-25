@@ -158,6 +158,9 @@ local function stepData(s, title)
   local data = { from = "Questicus", step = GD and GD.focus, title = title }
   if not s then return data end
   data.type = s.type
+  -- (for the icon on the minimap and in the world; and: Questicus has an icon of its own on the maps, the game's pin isn't needed there)
+  data.what = GD.WhatKind and GD.WhatKind(s) or nil
+  data.pinned = true
   data.text = GD.StepText and plain(GD.StepText(s)) or title
   data.quests = s.quests
   data.titles = s.titles or (s.title and { s.title }) or nil
