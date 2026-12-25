@@ -723,7 +723,10 @@ function PN:UncoverStep()
             and f.GetRegions and hasWaypointArt(f) then
             keep[f] = true
             if not covered[f] then
-              covered[f] = { a = f:GetAlpha(), m = f.IsMouseEnabled and f:IsMouseEnabled() }
+              -- (see-through already: EverArrow's doing - remembered as it was, it would be given back invisible)
+              local al = f:GetAlpha()
+              if type(al) ~= "number" or S(al) or al < 0.05 then al = 1 end
+              covered[f] = { a = al, m = f.IsMouseEnabled and f:IsMouseEnabled() }
               f:SetAlpha(0)
               if f.EnableMouse and not (InCombatLockdown and InCombatLockdown()) then pcall(f.EnableMouse, f, false) end
             end
