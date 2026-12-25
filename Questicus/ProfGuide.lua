@@ -13,9 +13,11 @@ local PG = {}
 Q.ProfGuide = PG
 
 PG.CRAFTS = { 171, 164, 333, 202, 165, 197, 185, 129 }
-PG.GATHER = { 182, 186, 393 }
+PG.GATHER = { 182, 186, 393, 356 }
+-- (nothing to craft in these: no materials, no ways to choose from)
+function PG.IsGather(line) for _, l in ipairs(PG.GATHER) do if l == line then return true end end return false end
 local NAME = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [182] = "Herbalism",
-  [185] = "Cooking", [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [393] = "Skinning" }
+  [185] = "Cooking", [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [356] = "Fishing", [393] = "Skinning" }
 PG.NAME = NAME
 local RANK = { "Apprentice", "Journeyman", "Expert", "Artisan" }
 -- made once a day or so: no good for skill, nor is anything that takes what they make (Mooncloth, Cured Rugged Hide)
@@ -26,6 +28,7 @@ local SCARCE = { [7076] = 30000, [7078] = 30000, [7080] = 30000, [7082] = 40000,
   [6471] = 4000, [5500] = 3000, [7067] = 2500, [7068] = 4000, [7069] = 4000, [7070] = 2500, [213370] = 8000, [249726] = 15000, [12360] = 300000, [16206] = 300000 }
 -- vendors you have to do something for first: what the step says (Magnus Frostwake)
 local HIDDEN = { [11278] = "Only seen while you wear the Spectral Essence trinket, from the quests that end with Kirtonos in Scholomance." }
+PG.HIDDEN = HIDDEN
 -- said to be learnable at 125 when it's grey at 115: no use (its twin, Heavy Sharpening Stone, has that minimum in the client)
 -- where the published WoW Forever guides start with it (Heavy Grinding Stone)
 local LEARN = { [3337] = 100 }
@@ -37,6 +40,7 @@ local function mine(npc)
   local s = D.db.nfac and D.db.nfac[npc]
   return s == nil or s == side() or s == "AH"
 end
+PG.Ours = mine
 
 -- ------------------------------------------------------------------ prices (copper for one)
 local priceOf, vendorOf = {}, {}
@@ -424,9 +428,9 @@ function PG.Have(item)
 end
 
 -- ------------------------------------------------------------------ ranks and gathering
--- Cooking and First Aid: Expert is a book a vendor sells, Artisan a quest (no trainer teaches them)
-local BOOK = { [185] = 16072, [129] = 16084 }
-local QUEST = { [185] = { H = 6610, A = 6610 }, [129] = { H = 6622, A = 6624 } }
+-- Cooking, First Aid and Fishing: Expert is a book a vendor sells, Artisan a quest (no trainer teaches them)
+local BOOK = { [185] = 16072, [129] = 16084, [356] = 16083 }
+local QUEST = { [185] = { H = 6610, A = 6610 }, [129] = { H = 6622, A = 6624 }, [356] = { H = 6607, A = 6607 } }
 -- the next rank when your skill needs one: rank number, { copper, skill, level }, nearest trainer npc, its name, book, quest
 function PG.Rank(line, skill, max)
   local rank = math.floor((max + 74) / 75) + 1
@@ -468,7 +472,7 @@ function PG.QuestName(id)
   return n
 end
 local WORD = { [129] = "First Aid", [164] = "Blacksmith", [165] = "Leatherwork", [171] = "Alchem", [182] = "Herbal", [185] = "Cook",
-  [186] = "Min", [197] = "Tailor", [202] = "Engineer", [333] = "Enchant", [393] = "Skin" }
+  [186] = "Min", [197] = "Tailor", [202] = "Engineer", [333] = "Enchant", [356] = "Fish", [393] = "Skin" }
 local teach
 function PG.Teaches(npc, line)
   -- (ForeverDB lists the ranks a trainer teaches, not of what: from the recipes it teaches, else its title)
@@ -488,6 +492,8 @@ local HOME = { [1426] = "A", [1429] = "A", [1432] = "A", [1436] = "A", [1438] = 
 -- herbs and ores by skill: { { from, to, names, items, zones }, ... } from ForeverDB's nodes; skins by creature level
 function PG.GatherSteps(line, skill)
   local out = {}
+  -- (a catch can give a point wherever you fish)
+  if line == 356 then return skill < 300 and { { from = skill, to = 300, fish = true } } or out end
   if line == 393 then
     for _, s in ipairs({ 1, 50, 100, 150, 200, 250 }) do
       if skill < s + 50 then
@@ -625,7 +631,7 @@ local function coin(c)
   if c >= 100 then return L("%ds", math.floor(c / 100)) end
   return L("%dc", c)
 end
-local function isGather(line) return line == 182 or line == 186 or line == 393 end
+local isGather = PG.IsGather
 
 local function newRow(i)
   local r = CreateFrame("Button", nil, win.body)
@@ -886,7 +892,9 @@ function PG.Build()
     PG.Tools(line0, skill)
     line("head", L["Step by step"])
     for _, s in ipairs(PG.GatherSteps(line0, skill)) do
-      if s.nodes then
+      if s.fish then
+        line("step", Q.Color(T.HEX.gold, s.from .. " - " .. s.to) .. "  " .. L["Fish wherever you like"], L["Every catch can give a point. A lure helps where fish get away."], "", "Interface\\Icons\\Trade_Fishing")
+      elseif s.nodes then
         local names, zones = {}, {}
         for k, e in ipairs(s.nodes) do names[k] = D:Name("o" .. e.id) end
         for k = 1, math.min(4, #s.zones) do

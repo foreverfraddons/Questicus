@@ -19,6 +19,7 @@ Q.Changelog = {
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },
     changed = {
+      "Professions: a wheel shows your way from 1 to 300 with the milestones of the profession on it, the recipes, herbs, veins and leathers worth reaching for. Point at one to see how to get it, click it for the buttons. Fishing is in there too.",
       "Slightly rounded corners everywhere: windows, boxes, buttons, bars, icons and rows. Options > Look > Corners has slight, rounded and square.",
       "The guide has one button to put it away: the x tucks it away. The - next to it is gone, also in the dungeon window.",
       "Auction house gear with a random enchantment: once your auction house has been scanned, the lists show the version that is really for sale, with its own stats, score and price. When none was for sale at the last scan, the item isn't listed there.",

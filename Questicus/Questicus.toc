@@ -84,6 +84,7 @@ GearCraft.lua
 GearBudget.lua
 HubGear.lua
 HubSearch.lua
+ProfWheel.lua
 HubPages2.lua
 Feed.lua
 HubNews.lua

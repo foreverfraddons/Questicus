@@ -348,7 +348,7 @@ end })
 
 -- ------------------------------------------------------------------ Professions
 local PROF_ICON = { [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
-  [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [129] = "Spell_Holy_SealOfSacrifice" }
+  [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [356] = "Trade_Fishing", [129] = "Spell_Holy_SealOfSacrifice" }
 local function matLine(c, x, y, w, m, line0, key, o)
   local item, need = m[1], m[2]
   local have = PG.Have(item)
@@ -387,9 +387,42 @@ local function matLine(c, x, y, w, m, line0, key, o)
   end
   return h + 4
 end
+-- the button of a step: how it stands now, what a click does
+local function stepMake(line0, s, skill, cap, have, mine)
+  local make = mine and PG.StepCraft(line0, s, skill, cap, have) or nil
+  if not make then return nil end
+  return make, function()
+    PG.Craft(make, function()
+      local list, now = PG.Mine()
+      for _, p in ipairs(list) do if p[1] == line0 then return PG.StepCraft(line0, s, p[2], p[3], now) end end
+    end)
+  end
+end
+-- the middle of the wheel while no milestone is there: the step you're on, with its button (row: a line of buttons, ProfWheel.lua); returns where it ends
+function HB.WheelNow(m, w, y, row, line0, skill, cap, mine, rt, have)
+  local function text(t, size, color, lines) local _, h = m:Text(0, y, w, t, size, color, { wrap = true, center = true, lines = lines or 2 }); y = y + h + 3 end
+  if skill >= 300 then text("300", 22, "accent"); text(L["You're done with this one."], 12, "good"); return y end
+  local s = rt and rt.steps[1]
+  if not s then
+    text(L("%d of 300", mine and skill or 0), 20, "accent")
+    local g = PG.IsGather(line0) and PG.GatherSteps(line0, skill)[1]
+    if g and g.nodes then text(L("Now: %s", D:Name("o" .. g.nodes[1].id)), 13, "gold")
+    elseif g then text(g.fish and L["Fish wherever you like"] or L("Beasts of level %d-%d", g.low, g.high), 13, "gold") end
+    text(L["Point at a milestone to see how to get it"], 11, "dim")
+    return y
+  end
+  m:Icon(floor(w / 2) - 17, y, 34, PG.IconOf(s.r.m), true); y = y + 40
+  text(PG.RecipeName(s.spell, s.r), 14, "gold")
+  text(L("%d to %d", s.from, s.to) .. "  -  " .. L("about %d", s.crafts), 12, "text", 1)
+  local make, click = stepMake(line0, s, skill, cap, have, mine)
+  if make then return row(y + 3, { { PG.CraftText(make), click, PG.CraftTip(make, line0) } }) end
+  if not PG.Known(s.spell) then text(s.how == "trainer" and L["learn it from a trainer"] or s.how == "vendor" and L("recipe: %s", PG.VendorText(s)) or "", 12, "accent") end
+  return y
+end
 HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = 190, head = 40,
-  right = function() local l = PG.line; return l ~= 182 and l ~= 186 and l ~= 393 and 236 or nil end, enter = function(line0)
+  right = function() return not PG.IsGather(PG.line) and 236 or nil end, enter = function(line0)
   if type(line0) == "number" then PG.line = line0 end
+  Q.ProfWheel.over = nil
   if not PG.line then local mine = PG.Mine(); PG.line = mine[1] and mine[1][1] or 197 end
   PG.Forget()
 end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
@@ -400,7 +433,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   local cur
   for _, p in ipairs(mine) do if p[1] == line0 then cur = p end end
   local skill, cap = cur and cur[2] or 1, cur and cur[3] or 75
-  local gather = line0 == 182 or line0 == 186 or line0 == 393
+  local gather = PG.IsGather(line0)
   local tabs = {}
   if not gather then
     local m = PG.Method()
@@ -419,7 +452,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   if st.others or not cur then for _, p in ipairs(rest) do all[#all + 1] = p end end
   for _, p in ipairs(all) do
     s0:Card(0, yy, lw, 44, { sel = p[1] == line0, fn = function()
-      PG.line, st.pick, st.mat = p[1], nil, nil
+      PG.line, st.pick, st.mat, st.mark = p[1], nil, nil, nil
       HB.canvasTop(); if HB.Right() then HB.Right().scroll:SetVerticalScroll(0) end
       HB.Refresh()
     end })
@@ -430,10 +463,28 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     yy = yy + 48
   end
   if not st.others and cur then s0:Button(0, yy, 0, 22, L["Other professions"], function() st.others = true; HB.Refresh() end); yy = yy + 28 end
+  -- the milestones of the wheel, by name
+  local marks = Q.ProfWheel.List(line0)
+  if #marks > 0 then
+    s0:Text(8, yy + 10, lw - 16, L["Milestones"], 13, "accent"); yy = yy + 32
+    for _, m in ipairs(marks) do
+      s0:Card(0, yy, lw, 26, { flat = st.mark ~= m.key, sel = st.mark == m.key, tip = { m.name, L["Click: how to get it, in the middle of the wheel"] }, fn = function()
+        st.mark = st.mark ~= m.key and m.key or nil
+        HB.canvasTop(); HB.Refresh()
+      end })
+      s0:Icon(6, yy + 4, 18, m.icon, K.Qual(m.q), { grey = not m.known and m.skill > skill, alpha = not m.known and m.skill > skill and 0.75 or 1 })
+      s0:Text(31, yy + 6, lw - 68, m.short or m.name, 12, m.known and "good" or K.Qual(m.q))
+      s0:Text(lw - 8, yy + 6, 34, tostring(m.skill), 12, "dim", { right = true })
+      yy = yy + 28
+    end
+  end
   -- the steps
   local mx, mw = 0, w
   local my = 0
   if not cur then local _, h = c:Text(mx, my, mw, L("You don't have %s yet - this is the way from 1.", L[PG.NAME[line0]]), 12, "dim", { wrap = true }); my = my + h + 8 end
+  local rt = not gather and skill < 300 and PG.RouteNow(line0, skill) or nil
+  my = my + Q.ProfWheel.Draw(c, mx, my, mw, { line = line0, skill = skill, cap = cap, mine = cur ~= nil, steps = rt and rt.steps, st = st,
+    middle = function(m, sw, y, row) return HB.WheelNow(m, sw, y, row, line0, skill, cap, cur ~= nil, rt, have) end }) + 12
   if cur and cap < 300 then
     local rank, need, npc, word, book, quest = PG.Rank(line0, skill, cap)
     if rank and need then
@@ -452,7 +503,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   end
   if gather then
     for _, s in ipairs(PG.GatherSteps(line0, skill)) do
-      c:Card(mx, my, mw, 48, { fn = not s.nodes and function() HB.Show("farm", "mobs") end or nil })
+      c:Card(mx, my, mw, 48, { fn = not s.nodes and not s.fish and function() HB.Show("farm", "mobs") end or nil })
       if s.nodes then
         local names, zones = {}, {}
         for k, e in ipairs(s.nodes) do names[k] = D:Name("o" .. e.id) end
@@ -464,15 +515,14 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
           for _, e in ipairs(s.nodes) do PG.FarmMat(e.item, 0, line0) end
         end, { right = true, tip = L["Puts these on EyeKneed's farm list, with a route"] })
       else
-        c:Icon(mx + 10, my + 9, 30, ICONS .. "INV_Misc_Pelt_Wolf_01", true)
-        c:Text(mx + 52, my + 8, mw - 62, s.from .. " - " .. s.to .. "  " .. L("Beasts of level %d-%d", s.low, s.high), 13, "gold")
-        c:Text(mx + 52, my + 26, mw - 62, L["Skin what you kill - grind mode finds you a place"], 12, "dim")
+        c:Icon(mx + 10, my + 9, 30, ICONS .. (s.fish and "Trade_Fishing" or "INV_Misc_Pelt_Wolf_01"), true)
+        c:Text(mx + 52, my + 8, mw - 62, s.from .. " - " .. s.to .. "  " .. (s.fish and L["Fish wherever you like"] or L("Beasts of level %d-%d", s.low, s.high)), 13, "gold")
+        c:Text(mx + 52, my + 26, mw - 62, s.fish and L["Every catch can give a point. A lure helps where fish get away."] or L["Skin what you kill - grind mode finds you a place"], 12, "dim")
       end
       my = my + 54
     end
     return my, yy
   end
-  local rt = PG.RouteNow(line0, skill)
   -- (the step you picked: by its recipe and where it ends; a skill-up later it's still the same one)
   local pick
   for i, s in ipairs(rt.steps) do if st.pick and st.pick == s.spell .. ":" .. s.to then pick = i end end
@@ -498,14 +548,9 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
     c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
     local bw = 0
-    local make = cur and PG.StepCraft(line0, s, skill, cap, have)
+    local make, click = stepMake(line0, s, skill, cap, have, cur ~= nil)
     if make then
-      bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), function()
-        PG.Craft(make, function()
-          local mine, now = PG.Mine()
-          for _, p in ipairs(mine) do if p[1] == line0 then return PG.StepCraft(line0, s, p[2], p[3], now) end end
-        end)
-      end, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", tip = PG.CraftTip(make, line0) }) + 8
+      bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), click, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", tip = PG.CraftTip(make, line0) }) + 8
     end
     c:Text(mx + 58, my + 24, mw - 68 - bw, L("%d to %d", s.from, s.to), 12, "text")
     c:Text(mx + 58, my + 39, mw - 68 - bw, table.concat(mats, ", "), 12, "dim")
