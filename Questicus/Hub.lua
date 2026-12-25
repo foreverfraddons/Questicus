@@ -149,7 +149,7 @@ local function drawFoot()
   foot.glow:SetShown(note ~= nil)
   if note then
     foot.now:SetText(""); nw = 0
-    T.Pic(foot.icon, "Interface\\RaidFrame\\ReadyCheck-Ready")
+    T.Pic(foot.icon, "Interface\\RaidFrame\\ReadyCheck-Ready", nil, true)
     foot.text:ClearAllPoints(); foot.text:SetPoint("LEFT", 36, 0)
     foot.text:SetText(Q.Color(T.HEX.good, note))
   end
@@ -472,7 +472,7 @@ function HB.Rail()
     local b = rail.b[i] or railButton(i)
     b.key = p.key
     b:SetSize(s, s)
-    T.Pic(b.icon, p.icon)
+    T.Pic(b.icon, p.icon, s)
     b:ClearAllPoints()
     if mode == "beside" then b:SetPoint("TOPLEFT", pad, -pad - (i - 1) * (s + gap)) else b:SetPoint("LEFT", pad + (i - 1) * (s + gap), 0) end
     b:Paint()

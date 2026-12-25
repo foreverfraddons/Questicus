@@ -969,7 +969,7 @@ local function line(kind, name, sub, val, icon)
   r:SetPoint("TOPLEFT", 0, -y)
   r:SetPoint("TOPRIGHT", 0, -y)
   r.icon:SetShown(icon ~= nil)
-  if icon then r.icon:SetTexture(icon) end
+  if icon then T.Pic(r.icon, icon, 26) end
   r.name:ClearAllPoints(); r.sub:ClearAllPoints()
   local left = icon and 40 or 8
   local h

@@ -272,7 +272,7 @@ function MB.Paint()
       bar.pages[i] = b
     end
     b.key = p.key
-    T.Pic(b.icon, p.icon)
+    T.Pic(b.icon, p.icon, ICON)
     b:SetShown(i <= most)
     if i <= most then b:ClearAllPoints(); b:SetPoint("RIGHT", -26 - (min(most, #pages) - i) * (ICON + GAP), 0) end
   end

@@ -417,7 +417,8 @@ end
 function T.PicFile(path, px)
   local sizes, name = sizesOf(path)
   if not sizes then return path end
-  for _, n in ipairs(sizes) do if px <= n * 1.04 then return Q.MEDIA .. name .. "_" .. n end end
+  -- (the 16 is drawn on whole pixels: right only when it's shown at 16, squeezed to 14 it is softer than the 32)
+  for _, n in ipairs(sizes) do if px <= n * 1.04 and (n > 16 or px >= 15.4) then return Q.MEDIA .. name .. "_" .. n end end
   return T.SIGN[path] and Q.MEDIA .. name .. "_" .. sizes[#sizes] or path
 end
 local function dress(t, e)
@@ -429,7 +430,8 @@ local function dress(t, e)
   end
   local size = e.size or t.GetHeight and t:GetHeight()
   if type(size) ~= "number" or Q.Secret(size) or size <= 0 then size = 16 end
-  t:SetTexture(T.PicFile(path, size / pixel(t.GetParent and t:GetParent())))
+  -- (a file that came with an update isn't there until the game is started again: the old picture until then)
+  if t:SetTexture(T.PicFile(path, size / pixel(t.GetParent and t:GetParent()))) == false then t:SetTexture(path) end
 end
 function T.Pic(t, path, size, crop)
   local e = pics[t]
@@ -442,7 +444,7 @@ function T.Pic(t, path, size, crop)
   end
   dress(t, e)
 end
-function T.PicsAgain() for t, e in pairs(pics) do pcall(dress, t, e) end end
+function T.PicsAgain() for t, e in pairs(pics) do if sizesOf(e.path) then pcall(dress, t, e) end end end
 -- the same in the middle of a line of text
 function T.PicText(path, size)
   return ("|T%s:%d|t"):format(T.PicFile(path, size / pixel(UIParent)), size)

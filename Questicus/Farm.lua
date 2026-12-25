@@ -779,7 +779,7 @@ local function line(kind, name, sub, val, icon, button, fn)
   local left = 8
   if icon then
     local sz = kind == "small" and 14 or 26
-    r.icon:SetTexture(icon); r.icon:SetSize(sz, sz); r.icon:SetPoint("LEFT", kind == "small" and 24 or 6, 0)
+    T.Pic(r.icon, icon, sz); r.icon:SetSize(sz, sz); r.icon:SetPoint("LEFT", kind == "small" and 24 or 6, 0)
     left = kind == "small" and 44 or 40
   end
   local right = button and -112 or -92

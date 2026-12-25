@@ -1008,7 +1008,7 @@ function DG:QuestRows(e, lv, textH)
     h:SetPoint("RIGHT", detail.qbody, "RIGHT", 0, 0)
     h:SetHeight(22)
     h.icon:SetShown(icon ~= nil)
-    if icon then h.icon:SetTexture(icon) end
+    if icon then T.Pic(h.icon, icon, 16) end
     h.text:ClearAllPoints()
     h.text:SetPoint("TOPLEFT", icon and 26 or 4, -5)
     h.text:SetPoint("RIGHT", -4, 0)
@@ -1026,7 +1026,7 @@ function DG:QuestRows(e, lv, textH)
       local st, word = DG:QuestState(id, lv)
       local d = { id = id, inside = isInside }
       DG.qdata[r] = d
-      r.icon:SetTexture(ICON[st])
+      T.Pic(r.icon, ICON[st], 14)
       r.icon:SetDesaturated(st == "locked" or (st == "log" and word ~= "ready to hand in"))
       r.icon:SetAlpha(st == "locked" and 0.5 or 1)
       r.text:SetText(c(DG.STATUS_COLOR[st], inf.title) .. c(DIM, ("  %d"):format(inf.level)))

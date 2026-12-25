@@ -147,7 +147,7 @@ local function build(frame)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(24, 24)
     r.icon:SetPoint("LEFT", 8, 0)
-    r.icon:SetTexture(c.icon)
+    T.Pic(r.icon, c.icon, 24)
     r.name = T.Text(r, 13, T.c.text)
     r.name:SetPoint("TOPLEFT", 42, -4)
     r.name:SetPoint("TOPRIGHT", -6, -4)
@@ -265,7 +265,7 @@ function TD.Dropdown(anchor)
     end
     local h = e.head and 20 or 22
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", 6, -y); r:SetPoint("TOPRIGHT", -6, -y); r:SetHeight(h)
-    r.icon:SetShown(e.icon ~= nil); if e.icon then r.icon:SetTexture(e.icon) end
+    r.icon:SetShown(e.icon ~= nil); if e.icon then T.Pic(r.icon, e.icon, 16) end
     r.text:ClearAllPoints(); r.text:SetPoint("LEFT", e.head and 4 or 28, 0)
     r.text:SetText(L[e.head or e.title])
     local c = e.head and T.c.dim or e.on and T.c.gold or T.c.text
