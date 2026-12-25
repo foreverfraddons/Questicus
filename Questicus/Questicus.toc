@@ -51,6 +51,7 @@ ProfCraft.lua
 Farm.lua
 Today.lua
 RunData.lua
+Library.lua
 Run.lua
 Details.lua
 Learn.lua

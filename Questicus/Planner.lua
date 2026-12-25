@@ -2778,7 +2778,7 @@ local function runDungeon(s)
 end
 local function insideOf(s, dun, wing)
   return s and (s.type == "accept" or s.type == "turnin") and not s.startItem and not s.inside
-    and s.point and s.point.dungeon and P.SameDungeon(s.point.dungeon, dun) and P.InWing(s.point, wing) or false
+    and not s.lib and s.point and s.point.dungeon and P.SameDungeon(s.point.dungeon, dun) and P.InWing(s.point, wing) or false
 end
 function P.FoldRuns(steps)
   local n = #steps
@@ -2839,6 +2839,7 @@ function P:Build()
     B = nil
     P.dset = nil
     P.prevStep = nil                    -- (no "Last step" line while paused)
+    if Q.Library then Q.Library.leading, Q.Library.onRoute = nil, nil end
     -- (one shared empty route: builds while paused - a faction / skill change, a window - change nothing,
     -- so nothing redraws for them)
     if #P.PAUSED > 0 then wipe(P.PAUSED) end
@@ -2871,6 +2872,7 @@ function P:Build()
   -- grind mode (Grind.lua): the loop round its mobs is the whole route
   local grind = Q.Grind and Q.Grind.Steps()
   if grind then
+    if Q.Library then Q.Library.leading, Q.Library.onRoute = nil, nil end
     if P.co and coroutine.running() ~= P.co then P.co = nil end
     B = nil
     P.dset = nil
@@ -2889,6 +2891,7 @@ function P:Build()
   -- farming Reals or a reputation (Farm.lua): its places are the route (its quests: P.dset below)
   local farm = Q.Farm and Q.Farm.Steps()
   if farm then
+    if Q.Library then Q.Library.leading, Q.Library.onRoute = nil, nil end
     if P.co and coroutine.running() ~= P.co then P.co = nil end
     B = nil
     P.dset, P.prevStep = nil, nil
@@ -3165,7 +3168,10 @@ function P:Build()
     end
     if #pins > 0 then dropPins() end
   end
+  if Q.Library then Q.Library.Mark(steps) end
   steps = P.FoldRuns(steps)
+  -- (Dire Maul's library: by the north door, its key first - Library.lua)
+  if Q.Library then Q.Library.Route(steps) end
   -- the step that just dropped off the top was done: keep it (the guide shows it, for notes)
   local old = P.steps and P.steps[1]
   if old and old.key and old.type ~= "fly" and old.type ~= "hearth" and not (old.task and (old.task.grind or old.task.run)) then
@@ -3210,7 +3216,7 @@ function P:LogFirst(steps)
   local real = s
   -- (the way there can be several: a hearth, a flight, a boat)
   for _, x in ipairs(steps) do
-    if x.type ~= "fly" and x.type ~= "hearth" and x.type ~= "boat" then real = x; break end
+    if x.type ~= "fly" and x.type ~= "hearth" and x.type ~= "boat" and not (x.task and x.task.lib) then real = x; break end
   end
   local key = s and (s.type == "fly" and ("fly:" .. s.to.id) or s.key) or nil
   P.stickKey = real and ((real.type == "fp" or real.type == "explore" or real.type == "task" or real.type == "prep") and real.key or (real.type .. ":" .. ((real.quests and real.quests[1]) or real.item or 0))) or nil

@@ -12,6 +12,7 @@ Q.Changelog = {
       "A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows.",
     },
     added = {
+      "The library run in Dire Maul: a quest handed in there (Anthion's Old Friend) leads to the north door, over the ledge past the ogres and straight to the library, step by step. No Crescent Key on you, on your keyring or in your bank? Then Pusillin in the east wing comes first, in by the south door.",
       "Dungeon mode is easy to leave: a purple bar over the step names the dungeon and has a \"Leave dungeon mode\" button, the dungeon's heading in the quest tracker has \"Leave\", and it's the first line of the Menu button.",
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },

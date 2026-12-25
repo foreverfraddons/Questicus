@@ -725,6 +725,16 @@ function RG.Left()
   -- your quests: on a boss, a spot of its own, or on the way
   local extra, way = {}, {}
   local work, hand, take = quests()
+  -- (Dire Maul only for its library: the key, or the ledge and the lorekeepers - Library.lua)
+  local errand = Q.Library and Q.Library.Stops(part, hand, take)
+  if errand then
+    local seq, n = {}, #errand.fixed
+    -- (after what comes first, whatever the straight line says)
+    for _, q in ipairs(errand.extra) do insert(seq, q, errand.fixed[n] or at) end
+    for i = n, 1, -1 do table.insert(seq, 1, errand.fixed[i]) end
+    kick()
+    return seq, way, part, pn, dead, all
+  end
   local function here(x, y, key) local a = partAt(x, y, key); if next(a) == nil then return true, 0 end return a[pn] ~= nil, a[pn] end
   -- (what opens the way to the boss next to it comes first; and that boss himself, when it's right beside him)
   local function after(order, x, y)
@@ -940,6 +950,7 @@ local function make(s, way, first)
     for i, t in ipairs(more) do if i <= 5 then add(QMARK .. t) end; ids[#ids + 1] = s.more[t] end
     if s.many then add(c(DIM, L["They stand all over the dungeon: this is the nearest one."])) end
   end
+  for _, t in ipairs(s.how or {}) do add(c(DIM, t)) end
   local r = room(s.x, s.y)
   if r then add(c(DIM, L("Where: %s", r))) end
   if first then
@@ -990,7 +1001,10 @@ function RG.Steps()
     while #lines > 6 do table.remove(lines) end
     if #parts() > 1 and RG.inst ~= 189 then lines[#lines + 1] = "  " .. c(DIM, L["Right-click this step to go on with another part of the dungeon."]) end
     local p = door() or {}
-    steps[1] = step({ kind = "leave", id = "leave", x = p.x, y = p.y }, L["Everything here is done: head out"], L["Head out"], lines, DOOR)
+    local text, out
+    if Q.Library then text, out = Q.Library.Leave(part) end
+    if text then p, lines = out or p, {} end
+    steps[1] = step({ kind = "leave", id = "leave", x = p.x, y = p.y }, text or L["Everything here is done: head out"], text or L["Head out"], lines, DOOR)
   end
   for _, s in ipairs(steps) do s.run = run end
   local f = steps[1].stop
@@ -1252,7 +1266,12 @@ function RG.MenuItems(s, add)
   for i, p in ipairs(l) do
     if (i ~= now or stop.kind == "ask") and p.title then add(L("Go to: %s", L[p.title]), L["Leads through this part of the dungeon instead"], function() RG.SetPart(i) end) end
   end
-  if RG.Every(l[now]) then
+  local lib = Q.Library and Q.Library.Choice()
+  local function whole(on) return function() Q.Library.Whole(on); lastFirst = nil; again() end end
+  if lib == "lib" then add(L["Do the bosses as well"], L["The whole wing, not only what the library needs"], whole(true))
+  elseif lib == "all" then add(L["Only the library"], L["Past the bosses, straight to the library"], whole(false)) end
+  if lib == "lib" then      -- (which bosses: no question now)
+  elseif RG.Every(l[now]) then
     add(L["Only what I need"], L["Only bosses with a quest, an upgrade or a Real for you"], function() RG.SetEvery(false) end)
   else
     add(L["Every boss"], L["The whole dungeon, boss after boss"], function() RG.SetEvery(true) end)
@@ -1294,6 +1313,7 @@ local function look()
         if was and n ~= was then notes.part, notes.last = nil, nil end
       end
     end
+    if inst and D:Ready() and Q.Library then Q.Library.Enter() end
     Q.Guide.focus = 1
     if inst then soon(0.1) else P:BuildAsync() end
     Q.After(0.5, function()
@@ -1313,6 +1333,8 @@ Q:On("PLAYER_ENTERING_WORLD", function(isLogin, isReload)
   Q.After(1.5, look)
 end)
 Q:On("ZONE_CHANGED_NEW_AREA", function() Q.After(1.6, look) end)
+-- (the library run: EverArrow knows the room you came into - past the ledge)
+for _, ev in ipairs({ "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }) do Q:On(ev, function() if RG.inst == 429 then Q.After(1, replan) end end) end
 Q:On("QC_READY", function() RG.inst = nil; Q.After(1.5, look) end)
 -- (Runs says so on every coin and every bit of XP: only a kill, a tick taken off or another run matters here)
 local runSig
@@ -1337,7 +1359,7 @@ Q:On("BAG_UPDATE_DELAYED", function()
   if not (RG.inst and D:Ready() and RG.PLAN[RG.inst]) then return end
   Q.Throttle("runneeds", 1, function()
     if not (RG.inst and Q.char and D:Ready()) then return end
-    local t = { RG.inst }
+    local t = { RG.inst, RG.inst == 429 and Q.Library and Q.Library.Key() or "" }
     for item in pairs(state().get or {}) do t[#t + 1] = item .. "=" .. P.ItemCount(item) end
     for _, b in ipairs((RG.Part()).stops) do if b.spec.need then t[#t + 1] = b.name .. RG.Check(b.spec).state end end
     local sig = table.concat(t, ",")

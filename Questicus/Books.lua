@@ -198,6 +198,7 @@ local function bankerPoints()
   end
   return bankers
 end
+B.BankerPoints = bankerPoints
 -- the librarian of your faction (the enders of a book quest you can do)
 local function librarian(st, b)
   local info = QS:Info(b.quest)

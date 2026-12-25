@@ -299,6 +299,8 @@ end
 local TRAVEL = { boat = true, fly = true }
 -- a pick-up or hand-in whose NPC stands inside a dungeon, while you're outside of it: the arrow ends at the door
 function GD.InsideTip(s)
+  local lib = Q.Library and Q.Library.Tip(s)
+  if lib then return lib end
   local a = s and (s.type == "turnin" or s.type == "accept") and not s.run and s.npc and s.npc ~= "?" and s.point and s.point.dungeon
   local d = a and D:Dungeon(a)
   local here = d and D:PlayerPos()
@@ -577,6 +579,7 @@ function menuItems(index)
       P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
     end)
   elseif s.type == "task" and s.task then
+    if s.task.lib == "no" then add(L["I have the key already"], L["On to the library"], function() Q.Library.SayHave() end) end
     add(L["Skip for now"], L["Leave this for later"], function()
       P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
     end)
