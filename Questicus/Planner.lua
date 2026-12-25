@@ -2623,6 +2623,18 @@ function P.NeedChain(id, set, depth)
   return set
 end
 
+-- a quest you handed in goes on under the same name: the part you have, or can pick up now (nil: over, or not handed in yet)
+function P.NextPart(id)
+  local name, cur = (D:Quest(id) or {})[1], id
+  for _ = 1, 10 do
+    if not name or not QS.done[cur] then return nil end
+    local nx = (D:QuestExtra(cur) or {})[7]
+    if not nx or nx == id or (D:Quest(nx) or {})[1] ~= name then return nil end
+    if not QS.done[nx] then return QS:Info(nx) and (QS.log[nx] or QS:Available(nx)) and nx or nil end
+    cur = nx
+  end
+end
+
 -- every quest still to do for a dungeon, plus the chain quests that unlock them
 -- Only this dungeon's quests and what leads up to them outside: a quest that takes you into another dungeon isn't part of it, and
 -- neither is what comes after it (user 2026-12-24, Anthion's Old Friend listed under Stratholme: "isn't even a stratholme quest
@@ -2695,6 +2707,11 @@ function P.DungeonTargets(area, wingName)
         if not ws or ws[wg.idx] then
           add, order = {}, {}
           if need(id, 0) then for q in pairs(add) do set[q] = true end end
+          -- (a quest that goes on in parts under the same name after this one is handed in - Hidden Enemies: back to Neeru, then to Thrall
+          -- once more - isn't over for you: the part you're on belongs to the dungeon too. User 2026-12-24: "hidden enemies in not
+          -- entirely done but it stopped tracking it in the dungeon group on the last step")
+          local part = P.NextPart(id)
+          if part and not set[part] and not Q.char.skipped[part] and not elsewhere(part, QS:Info(part)) then set[part] = true end
         end
       end
     end

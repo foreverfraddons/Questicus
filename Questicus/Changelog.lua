@@ -8,7 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
-      "Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first.",
+      "Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first. A quest that goes on in several parts, like Hidden Enemies, stays in until you hand in the last one.",
       "A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows.",
     },
     added = {

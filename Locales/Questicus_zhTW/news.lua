@@ -2,7 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
-t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first."] = "地城模式現在只包含該地城的任務和外面的前置任務，不再包含需要先去另一個地城的任務。"
+t["Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first. A quest that goes on in several parts, like Hidden Enemies, stays in until you hand in the last one."] = "地城模式現在只包含該地城的任務和外面的前置任務，不再包含需要先去另一個地城的任務。像 Hidden Enemies 這樣分多個部分的任務，會保留到你交完最後一部分。"
 t["A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows."] = "設為焦點的任務如果要在地城裡交（例如 Dire Maul 的 Anthion's Old Friend），現在真的會排在最前面：路線會帶你去那個地城，進去後只要路通，就先帶你找 NPC。"
 t["The library run in Dire Maul: a quest handed in there (Anthion's Old Friend) leads to the north door, over the ledge past the ogres and straight to the library, step by step. No Crescent Key on you, on your keyring or in your bank? Then Pusillin in the east wing comes first, in by the south door."] = "Dire Maul 圖書馆之路：在那裡交的任務（Anthion's Old Friend）會帶你到北門，沿邊沿繞過食人魔，一步步直達圖書馆。身上、鑰匙鏈和銀行裡都沒有月牙鑰匙？那就先從南門進東區找 Pusillin。"
 t["Dungeon mode is easy to leave: a purple bar over the step names the dungeon and has a \"Leave dungeon mode\" button, the dungeon's heading in the quest tracker has \"Leave\", and it's the first line of the Menu button."] = "現在很容易退出地城模式：步驟上方的紫色欄顯示地城名稱並帶有“退出地城模式”按鈕，任務追蹤裡地城標題旁有“退出”，選單按鈕的第一行也是它。"
