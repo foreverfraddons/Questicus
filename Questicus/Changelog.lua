@@ -24,6 +24,7 @@ Q.Changelog = {
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },
     changed = {
+      "Class and Attunements pages: whatever a quest needs first is now a step before it, all the way to the start: other quests, an item, a reputation. A click leads you to it, where it used to say only \"needs something first\".",
       "Every scroll bar can be dragged with the mouse, in every window that scrolls. A click beside the slider takes you right there. Windows that only scrolled with the wheel have a bar now too.",
       "The library skip in Dire Maul: a click on its line opens every step, numbered, one thing to do in each. Click a step when you've done it and the next one lights up.",
       "Route pins show what you're sent for: kill, loot, use, buy, pick up, hand in. They change with the objective the arrow leads to, and the game's yellow pin no longer stands beside them on the world map. It's only used for going to a place.",

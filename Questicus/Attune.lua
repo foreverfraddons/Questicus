@@ -78,9 +78,86 @@ function AT.Chain(goal)
   add(goal, 0)
   return set
 end
+-- of quests of which one is enough: the one you did, have, can get (the same choice as the route's, P.NeedChain), else the first there is
+local function oneOf(l)
+  for _, t in ipairs({ QS.done, QS.log or {} }) do for _, q in ipairs(l) do if t[math.abs(q)] then return math.abs(q) end end end
+  for _, q in ipairs(l) do if QS:Info(math.abs(q)) then return math.abs(q) end end
+  for _, q in ipairs(l) do
+    q = math.abs(q)
+    if D:Quest(q) and QS.RaceOK((D:QuestExtra(q) or {})[1] or 0, Q.player.race, Q.player.faction) then return q end
+  end
+end
+-- what quest `id` waits for that isn't a quest: an item that starts it or opens its spot, a reputation; { steps }, nil: nothing
+local function wants(id)
+  if QS.done[id] or QS.log and QS.log[id] then return nil end
+  local out = {}
+  local function item(it, text)
+    local s = { key = "item:" .. it, item = it, named = true, title = (D:Item(it) or {})[1] or "?", text = text }
+    for _, src in ipairs(D:ItemSources(it, 8) or {}) do
+      local npc = tonumber(tostring(src.key):match("^c(%d+)$"))
+      if npc and not s.npc and #D:Points(src.key) > 0 then s.npc = npc end
+    end
+    if not s.npc then s.lost = true end
+    out[#out + 1] = s
+  end
+  local it = AT.StartItem(id)
+  if it then item(it, "This item starts the quest. How often it turns up isn't known.") end
+  local info = QS:Info(id)
+  for _, k in ipairs(info and QS.KeyItems(id) or {}) do if not have(k) then item(k, "The quest can't be taken without it.") end end
+  local x = info and info.x or {}
+  local FM = Q.Farm
+  local function rep(fac, stand)
+    if FM and FM.Standing(fac) and FM.ToGo(fac, stand) > 0 then out[#out + 1] = { key = "rep:" .. fac, rep = fac, stand = stand, text = "The quest needs this reputation first." } end
+  end
+  if type(x[19]) == "table" and x[19][1] then
+    for s = 3, 7 do if (FM.NEED[s] or 0) >= (x[19][2] or 0) then rep(x[19][1], s); break end end
+  elseif type(x[15]) == "table" and x[15][1] and (x[15][2] or 0) > 0 and (FM.Standing(x[15][1]) or 9) < 3 then rep(x[15][1], 3) end
+  return out[1] and out or nil
+end
+-- user 2026-12-25 ("needs something first"): "it should have another step before it to guide the user to getting it done ... add all the steps
+-- required before it". A set of quests with every quest that comes before them (whatever kind it is), and what else they wait for:
+-- the new set, { [id] = steps }, { [id] = how many there are to choose from, when one of several is enough }
+function AT.Fill(set)
+  local out, hands, many = {}, {}, {}
+  for id, p in pairs(set) do local l = {}; for i, q in ipairs(p) do l[i] = q end; out[id] = l end
+  local state, fill = {}, nil
+  local function need(id, q, depth)
+    if q == id or not D:Quest(q) or state[q] == 1 then return end
+    for _, p in ipairs(out[id]) do if p == q then return end end
+    out[q] = out[q] or {}
+    if depth < 40 and not state[q] then fill(q, depth + 1) end
+    if state[q] == 1 then return end
+    table.insert(out[id], q)
+  end
+  fill = function(id, depth)
+    state[id] = 1
+    -- (first what is in the picture already, so no way leads back to where it came from)
+    for _, p in ipairs({ unpack(out[id]) }) do if not state[p] and out[p] then fill(p, depth + 1) end end
+    local x = D:QuestExtra(id) or {}
+    for _, q in ipairs(x[4] or {}) do need(id, math.abs(q), depth) end
+    local any = x[3] and QS.RealAny(id, x) or not x[3] and not x[4] and QS.prevOf and QS.prevOf[id] or nil
+    if any then
+      local there = false
+      for _, q in ipairs(any) do for _, p in ipairs(out[id]) do if p == math.abs(q) then there = true end end end
+      local q = not there and oneOf(any)
+      if q then
+        need(id, q, depth)
+        if #any > 1 and not QS.done[q] and not (QS.log and QS.log[q]) then many[q] = #any end
+      end
+    end
+    hands[id] = wants(id)
+    state[id] = 2
+  end
+  local ids = {}
+  for id in pairs(set) do ids[#ids + 1] = id end
+  table.sort(ids)
+  for _, id in ipairs(ids) do if not state[id] then fill(id, 0) end end
+  return out, hands, many
+end
 -- a set of quests as rows of steps, first to last: { { node, node }, { node } ... }; node = { id, kind, parents = { nodes }, depth }
-function AT.Rows(set, pre)
-  local node, rows = {}, {}
+-- hands: { [quest] = steps by hand right before it }
+function AT.Rows(set, pre, hands)
+  local node, rows, extra = {}, {}, {}
   local base = pre and #pre or 0
   local prev
   for i, s in ipairs(pre or {}) do
@@ -98,6 +175,15 @@ function AT.Rows(set, pre)
       n.parents[#n.parents + 1] = m
     end
     if #n.parents == 0 and prev then n.parents[1] = prev end
+    local h = hands and hands[id]
+    if h then
+      if n.depth < base + 2 then n.depth = base + 2 end
+      for _, s in ipairs(h) do
+        local m = { kind = "hand", key = s.key .. ":" .. id, step = s, parents = prev and { prev } or {}, depth = n.depth - 1 }
+        extra[#extra + 1] = m
+        n.parents[#n.parents + 1] = m
+      end
+    end
     return n
   end
   local ids = {}
@@ -106,6 +192,10 @@ function AT.Rows(set, pre)
   for _, id in ipairs(ids) do make(id) end
   for _, id in ipairs(ids) do
     local n = node[id]
+    rows[n.depth] = rows[n.depth] or {}
+    table.insert(rows[n.depth], n)
+  end
+  for _, n in ipairs(extra) do
     rows[n.depth] = rows[n.depth] or {}
     table.insert(rows[n.depth], n)
   end
@@ -131,6 +221,7 @@ function AT.States(rows, all, goal)
       if all or n.past then n.state = "done"
       elseif n.kind == "quest" then
         n.state = QS.done[n.id] and "done" or QS.log[n.id] and "log" or QS:Available(n.id) and not AT.StartItem(n.id) and "now" or "later"
+      elseif n.step.rep then n.state = Q.Farm.ToGo(n.step.rep, n.step.stand) <= 0 and "done" or "later"
       else n.state = have(n.step.item) and "done" or "later" end
       if n.state ~= "later" and n.state ~= "now" then for _, p in ipairs(n.parents) do p.past = true end end
     end
@@ -216,6 +307,10 @@ function AT.WithClass(fn, ...)
   if not out[1] then error(out[2], 0) end
   return unpack(out, 2, 6)
 end
+-- (quests of which one of several is enough: node.many)
+function AT.Many(rows, many)
+  for _, row in ipairs(many and rows or {}) do for _, n in ipairs(row) do if n.id then n.many = many[n.id] end end end
+end
 -- an entry of the list for you now: { e, rows, done, total, next, goal, all }
 function AT.Get(e)
   -- (key_quest: the key comes with the last quest and goes with it - having it is what counts)
@@ -225,7 +320,13 @@ function AT.Get(e)
   local all = got or qdone and not e.key_quest
   if e.free then all = (Q.player.level or 1) >= (e.lv or 60) end
   local rows = {}
-  if goal or e.pre then rows = AT.Rows(goal and AT.Chain(goal) or {}, e.pre) end
+  local many
+  if goal or e.pre then
+    local set, hands = goal and AT.Chain(goal) or {}, nil
+    if goal and not all then set, hands, many = AT.Fill(set) end
+    rows = AT.Rows(set, e.pre, hands)
+  end
+  AT.Many(rows, many)
   local done, total, nxt = AT.States(rows, all and not e.key_quest, goal)
   if e.free then done, total = all and 1 or 0, 1 end
   return { e = e, rows = rows, done = done, total = total, next = nxt, goal = AT.Goal(rows, nxt, goal), all = all, got = got, qdone = qdone }
@@ -344,9 +445,22 @@ function AT.ClassChains()
   chains, chainsFor = out, set
   return out
 end
+-- (mine, mineDone: the class' own quests of it; the other steps come before them: node.lead)
 function AT.GetChain(c)
-  local rows = AT.Rows(c.set)
+  local open = false
+  for id in pairs(c.set) do if not QS.done[id] then open = true end end
+  local set, hands, many = c.set, nil, nil
+  if open then set, hands, many = AT.Fill(c.set) end
+  local rows = AT.Rows(set, nil, hands)
+  AT.Many(rows, many)
   local done, total, nxt = AT.States(rows, false, c.goal)
-  return { rows = rows, done = done, total = total, next = nxt, goal = AT.Goal(rows, nxt, c.goal), all = done == total }
+  local mine, mineDone, quests = 0, 0, 0
+  for _, row in ipairs(rows) do for _, n in ipairs(row) do
+    if n.kind == "quest" then quests = quests + 1 end
+    if n.id and c.set[n.id] then mine = mine + 1; if n.state == "done" then mineDone = mineDone + 1 end else n.lead = true end
+  end end
+  -- (your class' part of it is over: what led there doesn't matter any more)
+  local all = done == total or mineDone == mine
+  return { rows = rows, done = done, total = total, next = nxt, goal = AT.Goal(rows, nxt, c.goal), all = all, mine = mine, mineDone = mineDone, quests = quests }
 end
 Q:On("QC_FACTION_CHANGED", function() cached, chains = nil, nil end)
