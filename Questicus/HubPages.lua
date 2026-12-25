@@ -25,7 +25,7 @@ function HB.Items(n) return n == 1 and L["1 item"] or L("%d items", n) end
 HB.Page({ key = "today", title = "Today", icon = ICONS .. "INV_Misc_PocketWatch_01", draw = function(c, w)
   local TD = Q.Today
   local lv = Q.player.level or 1
-  local y = c:Head(L["What would you like to do today?"], TD.Level() and L["Nothing is routed until you pick. You can change it any time."] or L["Your route goes on until you pick something else."], w)
+  local y = c:Head(L["What would you like to do today?"], (TD.Level() or TD.On()) and L["Nothing is routed until you pick. You can change it any time."] or L["Your route goes on until you pick something else."], w)
   local cw, ch, n = floor((w - 8) / 2), 68, 0
   local ch0 = Q.char
   for _, e in ipairs(TD.CHOICES) do
@@ -36,7 +36,7 @@ HB.Page({ key = "today", title = "Today", icon = ICONS .. "INV_Misc_PocketWatch_
       local x, yy = (n % 2) * (cw + 8), y + floor(n / 2) * (ch + 8)
       c:Card(x, yy, cw, ch, { sel = on and true or false, fn = function()
         -- (the route is on already: nothing to change, your own picks stay)
-        if e.key == "quests" and lv < 60 then if not on or P.Paused() then TD.Menu() end else e.fn() end
+        if e.key == "quests" and lv < 60 then if not on or P.Paused() then TD.Normal() end else e.fn() end
         HB.Soon()
       end })
       c:Icon(x + 13, yy + 14, 40, e.icon, e.key ~= "quests" and (on and "accent" or true) or nil)
@@ -122,8 +122,25 @@ local function onMap(p, map)
   if pos.GetXY then px, py = pos:GetXY() end
   if px and px >= 0 and px <= 1 and py >= 0 and py <= 1 then return px, py end
 end
-function K:Line(x1, y1, x2, y2, color, alpha, thick)
+-- soft: "band" (a thick one) or "thin": its sides fade over about a pixel - a plain one has stairs when it lies at an angle
+-- (user 2026-12-24, the profession wheel: "edges of the circles look a little rough")
+function K:Line(x1, y1, x2, y2, color, alpha, thick, soft)
   if not self.ink.CreateLine then return end
+  if soft then
+    local l = self:Take("line_" .. soft, function(c)
+      local z = c.ink:CreateLine(nil, "ARTWORK", nil, 2)
+      z:SetTexture(Q.MEDIA .. "line_" .. soft)
+      if z.SetSnapToPixelGrid then z:SetSnapToPixelGrid(false); z:SetTexelSnappingBias(0) end
+      return z
+    end)
+    local k = T.c[color] or color
+    l:SetVertexColor(k[1], k[2], k[3], alpha or 1)
+    -- (the picture has room for the fading sides: tools/draw_wheel.py)
+    l:SetThickness((thick or 2) * (soft == "band" and 1.4 or 2))
+    l:SetStartPoint("TOPLEFT", self.body, x1, -y1)
+    l:SetEndPoint("TOPLEFT", self.body, x2, -y2)
+    return
+  end
   local l = self:Take("line", function(c) return c.ink:CreateLine(nil, "ARTWORK", nil, 2) end)
   local k = T.c[color] or color
   l:SetColorTexture(k[1], k[2], k[3], alpha or 1)
@@ -195,7 +212,7 @@ HB.Page({ key = "route", title = "Route", icon = ICONS .. "INV_Misc_Map_01", dra
       local a, b = onMap(p, map)
       if a then
         a, b = mx + a * W, my + b * H
-        if px then c:Line(px, py, a, b, i == 1 and { 0.22, 0.9, 0.82 } or { 1, 1, 1 }, i == 1 and 1 or 0.55, i == 1 and 3 or 2) end
+        if px then c:Line(px, py, a, b, i == 1 and { 0.22, 0.9, 0.82 } or { 1, 1, 1 }, i == 1 and 1 or 0.55, i == 1 and 3 or 2, "thin") end
         px, py = a, b
         -- (steps on top of each other: the first of them, or the one you clicked)
         local near

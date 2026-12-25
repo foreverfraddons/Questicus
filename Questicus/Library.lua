@@ -190,6 +190,7 @@ function LB.Enter()
   local n = RG.State()
   n.ev["dm-ledge"], n.ev["get:" .. LB.KEY] = nil, nil
   n.libChase = nil
+  n.guide = nil
   if n.lib and not open(n.lib) then n.lib, n.libFocus = nil, nil end
   local ok, group = pcall(IsInGroup or function() end)
   if LB.leading and open(LB.leading) and not n.lib and not (next(n.seen) or n.last) and not (ok and group) and not Q.char.dmode and not Q.char.farm then n.lib = LB.leading end
@@ -272,13 +273,21 @@ function LB.Stops(part, hand, take)
     end
   end
   if (first or #out.extra > 0) and not n.ev["dm-ledge"] and not past() then
-    local text = "Take the ledge past the ogres to the library door"
-    out.fixed[1] = { kind = "event", id = "e:dm-ledge", text = text, x = LB.LEDGE.x, y = LB.LEDGE.y, spec = { id = "dm-ledge", do_ = text }, how = {
-      L["At the top of the stairs ahead, jump onto the railing on the left."],
-      L["From there jump down to the left, against the wall. Don't walk down the stairs: the ogres at the bottom attack."],
-      L["Follow the wall, on your left, to the steps down to the library door. Let the dogs walk past first."],
-      L("The library door opens with the %s.", keyName()),
-      L["Attacked? Run back out of the dungeon and try again."] } }
+    -- (one thing to do a step, numbered: user 2026-12-24 "it should expand with all the steps and steps should be numbered and clear to each
+    -- step". The way as players' guides tell it: left railing, down to the ledge at the wall, along it, past the dogs, the key)
+    local text = "Library skip: past the ogres"
+    local q = first or out.extra[1]
+    local who = D:Name(q.key)
+    local name = (QS:Info(q.qid) or {}).title or D:Name("q" .. q.qid)
+    out.fixed[1] = { kind = "event", id = "e:dm-ledge", text = text, x = LB.LEDGE.x, y = LB.LEDGE.y, spec = { id = "dm-ledge", do_ = text }, guide = {
+      L["Stay on the upper floor. Wait until the ogre on patrol has walked away."],
+      L["Go to the stairs ahead, a little to the left. Stop at the top."],
+      L["Jump onto the railing on the left side of the stairs."],
+      L["From the railing, jump down to the left, onto the ledge against the wall. Don't walk down the stairs: the ogres at the bottom attack."],
+      L["Follow the wall on your left. Let the dogs walk past first: they see you even in stealth."],
+      L("Go down the steps to the library door and open it with the %s.", keyName()) },
+      last = L("Go on into the library: %s", L(q.kind == "turnin" and "Turn in %s to %s" or "Accept %s from %s", name, who)),
+      note = L["Attacked? Run back out of the dungeon and try again."] }
   end
   out.fixed[#out.fixed + 1] = first
   return out

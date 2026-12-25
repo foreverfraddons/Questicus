@@ -16,6 +16,9 @@ TD.LEVEL = 60
 function TD.Level()
   return Q.player ~= nil and (Q.player.level or 1) >= TD.LEVEL and Q.prefs ~= nil and Q.prefs.todayMenu ~= false
 end
+-- the menu was asked for with Stop: at every level (user 2026-12-24: "Add a Stop button at the bottom that bring you back to the what do you
+-- want to do menu within the route planner")
+local function asked() return Q.char ~= nil and Q.char.today == "menu" end
 -- something is running that the route follows
 local function busy()
   local c = Q.char
@@ -23,17 +26,17 @@ local function busy()
 end
 -- the menu is what the guide shows now (and nothing is routed)
 function TD.On()
-  if not (Q.char and Q.char.surveyDone and TD.Level()) then return false end
+  if not (Q.char and Q.char.surveyDone and (TD.Level() or asked())) then return false end
   return not (Q.char.today == "quests" or busy() or P.Paused() or P.Syncing() or (Q.Party and Q.Party.helpFocus))
 end
 -- only what you picked: at 60, with a focus and not "Quests", the route is that quest and what it needs, nothing else
 function TD.OnlyFocus()
-  return Q.char ~= nil and Q.char.focus ~= nil and Q.char.today ~= "quests" and TD.Level() and not P.Syncing()
+  return Q.char ~= nil and Q.char.focus ~= nil and Q.char.today ~= "quests" and (TD.Level() or asked()) and not P.Syncing()
     and not (Q.char.dmode or Q.char.emode or Q.char.xmode)
 end
 -- a party member's quest you help with (Party.lua) and nothing chosen yourself: only that
 function TD.OnlyHelp()
-  return Q.Party ~= nil and Q.Party.helpFocus ~= nil and Q.char.today ~= "quests" and TD.Level() and not busy() and not P.Syncing()
+  return Q.Party ~= nil and Q.Party.helpFocus ~= nil and Q.char.today ~= "quests" and (TD.Level() or asked()) and not busy() and not P.Syncing()
 end
 
 local function rebuild()
@@ -54,6 +57,21 @@ function TD.Menu()
   if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
 end
 local function day() return date and date("%Y-%m-%d") or "" end
+-- the Stop button: whatever runs ends, and the menu asks what's next
+function TD.CanStop() return Q.char ~= nil and Q.char.surveyDone and not P.Syncing() and not TD.On() and not (Q.CollectOnly and Q.CollectOnly()) and true or false end
+function TD.Stop()
+  if P.Syncing() then Q:Print(L("You follow %s's route - stop following first (/qc sync).", P.sync.leader or "?")); return end
+  -- (a party member's quest you help with ends too, and they are told)
+  if Q.Party and Q.Party.helpFocus then Q.Party.EndHelp(true) end
+  if Q.RunGuide then Q.RunGuide.Quit(true) end
+  TD.Menu()
+  Q.char.today, Q.char.todayDate = "menu", day()
+  rebuild()
+end
+-- "Your log" was on: the whole route again
+local function wholeRoute() if Q.char.logOnly then Q.char.logOnly, Q.prefs.unguided = nil, false end end
+-- below 60: the normal route, whatever ran before
+function TD.Normal() wholeRoute(); TD.Menu() end
 function TD.Quests()
   TD.Menu()
   Q.char.today, Q.char.todayDate = "quests", day()
@@ -61,7 +79,7 @@ function TD.Quests()
 end
 
 -- only the quests in your log, whatever ran before; false: the whole route again
-function TD.LogOnly() return Q.prefs ~= nil and not P.Paused() and Q.prefs.unguided == true and not busy() and (Q.char.today == "quests" or not TD.Level()) end
+function TD.LogOnly() return Q.prefs ~= nil and not P.Paused() and Q.prefs.unguided == true and not busy() and (Q.char.today == "quests" or not TD.Level() and not asked()) end
 function TD.YourLog(on)
   if P.Syncing() then return end
   Q.prefs.unguided = on and true or false
@@ -91,14 +109,14 @@ TD.CHOICES = {
   { key = "gear", title = "Gear up", icon = "Interface\\Icons\\INV_Chest_Plate16", sub = best, fn = function() Q.GearGuide.Page("plan"); Q.GearGuide.Show() end },
   { key = "grind", title = "Farm or grind", icon = Q.MEDIA .. "p_farm", sub = "Mobs for gold, cloth and skins: the best loops",
     fn = function() Q.Grind.Show() end },
-  { key = "reals", title = "Farm Reals", icon = "Interface\\Icons\\INV_Misc_Coin_16", sub = function()
+  { key = "reals", least = 55, title = "Farm Reals", icon = "Interface\\Icons\\INV_Misc_Coin_16", sub = function()
       return L("%d Reals so far, %d left today: rings, cloaks, belts, trinkets", Q.Farm.Have(), (Q.Farm.LeftToday()))
     end, fn = function() Q.Farm.Show("reals") end },
   { key = "rep", title = "Farm reputation", icon = "Interface\\Icons\\INV_Misc_Ribbon_01", sub = "Any of them, step by step. The ones with gear for you first", fn = function() Q.Farm.Show("rep") end },
   { key = "dungeon", title = "Run a dungeon", icon = Q.MEDIA .. "p_portal", sub = "Bosses, loot and quests of every dungeon",
     fn = function() Q.Dungeons:Show() end },
   { key = "quests", title = "Do quests", icon = "Interface\\GossipFrame\\AvailableQuestIcon", sub = inLog, fn = function()
-      if Q.char.logOnly then Q.char.logOnly, Q.prefs.unguided = nil, false end
+      wholeRoute()
       TD.Quests()
     end },
   { key = "prof", title = "Level a profession", icon = "Interface\\Icons\\Trade_BlackSmithing", sub = "Step by step to 300, fast or cheap",
@@ -161,11 +179,20 @@ function TD.Draw(frame, on, top)
   if not menu then build(frame) end
   menu:SetPoint("TOPLEFT", 8, -(top or 34)); menu:SetPoint("TOPRIGHT", -8, -(top or 34))
   menu.head:SetText(L["What would you like to do today?"])
+  local n = 0
   for i, c in ipairs(TD.CHOICES) do
     local r = menu.rows[i]
+    -- (nothing for you yet: left out)
+    local fits = (Q.player.level or 1) >= (c.least or 0)
+    r:SetShown(fits)
+    if fits then
+      r:SetPoint("TOPLEFT", 0, -26 - n * ROW); r:SetPoint("TOPRIGHT", 0, -26 - n * ROW)
+      n = n + 1
+    end
     r.name:SetText(L[c.title])
     r.sub:SetText(type(c.sub) == "function" and c.sub() or L[c.sub])
   end
+  menu:SetHeight(26 + n * ROW)
   menu:Show()
   return menu:GetHeight()
 end
@@ -182,8 +209,8 @@ local function entries()
   for _, c in ipairs(TD.CHOICES) do
     if c.key == "quests" then
       if TD.Level() then add({ title = c.title, icon = c.icon, fn = c.fn, on = Q.char.today == "quests" and not busy() })
-      elseif busy() then add({ title = "Back to your normal route", icon = c.icon, fn = TD.Menu }) end
-    elseif not (c.key == "reals" and lv < 55) then
+      elseif busy() or asked() then add({ title = "Back to your normal route", icon = c.icon, fn = TD.Normal }) end
+    elseif lv >= (c.least or 0) then
       local on = c.key == "grind" and Q.char.gmode or c.key == "dungeon" and Q.char.dmode or c.key == "secrets" and Q.char.xmode
         or Q.char.farm and Q.char.farm.kind == c.key
       add({ title = c.title, icon = c.icon, fn = c.fn, on = on and true or nil })
@@ -192,7 +219,7 @@ local function entries()
   add({ title = "Seasonal events", icon = "Interface\\Icons\\INV_Misc_Gift_01", on = Q.char.emode and true or nil, fn = function() Q.Events:Menu(drop.anchor) end })
   add({ title = "Zones", icon = "Interface\\Icons\\INV_Misc_Map_01", fn = function() Q.Zones:Show() end })
   add({ head = "Your route" })
-  if TD.Level() and not P.Syncing() then add({ title = "What would you like to do today?", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", fn = TD.Menu }) end
+  if not P.Syncing() then add({ title = "What would you like to do today?", icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", fn = TD.Stop }) end
   -- (in a dungeon the run goes on)
   if not P.Syncing() and not (Q.RunWindow and Q.RunWindow.On()) then
     add({ title = TD.LogOnly() and "All quests" or "Your log", icon = "Interface\\Icons\\INV_Misc_Book_09", fn = function() TD.YourLog(not TD.LogOnly()) end })
@@ -269,9 +296,8 @@ Q:On("QC_READY", function()
 end)
 -- reaching 60: the menu takes the route's place
 Q:On("PLAYER_LEVEL_UP", function() Q.After(2, function() if TD.On() then rebuild() end end) end)
-Q:Command("today", "level 60: back to the menu - what would you like to do today?", function()
-  if not TD.Level() then Q:Print(L["That menu is for level 60 characters."]); return end
-  if P.Syncing() then Q:Print(L("You follow %s's route - stop following first (/qc sync).", P.sync.leader or "?")); return end
-  TD.Menu()
+Q:Command("today", "back to the menu - what would you like to do today?", function()
+  TD.Stop()
+  if P.Syncing() then return end
   if Q.Guide and Q.Guide.Frame and not (Q.Guide.Frame() and Q.Guide.Frame():IsShown()) then Q:ToggleGuide() end
 end)

@@ -1476,10 +1476,15 @@ local function build()
     P.SetPaused(not P.Paused())
   end)
   GD.pauseButton = frame.pause
+  -- everything off, back to "What would you like to do today?"
+  frame.stop = T.Button(frame, L["Stop"], 46, 18)
+  frame.stop:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.stop.tip = "Stop what you're doing and go back to the menu: what would you like to do today?"
+  frame.stop:SetScript("OnClick", function() GameTooltip:Hide(); Q.Today.Stop() end)
   -- only the quests you have (user 2026-12-23: "we need an Your log button that puts it in unguided and just routes the user through
   -- the quests they have already in their quest log"); again: the whole route
   frame.mylog = T.Button(frame, "Your log", 60, 18)
-  frame.mylog:SetPoint("RIGHT", frame.pause, "LEFT", -4, 0)
+  frame.mylog:SetPoint("RIGHT", frame.stop, "LEFT", -4, 0)
   frame.mylog.lit = false
   function frame.mylog:Light()
     local a, b = T.c.accent, T.c.bg2
@@ -1641,6 +1646,7 @@ function GD.Endgame(w)
   frame.prev:SetShown(not on)
   frame.list:SetShown(not on)
   frame.pause:SetShown(not on)
+  if on then frame.stop:Hide() end
   frame.pause:SetPoint("RIGHT", frame.list:IsShown() and frame.list or frame.opt, "LEFT", -4, 0)
   frame.mylog:SetPoint("RIGHT", frame.pause:IsShown() and frame.pause or frame.opt, "LEFT", -4, 0)
   frame.mylog:SetShown(on and not P.Syncing())
@@ -1717,7 +1723,7 @@ function GD:Refresh()
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()
     frame.pause:SetText(on and "Go on" or "Pause")
-    GD.Snug(frame.pause, 46)
+    GD.Snug(frame.pause, 46); GD.Snug(frame.stop, 40)
     frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
       or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
   end
@@ -1913,7 +1919,8 @@ function GD:Refresh()
     if cur.obj.SetMaxLines then cur.obj:SetMaxLines(0) end
     cur.obj:SetHeight(0)
     local full = cur.obj:GetStringHeight() or 0
-    local long = full > GD.FOLD_H + 8
+    -- (a numbered guide stays whole)
+    local long = full > GD.FOLD_H + 8 and not (s.stop and s.stop.guide)
     local unfolded = long and GD.unfold == fkey
     if long and not unfolded then
       if cur.obj.SetMaxLines then
@@ -2005,36 +2012,54 @@ function GD:Refresh()
   local fw = frame:GetWidth() or WIDTH
   -- (what the row takes: margins 10 + 20, Options, Hide list, Pause - then Nodes when it fits, then More with
   -- some room to spare, as before: 300 at the usual widths)
-  local function bw(b, d) return (b:GetWidth() or d) + 4 end
+  -- (everything fits when the buttons stand a little closer: so they do)
+  local gp = 4
+  do
+    local sum = 30 + (frame.opt:GetWidth() or 64)
+    local n = 0
+    for _, b in ipairs({ frame.list, frame.pause, frame.stop, frame.mylog, frame.more }) do sum = sum + (b:GetWidth() or 60); n = n + 1 end
+    if sum + n * 4 > fw and sum + n * 2 <= fw then gp = 2 end
+  end
+  local function bw(b, d) return (b:GetWidth() or d) + gp end
   local need = 10 + 20 + (frame.opt:GetWidth() or 64) + bw(frame.list, 70) + bw(frame.pause, 56)
+  local stopOn, listOn = Q.Today.CanStop(), true
+  if stopOn then
+    need = need + bw(frame.stop, 46)
+    -- (a narrow window: "Hide list" makes room for it)
+    if need > fw then listOn = false; need = need - bw(frame.list, 70) end
+  end
+  frame.stop:SetShown(stopOn)
   -- (no room for it in a narrow window: it's in the Menu at the top too)
   local logOn = not P.Syncing() and fw >= need + bw(frame.mylog, 60)
   -- (while it's on it's always there to switch it off: "Hide list" makes room)
-  local listOn = true
   if not logOn and not P.Syncing() and Q.Today.LogOnly() then
     logOn = true
     if listOn then listOn = false; need = need - bw(frame.list, 70) end
   end
   frame.list:SetShown(listOn)
-  frame.pause:SetPoint("RIGHT", listOn and frame.list or frame.opt, "LEFT", -4, 0)
+  frame.list:SetPoint("RIGHT", frame.opt, "LEFT", -gp, 0)
+  frame.pause:SetPoint("RIGHT", listOn and frame.list or frame.opt, "LEFT", -gp, 0)
+  frame.stop:SetPoint("RIGHT", frame.pause, "LEFT", -gp, 0)
+  local beside = stopOn and frame.stop or frame.pause
+  frame.mylog:SetPoint("RIGHT", beside, "LEFT", -gp, 0)
   frame.mylog:SetShown(logOn)
   if logOn then need = need + bw(frame.mylog, 60) end
   local gatherOn = Q.Gather and Q.Gather.On() and Q.Gather.Can() and fw >= need + bw(frame.gather, 18) or false
   frame.gather:SetShown(gatherOn)
   if gatherOn then need = need + bw(frame.gather, 18) end
-  local moreOn = not hide and not g.h and not P.Paused() and fw >= need + bw(frame.more, 50) + 14
+  local moreOn = not hide and not g.h and not P.Paused() and fw >= need + bw(frame.more, 50) + (stopOn and 0 or 14)
   frame.more:SetShown(moreOn)
   frame.more:ClearAllPoints()
-  local last = logOn and frame.mylog or frame.pause
-  frame.gather:ClearAllPoints(); frame.gather:SetPoint("RIGHT", last, "LEFT", -4, 0)
-  frame.more:SetPoint("RIGHT", gatherOn and frame.gather or last, "LEFT", -4, 0)
+  local last = logOn and frame.mylog or beside
+  frame.gather:ClearAllPoints(); frame.gather:SetPoint("RIGHT", last, "LEFT", -gp, 0)
+  frame.more:SetPoint("RIGHT", gatherOn and frame.gather or last, "LEFT", -gp, 0)
   local leftmost = moreOn and frame.more or (gatherOn and frame.gather or last)
   frame.foot:ClearAllPoints()
   frame.foot:SetPoint("BOTTOMLEFT", 10, 9)
   frame.foot:SetPoint("RIGHT", leftmost, "LEFT", -6, 0)
   -- the footer: the long line when it fits, else just the steps, else nothing (never cut off)
-  local room = fw - 10 - 6 - 20 - (frame.opt:GetWidth() or 64) - 4 - (frame.list:GetWidth() or 70) - 4
-    - (frame.pause:GetWidth() or 56) - (moreOn and (4 + (frame.more:GetWidth() or 50)) or 0)
+  local room = fw - 10 - 6 - 20 - (frame.opt:GetWidth() or 64) - 4 - (listOn and bw(frame.list, 70) or 0)
+    - (frame.pause:GetWidth() or 56) - (stopOn and bw(frame.stop, 46) or 0) - (moreOn and (4 + (frame.more:GetWidth() or 50)) or 0)
     - (gatherOn and (4 + (frame.gather:GetWidth() or 18)) or 0) - (logOn and bw(frame.mylog, 60) or 0)
   local foot = ""
   if #steps > 0 then

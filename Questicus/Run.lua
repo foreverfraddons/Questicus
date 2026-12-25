@@ -929,6 +929,13 @@ local function make(s, way, first)
     add(c(DIM, L["Ticked off when it's in your bags."]))
   elseif s.kind == "event" then
     text, short, tex = c(GOLD, L[s.text]), L[s.text], HAND
+    -- (a guide: its steps by number, the ones you ticked off dimmed - the run window folds them open)
+    if s.guide then
+      local at = RG.GuideAt(s)
+      for i, t in ipairs(s.guide) do add(c(i <= at and DIM or i == at + 1 and GOLD or WHITE, i .. ". " .. t)) end
+      if s.last then add(c(WHITE, (#s.guide + 1) .. ". " .. s.last)) end
+      if s.note then add(c(DIM, s.note)) end
+    end
     if s.call then add(L("Then %s comes", c("ff9a5a", bossName(s.call)))) end
     if s.n then add(c(DIM, L("%d of %d done: press Done each time.", state().count and state().count[s.spec.id] or 0, s.n)))
     else add(c(DIM, s.spec.talk and L["Ticked off when you talk to him."] or L["Press Done when it's done."])) end
@@ -1086,6 +1093,23 @@ function RG.Next(s)
   end
   again()
 end
+-- a stop with a guide (Library.lua): how many of its steps you ticked off
+function RG.GuideAt(stop)
+  local g = state().guide
+  return stop.guide and g and min(#stop.guide, g[stop.id] or 0) or 0
+end
+-- step k ticked (everything before it is done too), or, ticked already, not done after all; the last one = Done
+function RG.GuideTick(s, k)
+  local stop = s and s.stop
+  if not (stop and stop.guide and stop.guide[k] and RG.On()) then return end
+  local at = RG.GuideAt(stop)
+  local to = k > at and k or k - 1
+  if to >= #stop.guide then RG.Next(s); return end
+  local n = state()
+  n.guide = n.guide or {}
+  n.guide[stop.id] = to
+  again()
+end
 function RG.Leave()
   if RG.inst then state().left = true end
   P:Reset()
@@ -1117,7 +1141,7 @@ function RG.Choices()
   return out
 end
 function RG.SetEvery(v) Q.char.runEvery = v; again() end
-function RG.BringBack() local s = state(); wipe(s.skip); wipe(s.ev); s.count, s.get = nil, nil; again() end
+function RG.BringBack() local s = state(); wipe(s.skip); wipe(s.ev); s.count, s.get, s.guide = nil, nil, nil; again() end
 -- a new run (the boss tracker's button, the game's reset message): nothing is done yet. What EverArrow still has as dead is
 -- the run before
 function RG.NewRun()
@@ -1129,8 +1153,13 @@ function RG.NewRun()
   soon()
   if asks() and Q.RunWindow then Q.RunWindow.AskAgain() end
 end
--- the menu at 60: nothing leads until you choose again, or the next run
-function RG.Quit() if RG.On() then state().left = true end end
+-- the menu instead: nothing leads until you walk in again, choose this dungeon, or the next run (all: also the window that only keeps the
+-- bosses, with the run guide switched off)
+function RG.Quit(all) if RG.On() or all and RG.inst then state().left = "menu" end end
+-- (dungeon mode for the one you stand in: it leads again)
+function RG.Chosen(area)
+  if RG.inst and area and D.INSTANCE_AREA[RG.inst] == area then state().left = nil; again() end
+end
 -- the dungeon's map: EverArrow's
 function RG.Map()
   local e = ea()
@@ -1309,6 +1338,8 @@ local function look()
         -- (walked in again - another wing, or back from the graveyard: from this door on)
         local was = notes.door and notes.door.n
         notes.door, notes.at = nil, nil
+        -- (the menu was up when you left: walked in again, it leads again)
+        if notes.left == "menu" then notes.left = nil end
         local _, n = door()
         if was and n ~= was then notes.part, notes.last = nil, nil end
       end

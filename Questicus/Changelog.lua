@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click.",
       "Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need.",
       "Item tooltips: pressing Shift shows which stats make the difference right away, without moving the mouse off the item and back.",
       "Finished quests close by are handed in before you leave: the route no longer puts you on a zeppelin, a ship, a flight or a long walk with a quest in your log that is handed in a short way from where you stand. That also holds for quests of a kind you turned off, like profession quests, once they're finished.",
@@ -16,12 +17,14 @@ Q.Changelog = {
       "A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows.",
     },
     added = {
+      "Stop, a button at the bottom of the guide and of the dungeon window: it ends whatever you're doing and brings back the menu \"What would you like to do today?\", at every level.",
       "PvP items can be left out: a banner among the source icons of the gearing guide, and a switch above the \"Before raids\" lists. Off, battleground reputations, PvP quests and honor are out of every suggestion except on the PvP page.",
       "The library run in Dire Maul: a quest handed in there (Anthion's Old Friend) leads to the north door, over the ledge past the ogres and straight to the library, step by step. No Crescent Key on you, on your keyring or in your bank? Then Pusillin in the east wing comes first, in by the south door.",
       "Dungeon mode is easy to leave: a purple bar over the step names the dungeon and has a \"Leave dungeon mode\" button, the dungeon's heading in the quest tracker has \"Leave\", and it's the first line of the Menu button.",
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },
     changed = {
+      "The library skip in Dire Maul: a click on its line opens every step, numbered, one thing to do in each. Click a step when you've done it and the next one lights up.",
       "Route pins show what you're sent for: kill, loot, use, buy, pick up, hand in. They change with the objective the arrow leads to, and the game's yellow pin no longer stands beside them on the world map. It's only used for going to a place.",
       "Professions: a wheel shows your way from 1 to 300 with the milestones of the profession on it, the recipes, herbs, veins and leathers worth reaching for. Point at one to see how to get it, click it for the buttons. Fishing is in there too.",
       "Slightly rounded corners everywhere: windows, boxes, buttons, bars, icons and rows. Options > Look > Corners has slight, rounded and square.",

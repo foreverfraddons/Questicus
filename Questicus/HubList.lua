@@ -21,16 +21,20 @@ local function entries()
   return out
 end
 local function left(e) return max(0, (tonumber(e.want) or 1) - (tonumber(e.got) or 0)) end
--- what's still to buy on it now: { [item] = how many you want }; nil without EyeKneed
+-- (an item can be on it in several versions, "of the Bear" and "of Healing": each is an entry of its own - e.suffix, EyeKneed 1.6.55)
+local function keyOf(e) return e.suffix and e.item .. ":" .. tostring(e.suffix) or e.item end
+-- what's still to buy on it now: { [item, or "item:version"] = how many you want }; nil without EyeKneed
 function HB.ListNow()
   if not shop() then return nil end
   local out = {}
-  for _, e in ipairs(entries()) do if left(e) > 0 then out[e.item] = tonumber(e.want) or 1 end end
+  for _, e in ipairs(entries()) do if left(e) > 0 then out[keyOf(e)] = tonumber(e.want) or 1 end end
   return out
 end
 -- how many of an item are still to buy on it; nil = it isn't on it
 function HB.OnList(item)
-  for _, e in ipairs(entries()) do if e.item == item then return left(e) end end
+  local n
+  for _, e in ipairs(entries()) do if e.item == item then n = (n or 0) + left(e) end end
+  return n
 end
 local function count() local n = 0; for _, e in ipairs(entries()) do if left(e) > 0 then n = n + 1 end end return n end
 HB.ListCount = count
@@ -44,7 +48,7 @@ local function draw()
   local hot = glowAt and now - glowAt < GLOW
   -- what was just added first, then what's still to buy, then what you have
   local order = {}
-  for i, e in ipairs(list) do order[i] = { e = e, i = i, a = glow[e.item] and 1 or left(e) > 0 and 2 or 3 } end
+  for i, e in ipairs(list) do order[i] = { e = e, i = i, a = glow[keyOf(e)] and 1 or left(e) > 0 and 2 or 3 } end
   table.sort(order, function(a, b) if a.a ~= b.a then return a.a < b.a end if a.a == 1 then return a.i > b.i end return a.i < b.i end)
   win.lit = {}
   local y = 0
@@ -55,14 +59,23 @@ local function draw()
     local e = o.e
     local name, icon, q, there = K.ItemLook(e.item)
     if not there then win.wait = true end
-    local n, new = left(e), glow[e.item]
-    c:Card(0, y, w, 44, { item = e.item, line = new and "good" or nil })
+    local n, new = left(e), glow[keyOf(e)]
+    -- (a version: its own name and tooltip)
+    local link
+    if e.suffix then
+      local S = shop()
+      local ok, nm = pcall(S and S.NameOf or error, e)
+      if ok and type(nm) == "string" and nm ~= "" then name = nm end
+      local okL, lk = pcall(S and S.VersionLink or error, e.item, e.suffix)
+      if okL and type(lk) == "string" then link = lk end
+    end
+    c:Card(0, y, w, 44, { item = e.item, link = link, line = new and "good" or nil })
     if new and hot then win.lit[#win.lit + 1] = c:Round(1, y + 1, w - 2, 42, "good", 0.45) end
     c:Icon(7, y + 7, 30, icon, q)
     c:Text(46, y + 7, w - 76, name, 12, n > 0 and q or "dim")
     c:Text(46, y + 24, w - 76, (n > 0 and L("%d of %d", (tonumber(e.want) or 1) - n, tonumber(e.want) or 1) or L["done"])
       .. (new and "  " .. Q.Color(T.HEX.good, type(new) == "number" and "+" .. new or L["it's here"]) or ""), 12, "dim")
-    c:Button(w - 5, y + 11, 22, 22, "x", function() local S = shop(); if S and S.Remove then pcall(S.Remove, e.item) end glow[e.item] = nil; draw(); HB.Soon() end,
+    c:Button(w - 5, y + 11, 22, 22, "x", function() local S = shop(); if S and S.Remove then pcall(S.Remove, e.suffix and e or e.item) end glow[keyOf(e)] = nil; draw(); HB.Soon() end,
       { right = true, dim = true, tip = L["Take it off the list"] })
     y = y + 48
   end
@@ -136,14 +149,15 @@ function HB.ShowList(before, item, name)
   glow = {}
   local first
   for _, e in ipairs(entries()) do
-    local was = before and before[e.item]
-    if was == true then glow[e.item] = true
+    local key = keyOf(e)
+    local was = before and before[key]
+    if before and before[e.item] == true then glow[key] = true
     elseif before and left(e) > 0 and (was == nil or (tonumber(e.want) or 1) > was) then
       -- (pointing at one thing only: the others are no news)
       local one; for _, v in pairs(before) do if v == true then one = true end end
-      if not one then glow[e.item] = (tonumber(e.want) or 1) - (was or 0); first = first or e end
+      if not one then glow[key] = (tonumber(e.want) or 1) - (was or 0); first = first or e end
     end
-    if (e.item == item or type(item) == "table" and item[e.item]) and not glow[e.item] then glow[e.item] = true end
+    if (e.item == item or type(item) == "table" and item[e.item]) and not glow[key] then glow[key] = true end
   end
   if not win then build() end
   glowAt = GetTime and GetTime() or 0
@@ -154,7 +168,7 @@ function HB.ShowList(before, item, name)
   local n = 0
   for _, v in pairs(glow) do if type(v) == "number" then n = n + 1 end end
   if n > 0 then
-    HB.Say(n == 1 and L("%s x%d is on EyeKneed's shopping list.", (K.ItemLook(first.item)), glow[first.item]) or L("%d things put on EyeKneed's shopping list.", n))
+    HB.Say(n == 1 and L("%s x%d is on EyeKneed's shopping list.", (K.ItemLook(first.item)), glow[keyOf(first)]) or L("%d things put on EyeKneed's shopping list.", n))
     if PlaySound then pcall(PlaySound, 856) end
   elseif type(item) == "table" then HB.Say(L("%s: its materials are on EyeKneed's shopping list already.", name or "?"))
   elseif item then HB.Say(L("%s is on EyeKneed's shopping list already.", (K.ItemLook(item)))) end

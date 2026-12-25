@@ -11,7 +11,7 @@ local T, D, QS, P = Q.T, Q.Data, Q.Quests, Q.Planner
 local RG, BT = Q.RunGuide, Q.Bosses
 local RW = {}
 Q.RunWindow = RW
-local floor, max, min = math.floor, math.max, math.min
+local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 
 local BLUE, RED, GREEN, XP = { 0.38, 0.66, 1 }, { 1, 0.38, 0.32 }, { 0.25, 1, 0.35 }, { 0.72, 0.52, 1 }
 RW.BLUE, RW.RED, RW.GREEN = BLUE, RED, GREEN
@@ -302,6 +302,7 @@ function RW.MenuItems()
   out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() Q.Runs:NewRun() end }
   out[#out + 1] = { L["Past runs"], L["Your runs: completion time, gold, XP, loot (and who got it) and the averages"], RW.Past }
   if not RG.On() then out[#out + 1] = { L["Back to my route"], nil, RG.Leave } end
+  if Q.Today.CanStop() then out[#out + 1] = { L["Stop"], L["Stop what you're doing and go back to the menu: what would you like to do today?"], Q.Today.Stop } end
   out[#out + 1] = { L["Tuck away"], nil, function() Q.Tuck.Tuck() end }
   out[#out + 1] = { L["Close"], nil, function() Q:HideGuide() end }
   return out
@@ -488,6 +489,51 @@ local function card(c, y, w, e)
   c:Rect(0, y0, w, y - y0, back, RW.Alpha() * 0.85, true)
   return y + 1
 end
+-- a stop with a guide (the library skip): its steps, a number each, under its line. Click = ticked, the next one lights up; returns where they end
+-- how high the window may get on this screen
+local function screenRoom()
+  local f, high = Q.Guide.Frame(), UIParent:GetHeight()
+  return type(high) == "number" and high > 0 and high * 0.92 / (f and f:GetScale() or 1) or 900
+end
+-- about how wide a text is at size 13 (Chinese and Korean signs are twice as wide)
+local function letters(t)
+  local n = strlenutf8 and strlenutf8(t) or #t
+  return n * (#t > n * 2.3 and 13.5 or 6.6)
+end
+-- how high all of a guide's steps are, about
+local function guideNeed(stop, w)
+  local h = stop.last and ceil(letters(stop.last) / (w - 60)) * 16 + 15 or 0
+  for _, t in ipairs(stop.guide) do h = h + ceil(letters(t) / (w - 60)) * 16 + 15 end
+  return h + (stop.note and ceil(letters(stop.note) / (w - 32)) * 15 + 9 or 0)
+end
+local function guideRows(c, y, w, s)
+  local stop = s.stop
+  local at = RG.GuideAt(stop)
+  local function row(i, text, last)
+    local done, now = i <= at, i == at + 1
+    local _, h = c:Text(44, y + 6, w - 60, text, 13, done and "dim" or now and "gold" or "text", { wrap = true })
+    h = max(28, (h or 14) + 12)
+    c:Card(10, y, w - 20, h, { flat = not now, sel = now, under = true, fn = not last and function() RG.GuideTick(s, i); RW.Soon(0.05) end or nil,
+      tip = not last and { done and L["Click: not done yet, back to this step"] or L["Click when you've done this step"] } or nil })
+    c:Round(16, y + 4, 20, 20, done and "bg2" or now and "accent" or "bg2", 1, not now and "line" or nil)
+    if done then c:Icon(20, y + 8, 12, TICK) else c:Text(16, y + 8, 20, tostring(i), 12, now and "bg" or "text", { center = true }) end
+    y = y + h + 3
+  end
+  y = y + 2
+  -- (higher than the screen has room for: the last one you ticked, the one you're on and the next)
+  local all = {}
+  for i, t in ipairs(stop.guide) do all[i] = t end
+  if stop.last then all[#all + 1] = stop.last end
+  local from, to = 1, #all
+  if y + guideNeed(stop, w) + 50 > screenRoom() then from = max(1, min(at, #all - 2)); to = min(#all, from + 2) end
+  for i = from, to do row(i, all[i], i > #stop.guide) end
+  if stop.note then local _, h = c:Text(16, y + 3, w - 32, stop.note, 12, "dim", { wrap = true }); y = y + (h or 14) + 9 end
+  return y
+end
+-- (open: RW.guides[stop.id])
+RW.guides = {}
+function RW.FlipGuide(s) RW.guides[s.stop.id] = not RW.guides[s.stop.id] or nil; RW.Draw() end
+local function guideOpen(s) return s.stop.guide ~= nil and RW.guides[s.stop.id] == true end
 -- the next steps: click = the arrow goes there first
 local function stepRows(c, y, w, steps, most)
   local n, bosses = 0, 0
@@ -498,19 +544,25 @@ local function stepRows(c, y, w, steps, most)
       local spot = RG.PickOfStep(s)
       local on = spot and RG.CanPick() and RG.IsPicked(spot)
       local first = r.i == 1 and not (RG.CanPick() and RG.Picked())
+      local guide, open = s.stop.guide, guideOpen(s)
       local t = { s.task.short or "?" }
-      for _, l in ipairs(s.task.lines) do t[#t + 1] = (l:gsub("^%s+", "")) end
-      if spot and spot.x and RG.CanPick() then t[#t + 1] = on and L["Click: back to the run's order"] or L["Click: EverArrow leads you here first"] end
+      -- (a guide's steps are a click away, not in the tooltip)
+      if guide then t[2] = L["Press Done when it's done."]; t[3] = open and L["Click: hide the steps"] or L["Click: show all the steps"]
+      else for _, l in ipairs(s.task.lines) do t[#t + 1] = (l:gsub("^%s+", "")) end end
+      if guide then -- nothing
+      elseif spot and spot.x and RG.CanPick() then t[#t + 1] = on and L["Click: back to the run's order"] or L["Click: EverArrow leads you here first"] end
       t[#t + 1] = L["Right-click: more (skip, other parts ...)"]
-      c:Card(5, y, w - 10, 22, { flat = not on, sel = on, tip = t, right = function(f) Q.Guide:Menu(r.i, f) end,
-        fn = function() if spot and spot.x and RG.PickSpot(spot) then RG.MapAt(spot, true) end; RW.Soon(0.05) end })
+      c:Card(5, y, w - 10, 22, { flat = not (on or open), sel = on or open, tip = t, right = function(f) Q.Guide:Menu(r.i, f) end,
+        fn = guide and function() RW.FlipGuide(s) end or function() if spot and spot.x and RG.PickSpot(spot) then RG.MapAt(spot, true) end; RW.Soon(0.05) end })
       c:Icon(12, y + 3, 15, s.task.tex)
       local ev = s.stop.kind == "event"
       local rw = ev and 60 or (on or first) and 20 or 0
-      c:Text(34, y + 4, w - 46 - rw, s.task.text, 12, "text")
+      if guide then c:Text(34, y + 4, 10, open and "-" or "+", 13, "accent"); c:Text(46, y + 4, w - 58 - rw, s.task.text .. Q.Color(T.HEX.dim, "  " .. L("%d steps", #guide + (s.stop.last and 1 or 0))), 12, "text")
+      else c:Text(34, y + 4, w - 46 - rw, s.task.text, 12, "text") end
       if ev then c:Button(w - 10, y + 2, 0, 18, L["Done"], function() RG.Next(s); RW.Soon(0.05) end, { right = true })
       elseif on or first then c:Icon(w - 26, y + 4, 13, Q.MEDIA .. "arrow", nil, { color = GREEN }) end
       y = y + 23
+      if open then y = guideRows(c, y, w, s) end
     elseif s.stop.kind == "boss" then bosses = bosses + 1 end
   end
   if bosses > 0 then c:Text(12, y + 3, w - 24, bosses == 1 and L["and 1 more boss"] or L("and %d more bosses", bosses), 12, "dim"); y = y + 22 end
@@ -721,12 +773,25 @@ local function paintSmall(c, w)
     local h = RW.Condition(c, 11, y, w - 22, e)
     if h > 0 then y = y + h + 8 end
   end
+  -- (a guide you're on: its line here too, it's the way itself)
+  for i, s in ipairs(P.steps or {}) do
+    if s.run and s.stop and s.stop.guide then
+      c:Rect(0, y, w, 1, "line", 1)
+      y = stepRows(c, y + 4, w, { { s = s, i = i } }, 1) + 3
+      break
+    end
+  end
   -- (it's over: what to do before you leave)
   if Q.RunOut.Over(board) and Q.RunOut.Height() > 0 then
     c:Rect(0, y, w, 1, "line", 1)
     y = Q.RunOut.Draw(c, y, w) + 3
   end
   return y
+end
+-- Stop: the run guide and everything else off, the menu in its place (Today.lua)
+local function stopButton(c, x, y)
+  if not Q.Today.CanStop() then return end
+  return c:Button(x, y, 0, 21, L["Stop"], function() Q.Today.Stop() end, { tip = { L["Stop"], L["Stop what you're doing and go back to the menu: what would you like to do today?"] } })
 end
 local function paint(c, w)
   local size = RW.Size()
@@ -745,7 +810,8 @@ local function paint(c, w)
   if board.ask then
     y = RW.AskPanel(c, y + 34, w) + 4
     c:Rect(11, y, w - 22, 1, "line", 0.8)
-    c:Button(10, y + 7, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
+    local mw = c:Button(10, y + 7, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
+    stopButton(c, 14 + mw, y + 7)
     return y + 36
   end
   headRow(c, y + 28, w)
@@ -765,8 +831,10 @@ local function paint(c, w)
       elseif not (board.next and s.stop.kind == "boss" and s.stop.name == board.next.b.name and me == board.next) then steps[#steps + 1] = { s = s, i = i } end
     end
   end
+  -- (only here for the library: no boss is next, but nothing is over either)
+  local errand = not leave and #steps > 0 and Q.Library.Choice() == "lib"
   if me and (not leave or RW.pick) then y = card(c, y, w, me)
-  elseif leave or not board.next then y = over(c, y, w) end
+  elseif (leave or not board.next) and not errand then y = over(c, y, w) end
   RW.over = leave ~= nil
   -- (it's over: the lockbox, thanks, the way home - RunOut.lua)
   local out = Q.RunOut.Over(board)
@@ -792,15 +860,17 @@ local function paint(c, w)
     local other = {}
     for _, r in ipairs(steps) do if r.s.stop.kind ~= "boss" then other[#other + 1] = r end end
     -- (as many lines as the screen has room for: the wheel shows the rest)
-    local f, high = Q.Guide.Frame(), UIParent:GetHeight()
-    local room = type(high) == "number" and high > 0 and high * 0.92 / (f and f:GetScale() or 1) or 900
+    local room = screenRoom()
     -- (you made it lower by its corner: fewer lines, the wheel shows the rest)
     local mine = own
     if mine then room = min(room, max(200, mine)) end
-    local function lines(more) return floor((room - y - 41 - 20 - outH - more) / 32) end
+    -- (a guide folded open under its line needs its room)
+    local opened, extra = nil, 0
+    for _, r in ipairs(other) do if guideOpen(r.s) then opened = true; extra = extra + guideNeed(r.s.stop, w) end end
+    local function lines(more) return floor((room - y - 41 - 20 - outH - extra - more) / 32) end
     local fit = lines(#other > 0 and min(3, #other) * 23 + 4 or 0)
     -- (hardly any: the bosses first, the other steps are in the normal size)
-    if fit < 3 and #other > 0 then other = {}; fit = lines(0) end
+    if fit < 3 and #other > 0 and not opened then other = {}; fit = lines(0) end
     fit = max(1, min(type(mine) == "number" and 30 or ROWS, fit))
     RW.fit = fit
     RW.top = max(0, min(max(0, #rows - fit), RW.top or 0))
@@ -827,12 +897,19 @@ local function paint(c, w)
   y = y + 6
   c:Rect(11, y, w - 22, 1, "line", 0.8)
   y = y + 6
-  if RW.over or not board.next then
+  if RW.over or not board.next and not errand then
     local bx = w - 10
     bx = bx - c:Button(bx, y, 0, 21, L["Run again"], function() Q.Runs:NewRun(); RW.pick = nil; RW.Soon(0.05) end, { right = true, tip = { L["Run again"], L["Start a new run (the current one goes into the history)"] } }) - 5
-    c:Button(bx, y, 0, 21, L["Back to my route"], RG.Leave, { right = true })
+    bx = bx - c:Button(bx, y, 0, 21, L["Back to my route"], RG.Leave, { right = true })
+    -- (long words: a line of its own under them)
+    local sw, sb = stopButton(c, 10, y)
+    if sw and 10 + sw + 8 > bx then
+      y = y + 25
+      sb:ClearAllPoints(); sb:SetPoint("TOPLEFT", c.body, "TOPLEFT", 10, -y)
+    end
   else
-    c:Button(10, y, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
+    local mw = c:Button(10, y, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
+    stopButton(c, 14 + mw, y)
     if me then
       local bx = w - 10
       if me.state ~= "missing" then

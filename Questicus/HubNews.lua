@@ -491,7 +491,7 @@ local function marketTab(c, w, y)
       for k = 1, n do
         local e = l[#l - n + k]
         local a, b = lw - 180 + (k - 1) * 40 / max(1, n - 1), yy + 25 - ((hi and lo and hi > lo) and max(0, min(1, (e[2] - lo) / (hi - lo))) or 0.5) * 16
-        if px then c:Line(px, py, a, b, l[#l][2] >= l[#l - n + 1][2] and GREEN or RED, 1, 1.5) end
+        if px then c:Line(px, py, a, b, l[#l][2] >= l[#l - n + 1][2] and GREEN or RED, 1, 1.5, "thin") end
         px, py = a, b
       end
     end

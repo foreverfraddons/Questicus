@@ -274,7 +274,7 @@ function K:Node(x, y, s, icon, color, o)
     z.ring:SetAllPoints(); z.ring:SetTexture(Q.MEDIA .. "ring_face")
     if z.ring.SetSnapToPixelGrid then z.ring:SetSnapToPixelGrid(false); z.ring:SetTexelSnappingBias(0) end
     z.dot = z:CreateTexture(nil, "OVERLAY", nil, 2)
-    z.dot:SetTexture(Q.MEDIA .. "disc"); z.dot:SetPoint("BOTTOMRIGHT", 1, -1); z.dot:SetSize(10, 10)
+    z.dot:SetTexture(Q.MEDIA .. "knob_s"); z.dot:SetPoint("BOTTOMRIGHT", 1, -1); z.dot:SetSize(10, 10)
     z:SetScript("OnClick", function(b) GameTooltip:Hide(); if b.o and b.o.fn then b.o.fn() end end)
     z:SetScript("OnEnter", function(b) if b.o and b.o.enter then b.o.enter() end end)
     z:SetScript("OnLeave", function(b) if b.o and b.o.leave then b.o.leave() end end)
@@ -324,13 +324,15 @@ function PW.Draw(c, x, y, w, info)
   local PART = 5
   -- (each a little longer than its share: no wedge open on the outside)
   local more = math.tan(rad(SPAN / 300 * PART) / 2) * thick / 2
+  local from, last                                      -- (the colours at the two ends)
   local function piece(a, b, col, alpha)
+    from = from or col; last = col
     local t1, t2 = rad(angle(a)), rad(angle(b))
     local x1, y1, x2, y2 = cos(t1) * rm, sin(t1) * rm, cos(t2) * rm, sin(t2) * rm
     local len = math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
     if len < 0.01 then return end
     local ux, uy = (x2 - x1) / len * more, (y2 - y1) / len * more
-    c:Line(cx + x1 - ux, cy + y1 - uy, cx + x2 + ux, cy + y2 + uy, col, alpha, thick)
+    c:Line(cx + x1 - ux, cy + y1 - uy, cx + x2 + ux, cy + y2 + uy, col, alpha, thick, "band")
   end
   local function stepAt(v) for i, s in ipairs(info.steps or {}) do if v >= s.from and v < s.to then return i end end end
   local dark = { line0[1] * 0.75 + 0.03, line0[2] * 0.75 + 0.03, line0[3] * 0.75 + 0.03 }
@@ -347,16 +349,25 @@ function PW.Draw(c, x, y, w, info)
     end
     a = b
   end
+  -- a round mark on the ring (sub: over the lines, which are 2)
+  local function knob(t, s, col, sub)
+    c:Icon(cx + cos(t) * rm - s / 2, cy + sin(t) * rm - s / 2, s, Q.MEDIA .. (s > 9 and "knob" or "knob_s"), nil, { color = col, sub = sub })
+  end
+  -- (round ends)
+  for _, e in ipairs({ { 0, from }, { 300, last } }) do
+    local t, s = rad(angle(e[1])), thick * 32 / 28
+    c:Icon(cx + cos(t) * rm - s / 2, cy + sin(t) * rm - s / 2, s, Q.MEDIA .. "knob", nil, { color = e[2], sub = 1 })
+  end
   -- the ranks
   for _, v in ipairs({ 75, 150, 225, 300 }) do
     local t = rad(angle(v))
-    c:Line(cx + cos(t) * (inner - 5), cy + sin(t) * (inner - 5), cx + cos(t) * (r1 + 1), cy + sin(t) * (r1 + 1), "bg", 1, 2)
+    c:Line(cx + cos(t) * (inner - 5), cy + sin(t) * (inner - 5), cx + cos(t) * (r1 + 1), cy + sin(t) * (r1 + 1), "bg", 1, 1.8, "thin")
     c:Text(cx + cos(t) * (inner - 15) - 15, cy + sin(t) * (inner - 15) - 6, 30, tostring(v), 11, "dim", { center = true })
   end
   -- where you are
   if info.mine then
     local t = rad(angle(skill))
-    c:Line(cx + cos(t) * (inner - 6), cy + sin(t) * (inner - 6), cx + cos(t) * (r1 + 4), cy + sin(t) * (r1 + 4), "text", 1, 3)
+    knob(t, 17, "bg", 5); knob(t, 12, "text", 6)
   end
   -- the milestones
   local list = PW.List(info.line)
@@ -367,10 +378,10 @@ function PW.Draw(c, x, y, w, info)
     local t, ts = rad(at[i]), rad(angle(m.skill))
     local col = K.Qual(m.q)
     local nx, ny = cx + cos(t) * out, cy + sin(t) * out
-    -- (a mark on the ring at its skill, and a line to the icon where that one stands right beside it: long ones would cross each other)
-    c:Line(cx + cos(ts) * (r1 - 3), cy + sin(ts) * (r1 - 3), cx + cos(ts) * (r1 + 2), cy + sin(ts) * (r1 + 2), col, 0.9, 2)
+    -- (a dot on the ring at its skill, and a line to the icon where that one stands right beside it: long ones would cross each other)
+    knob(ts, 9, "bg", 3); knob(ts, 6, col, 4)
     if math.abs(at[i] - angle(m.skill)) < gap * 0.6 then
-      c:Line(cx + cos(ts) * (r1 + 2), cy + sin(ts) * (r1 + 2), cx + cos(t) * (out - NODE / 2 + 2), cy + sin(t) * (out - NODE / 2 + 2), col, 0.8, 1.5)
+      c:Line(cx + cos(ts) * (r1 + 2), cy + sin(ts) * (r1 + 2), cx + cos(t) * (out - NODE / 2 + 2), cy + sin(t) * (out - NODE / 2 + 2), col, 0.8, 1.5, "thin")
     end
     PW.last.nodes[i] = { nx, ny }
     c:Node(nx - NODE / 2, ny - NODE / 2, NODE, m.icon, col, { sel = info.st.mark == m.key, mark = m.known, dim = not m.known and m.skill > skill,

@@ -2782,6 +2782,7 @@ function P:DungeonMode(area, wing)
   if area then Q.char.lastDmode = { area = area, wing = wing } end
   -- (a farm goes on after the dungeon: that is what you run it for)
   if area then Q.char.emode = nil; Q.char.xmode = nil; Q.char.gmode = nil end
+  if area and Q.RunGuide then Q.RunGuide.Chosen(area) end
   wipe(meta)
   P:Reset()
   if QS.pool then QS:BuildPool() end
