@@ -2941,4 +2941,13 @@ QuesticusLocales.itIT = {
   ["The quest can't be taken without it."] = "Senza di esso non si può accettare la missione.",
   ["The quest needs this reputation first."] = "La missione richiede prima questa reputazione.",
   ["nothing Questicus can lead you to for it yet"] = "Questicus non conosce ancora una meta per questo",
+  ["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] = "MapUtils e Questicus Maps cambiano entrambi lo zoom della mappa del mondo, e ognuno rimette sempre il proprio. La mappa salta e le icone hanno la dimensione sbagliata.",
+  ["Which one should zoom it? Your interface reloads after the click."] = "Quale deve gestire lo zoom? L'interfaccia si ricarica dopo il clic.",
+  ["Questicus Maps (turns off One Map in MapUtils)"] = "Questicus Maps (disattiva One Map in MapUtils)",
+  ["Questicus Maps (turns MapUtils off)"] = "Questicus Maps (disattiva MapUtils)",
+  ["MapUtils (turns Questicus Maps off)"] = "MapUtils (disattiva Questicus Maps)",
+  ["Leave both on"] = "Lascia attivi entrambi",
+  ["Both stay on. /qc mapzoom asks again."] = "Restano attivi entrambi. /qc mapzoom lo chiede di nuovo.",
+  ["Only one addon zooms your world map: nothing to choose."] = "Un solo addon cambia lo zoom della mappa del mondo: niente da scegliere.",
+  ["Two addons zoom your map"] = "Due addon cambiano lo zoom della mappa",
 }

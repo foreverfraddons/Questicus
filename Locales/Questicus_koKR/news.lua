@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "MapUtils도 켜져 있을 때 세계 지도가 다른 배율로 튀고 아이콘 크기가 잘못되던 문제: 두 애드온이 함께 지도를 확대/축소하고 있었습니다. 이제 Questicus가 어느 쪽이 맡을지 물어봅니다."
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "다른 변화가 없으면 접속할 때마다 경로가 바뀌지 않습니다. 똑같이 좋은 길이 두 개면 이제 Questicus가 항상 같은 길을 고릅니다."
 t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "\"구매\"를 비롯한 모든 안내가 이제 정말 가장 가까운 곳을 고릅니다. 상인, 전문 기술 교관, 던전 입구, 퀘스트를 주는 인물을 이동 시간으로 비교합니다. 목록에 빠져 있던 상인(예: 오그리마의 실 상인)도 들어갔습니다."
 t["EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click."] = "큰 창 옆의 EyeKneed 구매 목록: \"of the Bear\"와 \"of Healing\"처럼 한 아이템의 두 버전이 전체 이름으로 표시되고, x는 클릭한 것만 지웁니다."

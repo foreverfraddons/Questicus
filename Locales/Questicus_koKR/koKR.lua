@@ -2941,4 +2941,13 @@ QuesticusLocales.koKR = {
   ["The quest can't be taken without it."] = "이것이 없으면 퀘스트를 받을 수 없습니다.",
   ["The quest needs this reputation first."] = "퀘스트를 받으려면 먼저 이 평판이 필요합니다.",
   ["nothing Questicus can lead you to for it yet"] = "아직 Questicus가 안내할 수 있는 곳이 없습니다",
+  ["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] = "MapUtils와 Questicus Maps가 둘 다 세계 지도를 확대/축소하며 서로 자기 배율로 되돌립니다. 그래서 지도가 튀고 아이콘 크기가 잘못됩니다.",
+  ["Which one should zoom it? Your interface reloads after the click."] = "어느 쪽이 확대/축소를 맡을까요? 클릭하면 인터페이스를 다시 불러옵니다.",
+  ["Questicus Maps (turns off One Map in MapUtils)"] = "Questicus Maps (MapUtils의 One Map을 끔)",
+  ["Questicus Maps (turns MapUtils off)"] = "Questicus Maps (MapUtils를 끔)",
+  ["MapUtils (turns Questicus Maps off)"] = "MapUtils (Questicus Maps를 끔)",
+  ["Leave both on"] = "둘 다 켜 두기",
+  ["Both stay on. /qc mapzoom asks again."] = "둘 다 켜진 채로 둡니다. /qc mapzoom으로 다시 물어볼 수 있습니다.",
+  ["Only one addon zooms your world map: nothing to choose."] = "세계 지도를 확대/축소하는 애드온이 하나뿐이라 고를 것이 없습니다.",
+  ["Two addons zoom your map"] = "두 애드온이 지도를 확대/축소합니다",
 }

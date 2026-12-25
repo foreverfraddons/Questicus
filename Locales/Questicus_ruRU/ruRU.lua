@@ -2941,4 +2941,13 @@ QuesticusLocales.ruRU = {
   ["The quest can't be taken without it."] = "Без него задание не взять.",
   ["The quest needs this reputation first."] = "Для задания сначала нужна эта репутация.",
   ["nothing Questicus can lead you to for it yet"] = "Questicus пока не знает, куда для этого вести",
+  ["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] = "MapUtils и Questicus Maps оба меняют масштаб карты мира, и каждый возвращает свой. Карта прыгает, а значки получаются неправильного размера.",
+  ["Which one should zoom it? Your interface reloads after the click."] = "Какой из них должен управлять масштабом? После нажатия интерфейс перезагрузится.",
+  ["Questicus Maps (turns off One Map in MapUtils)"] = "Questicus Maps (отключит One Map в MapUtils)",
+  ["Questicus Maps (turns MapUtils off)"] = "Questicus Maps (отключит MapUtils)",
+  ["MapUtils (turns Questicus Maps off)"] = "MapUtils (отключит Questicus Maps)",
+  ["Leave both on"] = "Оставить оба",
+  ["Both stay on. /qc mapzoom asks again."] = "Оба остаются включёнными. /qc mapzoom спросит снова.",
+  ["Only one addon zooms your world map: nothing to choose."] = "Масштаб карты мира меняет только один аддон: выбирать не из чего.",
+  ["Two addons zoom your map"] = "Два аддона меняют масштаб карты",
 }

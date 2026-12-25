@@ -2941,4 +2941,13 @@ QuesticusLocales.zhTW = {
   ["The quest can't be taken without it."] = "沒有它就無法接取任務。",
   ["The quest needs this reputation first."] = "任務需要先達到這個聲望。",
   ["nothing Questicus can lead you to for it yet"] = "Questicus 目前還沒有可以帶你去的地方",
+  ["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] = "MapUtils 和 Questicus Maps 都會縮放世界地圖，並且各自不斷恢復自己的縮放。地圖會跳動，圖示大小也會出錯。",
+  ["Which one should zoom it? Your interface reloads after the click."] = "由哪一個來负責縮放？點擊後介面會重新載入。",
+  ["Questicus Maps (turns off One Map in MapUtils)"] = "Questicus Maps（關閉 MapUtils 的 One Map）",
+  ["Questicus Maps (turns MapUtils off)"] = "Questicus Maps（關閉 MapUtils）",
+  ["MapUtils (turns Questicus Maps off)"] = "MapUtils（關閉 Questicus Maps）",
+  ["Leave both on"] = "兩個都保持開啟",
+  ["Both stay on. /qc mapzoom asks again."] = "兩個都保持開啟。輸入 /qc mapzoom 可再次詢問。",
+  ["Only one addon zooms your world map: nothing to choose."] = "只有一個插件在縮放你的世界地圖：無需選擇。",
+  ["Two addons zoom your map"] = "兩個插件在縮放你的地圖",
 }

@@ -382,6 +382,120 @@ for _, ev in ipairs({ "SUPER_TRACKING_CHANGED", "USER_WAYPOINT_UPDATED", "QUEST_
   Q:On(ev, function() Q.Trace(ev) end)
 end
 
+-- ------------------------------------------------------------------ MapUtils zooms the map as well
+-- Bug job T-0024 ("map glitches": jumping to other zooms, icons the wrong size). MapUtils' "One Map" (on unless
+-- turned off) keeps a zoom of its own and puts it back every frame, and sizes every icon for it ten times a second;
+-- Questicus Maps does the same with its own. Only one of them can: the player says which, once, as the map opens.
+-- Nothing of MapUtils is changed without that click. (Its window sizing can hold the zoom too, with One Map off:
+-- seen only by the map's scale staying another one than Questicus Maps set, so that's looked for as well.)
+local MU = {}
+Q.MapClash = MU
+local function muLoaded()
+  local f = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+  return f and f("MapUtils") and true or false
+end
+local function ourMap() return type(QuesticusMapDB) == "table" and type(QuesticusMapDB.worldmap) == "table" and QuesticusMapDB.worldmap or nil end
+function MU.OneMap()
+  local db = _G.MAUTTAB
+  return type(db) == "table" and db.ONEMAP ~= false and db.MOD_MAPWINDOW ~= false
+end
+-- both would zoom: MapUtils is on and Questicus' own seamless map too (not with the standalone OpenMap)
+function MU.Both()
+  local m = ourMap()
+  return muLoaded() and not Q.mapStandalone and m ~= nil and m.enabled ~= false
+end
+-- the map's scale is another one than Questicus Maps set
+function MU.Held()
+  local OM, sc = _G.QuesticusMapAPI, WorldMapFrame and WorldMapFrame.ScrollContainer
+  if not (OM and OM.IsStitched and OM.IsStitched() and sc and sc.Child) or InCombatLockdown() then return false end
+  local want, have = sc.currentScale, sc.Child:GetScale()
+  if Q.Secret(want) or Q.Secret(have) or type(want) ~= "number" or type(have) ~= "number" or want <= 0 then return false end
+  return math.abs(have - want) > want * 0.01
+end
+local function reload() local f = C_UI and C_UI.Reload or ReloadUI; if f then f() end end
+local function fightFirst()
+  if not InCombatLockdown() then return false end
+  Q:Print(L["Not in combat."])
+  return true
+end
+function MU.Ours()
+  if fightFirst() then return end
+  if MU.OneMap() then _G.MAUTTAB.ONEMAP = false
+  else
+    local off = C_AddOns and C_AddOns.DisableAddOn or DisableAddOn
+    if off then off("MapUtils") end
+  end
+  Q.db.mapClash = nil
+  reload()
+end
+function MU.Theirs()
+  if fightFirst() then return end
+  local m = ourMap()
+  if m then m.enabled = false end
+  Q.db.mapClash = nil
+  reload()
+end
+function MU.Leave()
+  Q.db.mapClash = "both"
+  if MU.card then MU.card:Hide() end
+  Q:Print(L["Both stay on. /qc mapzoom asks again."])
+end
+function MU.Ask()
+  local w = MU.card
+  if not w then
+    w = T.Window("QuesticusMapClash", 360, 230, "Two addons zoom your map", nil)
+    MU.card = w
+    w:SetFrameStrata("DIALOG")
+    w:ClearAllPoints(); w:SetPoint("CENTER", 0, 80)
+    if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusMapClash") end
+    w.text = T.Text(w, 12, T.c.text)
+    w.text:SetPoint("TOPLEFT", 14, -34); w.text:SetWidth(332); w.text:SetJustifyH("LEFT")
+    w.b = {}
+    for i = 1, 3 do
+      w.b[i] = T.Button(w, "", 332, 24)
+      w.b[i]:SetPoint("BOTTOM", 0, 12 + (3 - i) * 28)
+    end
+  end
+  local one = MU.OneMap()
+  w.text:SetText(L["MapUtils and Questicus Maps both zoom the world map, and each puts its own zoom back. The map jumps and icons get the wrong size."] .. "\n\n" .. L["Which one should zoom it? Your interface reloads after the click."])
+  w.b[1]:SetText(one and L["Questicus Maps (turns off One Map in MapUtils)"] or L["Questicus Maps (turns MapUtils off)"])
+  w.b[2]:SetText(L["MapUtils (turns Questicus Maps off)"])
+  w.b[3]:SetText(L["Leave both on"])
+  w.b[1]:SetScript("OnClick", MU.Ours)
+  w.b[2]:SetScript("OnClick", MU.Theirs)
+  w.b[3]:SetScript("OnClick", MU.Leave)
+  local h = w.text:GetStringHeight()
+  w:SetHeight(34 + (type(h) == "number" and not Q.Secret(h) and h or 90) + 14 + 3 * 28 + 12)
+  w:Show()
+end
+local muAsked, muHeld = false, 0
+local function muLook()
+  if muAsked or Q.db.mapClash == "both" or not MU.Both() or InCombatLockdown() then return end
+  if not (WorldMapFrame and WorldMapFrame:IsShown()) or (IsInInstance and IsInInstance()) then return end
+  if not MU.OneMap() then
+    -- (half a second of it: a zoom step of ours can be seen half done)
+    muHeld = MU.Held() and muHeld + 1 or 0
+    if muHeld < 3 then return end
+  end
+  muAsked = true
+  MU.Ask()
+end
+Q:On("PLAYER_LOGIN", function()
+  if not (WorldMapFrame and muLoaded()) then return end
+  local f, at = CreateFrame("Frame", nil, WorldMapFrame), 0
+  MU.ticker = f
+  f:SetScript("OnUpdate", function(self, e)
+    if muAsked then self:Hide() return end
+    at = at + e
+    if at < 0.25 then return end
+    at = 0
+    muLook()
+  end)
+end)
+Q:Command("mapzoom", "choose which addon zooms the world map when MapUtils is on too", function()
+  if MU.Both() then MU.Ask() else Q:Print(L["Only one addon zooms your world map: nothing to choose."]) end
+end)
+
 -- ------------------------------------------------------------------ map zoom trace (/qc maptrace)
 -- For "the world map jumps to another zoom / the icons don't scale" (user 2026-12-13, with EllesmereUI,
 -- MoveAny and other addons that touch the map): from the command on until the next /reload, every zoom,
