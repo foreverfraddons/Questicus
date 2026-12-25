@@ -36,6 +36,21 @@ end
 function D:Ready() return DB ~= nil end
 function D:Meta() return DB and DB.meta end
 
+-- a table by its keys, lowest first (numbers, or names). Lua's own order changes from one login to the next: wherever the first of several equals
+-- wins, the same character got another route each time
+function D.Ordered(t)
+  local ks, n = {}, 0
+  for k in pairs(t or {}) do n = n + 1; ks[n] = k end
+  if n > 1 then table.sort(ks) end
+  local i = 0
+  return function()
+    while i < n do
+      i = i + 1
+      local v = t[ks[i]]
+      if v ~= nil then return ks[i], v end
+    end
+  end
+end
 -- reverse lookups built once
 function D:Index()
   D.rewards = {}                 -- quest -> { itemIDs }
@@ -46,14 +61,16 @@ function D:Index()
       t[#t + 1] = item
     end
   end
+  for _, t in pairs(D.rewards) do table.sort(t) end
   D.startItem = {}               -- quest -> item that starts it
-  for item, q in pairs(DB.start or {}) do D.startItem[q] = item end
+  for item, q in pairs(DB.start or {}) do if not D.startItem[q] or item < D.startItem[q] then D.startItem[q] = item end end
   D.flightMasters = {}           -- npc ids whose title is a flight master's (any race's name for it)
   local FM = { ["flight master"] = true, ["wind rider master"] = true, ["gryphon master"] = true,
     ["hippogryph master"] = true, ["bat handler"] = true, ["wind rider keeper"] = true }
   for id, n in pairs(DB.npc or {}) do
     if type(n[2]) == "string" and FM[n[2]:lower()] then D.flightMasters[#D.flightMasters + 1] = id end
   end
+  table.sort(D.flightMasters)
 end
 
 -- ------------------------------------------------------------------ records
@@ -359,6 +376,8 @@ function D:VendorTable()
     for npc, l in pairs(t) do if type(l) == "table" then for item in pairs(l) do add(item, npc) end end end
   end
   for npc, l in pairs(mine(QuesticusCollect, "vendx")) do if type(l) == "table" and type(l.i) == "table" then for item in pairs(l.i) do add(item, npc) end end end
+  -- (always in the same order: the tables come in any, and the route would change from one login to the next)
+  for item in pairs(own) do table.sort(out[item]) end
   sellers, sellersOf = out, DB
   return out
 end
@@ -483,6 +502,8 @@ local function places(cont)
       local p = { i = cont, x = xy[1], y = xy[2] }
       out[#out + 1] = { key = key, p = p, map = (D:MapPos(p)) }
     end
+    -- (two as near: always the same one)
+    table.sort(out, function(a, b) return tostring(a.key) < tostring(b.key) end)
   end
   walkPlaces[cont] = out
   return out
@@ -697,7 +718,7 @@ function D:Points(key)
         for j = 2, #g - 1, 2 do t[#t + 1] = g[j]; t[#t + 1] = g[j + 1] end
       end
     end
-    for inst, t in pairs(byInst) do
+    for inst, t in D.Ordered(byInst) do
       local n = #t / 2
       if n <= PER_MAP then
         for j = 1, #t - 1, 2 do c[#c + 1] = { i = inst, x = t[j], y = t[j + 1] } end
@@ -734,7 +755,7 @@ function D:Points(key)
   for _, area in ipairs(DB.ind and DB.ind[key] or {}) do inDungeon[area] = true end
   local spm = DB.spm and DB.spm[key]
   if spm and #c == 0 then
-    for map, pts in pairs(spm) do
+    for map, pts in D.Ordered(spm) do
       for j = 1, #pts - 1, 2 do
         if #c >= MAX_POINTS then break end
         local mx, my = pts[j] / 1000, pts[j + 1] / 1000
@@ -744,7 +765,7 @@ function D:Points(key)
     end
   end
   if #c == 0 then
-    for area in pairs(inDungeon) do
+    for area in D.Ordered(inDungeon) do
       for _, p in ipairs(D:Entrance(area)) do c[#c + 1] = p end
     end
   end
@@ -1068,6 +1089,7 @@ local function polyList(kind, inst)
       l[#l + 1] = { id, minx, maxx, e.w }
     end
   end
+  table.sort(l, function(a, b) return a[1] < b[1] end)
   return l
 end
 -- zones along the line x = xr: even-odd fill of each zone's loops -> y intervals

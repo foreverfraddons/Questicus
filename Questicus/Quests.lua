@@ -679,6 +679,7 @@ function QS:BuildPool()
       t[#t + 1] = id
     end
   end
+  for _, t in pairs(QS.prevOf) do table.sort(t) end
   Q.char.blocked = Q.char.blocked or {}
   local pool = {}
   for id in pairs(D.db.quest) do

@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one.",
       "\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it.",
       "EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click.",
       "Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need.",

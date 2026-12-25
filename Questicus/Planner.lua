@@ -43,6 +43,9 @@ local function memo(tbl, key, f, ...)
 end
 P.memo = memo
 
+-- (tables in a fixed order: Data.lua)
+local ordered = D.Ordered
+
 -- yards per second: what you really move at once learned (moving time only, Learn.lua), else the
 -- usual run / mount speed
 local function rawSpeed(mounted)
@@ -1058,7 +1061,7 @@ local function questMeta(id)
       table.insert(by[li], p)
     end
     local all = {}
-    for li, pts in pairs(by) do
+    for li, pts in ordered(by) do
       local c = D.Cluster(pts, 200, m.givers[1] or m.enders[1])
       local near = {}
       for _, p in ipairs(pts) do if D.Dist(p, c) <= 1200 then near[#near + 1] = p end end
@@ -1454,7 +1457,7 @@ local function candidates(st, own)
   local list = {}
   -- following the party leader: the leader's quests you can take, whatever their level or your settings
   if P.Syncing() and not own then
-    for id in pairs(P.sync.quests or {}) do
+    for id in ordered(P.sync.quests) do
       if not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
@@ -1512,7 +1515,7 @@ local function candidates(st, own)
     if not st.log[id] and QS:Available(id, st) then list[#list + 1] = id; seen[id] = true end
   end
   -- quests you added to the route yourself (tracker), whatever their level / zone / settings
-  for id in pairs(Q.char.forced or {}) do
+  for id in ordered(Q.char.forced) do
     if not seen[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) and questMeta(id) then list[#list + 1] = id end
   end
   return list
@@ -1525,7 +1528,7 @@ local function withFocus(list, st)
   if not fs then return list end
   local have = {}
   for _, id in ipairs(list) do have[id] = true end
-  for id in pairs(fs) do
+  for id in ordered(fs) do
     if not have[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
       local m = questMeta(id)
       if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
@@ -1557,13 +1560,13 @@ local function effCut(list, st)
   -- quests done together are nearly free: keep any whose objectives are where a kept quest (or one
   -- in your log) already takes you, and whose giver is on the way there
   local areas = {}
-  local function addAreas(m) for _, c in pairs(m and m.lc or {}) do areas[#areas + 1] = c end end
-  for id in pairs(st.log) do addAreas(questMeta(id)) end
+  local function addAreas(m) for _, c in ordered(m and m.lc) do areas[#areas + 1] = c end end
+  for id in ordered(st.log) do addAreas(questMeta(id)) end
   for _, id in ipairs(out) do addAreas(questMeta(id)) end
   for _, id in ipairs(dropped) do
     local m = questMeta(id)
     local keep
-    for _, c in pairs(m.lc or {}) do
+    for _, c in ordered(m.lc) do
       for _, a in ipairs(areas) do
         if a.i == c.i and D.Dist(a, c) <= BUNDLE * 1.5 then keep = a; break end
       end
@@ -1611,7 +1614,7 @@ end
 local GROUP = 2 * BUNDLE
 local function groupsOf(id, m, open)
   local out = {}
-  for li in pairs(open) do
+  for li in ordered(open) do
     -- an objective made from parts waits while its parts are still open
     local l = m.lines[li]
     local wait = false
@@ -1898,7 +1901,7 @@ local function handInFirst(st, a, first, hearths)
     return false
   end
   local best, bt
-  for id, stage in pairs(st.log) do
+  for id, stage in ordered(st.log) do
     if stage == "ready" and id ~= a.id and not Q.char.skipped[id] and not P.later[id] and not failed(id) then
       local m = questMeta(id)
       local p = m and not QS.RepBlock(id, m.info.enders) and D.Nearest(st.pos, m.enders)
@@ -1992,7 +1995,7 @@ local function bestAction(st, cands)
   -- every group of objectives still waiting, for the "don't walk away from them" check
   local pending, groups = {}, {}
   local yi = 0
-  for id, stage in pairs(st.log) do
+  for id, stage in ordered(st.log) do
     yi = yi + 1
     if yi % 8 == 0 then maybeYield() end
     local m = stage == "obj" and not failed(id) and not Q.char.skipped[id] and not P.Excluded(id)
@@ -2003,7 +2006,7 @@ local function bestAction(st, cands)
     end
   end
   -- turn-ins and objectives for quests in the (simulated) log
-  for id, stage in pairs(st.log) do
+  for id, stage in ordered(st.log) do
     -- left out by your settings: no objectives (a finished one can still be handed in)
     local m = not Q.char.skipped[id] and not failed(id) and not (stage ~= "ready" and P.Excluded(id))
       and not (P.dset and not P.dset[id] and not focusQ(id) and (stage ~= "ready" or P.focusOnly))   -- dungeon mode: other quests only get handed in
@@ -2179,7 +2182,7 @@ local function bestAction(st, cands)
       if P.dset and dPending > 0 and not P.HasStartItem(m.info) and P.InsideStart(id) and not inHere then score = score * 1e-6 end
       -- its objectives are where you're going anyway: do them together
       local overlap
-      for _, c in pairs(m.lc or {}) do
+      for _, c in ordered(m.lc) do
         for _, g in ipairs(pending) do
           if g.centre.i == c.i and D.Dist(g.centre, c) <= BUNDLE then overlap = g.id; break end
         end

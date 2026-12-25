@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "如果其他情況沒有變化，路線不會再因重新登入而改變：兩條路線同樣好時，Questicus 現在總是選擇同一條。"
 t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "“購買”和其他所有“帶我去”現在真正選擇最近的目標：商人、訓練師、地城入口和任務給予者都按路上所需時間比較。之前列表中缺少的商人（例如奧格瑪賣線的商人）也已加入。"
 t["EyeKneed's shopping list beside the big window: two versions of one item, like \"of the Bear\" and \"of Healing\", show their full names, and the x takes off the one you click."] = "大視窗旁的EyeKneed購物清單：同一物品的兩個版本，例如“of the Bear”和“of Healing”，會顯示完整名稱，點x只移除你點的那個。"
 t["Gear that asks for a reputation says so everywhere: the level 18 and 20 pieces of the Warsong Gulch supply officers were missing their standing, the lists now name the reputation before the seller, and item tooltips say what you still need."] = "需要聲望的裝備現在到處都會說明：戰歌峽谷補給軍官的18級和20級裝備之前沒有顯示所需聲望，列表現在先寫聲望再寫出售者，物品提示會寫出你還差多少。"
