@@ -963,11 +963,7 @@ function FM.Show(which, fac)
     win.body = CreateFrame("Frame", nil, win.scroll)
     win.body:SetSize(W - 16, 1)
     win.scroll:SetScrollChild(win.body)
-    win.scroll:EnableMouseWheel(true)
-    win.scroll:SetScript("OnMouseWheel", function(self, d)
-      local m = max(0, (win.body:GetHeight() or 0) - (self:GetHeight() or 0))
-      self:SetVerticalScroll(max(0, min(m, (self:GetVerticalScroll() or 0) - d * 60)))
-    end)
+    T.Scrolls(win.scroll, win.body, 60)
   end
   if Q.Bosses and Q.Bosses.Front then Q.Bosses.Front(win) else win:Show() end
   FM.Refresh()

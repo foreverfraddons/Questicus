@@ -394,7 +394,7 @@ function PW.Draw(c, x, y, w, info)
   board = HB.Extra("wheel", function(cv)
     local f = CreateFrame("Frame", nil, cv.body)
     f.kit = T.Kit.New(f, side)
-    f.kit.scroll:SetAllPoints(f)
+    f.kit.scroll:SetAllPoints(f); f.kit.nobar = true
     -- (the mouse wheel there moves the page)
     f.kit.scroll:SetScript("OnMouseWheel", function(_, d) cv:ScrollTo((cv.scroll:GetVerticalScroll() or 0) - d * 60) end)
     return f

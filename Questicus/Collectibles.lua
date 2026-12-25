@@ -427,11 +427,7 @@ function C:Show()
     win.body = CreateFrame("Frame", nil, win.scroll)
     win.body:SetSize(464, 1)
     win.scroll:SetScrollChild(win.body)
-    if win.scroll.EnableMouseWheel then win.scroll:EnableMouseWheel(true) end
-    win.scroll:SetScript("OnMouseWheel", function(self, d)
-      local max = math.max(0, (win.body:GetHeight() or 0) - (self:GetHeight() or 0))
-      self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 72)))
-    end)
+    T.Scrolls(win.scroll, win.body, 72)
     win.hide = T.Check(win, "Hide what you have", function() return Q.char.collectHideDone end,
       function(v) Q.char.collectHideDone = v or nil; C:Refresh() end)
     win.hide:SetPoint("BOTTOMLEFT", 12, 10)

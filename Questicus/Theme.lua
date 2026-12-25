@@ -681,6 +681,137 @@ function T.Card(parent, w, h, icon, title, desc)
   return b
 end
 
+-- ------------------------------------------------------------------ scroll bars (user 2026-12-25: "Make all scroll bars click and draggable to
+-- scroll all windows that have a scroll feature"): one kind for every window. Drag its thumb; a click beside it takes the thumb there; the
+-- mouse wheel over it does what it does over the list. o = { get = function() return position, how much more there is than fits, how much
+-- fits end, set = function(position) end, wheel = function(delta) end, step = only whole steps, flat = lies under its list,
+-- area = the frame it stands beside (x = its middle, from the area's right edge; top / bottom = kept free; parent, when it isn't the
+-- area; level = above the area's), or none: whoever draws it gives it its place and size. least = shorter than this: not shown }
+T.BAR = 10                              -- (how wide it is to the mouse; what you see is 3, under the mouse 5)
+local function along(b)
+  local cx, cy = GetCursorPosition()
+  local s = b:GetEffectiveScale()
+  local from = b.o.flat and b:GetLeft() or not b.o.flat and b:GetTop()
+  if type(cx) ~= "number" or type(from) ~= "number" or type(s) ~= "number" or s <= 0 then return nil end
+  if b.o.flat then return cx / s - from end
+  return from - cy / s
+end
+local function barColor(b)
+  local a, hot = T.c.accent, b.grab or b.over
+  b.thumb:SetVertexColor(a[1], a[2], a[3], hot and 1 or 0.6)
+  b.track:SetVertexColor(1, 1, 1, hot and 0.14 or 0.07)
+  if b.o.flat then b.thumb:SetHeight(hot and 5 or 3) else b.thumb:SetWidth(hot and 5 or 3) end
+end
+local function letGo(b)
+  b.grab = false
+  b:SetScript("OnUpdate", nil)
+  barColor(b)
+end
+local function dragTo(b)
+  if not b.grab then return end
+  if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then letGo(b) return end
+  local p, o = along(b), b.o
+  local way = (b.len or 0) - (b.size or 0)
+  if not p or way <= 0 then return end
+  local v = math.max(0, math.min(1, (p - b.grab) / way)) * b.room
+  if o.step then v = math.min(b.room, math.floor(v / o.step + 0.5) * o.step) end
+  if math.abs(v - (b.pos or 0)) > 0.01 then o.set(v); b:Update() end
+end
+local function barUpdate(b)
+  local o = b.o
+  local pos, room, view = o.get()
+  local len = o.flat and b:GetWidth() or not o.flat and b:GetHeight()
+  if o.area then
+    len = (o.area:GetHeight() or 0) - (o.top or 0) - (o.bottom or 0)
+    if not o.area:IsShown() then len = 0 end
+  end
+  if type(len) ~= "number" or not room or room < 1 or not view or view <= 0 or len < (o.least or 24) then
+    if b.grab then letGo(b) end
+    b:Hide()
+    return
+  end
+  b.pos, b.room, b.len = math.max(0, math.min(room, pos or 0)), room, len
+  b.size = math.min(len * 0.9, math.max(20, len * view / (view + room)))
+  local at = (len - b.size) * b.pos / room
+  b.thumb:ClearAllPoints()
+  if o.flat then b.thumb:SetPoint("LEFT", at, 0); b.thumb:SetWidth(b.size)
+  else b.thumb:SetPoint("TOP", 0, -at); b.thumb:SetHeight(b.size) end
+  b.at = at
+  if o.area then b:SetFrameLevel((o.area:GetFrameLevel() or 1) + (o.level or 12)) end
+  barColor(b)
+  b:Show()
+end
+function T.ScrollBar(parent, o)
+  local b = CreateFrame("Frame", nil, parent)
+  b.o = o
+  b.grab, b.over, b.size = false, false, false
+  b:EnableMouse(true)
+  b:EnableMouseWheel(true)
+  b.track = b:CreateTexture(nil, "BACKGROUND"); b.track:SetTexture(WHITE)
+  b.thumb = b:CreateTexture(nil, "ARTWORK"); b.thumb:SetTexture(WHITE)
+  if o.flat then b.track:SetHeight(3); b.track:SetPoint("LEFT"); b.track:SetPoint("RIGHT")
+  else b.track:SetWidth(3); b.track:SetPoint("TOP"); b.track:SetPoint("BOTTOM") end
+  b.Update, b.Drag = barUpdate, dragTo
+  b:SetScript("OnMouseDown", function(s, btn)
+    if btn ~= "LeftButton" or not s.size then return end
+    local p = along(s)
+    if not p then return end
+    -- (beside the thumb: it comes to the mouse, and goes on with it)
+    s.grab = p >= s.at and p <= s.at + s.size and p - s.at or s.size / 2
+    s:SetScript("OnUpdate", dragTo)
+    dragTo(s)
+    barColor(s)
+  end)
+  b:SetScript("OnMouseUp", function(s, btn) if btn == "LeftButton" then letGo(s) end end)
+  b:SetScript("OnHide", function(s) s.over = false; letGo(s) end)
+  b:SetScript("OnEnter", function(s) s.over = true; barColor(s) end)
+  b:SetScript("OnLeave", function(s) s.over = false; barColor(s) end)
+  b:SetScript("OnMouseWheel", function(s, d) if s.o.wheel then s.o.wheel(d) end end)
+  if o.area then
+    local x = (o.x or 0) - T.BAR / 2
+    b:SetWidth(T.BAR)
+    b:SetPoint("TOPLEFT", o.area, "TOPRIGHT", x, -(o.top or 0))
+    b:SetPoint("BOTTOMLEFT", o.area, "BOTTOMRIGHT", x, o.bottom or 0)
+    if parent ~= o.area then
+      o.area:HookScript("OnHide", function() b:Hide() end)
+      o.area:HookScript("OnShow", function() b:Update() end)
+    end
+    b:Hide()
+  end
+  return b
+end
+-- a plain scroll window: the wheel (step = how far one notch goes) and a bar beside it (x = as above), which follows by itself
+function T.Scrolls(sf, child, step, x)
+  local function room() return math.max(0, (child:GetHeight() or 0) - (sf:GetHeight() or 0)) end
+  function sf:ScrollTo(v) self:SetVerticalScroll(math.max(0, math.min(room(), v))); self.bar:Update() end
+  local function wheel(d) sf:ScrollTo((sf:GetVerticalScroll() or 0) - d * step) end
+  sf:EnableMouseWheel(true)
+  sf:SetScript("OnMouseWheel", function(_, d) wheel(d) end)
+  -- (the window's, not the scroll frame's: one that clips its children would cut it off)
+  sf.bar = T.ScrollBar(sf:GetParent() or sf, { area = sf, x = x or 3, wheel = wheel, set = function(v) sf:ScrollTo(v) end,
+    get = function() return sf:GetVerticalScroll() or 0, room(), sf:GetHeight() or 0 end })
+  local function follow() sf.bar:Update() end
+  sf:HookScript("OnVerticalScroll", follow)
+  sf:HookScript("OnShow", follow)
+  -- (the list got shorter: never left scrolled past its end)
+  local function fit()
+    if (sf:GetHeight() or 0) > 1 and (sf:GetVerticalScroll() or 0) > room() then sf:SetVerticalScroll(room()) end
+    follow()
+  end
+  sf:HookScript("OnSizeChanged", fit)
+  child:HookScript("OnSizeChanged", fit)
+  return sf.bar
+end
+-- a list of a fixed number of lines that keeps list.offset and list.count itself (Questicus Maps' pins and notes)
+function T.ListBar(list, rows, x, top, high, refresh)
+  list.bar = T.ScrollBar(list, { area = list, x = x, top = top, step = 1, level = 6,
+    bottom = 0, get = function() return list.offset or 0, math.max(0, (list.count or 0) - rows), rows end,
+    set = function(v) list.offset = v; refresh() end, wheel = function(d) list.offset = (list.offset or 0) - d * 3; refresh() end })
+  local b = list.bar
+  b.o.bottom = math.max(0, (list:GetHeight() or 0) - top - high)
+  b:SetPoint("BOTTOMLEFT", list, "BOTTOMRIGHT", x - T.BAR / 2, b.o.bottom)
+end
+
 -- a slider: lo..hi in steps; fmt(v) gives the text beside it (a percentage by default)
 function T.Slider(parent, lo, hi, step, get, set, fmt, w)
   local f = CreateFrame("Frame", nil, parent)

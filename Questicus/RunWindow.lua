@@ -660,7 +660,7 @@ function RW.Ask(force)
     -- (put away by you, not by the game hiding everything: it doesn't come back by itself)
     ask:HookScript("OnHide", function() if not mine and UIParent:IsShown() then shut = true end end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusAskPart") end
-    ask.c = T.Kit.New(ask, ASKW)
+    ask.c = T.Kit.New(ask, ASKW); ask.c.nobar = true
     ask.c.scroll:SetPoint("TOPLEFT", 0, -26); ask.c.scroll:SetPoint("BOTTOMRIGHT", 0, 0)
     ask.c.scroll:EnableMouseWheel(false)
   end
@@ -708,7 +708,7 @@ local function make(frame)
   -- (closed by you: it isn't only there for the run any more)
   host:SetScript("OnHide", function() if not Q.Guide.tucking and not Q.Tuck.On() and not Q.loggingOut and UIParent:IsShown() and not frame:IsShown() and Q.char then Q.char.runLent = nil end end)
   canvas = T.Kit.New(host, 330)
-  canvas.scroll:SetAllPoints(host)
+  canvas.scroll:SetAllPoints(host); canvas.nobar = true
   -- (a drag that starts on the board moves the window too)
   canvas.scroll:SetScript("OnMouseWheel", function(_, d) RW.Wheel(d) end)
   RW.host, RW.canvas = host, canvas
@@ -874,11 +874,13 @@ local function paint(c, w)
     fit = max(1, min(type(mine) == "number" and 30 or ROWS, fit))
     RW.fit = fit
     RW.top = max(0, min(max(0, #rows - fit), RW.top or 0))
+    local y0 = y
     for i = RW.top + 1, min(#rows, RW.top + fit) do
       if rows[i] then y = bossRow(c, y, w, rows[i])
-      else c:Text(12, y + 8, w - 24, L["Not this run, unless somebody brings:"], 12, RED); y = y + 27 end
+      else c:Text(12, y + 11, w - 24, L["Not this run, unless somebody brings:"], 12, RED); y = y + 32 end
     end
     if #rows > fit then
+      c:Slide(w - 4, y0, y - y0 - 1, #rows, fit, RW.top, function(v) if v ~= RW.top then RW.top = v; RW.Draw() end end)
       c:Text(12, y + 4, w - 24, L("%d-%d of %d, mouse wheel for more", RW.top + 1, min(#rows, RW.top + fit), #rows), 11, "dim"); y = y + 20
     end
     if #other > 0 then y = stepRows(c, y + 4, w, other, 3) end

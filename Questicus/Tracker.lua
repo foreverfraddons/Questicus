@@ -330,18 +330,10 @@ function TR:PinTop()
   cfg().at = { "TOPRIGHT", x, y }
 end
 
--- the scroll bar: a slim thumb on the right when the list is longer than the window
+-- the scroll bar: on the right when the list is longer than the window
 function TR:Thumb()
   if not frame then return end
-  local sc = frame.scroll
-  local view, total = sc:GetHeight() or 0, body:GetHeight() or 0
-  if cfg().collapsed or total <= view + 2 or view <= 0 then frame.thumb:Hide(); return end
-  local th = math.max(16, view * view / total)
-  local pos = (sc:GetVerticalScroll() or 0) / math.max(1, total - view)
-  frame.thumb:SetHeight(th)
-  frame.thumb:ClearAllPoints()
-  frame.thumb:SetPoint("TOPRIGHT", sc, "TOPRIGHT", 3, -pos * (view - th))
-  frame.thumb:Show()
+  if frame.scrollbar then frame.scrollbar:Update() end
 end
 
 -- ------------------------------------------------------------------ actions
@@ -775,20 +767,18 @@ function TR:Build()
   body = CreateFrame("Frame", nil, sc)
   body:SetSize(c.width - 12, 1)
   sc:SetScrollChild(body)
-  if sc.EnableMouseWheel then sc:EnableMouseWheel(true) end
-  sc:SetScript("OnMouseWheel", function(self, d)
-    local max = math.max(0, (body:GetHeight() or 0) - (self:GetHeight() or 0))
-    self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 30)))
-    TR:Thumb()
-  end)
+  local function room() return math.max(0, (body:GetHeight() or 0) - (sc:GetHeight() or 0)) end
+  local function to(v) sc:SetVerticalScroll(math.max(0, math.min(room(), v))); TR:Thumb() end
+  local function wheel(d) to((sc:GetVerticalScroll() or 0) - d * 30) end
+  sc:EnableMouseWheel(true)
+  sc:SetScript("OnMouseWheel", function(_, d) wheel(d) end)
+  frame.scrollbar = T.ScrollBar(frame, { area = sc, x = 1.5, bottom = 11, level = 8, set = to, wheel = wheel, get = function()
+    local more = room()
+    return sc:GetVerticalScroll() or 0, not cfg().collapsed and more > 2 and more or 0, sc:GetHeight() or 0
+  end })
   frame.scroll = sc
   frame.bar:HookScript("OnDragStart", function() TR.moving = true end)
   frame.bar:HookScript("OnDragStop", function() TR.moving = nil; TR:PinTop() end)
-  frame.thumb = frame:CreateTexture(nil, "OVERLAY")
-  frame.thumb:SetWidth(3)
-  frame.thumb:SetTexture("Interface\\Buttons\\WHITE8x8")
-  frame.thumb:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 0.9)
-  frame.thumb:Hide()
   -- resize from the bottom-right corner (the list scrolls when it doesn't fit); right-click: fit the list
   frame:SetResizable(true)
   if frame.SetResizeBounds then frame:SetResizeBounds(180, 80, 600, 1000)

@@ -59,10 +59,6 @@ function K.New(parent, w)
   c.ink:SetFrameLevel(lv + 8)
   c.ink:EnableMouse(false)
   c.lv = lv
-  c.thumb = c.scroll:CreateTexture(nil, "OVERLAY")
-  c.thumb:SetTexture(WHITE)
-  c.thumb:SetWidth(3)
-  c.thumb:Hide()
   c.scroll:EnableMouseWheel(true)
   c.scroll:SetScript("OnMouseWheel", function(_, d) c:ScrollTo((c.scroll:GetVerticalScroll() or 0) - d * 60) end)
   return c
@@ -72,14 +68,33 @@ function K:ScrollTo(v)
   local room = max(0, (self.body:GetHeight() or 0) - h)
   v = max(0, min(room, v))
   self.scroll:SetVerticalScroll(v)
-  if room < 1 or h < 1 then self.thumb:Hide() return end
-  local th = max(20, h * h / (h + room))
-  self.thumb:SetHeight(th)
-  self.thumb:ClearAllPoints()
-  self.thumb:SetPoint("TOPRIGHT", self.scroll, "TOPRIGHT", 7, -(h - th) * v / room)
-  local a = T.c.accent
-  self.thumb:SetVertexColor(a[1], a[2], a[3], 0.55)
-  self.thumb:Show()
+  -- (nobar: a board as high as what is on it)
+  if self.nobar then return end
+  if not self.bar then
+    if room < 1 then return end
+    self.bar = T.ScrollBar(self.scroll, { area = self.scroll, x = 6, level = 20, set = function(p) self:ScrollTo(p) end,
+      wheel = function(d) self:ScrollTo((self.scroll:GetVerticalScroll() or 0) - d * 60) end,
+      get = function()
+        local view = self.scroll:GetHeight() or 0
+        return self.scroll:GetVerticalScroll() or 0, max(0, (self.body:GetHeight() or 0) - view), view
+      end })
+  end
+  self.bar:Update()
+end
+-- the bar of a list on the board: len long, from x (its middle), y down - flat: from x, y (its middle) to the right. all lines, of which
+-- fit are seen, from top on; set(line) = scrolled there
+function K:Slide(x, y, len, all, fit, top, set, flat)
+  if all <= fit then return end
+  local b = self:Take(flat and "hbar" or "vbar", function(c) return T.ScrollBar(c.body, { flat = flat, least = 1 }) end)
+  local o = b.o
+  o.step, o.set = 1, set
+  o.wheel = function(d) set(max(0, min(all - fit, top - d))) end
+  o.get = function() return top, all - fit, fit end
+  b:SetFrameLevel(self.lv + 18)
+  if flat then b:SetSize(len, T.BAR); b:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -(y - T.BAR / 2))
+  else b:SetSize(T.BAR, len); b:SetPoint("TOPLEFT", self.body, "TOPLEFT", x - T.BAR / 2, -y) end
+  b:Update()
+  return b
 end
 
 -- ------------------------------------------------------------------ a paint

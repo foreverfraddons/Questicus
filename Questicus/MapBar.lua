@@ -197,13 +197,8 @@ local function paintList()
   end
   for i = n + 1, #list.rows do list.rows[i]:Hide() end
   list:SetSize(w, n * ROW + 8)
-  list.thumb:SetShown(#steps > n)
-  if #steps > n then
-    local room = n * ROW
-    list.thumb:SetHeight(max(12, room * n / #steps))
-    list.thumb:ClearAllPoints()
-    list.thumb:SetPoint("TOPRIGHT", -2, -4 - (room - max(12, room * n / #steps)) * list.from / (#steps - n))
-  end
+  list.all, list.fit = #steps, n
+  list.bar:Update()
 end
 
 -- ------------------------------------------------------------------ the bar
@@ -337,9 +332,11 @@ local function build()
   T.RFill(list, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.95 }, 6)
   T.Border(list, T.c.line, 6)
   list.rows, list.from = {}, 0
-  list.thumb = list:CreateTexture(nil, "OVERLAY"); list.thumb:SetWidth(3); list.thumb:SetColorTexture(1, 1, 1, 0.25)
+  local function wheel(d) list.from = (list.from or 0) - d * 2; paintList() end
   list:EnableMouseWheel(true)
-  list:SetScript("OnMouseWheel", function(_, d) list.from = (list.from or 0) - d * 2; paintList() end)
+  list:SetScript("OnMouseWheel", function(_, d) wheel(d) end)
+  list.bar = T.ScrollBar(list, { area = list, x = -5, top = 4, bottom = 4, step = 1, wheel = wheel,
+    get = function() return list.from or 0, (list.all or 0) - (list.fit or 0), list.fit or 0 end, set = function(v) list.from = v; paintList() end })
   MB.bar, MB.list = bar, list
   -- (the bar hidden for a dungeon's map can't look for itself when that closes)
   local eye, wait = CreateFrame("Frame", nil, sc), 0

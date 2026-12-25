@@ -672,6 +672,8 @@ RefreshList = function()
 	list.head:SetFormattedText(L["Map pins (%d)"], #pins)
 	list.empty:SetShown(#pins == 0)
 	list.offset = math.max(0, math.min(list.offset or 0, #pins - ROWS))
+	list.count = #pins                                 -- (Questicus: its scroll bar)
+	if list.bar then list.bar:Update() end
 	for i, row in ipairs(list.rows) do
 		local p = pins[(list.offset or 0) + i]
 		row.pin = p
@@ -757,6 +759,8 @@ local function BuildList()
 		self.offset = (self.offset or 0) - delta * 3
 		RefreshList()
 	end)
+	-- (Questicus: a scroll bar to drag)
+	if Questicus and Questicus.T and Questicus.T.ListBar then Questicus.T.ListBar(list, ROWS, -8, 10 + top, ROWS * 18, RefreshList) end
 	-- a code to add; every pin shared (a code, your group, your guild), from a menu, so sending all of them
 	-- to a guild is never one stray click
 	Button(list, 64, L["Import"], function() CodeBox(nil) end, L["Paste a code of map pins someone gave you."]):SetPoint("BOTTOMLEFT", 16, 12)

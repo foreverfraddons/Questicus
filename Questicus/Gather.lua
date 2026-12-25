@@ -319,11 +319,7 @@ function GA.ShowFilter()
     win.body = CreateFrame("Frame", nil, win.scroll)
     win.body:SetSize(W - 16, 1)
     win.scroll:SetScrollChild(win.body)
-    if win.scroll.EnableMouseWheel then win.scroll:EnableMouseWheel(true) end
-    win.scroll:SetScript("OnMouseWheel", function(self, d)
-      local max = math.max(0, (win.body:GetHeight() or 0) - (self:GetHeight() or 0))
-      self:SetVerticalScroll(math.max(0, math.min(max, (self:GetVerticalScroll() or 0) - d * 44)))
-    end)
+    T.Scrolls(win.scroll, win.body, 44)
     win.groupButtons = {}
     for _, k in ipairs({ "h", "m" }) do
       local all = smallButton(win.body, "All")

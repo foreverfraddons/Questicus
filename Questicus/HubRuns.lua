@@ -109,13 +109,9 @@ local function roll(c, x, y, w, h, t, k, most, over)
     if v ~= t[k] then t[k] = v; HB.Refresh() end
   end, over)
 end
--- the thin mark beside a list (under it: flat) that shows where you are
-local function mark(c, x, y, len, all, fit, top, flat)
-  if all <= fit then return end
-  local s = max(10, floor(len * fit / all))
-  local at = floor((len - s) * top / max(1, all - fit) + 0.5)
-  if flat then c:Rect(x, y, len, 2, "line", 0.8); c:Rect(x + at, y, s, 2, "accent", 0.9)
-  else c:Rect(x, y, 2, len, "line", 0.8); c:Rect(x, y + at, 2, s, "accent", 0.9) end
+-- the bar beside a list (under it: flat) that shows where you are, and scrolls it: t[k] = its first line
+local function mark(c, x, y, len, all, fit, t, k, flat)
+  c:Slide(flat and x or x + 1, flat and y + 1 or y, len, all, fit, t[k] or 0, function(v) if v ~= t[k] then t[k] = v; HB.Refresh() end end, flat)
 end
 local function title(c, x, y, w, text, note)
   c:Text(x, y, note and note ~= "" and w * 0.62 or w, text, 13, "gold")
@@ -160,7 +156,7 @@ local function fold(c, x, y, w, r)
       c:Text(x1 + 56, yy + 4, bw - 64, b.name, 12, "dim")
     end
   end
-  mark(c, x1 + bw - 2, top, fit * rh - 4, #bs, fit, t.boss)
+  mark(c, x1 + bw - 2, top, fit * rh - 4, #bs, fit, t, "boss")
   roll(c, x1 - 4, top, bw + 4, bottom - top, t, "boss", #bs - fit)
   -- your loot
   local mine, others = R.LootBy(r)
@@ -183,7 +179,7 @@ local function fold(c, x, y, w, r)
       fs:ClearAllPoints(); fs:SetPoint("TOPLEFT", c.body, "TOPLEFT", cx + 33, -(yy - 1))
     end
   end
-  mark(c, x2 + mw - 2, top, fit * ih - 4, rows, fit, t.mine)
+  mark(c, x2 + mw - 2, top, fit * ih - 4, rows, fit, t, "mine")
   roll(c, x2, top, mw, bottom - top, t, "mine", rows - fit)
   -- the money
   local inc = R.Income(r)
@@ -249,12 +245,12 @@ local function fold(c, x, y, w, r)
       if col >= 0 and col < per then itemAt(c, x3 + nw + col * (s + g), py + row * (s + g), s, x_.l, list) end
     end
     if #o.list > per * 2 then
-      mark(c, x3 + nw, py + 2 * (s + g), per * (s + g) - g, wide, per, off, true)
+      mark(c, x3 + nw, py + 2 * (s + g), per * (s + g) - g, wide, per, t.x, o.full, true)
       roll(c, x3 + nw, py, per * (s + g), 2 * (s + g) + 3, t.x, o.full, wide - per, true)
     end
     py = py - pad + ho
   end
-  mark(c, x3 + rw - 1, yy, room - 4, #others, seen, t.who)
+  mark(c, x3 + rw - 1, yy, room - 4, last - 1 + seen, seen, t, "who")
 end
 
 -- ------------------------------------------------------------------ the page

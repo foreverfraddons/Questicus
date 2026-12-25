@@ -29,6 +29,7 @@ end
 local function canvas(b, w)
   local c = T.Kit.New(b, w)
   c.scroll:SetAllPoints(b)
+  c.nobar = true
   c.scroll:EnableMouseWheel(false)
   c.scroll:EnableMouse(false)
   c.body:EnableMouse(false)
@@ -246,7 +247,7 @@ function TK.RunPeek(a)
     T.RFill(peek, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.95 }, 6)
     T.Border(peek, T.c.line, 6)
     peek.c = T.Kit.New(peek, PW)
-    peek.c.scroll:SetAllPoints(peek)
+    peek.c.scroll:SetAllPoints(peek); peek.c.nobar = true
     peek.away, peek.time, peek.look = 0, false, 0
     peek:SetScript("OnUpdate", function(s, el)
       if s.time then s.time:SetText(RW.Time()) end

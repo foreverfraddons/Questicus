@@ -24,6 +24,7 @@ Q.Changelog = {
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },
     changed = {
+      "Every scroll bar can be dragged with the mouse, in every window that scrolls. A click beside the slider takes you right there. Windows that only scrolled with the wheel have a bar now too.",
       "The library skip in Dire Maul: a click on its line opens every step, numbered, one thing to do in each. Click a step when you've done it and the next one lights up.",
       "Route pins show what you're sent for: kill, loot, use, buy, pick up, hand in. They change with the objective the arrow leads to, and the game's yellow pin no longer stands beside them on the world map. It's only used for going to a place.",
       "Professions: a wheel shows your way from 1 to 300 with the milestones of the profession on it, the recipes, herbs, veins and leathers worth reaching for. Point at one to see how to get it, click it for the buttons. Fishing is in there too.",

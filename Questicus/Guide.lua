@@ -1349,33 +1349,7 @@ local function build()
   frame.next = CreateFrame("Frame", nil, sc)
   frame.next:SetSize((g.w or WIDTH) - 16, 1)
   sc:SetScrollChild(frame.next)
-  sc.thumb = sc:CreateTexture(nil, "OVERLAY")
-  -- (a plain thin line in a faint track, as in the big window)
-  sc.thumb:SetTexture("Interface\\Buttons\\WHITE8x8")
-  sc.thumb:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.75)
-  sc.thumb:SetWidth(3)
-  sc.thumb:Hide()
-  sc.track = sc:CreateTexture(nil, "ARTWORK")
-  sc.track:SetTexture("Interface\\Buttons\\WHITE8x8")
-  sc.track:SetVertexColor(1, 1, 1, 0.07)
-  sc.track:SetWidth(3)
-  sc.track:SetPoint("TOPRIGHT", 0, 0); sc.track:SetPoint("BOTTOMRIGHT", 0, 0)
-  sc.track:Hide()
   function sc:Room() return math.max(0, (frame.next:GetHeight() or 0) - (self:GetHeight() or 0)) end
-  function sc:Thumb()
-    local room, h = self:Room(), self:GetHeight() or 0
-    -- (one or two lines high: too short for a slider, the mouse wheel does it)
-    local on = room > 0 and h >= 60
-    self.track:SetShown(on)
-    if not on then self.thumb:Hide(); return end
-    local total = h + room
-    local th = math.max(20, h * h / total)
-    local y = (self:GetVerticalScroll() or 0) / room * (h - th)
-    self.thumb:ClearAllPoints()
-    self.thumb:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -y)
-    self.thumb:SetHeight(th)
-    self.thumb:Show()
-  end
   -- only the rows inside the list's area show (a row scrolled out of it can't peek out over the
   -- step box, whatever the client does with clipping)
   function sc:Window()
@@ -1387,13 +1361,18 @@ local function build()
   end
   function sc:ScrollTo(v)
     self:SetVerticalScroll(math.max(0, math.min(self:Room(), v)))
-    self:Thumb()
+    self.bar:Update()
     self:Window()
   end
-  sc:SetScript("OnMouseWheel", function(self, delta)
-    self.byHand = true                  -- (scrolled by you: left there until the route moves on)
-    self:ScrollTo((self:GetVerticalScroll() or 0) - delta * 40)
-  end)
+  local function byHand(v)
+    sc.byHand = true                    -- (scrolled by you: left there until the route moves on)
+    sc:ScrollTo(v)
+  end
+  local function wheel(delta) byHand((sc:GetVerticalScroll() or 0) - delta * 40) end
+  sc:SetScript("OnMouseWheel", function(_, delta) wheel(delta) end)
+  -- (in the margin beside the list, under the resize grip; one line high: too short for a bar, the mouse wheel does it)
+  sc.bar = T.ScrollBar(frame, { area = sc, x = 2, level = 8, least = 40, step = 20, set = byHand, wheel = wheel,
+    get = function() return sc:GetVerticalScroll() or 0, sc:Room(), sc:GetHeight() or 0 end })
   sc:HookScript("OnSizeChanged", function(self, w)
     if w and w > 0 then frame.next:SetWidth(w) end
     GD:ScrollNext()

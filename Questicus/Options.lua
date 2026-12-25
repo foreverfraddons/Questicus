@@ -269,29 +269,8 @@ local function build()
     pg:SetSize(W - SIDE - 52, 10)
     sf:SetScrollChild(pg)
     pg.sf = sf
-    local thumb = sf:CreateTexture(nil, "OVERLAY")
-    thumb:SetColorTexture(1, 1, 1, 0.25)
-    thumb:SetWidth(3)
-    thumb:Hide()
-    local function scrollTo(v)
-      local max = math.max(0, (pg:GetHeight() or 0) - (sf:GetHeight() or 0))
-      v = math.max(0, math.min(max, v))
-      sf:SetVerticalScroll(v)
-      local vh = sf:GetHeight() or 1
-      if max > 1 and vh > 1 then
-        local th = math.max(20, vh * vh / (pg:GetHeight() or vh))
-        thumb:SetHeight(th)
-        thumb:ClearAllPoints()
-        thumb:SetPoint("TOPRIGHT", sf, "TOPRIGHT", 10, -(vh - th) * v / max)
-        thumb:Show()
-      else
-        thumb:Hide()
-      end
-    end
-    pg.ScrollTo = scrollTo
-    sf:EnableMouseWheel(true)
-    sf:SetScript("OnMouseWheel", function(_, d) scrollTo((sf:GetVerticalScroll() or 0) - d * 40) end)
-    sf:SetScript("OnShow", function() scrollTo(sf:GetVerticalScroll() or 0) end)
+    T.Scrolls(sf, pg, 40, 8)
+    pg.ScrollTo = function(v) sf:ScrollTo(v) end
     local h = T.Text(pg, 15, T.c.gold)
     h:SetPoint("TOPLEFT", 0, -4)
     h:SetText(L[title])

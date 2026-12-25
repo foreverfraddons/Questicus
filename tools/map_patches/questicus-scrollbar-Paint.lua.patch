@@ -1,0 +1,22 @@
+diff --git a/Questicus/WorldMap/Map/Paint.lua b/Questicus/WorldMap/Map/Paint.lua
+index e034e53..d895244 100644
+--- a/Questicus/WorldMap/Map/Paint.lua
++++ b/Questicus/WorldMap/Map/Paint.lua
+@@ -334,6 +334,8 @@ RefreshList = function()
+ 	for _, n in ipairs(DB().notes) do notes[#notes + 1] = n end
+ 	table.sort(notes, function(a, b) return a.id > b.id end)
+ 	list.offset = math.max(0, math.min(list.offset or 0, #notes - ROWS))
++	list.count = #notes                                 -- (Questicus: its scroll bar)
++	if list.bar then list.bar:Update() end
+ 	list.head:SetFormattedText(L["Notes (%d)"], #notes)
+ 	for i, row in ipairs(list.rows) do
+ 		local note = notes[i + list.offset]
+@@ -395,6 +397,8 @@ local function BuildList()
+ 		self.offset = (self.offset or 0) - delta * 3
+ 		RefreshList()
+ 	end)
++	-- (Questicus: a scroll bar to drag)
++	if Questicus and Questicus.T and Questicus.T.ListBar then Questicus.T.ListBar(list, ROWS, -6, 26, ROWS * 18, RefreshList) end
+ 	list:Hide()
+ end
+ 
