@@ -193,7 +193,22 @@ function QS:ReadLog()
       end
     end
   end
+  -- (just finished: what kept it off the route - its kind turned off - doesn't keep it from being handed in, see Info)
+  local was = QS.log or {}
   QS.log, QS.logCount = log, n
+  for id, e in pairs(log) do
+    if e.complete and not (was[id] and was[id].complete) then
+      if QS.cache[id] == false then QS.cache[id] = nil end
+      if Q.Planner and Q.Planner.ForgetMeta then Q.Planner.ForgetMeta(id) end
+    end
+  end
+  -- (gone from the log, or not finished any more: judged by your settings again)
+  for id, e in pairs(was) do
+    if e.complete and not (log[id] and log[id].complete) then
+      QS.cache[id] = nil
+      if Q.Planner and Q.Planner.ForgetMeta then Q.Planner.ForgetMeta(id) end
+    end
+  end
   -- another language: the titles in your log are the quest names to show (and to search by)
   if not D.ENGLISH then
     for id, e in pairs(log) do
@@ -404,6 +419,9 @@ function QS:Info(id)
   if races ~= 0 and not QS.RaceOK(races, p.race, p.faction) then return end
   if not Q.HasBit(x[2], p.classID) then return end
   local sort = x[11]
+  -- (finished, in your log: only the hand-in is left, whatever kinds of quests you turned off. User 2026-12-24, Camping 101: Mining
+  -- "ready for turn-in" in the Undercity and never on the route)
+  local fin = QS.log and QS.log[id] and QS.log[id].complete and true or false
   -- secrets / hidden collectibles: their own rules (Secrets.lua) - no category or repeatable filter,
   -- and the level they're worth doing at instead of the database's (a "level 60" torch in Duskwood)
   local secret = Q.Secrets and Q.Secrets.Is(id)
@@ -420,15 +438,15 @@ function QS:Info(id)
   end
   if sort and sort < 0 then
     if CLASS_SORT[sort] then
-      if CLASS_SORT[sort] ~= p.class or (not pr.classQuests and not listed) then return end
+      if CLASS_SORT[sort] ~= p.class or (not pr.classQuests and not listed and not fin) then return end
       info.class = true
     elseif PROF_SORT[sort] then
-      if not pr.profQuests then return end
+      if not pr.profQuests and not fin then return end
       info.prof = true
     elseif SEASONAL_SORT[sort] and not (Q.Events and Q.Events.Of(id)) then
-      if not pr.seasonal then return end
+      if not pr.seasonal and not fin then return end
       info.seasonal = true
-    elseif SKIP_SORT[sort] then
+    elseif SKIP_SORT[sort] and not fin then
       return
     end
   elseif sort and (RAID[sort] or D.RAID_AREA[sort]) then
@@ -439,12 +457,12 @@ function QS:Info(id)
   -- holiday / world event quests (Events.lua): kept out of the normal route, event mode routes them
   local ev = Q.Events and Q.Events.Of(id)
   if ev then info.event = ev; info.seasonal = true end
-  if x[14] and not pr.profQuests then return end                   -- needs a profession skill
+  if x[14] and not pr.profQuests and not fin then return end                   -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
-  if x[14] and not QS.HasSkill(x[14]) then return end
+  if x[14] and not QS.HasSkill(x[14]) and not fin then return end
   if x[13] and x[13] % 2 == 1 and not listed and QS.Opens(id) then info.opens = QS.Opens(id)
   elseif x[13] and x[13] % 2 == 1 and not listed then                    -- repeatable
-    if not pr.repeatable then return end
+    if not pr.repeatable and not fin then return end
     info.repeatable = true
   end
   -- reputation turn-ins (cloth donations, battleground marks): one-time in the database, so no repeatable
@@ -453,7 +471,7 @@ function QS:Info(id)
     if not pr.repeatable then return end
     info.repeatable = true
   end
-  if x[6] and pr.breadcrumbs == "skip" then return end
+  if x[6] and pr.breadcrumbs == "skip" and not fin then return end
   -- givers the player can talk to
   local givers = {}
   for _, k in ipairs(D:Givers(id) or {}) do if giverOK(k, p.faction) then givers[#givers + 1] = k end end

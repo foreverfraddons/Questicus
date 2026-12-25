@@ -603,7 +603,7 @@ local function questMeta(id)
   if #m.enders == 0 then return end
   -- WoW Forever's new zones vs the classic (legacy) zones, as chosen in the survey
   local pr = Q.prefs
-  if not (pr.forever and pr.legacy) and m.givers[1] then
+  if not (pr.forever and pr.legacy) and m.givers[1] and not (QS.log[id] and QS.log[id].complete) then
     local map = D:MapPos(m.givers[1])
     local isNew = map and P.FOREVER_MAPS[map]
     if (isNew and not pr.forever) or (not isNew and map and not pr.legacy) then return end
@@ -1807,6 +1807,63 @@ end
 
 -- (a failed quest - an escort who died, a timer that ran out - can't be done or handed in until you take it again)
 local function failed(id) local e = QS.log[id]; return e ~= nil and e.failed == true end
+-- About to leave - by boat, zeppelin, hearthstone or flight: what's finished and handed in round here goes first. By its score alone a
+-- hand-in worth little (a quest far below your level, a letter to deliver) lost against every bigger reward, and you left the city it
+-- belonged to with it in your bags (user 2026-12-24: "why is it routing me to org on the zepplin when I have three quests to hand in in
+-- undercity and that where I was"). Seconds it may cost, there and back on your way: P.HANDIN_FAR to another continent, P.HANDIN_FLY else.
+-- hearths: the next step is hearthed to, from there as well as from here. On foot: P.HANDIN_WALK, when the next step is that far off at
+-- least - not when you'll be back in that town anyway, for a quest still to do. A "turnin" action or nil
+P.HANDIN_FAR, P.HANDIN_FLY, P.HANDIN_WALK = 400, 120, 60        -- (coming back for it by ship is a good 900)
+local function handInFirst(st, a, first, hearths)
+  local F = Q.Flight
+  if not (a.point and st.pos) or a.type == "turnin" and a.point.i == st.pos.i and D.Dist(st.pos, a.point) <= 60 or xmodeOn() or st.inDungeon
+    or (st.pos.i ~= 0 and st.pos.i ~= 1) or P.focusOnly or (P.sync and P.sync.order) then return nil end
+  -- (what you put first comes first)
+  for _, id in ipairs(a.bundle or { a.id }) do if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return nil end end
+  local far, lv = a.point.i ~= st.pos.i, st.level
+  local direct
+  local walk = not (far or hearths or (F and F:Leg(st.pos, a.point, speed(lv), P.dset ~= nil)))
+  if walk then
+    direct = travel(st.pos, a.point, lv)
+    if direct < P.HANDIN_WALK then return nil end
+  end
+  local most = far and P.HANDIN_FAR or walk and P.HANDIN_WALK or P.HANDIN_FLY
+  local function backLater(p, id)
+    for q, stage in pairs(st.log) do
+      if stage == "obj" and q ~= id and not Q.char.skipped[q] and not failed(q) and not P.Excluded(q) and not P.ZoneOff(q) then
+        local m = questMeta(q)
+        local e = m and (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2)) and D.Nearest(p, m.enders)
+        if e and e.i == p.i and D.Dist(e, p) <= TOWN then return true end
+      end
+    end
+    return false
+  end
+  local best, bt
+  for id, stage in pairs(st.log) do
+    if stage == "ready" and id ~= a.id and not Q.char.skipped[id] and not P.later[id] and not failed(id) then
+      local m = questMeta(id)
+      local p = m and not QS.RepBlock(id, m.info.enders) and D.Nearest(st.pos, m.enders)
+      -- (dungeon mode: another quest's only right on the way, as everywhere)
+      if p and p.i == st.pos.i and not p.dungeon and not (P.dset and not P.dset[id] and D.Dist(st.pos, p) > 250) then
+        local there = travel(st.pos, p, lv) + 6
+        local cost = there
+        -- (nearer to where you're going than to where you are: it's handed in from there)
+        if not far and travel(a.point, p, lv) + 6 <= there then cost = 1e9 end
+        if not hearths and cost < 1e9 then
+          direct = direct or travel(st.pos, a.point, lv)
+          cost = there + travel(p, a.point, lv) - direct
+        end
+        local on = first and P.stickKey == "turnin:" .. id
+        if cost <= most * (on and 1.5 or 1) and (on or not bt or cost < bt or cost == bt and id < best.id)
+          and (not walk or there <= most and not backLater(p, id)) then
+          best, bt = { type = "turnin", id = id, point = p, t = there, back = 0, score = 0 }, cost
+          if on then break end
+        end
+      end
+    end
+  end
+  return best
+end
 local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
@@ -3145,7 +3202,9 @@ function P:Build()
     if not a then ended = true; break end
     -- about to leave: the flight path here first (not before a party member's step: that one is step 1)
     local fp = not pinned and beforeLeaving(st, a, n == 1, hearthTo(a) ~= nil)
-    if fp then a, alt = fp, nil end
+    -- (and what's finished here handed in)
+    local hand = not pinned and not fp and handInFirst(st, a, n == 1, hearthTo(a) ~= nil)
+    if fp or hand then a, alt = fp or hand, nil end
     if order then P.Order.Note(acts, st, a, alt) end
     emit(a, alt)
     if a.type == "turnin" or st.level ~= lastLevel then
