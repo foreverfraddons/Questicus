@@ -17,12 +17,12 @@ local floor, max, min = math.floor, math.max, math.min
 GV.TOP = 60                          -- from here on the lists for level 60 (GearList.lua) take over
 function GV.On() return (Q.player.level or 1) < GV.TOP end
 -- where things come from, in the order they're listed; what each is called
-GV.KINDS = { "q", "d", "c", "v", "w", "a" }
-GV.KIND_NAME = { q = "Quests", d = "Dungeons", c = "Crafted", v = "Vendors and reputation", w = "Other drops", a = "Auction house" }
+GV.KINDS = { "q", "d", "c", "v", "p", "w", "a" }
+GV.KIND_NAME = { q = "Quests", d = "Dungeons", c = "Crafted", v = "Vendors and reputation", p = "PvP", w = "Other drops", a = "Auction house" }
 GV.KIND_ICON = { q = "Interface\\GossipFrame\\AvailableQuestIcon", d = Q.MEDIA .. "p_portal", c = "Interface\\Icons\\Trade_BlackSmithing",
-  v = "Interface\\Icons\\INV_Misc_Coin_02", w = "Interface\\Icons\\INV_Misc_Bag_10", a = "Interface\\Icons\\INV_Misc_Coin_16" }
+  v = "Interface\\Icons\\INV_Misc_Coin_02", p = "Interface\\Icons\\INV_BannerPVP_02", w = "Interface\\Icons\\INV_Misc_Bag_10", a = "Interface\\Icons\\INV_Misc_Coin_16" }
 -- (how sure you are to get it: what weighs in when only the next piece is shown)
-local SURE = { q = 1, d = 0.95, v = 0.95, c = 0.9, w = 0.8, a = 0.8 }
+local SURE = { q = 1, d = 0.95, v = 0.95, p = 0.95, c = 0.9, w = 0.8, a = 0.8 }
 
 -- ------------------------------------------------------------------ the items, read once for your class and side
 local SLOT = { h = "head", n = "neck", s = "shoulder", b = "back", c = "chest", w = "wrist", g = "hands", t = "waist", l = "legs", f = "feet",
@@ -208,19 +208,21 @@ local function open(x)
   local mine = cs and GG.CraftOf(cs).state ~= "none"
   for k, n in pairs(e.need) do
     local ok = true
+    local pv                                            -- (it comes from PvP: a kind of its own)
     if k == "q" then
       ok = false
-      for _, s in ipairs(e.src) do if s[1] == "q" and GG.Mine(s) and not Q.Quests.done[s[2]] then ok = true end end
+      for _, s in ipairs(e.src) do if s[1] == "q" and GG.Mine(s) and not Q.Quests.done[s[2]] then if GG.IsPvP(s) then pv = true else ok = true end end end
       -- (the reward of one you've done: when you have it)
       ok = ok or G.IsWornID(x.id) or GG.Have(x.id)
     elseif k == "v" then
       ok = false
-      for _, s in ipairs(e.src) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then ok = true end end
+      for _, s in ipairs(e.src) do if (s[1] == "v" or s[1] == "r") and GG.Mine(s) then if GG.IsPvP(s) then pv = true else ok = true end end end
     elseif k == "c" and not mine then
       ok = false
       if not (cs and cs.own) and (not out.a or n < out.a) and not e.need.a then out.a = n; any = true end
     end
     if ok then out[k] = n; any = true end
+    if pv and (GG.PvPOn() or G.IsWornID(x.id) or GG.Have(x.id)) then out.p = min(out.p or 99, n); any = true end
   end
   return any and out or nil
 end
@@ -356,7 +358,8 @@ function GV.Where(x, short)
   end
   for _, s in ipairs(e.src) do
     if GG.Mine(s) then
-      if x.kind == "q" and s[1] == "q" and not Q.Quests.done[s[2]] or x.kind == "d" and s[1] == "d" and D:Dungeon(s[3] or 0)
+      if (x.kind == "p") ~= GG.IsPvP(s) then -- (listed for the other)
+      elseif x.kind == "p" or x.kind == "q" and s[1] == "q" and not Q.Quests.done[s[2]] or x.kind == "d" and s[1] == "d" and D:Dungeon(s[3] or 0)
         or x.kind == "c" and s[1] == "c" or x.kind == "v" and (s[1] == "v" or s[1] == "r") or x.kind == "w" and s[1] == "d" then
         return GG.SrcText(s) or L["Source not known yet"], s
       end

@@ -141,9 +141,11 @@ local function kindBar(c, x, y)
   local on, off = kindsOn()
   for i, k in ipairs(GV.KINDS) do
     local bx = x + (i - 1) * 30
-    c:Card(bx, y, 26, 26, { sel = on[k], tip = { L[GV.KIND_NAME[k]], on[k] and L["Click: leave these out"] or L["Click: show these too"] }, fn = function()
+    local what = k == "p" and L["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] or nil
+    c:Card(bx, y, 26, 26, { sel = on[k], tip = { L[GV.KIND_NAME[k]], on[k] and L["Click: leave these out"] or L["Click: show these too"], what }, fn = function()
       off[k] = not off[k] or nil
       Q.char.gearKindsOff = off
+      GG.Stale()
       HB.Refresh()
     end })
     c:Icon(bx + 4, y + 4, 18, GV.KIND_ICON[k], k ~= "q" and true or nil, { grey = not on[k], alpha = on[k] and 1 or 0.35 })
@@ -283,7 +285,7 @@ local function slotPage(c, w, y, st)
   local mx, mw = 200, w - 200
   local my = y
   my = my + rangeBar(c, mx, my + 3, 300)
-  kindBar(c, w - 176, y)
+  kindBar(c, w - #GV.KINDS * 30 + 4, y)
   c:Switch(w - 34, y + 34, st.upOnly == true, function() st.upOnly = not st.upOnly or nil; HB.Refresh() end)
   c:Text(w - 40, y + 36, 120, L["Upgrades only"], 12, "dim", { right = true })
   my = y + 36

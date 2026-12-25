@@ -634,7 +634,7 @@ end
 
 -- the window's frame over the guide's
 local PARTS = { "bar", "foot", "opt", "xp" }
-local REST = { "scroll", "prev", "strip", "modebar", "list", "pause", "mylog", "more", "gather" }
+local REST = { "scroll", "prev", "strip", "list", "pause", "mylog", "more", "gather" }
 local function make(frame)
   host = CreateFrame("Frame", "QuesticusRunWindow", frame)
   host:SetAllPoints()
@@ -697,8 +697,8 @@ function RW.Head(c, x, y, s, e)
 end
 local function paintSmall(c, w)
   clock(c, 11, 13, true)
-  c:Card(w - 27, 10, 18, 18, { flat = true, fn = function() Q.Tuck.Tuck() end, tip = { L["Tuck away"] } })
-  c:Rect(w - 23, 20, 10, 2, "dim", 1)
+  c:Card(w - 27, 10, 18, 18, { flat = true, fn = Q.Guide.Close, tip = { L["Tuck away"] } })
+  c:Icon(w - 23, 14, 10, Q.MEDIA .. "i_close", nil, { color = "dim" })
   local bx = w - 32 - sizeButton(c, w - 32, 9) - 8
   if board.ask then c:Rect(0, 38, w, 1, "line", 1); return RW.AskPanel(c, 48, w) end
   local list, more = RW.Heads(board)
@@ -734,11 +734,9 @@ local function paint(c, w)
   -- the title line
   c:Rect(2, 2, w - 4, 24, "head1", RW.Alpha() * 0.9, true)
   c:Rect(2, 26, w - 4, 1, "line", 1)
-  c:Card(w - 24, 5, 18, 18, { flat = true, fn = Q.Guide.Close, tip = { Q.Tuck.XTucks() and L["Tuck away"] or L["Close"] } })
+  c:Card(w - 24, 5, 18, 18, { flat = true, fn = Q.Guide.Close, tip = { L["Tuck away"] } })
   c:Icon(w - 20, 9, 10, Q.MEDIA .. "i_close", nil, { color = "dim" })
-  c:Card(w - 44, 5, 18, 18, { flat = true, fn = function() Q.Tuck.Tuck() end, tip = { L["Tuck away"] } })
-  c:Rect(w - 40, 15, 10, 2, "dim", 1)
-  local x = w - 50 - sizeButton(c, w - 50, 4) - 8
+  local x = w - 30 - sizeButton(c, w - 30, 4) - 8
   c:Text(x, 8, 60, countText(), 12, "dim", { right = true })
   c:Text(11, 7, x - 74, RW.name or "", 13, "accent")
   local y = 27 + (Q.Hub and Q.Hub.BarH() or 0)

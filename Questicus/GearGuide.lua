@@ -49,6 +49,40 @@ function GG.Item(id)
   return items[id] or Q.GearLevel and Q.GearLevel.Item(id)
 end
 local function listKey(role) return Q.player.class .. ":" .. Q.GearWeights.Spec(role) end
+-- a source of the lists that takes PvP: honor, a battleground's reputation or its supply officer, a battleground's quest
+-- (user 2026-12-24: "Pvp filter needs to be added so the user can turn off pvp item suggestions")
+local BGFAC = { [509] = true, [510] = true, [889] = true, [890] = true, [729] = true, [730] = true, [2798] = true, [2799] = true }
+function GG.IsPvP(s)
+  if s.pvp == nil then
+    local k = s[1]
+    if k == "v" then
+      local fac = s.id and Q.Farm and Q.Farm.RepOf(s.id)
+      s.pvp = fac ~= nil and BGFAC[fac] == true
+    else s.pvp = k == "p" or k == "r" and BGFAC[s[2]] == true or k == "q" and Q.Planner.StaticKind(s[2]) == "pvp" end
+  end
+  return s.pvp
+end
+-- are PvP items suggested? (off: the banner among the sources, and the switch above the lists for 60)
+function GG.PvPOn() return not (type(Q.char.gearKindsOff) == "table" and Q.char.gearKindsOff.p) end
+function GG.SetPvP(on)
+  if type(Q.char.gearKindsOff) ~= "table" then Q.char.gearKindsOff = {} end
+  Q.char.gearKindsOff.p = not on or nil
+  GG.Stale()
+end
+-- not to be suggested: PvP items are off, and it can't be had any other way (what you wear or have stays)
+function GG.NoPvP(id)
+  if GG.PvPOn() then return false end
+  local r, any = GG.Item(id), false
+  for _, s in ipairs(r and r.src or {}) do if GG.Mine(s) then if GG.IsPvP(s) then any = true else return false end end end
+  return any and not (Q.Gear.IsWornID(id) or GG.Have(id))
+end
+-- part of the key of what is kept: which PvP items of the lists you have while they're left out
+function GG.PvPKey(role)
+  if GG.PvPOn() then return "" end
+  local n, best = {}, GL.BEST[listKey(role)] or {}
+  for _, slot in ipairs(GG.SLOTS) do for id in (best[slot] and best[slot].pre or ""):gmatch("%d+") do if GG.NoPvP(tonumber(id)) then n[#n + 1] = id end end end
+  return ":nopvp" .. table.concat(n, ",")
+end
 -- { { id, named by guides }, ... } of a slot and page, for your side, best first
 function GG.List(role, slot, page)
   local best = GL.BEST[listKey(role)]
@@ -57,7 +91,7 @@ function GG.List(role, slot, page)
   for id, star in (s or ""):gmatch("(%d+)(%*?)") do
     id = tonumber(id)
     local r = GG.Item(id)
-    if r and (not r.side or r.side == side()) then out[#out + 1] = { id, star ~= "" } end
+    if r and (not r.side or r.side == side()) and (page == "pvp" or not GG.NoPvP(id)) then out[#out + 1] = { id, star ~= "" } end
   end
   return out
 end
@@ -608,7 +642,7 @@ function GG.Outfit(role)
   -- (which crafts are left out, not how many: after a scan it can be another one)
   local n = {}
   for _, slot in ipairs(SLOTS) do for _, e in ipairs(GG.List(role, slot, "pre")) do if GG.Skip(e[1]) and not GG.Have(e[1]) then n[#n + 1] = e[1] end end end
-  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. table.concat(n, ",") .. ":" .. Q.GearBudget.Key()
+  local key = role .. ":" .. tostring(Q.Gear.ver) .. ":" .. tostring(Q.player.level) .. ":" .. table.concat(n, ",") .. ":" .. Q.GearBudget.Key() .. GG.PvPKey(role)
   local as = Q.GearBudget.On() and "limits" or "free"
   if planned[as] and planKey[as] == key then return planned[as], false end
   local slots, dear = {}, {}

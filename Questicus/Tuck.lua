@@ -44,7 +44,6 @@ function TK.Style()
   local s = TK.Picked()
   return s == "tracker" and not trackerThere() and "edge" or s
 end
-function TK.XTucks() return TK.Cfg().x ~= "close" end
 
 local on = false              -- the guide is tucked away now
 local own                     -- ... by itself: "fight", "map" or "city"

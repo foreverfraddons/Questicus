@@ -9,14 +9,17 @@ Q.Changelog = {
   { v = "next",
     fixed = {
       "Dungeon mode only holds quests of that dungeon and what leads up to them outside, no longer quests that need another dungeon first. A quest that goes on in several parts, like Hidden Enemies, stays in until you hand in the last one.",
+      "Dungeon mode's bar could be missing over the step while its room stayed empty.",
       "A focused quest that is handed in inside a dungeon, like Anthion's Old Friend in Dire Maul, now really comes first: the route leads to that dungeon, and inside it to the NPC as early as the way there allows.",
     },
     added = {
+      "PvP items can be left out: a banner among the source icons of the gearing guide, and a switch above the \"Before raids\" lists. Off, battleground reputations, PvP quests and honor are out of every suggestion except on the PvP page.",
       "The library run in Dire Maul: a quest handed in there (Anthion's Old Friend) leads to the north door, over the ledge past the ogres and straight to the library, step by step. No Crescent Key on you, on your keyring or in your bank? Then Pusillin in the east wing comes first, in by the south door.",
       "Dungeon mode is easy to leave: a purple bar over the step names the dungeon and has a \"Leave dungeon mode\" button, the dungeon's heading in the quest tracker has \"Leave\", and it's the first line of the Menu button.",
       "Blackrock Spire: one way in leads to both halves, so Questicus asks whether you're doing Lower or Upper, with how many of your quests are in each. The steps, the dungeon window, the arrow and the numbered stops on EverArrow's map follow your answer. Pulling a boss answers it as well.",
     },
     changed = {
+      "The guide has one button to put it away: the x tucks it away. The - next to it is gone, also in the dungeon window.",
       "Auction house gear with a random enchantment: once your auction house has been scanned, the lists show the version that is really for sale, with its own stats, score and price. When none was for sale at the last scan, the item isn't listed there.",
       "Your runs: a box around each player and what they got, with six items in a row instead of five.",
       "End of a dungeon run: the hearthstone has a heading of its own, \"Head home\". \"Before you go\" is only for what you do before you leave.",

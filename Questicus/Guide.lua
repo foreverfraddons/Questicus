@@ -773,9 +773,9 @@ function GD.ShowOnMap(index)
     WorldMapFrame:SetMapID(m)
   end
 end
--- the x: tucks the guide away, or closes it (Options > General)
+-- the x: tucks the guide away (user 2026-12-24: "we only tuck in now so the x will suffice"); closed only where it can't be
 function GD.Close()
-  if Q.Tuck and Q.Tuck.XTucks() and Q.Tuck.Tuck() then return end
+  if Q.Tuck and Q.Tuck.Tuck() then return end
   Q:HideGuide()
 end
 
@@ -791,39 +791,19 @@ local function build()
   end)
   Q.T.Scale(frame, g.scale or 1)
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
-  -- tuck it away (Tuck.lua): the "-" next to the x, and the x itself unless you want it to close
-  frame.tuck = CreateFrame("Button", nil, frame.bar)
-  frame.tuck:SetSize(20, 20)
-  frame.tuck:SetPoint("RIGHT", frame.close, "LEFT", -1, 0)
-  frame.tuck:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
-  frame.tuck.icon = frame.tuck:CreateTexture(nil, "OVERLAY")
-  frame.tuck.icon:SetSize(10, 2)
-  frame.tuck.icon:SetPoint("CENTER", 0, -3)
-  frame.tuck.icon:SetTexture("Interface\\Buttons\\WHITE8x8")
-  frame.tuck.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
-  frame.tuck:SetScript("OnClick", function() GameTooltip:Hide(); Q.Tuck.Tuck() end)
-  frame.tuck:SetScript("OnEnter", function(self)
-    self.icon:SetVertexColor(T.c.gold[1], T.c.gold[2], T.c.gold[3], 1)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(L["Tuck away"], 1, 1, 1)
-    GameTooltip:AddLine(L["The guide makes way for something small. A click on that brings it back. How it looks: Options > General."], 0.8, 0.8, 0.8, true)
-    GameTooltip:Show()
-  end)
-  frame.tuck:SetScript("OnLeave", function(self)
-    self.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
-    GameTooltip:Hide()
-  end)
+  -- the x tucks it away (Tuck.lua)
   frame.close:SetScript("OnClick", function() GameTooltip:Hide(); GD.Close() end)
   frame.close:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-    GameTooltip:AddLine(Q.Tuck.XTucks() and L["Tuck away"] or L["Close"], 1, 1, 1)
+    GameTooltip:AddLine(L["Tuck away"], 1, 1, 1)
+    GameTooltip:AddLine(L["The guide makes way for something small. A click on that brings it back. How it looks: Options > General."], 0.8, 0.8, 0.8, true)
     GameTooltip:Show()
   end)
   frame.close:HookScript("OnLeave", function() GameTooltip:Hide() end)
   -- broom: clean up the quest log (quests not in the route, leftover quest items)
   frame.clean = CreateFrame("Button", nil, frame.bar)
   frame.clean:SetSize(20, 20)
-  frame.clean:SetPoint("RIGHT", frame.tuck, "LEFT", -1, 0)
+  frame.clean:SetPoint("RIGHT", frame.close, "LEFT", -1, 0)
   frame.clean:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.clean.icon = frame.clean:CreateTexture(nil, "OVERLAY")
   frame.clean.icon:SetSize(15, 15)
@@ -1085,7 +1065,7 @@ local function build()
   function GD.GearButton()
     -- the icons you want up here, next to each other (Options > General; user 2026-12-22: "in settings have toggles to
     -- show icons at the top or not, since they will now be available via the menu")
-    local g0, prev, sig = Q.db.guide, frame.tuck, {}
+    local g0, prev, sig = Q.db.guide, frame.close, {}
     local off = type(g0.iconOff) == "table" and g0.iconOff or {}
     for i, e in ipairs(GD.ICONS) do sig[i] = (GD.IconsOn() and not off[e[1]]) and "1" or "0" end
     -- (they don't all fit next to the name: a line of their own under it)
@@ -1094,7 +1074,7 @@ local function build()
     if frame.menu == nil or type(frame.menu) == "function" then frame.menu = false end
     local tw = frame.title:GetStringWidth()
     tw = type(tw) == "number" and not Q.Secret(tw) and tw or 90
-    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 42 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
+    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 21 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
     local under = 30 + (Q.Hub and Q.Hub.BarH() or 0)
     GD.iconRow = row or nil
     local key = table.concat(sig) .. (row and ":" .. under or "")
@@ -1124,26 +1104,6 @@ local function build()
   -- the strip of a farm (Farm.lua): the item it's for, how much is missing, how long it takes
   local st = CreateFrame("Button", nil, frame)
   frame.strip = st
-  -- dungeon mode: which dungeon, and the way out of it
-  local mb = CreateFrame("Frame", nil, frame)
-  mb:SetHeight(24)
-  T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
-  T.Border(mb, { 0.75, 0.45, 1, 0.9 })
-  mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); mb.icon:SetTexture(Q.MEDIA .. "i_dungeon")
-  mb.leave = T.Button(mb, "Leave dungeon mode", 120, 18)
-  mb.leave:SetPoint("RIGHT", -3, 0)
-  mb:EnableMouse(true)
-  mb:SetScript("OnEnter", function(s)
-    GameTooltip:SetOwner(s, "ANCHOR_TOP")
-    GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. (Q.Dungeons.ModeName() or ""), 0.75, 0.55, 1)
-    GameTooltip:Show()
-  end)
-  mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  mb.leave:SetScript("OnClick", function() Q.Dungeons.LeaveMode() end)
-  mb.name = T.Text(mb, 12, T.c.text); mb.name:SetPoint("LEFT", mb.icon, "RIGHT", 6, 0); mb.name:SetPoint("RIGHT", mb.leave, "LEFT", -8, 0)
-  mb.name:SetJustifyH("LEFT"); mb.name:SetWordWrap(false)
-  mb:Hide()
-  frame.modebar = mb
   st:SetPoint("TOPLEFT", 8, -34); st:SetPoint("TOPRIGHT", -8, -34)
   st:SetHeight(40)
   T.RFill(st, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.95 }, 6)
@@ -1174,6 +1134,27 @@ local function build()
   GD.cur = cur
   cur:SetPoint("TOPLEFT", 8, -34)
   cur:SetPoint("RIGHT", -8, 0)
+  -- dungeon mode: which dungeon, and the way out of it
+  -- (a part of the step box, over it: where the step is drawn the bar is too - user 2026-12-24, its room was left empty)
+  local mb = CreateFrame("Frame", nil, cur)
+  mb:SetHeight(24)
+  T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
+  T.Border(mb, { 0.75, 0.45, 1, 0.9 })
+  mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); mb.icon:SetTexture(Q.MEDIA .. "i_dungeon")
+  mb.leave = T.Button(mb, "Leave dungeon mode", 120, 18)
+  mb.leave:SetPoint("RIGHT", -3, 0)
+  mb:EnableMouse(true)
+  mb:SetScript("OnEnter", function(s)
+    GameTooltip:SetOwner(s, "ANCHOR_TOP")
+    GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. (Q.Dungeons.ModeName() or ""), 0.75, 0.55, 1)
+    GameTooltip:Show()
+  end)
+  mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  mb.leave:SetScript("OnClick", function() Q.Dungeons.LeaveMode() end)
+  mb.name = T.Text(mb, 12, T.c.text); mb.name:SetPoint("LEFT", mb.icon, "RIGHT", 6, 0); mb.name:SetPoint("RIGHT", mb.leave, "LEFT", -8, 0)
+  mb.name:SetJustifyH("LEFT"); mb.name:SetWordWrap(false)
+  mb:Hide()
+  frame.modebar = mb
   cur.bg = T.RFill(cur, { T.c.bg2[1], T.c.bg2[2], T.c.bg2[3], 0.95 }, 8)
   T.Border(cur, { T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.45 }, 8)
   cur:EnableMouse(true)
@@ -1584,6 +1565,30 @@ function GD.ModeBar()
     GD.Snug(b.leave, 44)
   end
 end
+-- a moment after a paint: is dungeon mode's bar there, and the step box where it belongs? Else both are put right; a bar that stays away
+-- gives its room back until the mode changes. What was found is noted in QuesticusDB.uiDebug.guideTop (user 2026-12-24: "step spaced a
+-- little too far down from top", with the bar's room left empty)
+function GD.CheckTop()
+  if not frame or not frame:IsVisible() or not cur:IsVisible() then return end
+  local b = frame.modebar
+  local function n(v) return type(v) == "number" and not Q.Secret(v) and v or nil end
+  local ft, ct, bt, bh = n(frame:GetTop()), n(cur:GetTop()), n(b:GetTop()), n(b:GetHeight())
+  if not ft or not ct then return end
+  local off = ft - ct
+  local lost = GD.barFor ~= nil and GD.barGone ~= GD.barFor and (not b:IsVisible() or not bt or not bh or bh < 10)
+  if not lost then GD.barLost = nil; if math.abs(off - (GD.top or 34)) <= 1.5 then return end end
+  Q.db.uiDebug = Q.db.uiDebug or {}
+  Q.db.uiDebug.guideTop = { t = time and time() or 0, off = off, top = GD.top, mode = Q.char.dmode, shown = b:IsShown(), visible = b:IsVisible(), bar = bt,
+    height = bh, level = b:GetFrameLevel(), run = Q.RunWindow and Q.RunWindow.shown or false, scale = frame:GetEffectiveScale() }
+  if lost then
+    GD.barLost = (GD.barLost or 0) + 1
+    if GD.barLost > 1 then GD.barGone, GD.barLost = GD.barFor, nil end
+    GD:Refresh()
+  else
+    cur:ClearAllPoints()
+    cur:SetPoint("TOPLEFT", 8, -(GD.top or 34)); cur:SetPoint("RIGHT", -8, 0)
+  end
+end
 function GD.Endgame(w)
   local TD = Q.Today
   local on = TD and TD.On() or false
@@ -1609,10 +1614,13 @@ function GD.Endgame(w)
   frame.strip:SetShown(s ~= nil)
   -- dungeon mode's bar: above both
   local dm = not on and Q.Dungeons and Q.Dungeons.ModeName() or nil
+  GD.barFor = dm
+  if GD.barGone ~= dm then GD.barGone = nil end
+  if GD.barGone then dm = nil end
   frame.modebar:SetShown(dm ~= nil)
   local y = 34 + barH()
   if dm then
-    frame.modebar:SetPoint("TOPLEFT", 8, -y); frame.modebar:SetPoint("TOPRIGHT", -8, -y)
+    frame.modebar:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -y); frame.modebar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -y)
     frame.modebar.name:SetText(dm)
     GD.ModeBar()
     y = y + 30
@@ -1624,6 +1632,7 @@ function GD.Endgame(w)
     frame.strip.item = s.item
     frame.strip.icon:SetTexture(s.icon); frame.strip.name:SetText(s.name); frame.strip.sub:SetText(s.sub); frame.strip.bar:SetValue(s.part)
   end
+  Q.Throttle("guidetop", 0.1, GD.CheckTop)
   if not on then return false end
   frame.more:Hide(); frame.gather:Hide()
   frame.foot:SetText("")
@@ -1664,7 +1673,7 @@ function GD:Refresh()
   local tw, icons = frame.title:GetStringWidth() or 0, 0
   for _, e in ipairs(GD.ICONS) do if not GD.iconRow and frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
   if dm or em or xm or (Q.Grind and Q.Grind.On()) then
-    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 2) * 21 + 35 > (frame:GetWidth() or WIDTH) then
+    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 1) * 21 + 35 > (frame:GetWidth() or WIDTH) then
       frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
     end
   end

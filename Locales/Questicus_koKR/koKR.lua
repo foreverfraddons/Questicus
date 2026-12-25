@@ -2567,10 +2567,7 @@ QuesticusLocales.koKR = {
   ["Questicus bar on the map"] = "지도의 Questicus 바",
   ["Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages."] = "세계 지도 아래쪽: 현재 단계, 건너뛰기, 일시 중지, 단계 목록과 Questicus 페이지.",
   ["Into"] = "모양",
-  ["The x"] = "x 버튼",
-  ["Tucks it away"] = "접어 두기",
-  ["Closes it"] = "닫기",
-  ["The - at the top of the guide makes it small; a click on that brings it back."] = "안내 창 위쪽의 -를 누르면 작아지고, 그것을 클릭하면 돌아옵니다.",
+  ["The x at the top of the guide makes it small; a click on that brings it back."] = "안내 창 위쪽의 x를 누르면 작아지고, 그것을 클릭하면 돌아옵니다.",
   ["Bring the guide back"] = "안내 창 다시 열기",
   ["Closes it for good: the minimap button or /qc brings it back."] = "완전히 닫습니다: 미니맵 버튼이나 /qc로 다시 열 수 있습니다.",
   ["Click: on the map - right-click: more"] = "클릭: 지도에서 보기 - 오른쪽 클릭: 더 보기",
@@ -2894,4 +2891,5 @@ QuesticusLocales.koKR = {
   ["Past the bosses, straight to the library"] = "우두머리를 건너뛰고 바로 도서관으로",
   ["You have the %s: head out and go round to the north door"] = "%s 획득: 밖으로 나가서 북쪽 문으로 돌아가세요",
   ["Your %s is in your bank: head out and fetch it"] = "은행에 있습니다: %s. 나가서 가져오세요",
+  ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "전장의 평판과 퀘스트, 보급 장교, 명예. 끄면 PvP 아이템은 PvP 페이지에서만 추천됩니다.",
 }

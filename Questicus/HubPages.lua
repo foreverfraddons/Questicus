@@ -290,7 +290,7 @@ function HB.OptionWord(x)
   local own = GV.Own(x)
   if own == "bags" then return L["Put it on"] elseif own == "bank" then return L["in your bank"] end
   if x.kind == "a" then return L["Buy"] elseif x.kind == "d" then return L["Dungeon"] elseif x.kind == "c" then local s = GG.CraftSource(x.id); return s and GG.CraftWord(s) or L["Materials"]
-  elseif x.kind == "v" then return getWord(x.id) end
+  elseif x.kind == "v" or x.kind == "p" then return getWord(x.id) end
   return L["Lead me"]
 end
 function HB.OptionTip(x)
@@ -835,7 +835,12 @@ function HB.GearLists(c, w, y, st, tab)
   if cur then
     local INV = { head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, waist = 6, legs = 7, feet = 8, finger = 11, trinket = 13, onehand = 16, offhand = 17, twohand = 16, ranged = 18, relic = 18 }
     local worn = GG.WornAt(INV[cur])
-    c:Text(mx, my, mw, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) or L["Nothing worn there yet"]), 12, "dim"); my = my + 22
+    -- (the icon of the pages before 60, as a switch: these lists have no sources to pick from)
+    if tab == "pre" then
+      c:Switch(mx + mw - 32, my - 1, GG.PvPOn(), function() GG.SetPvP(not GG.PvPOn()); HB.Refresh() end)
+      c:Text(mx + mw - 38, my, 90, L["PvP"], 12, "dim", { right = true })
+    end
+    c:Text(mx, my, tab == "pre" and mw - 110 or mw, L[GG.SLOT_NAMES[cur]] .. ". " .. (worn and L("You wear: %s", (K.ItemLook(worn))) or L["Nothing worn there yet"]), 12, "dim"); my = my + 22
     local i, left, dear = 0, 0, 0
     local all = {}
     for n, e in ipairs(GG.List(role, cur, tab)) do all[n] = e end

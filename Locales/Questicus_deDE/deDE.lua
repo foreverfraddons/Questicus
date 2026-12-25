@@ -2567,10 +2567,7 @@ QuesticusLocales.deDE = {
   ["Questicus bar on the map"] = "Questicus-Leiste auf der Karte",
   ["Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages."] = "Unten auf der Weltkarte: dein aktueller Schritt, Überspringen, Pause, die Liste der Schritte und Questicus' Seiten.",
   ["Into"] = "Als",
-  ["The x"] = "Das x",
-  ["Tucks it away"] = "Klappt ihn ein",
-  ["Closes it"] = "Schließt ihn",
-  ["The - at the top of the guide makes it small; a click on that brings it back."] = "Das - oben am Guide macht ihn klein; ein Klick darauf holt ihn zurück.",
+  ["The x at the top of the guide makes it small; a click on that brings it back."] = "Das x oben am Guide macht ihn klein; ein Klick darauf holt ihn zurück.",
   ["Bring the guide back"] = "Den Guide zurückholen",
   ["Closes it for good: the minimap button or /qc brings it back."] = "Schließt ihn ganz: der Minimap-Knopf oder /qc holt ihn zurück.",
   ["Click: on the map - right-click: more"] = "Klick: auf der Karte - Rechtsklick: mehr",
@@ -2894,4 +2891,5 @@ QuesticusLocales.deDE = {
   ["Past the bosses, straight to the library"] = "An den Bossen vorbei, direkt zur Bibliothek",
   ["You have the %s: head out and go round to the north door"] = "Du hast: %s. Geh hinaus und außen herum zur Nordtür",
   ["Your %s is in your bank: head out and fetch it"] = "In deiner Bank liegt: %s. Geh hinaus und hol es",
+  ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "Ruf und Quests der Schlachtfelder, ihre Versorgungsoffiziere und Ehre. Aus: PvP-Gegenstände werden nur noch auf der PvP-Seite vorgeschlagen.",
 }

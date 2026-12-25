@@ -466,14 +466,12 @@ local function build()
   -- tucked away instead of closed (Tuck.lua)
   local TK = Q.Tuck
   group(p, "Tuck the guide away")
-  note(p, "The - at the top of the guide makes it small; a click on that brings it back.", 1)
+  note(p, "The x at the top of the guide makes it small; a click on that brings it back.", 1)
   local styles = {}
   for i, s in ipairs(TK.STYLES) do styles[i] = { s[1], s[2], s[3] } end
   choice(p, "Into", styles, TK.Picked, TK.SetStyle, 84, 88)
   choice(p, "In a dungeon", { { "mini", "Mini tracker" }, { "round", "Round button" } }, TK.RunPicked, TK.SetRun, 126, 90)
   choice(p, "Mini tracker", { { "h", "Horizontal" }, { "v", "Vertical" } }, function() return TK.RunTurned() and "v" or "h" end, function(v) TK.Turn(v == "v") end, 126, 90)
-  choice(p, "The x", { { "tuck", "Tucks it away" }, { "close", "Closes it" } }, function() return TK.XTucks() and "tuck" or "close" end,
-    function(v) TK.Cfg().x = v end, 126, 90)
   do
     idx(p, "Key", L["Tuck the guide away / bring it back"])
     local f = CreateFrame("Frame", nil, p)

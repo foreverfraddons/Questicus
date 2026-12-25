@@ -2567,10 +2567,7 @@ QuesticusLocales.esMX = {
   ["Questicus bar on the map"] = "Barra de Questicus en el mapa",
   ["Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages."] = "En la parte inferior del mapa del mundo: el paso actual, Omitir, Pausa, la lista de pasos y las páginas de Questicus.",
   ["Into"] = "Como",
-  ["The x"] = "La x",
-  ["Tucks it away"] = "La guarda",
-  ["Closes it"] = "La cierra",
-  ["The - at the top of the guide makes it small; a click on that brings it back."] = "El - en la parte superior de la guía la hace pequeña; un clic la trae de vuelta.",
+  ["The x at the top of the guide makes it small; a click on that brings it back."] = "La x en la parte superior de la guía la hace pequeña; un clic la trae de vuelta.",
   ["Bring the guide back"] = "Traer la guía de vuelta",
   ["Closes it for good: the minimap button or /qc brings it back."] = "La cierra del todo: el botón del minimapa o /qc la trae de vuelta.",
   ["Click: on the map - right-click: more"] = "Clic: en el mapa - clic derecho: más",
@@ -2894,4 +2891,5 @@ QuesticusLocales.esMX = {
   ["Past the bosses, straight to the library"] = "Sin los jefes, directo a la biblioteca",
   ["You have the %s: head out and go round to the north door"] = "Ya tienes: %s. Sal y rodea hasta la puerta norte",
   ["Your %s is in your bank: head out and fetch it"] = "Está en tu banco: %s. Sal a buscarlo",
+  ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "Reputaciones y misiones de los campos de batalla, sus oficiales de suministros y el honor. Desactivado: los objetos JcJ solo se sugieren en la página JcJ.",
 }

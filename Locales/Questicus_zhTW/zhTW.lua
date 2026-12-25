@@ -2567,10 +2567,7 @@ QuesticusLocales.zhTW = {
   ["Questicus bar on the map"] = "地圖上的 Questicus 欄",
   ["Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages."] = "位於世界地圖底部：當前步驟、跳過、暫停、步驟列表以及 Questicus 的各個頁面。",
   ["Into"] = "形式",
-  ["The x"] = "x 按鈕",
-  ["Tucks it away"] = "收起",
-  ["Closes it"] = "關閉",
-  ["The - at the top of the guide makes it small; a click on that brings it back."] = "點擊向導頂部的 - 可將其縮小，再點擊即可恢復。",
+  ["The x at the top of the guide makes it small; a click on that brings it back."] = "點擊向導頂部的 x 可將其縮小，再點擊即可恢復。",
   ["Bring the guide back"] = "恢復向導",
   ["Closes it for good: the minimap button or /qc brings it back."] = "徹底關閉：用小地圖按鈕或 /qc 可重新開啟。",
   ["Click: on the map - right-click: more"] = "點擊：在地圖上顯示 - 右鍵：更多",
@@ -2894,4 +2891,5 @@ QuesticusLocales.zhTW = {
   ["Past the bosses, straight to the library"] = "繞過首領，直接去圖書馆",
   ["You have the %s: head out and go round to the north door"] = "你有了%s：出去再繞到北門",
   ["Your %s is in your bank: head out and fetch it"] = "你的%s在銀行裡：出去取",
+  ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "戰場的聲望和任務、戰場軍需官以及榮譽。關閉後，PvP 物品只在 PvP 頁面推薦。",
 }

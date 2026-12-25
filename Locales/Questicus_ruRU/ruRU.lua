@@ -2567,10 +2567,7 @@ QuesticusLocales.ruRU = {
   ["Questicus bar on the map"] = "Панель Questicus на карте",
   ["Along the bottom of the world map: the step you're on, Skip, Pause, the list of steps and Questicus' pages."] = "Внизу карты мира: текущий шаг, пропуск, пауза, список шагов и страницы Questicus.",
   ["Into"] = "Вид",
-  ["The x"] = "Кнопка x",
-  ["Tucks it away"] = "Сворачивает",
-  ["Closes it"] = "Закрывает",
-  ["The - at the top of the guide makes it small; a click on that brings it back."] = "Кнопка - вверху проводника сворачивает его; щелчок по значку возвращает.",
+  ["The x at the top of the guide makes it small; a click on that brings it back."] = "Кнопка x вверху проводника сворачивает его; щелчок по значку возвращает.",
   ["Bring the guide back"] = "Вернуть проводник",
   ["Closes it for good: the minimap button or /qc brings it back."] = "Закрывает совсем: вернуть можно кнопкой у миникарты или командой /qc.",
   ["Click: on the map - right-click: more"] = "Щелчок: на карте - правый щелчок: ещё",
@@ -2894,4 +2891,5 @@ QuesticusLocales.ruRU = {
   ["Past the bosses, straight to the library"] = "Мимо боссов, прямо в библиотеку",
   ["You have the %s: head out and go round to the north door"] = "У вас есть: %s. Выйдите и обойдите к северной двери",
   ["Your %s is in your bank: head out and fetch it"] = "Лежит в вашем банке: %s. Выйдите и заберите",
+  ["Battleground reputations and quests, their supply officers and honor. Off: PvP items aren't suggested anywhere but on the PvP page."] = "Репутация и задания полей боя, их интенданты и честь. Выключено: предметы PvP предлагаются только на странице PvP.",
 }
