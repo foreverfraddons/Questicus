@@ -155,7 +155,7 @@ function K:Icon(x, y, s, tex, border, o)
   local sub = o and o.sub or 0
   local t = self:Take("icon" .. sub, function(c) return c.ink:CreateTexture(nil, "ARTWORK", nil, sub) end)
   T.RoundIcon(t, nil, not border)
-  t:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
+  T.Pic(t, tex or "Interface\\Icons\\INV_Misc_QuestionMark", o and o.h or s)
   local c = o and o.coord
   if c then T.IconCoord(t, c[1], c[2], c[3], c[4])
   elseif border then T.IconCoord(t, 0.08, 0.92, 0.08, 0.92)

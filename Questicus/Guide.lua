@@ -260,7 +260,7 @@ local function dungeonLines(s)
     local e = QS.log[id]
     local title = (s.titles and s.titles[k]) or (QS:Info(id) or {}).title or L("Quest %d", id)
     if k > 1 then out[#out + 1] = " " end
-    out[#out + 1] = c("c08cff", "|TInterface\\GossipFrame\\ActiveQuestIcon:12|t ") .. c(gold, title)
+    out[#out + 1] = c("c08cff", T.PicText(ICON.turnin, 12) .. " ") .. c(gold, title)
     if e and e.complete then
       out[#out + 1] = "     " .. c(good, L["done - hand it in"])
     elseif e and e.objectives and #e.objectives > 0 then
@@ -418,7 +418,7 @@ function GD:TargetNow(index, s)
     -- (the arrow moved on to another objective: the guide's icon with it)
     if cur and cur.art and s.type == "complete" and GD.iconFor == s then
       local art = stepIcon(s)
-      if art ~= cur.art then cur.art = art; cur.icon:SetTexture(art) end
+      if art ~= cur.art then cur.art = art; T.Pic(cur.icon, art, 28, true) end
     end
   end
   return best or s.point, s, tof
@@ -841,7 +841,7 @@ local function build()
   frame.clean.icon = frame.clean:CreateTexture(nil, "OVERLAY")
   frame.clean.icon:SetSize(15, 15)
   frame.clean.icon:SetPoint("CENTER")
-  frame.clean.icon:SetTexture(Q.MEDIA .. "i_clean")          -- own broom icon (the game has no broom icon file)
+  T.Pic(frame.clean.icon, Q.MEDIA .. "i_clean", 15)          -- own broom icon (the game has no broom icon file)
   frame.clean.icon:SetVertexColor(T.c.dim[1], T.c.dim[2], T.c.dim[3], 1)
   frame.clean:SetScript("OnClick", function() if Q.Cleanup then Q.Cleanup:Show() end end)
   frame.clean:SetScript("OnEnter", function(self)
@@ -1176,7 +1176,7 @@ local function build()
   mb:SetHeight(24)
   T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
   T.Border(mb, { 0.75, 0.45, 1, 0.9 })
-  mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); mb.icon:SetTexture(Q.MEDIA .. "i_dungeon")
+  mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); T.Pic(mb.icon, Q.MEDIA .. "i_dungeon", 14)
   mb.leave = T.Button(mb, "Leave dungeon mode", 120, 18)
   mb.leave:SetPoint("RIGHT", -3, 0)
   mb:EnableMouse(true)
@@ -1651,7 +1651,7 @@ function GD.Endgame(w)
   cur:SetPoint("TOPLEFT", 8, -GD.top)
   if s then
     frame.strip.item = s.item
-    frame.strip.icon:SetTexture(s.icon); frame.strip.name:SetText(s.name); frame.strip.sub:SetText(s.sub); frame.strip.bar:SetValue(s.part)
+    T.Pic(frame.strip.icon, s.icon, 28); frame.strip.name:SetText(s.name); frame.strip.sub:SetText(s.sub); frame.strip.bar:SetValue(s.part)
   end
   Q.Throttle("guidetop", 0.1, GD.CheckTop)
   if not on then return false end
@@ -1743,7 +1743,7 @@ function GD:Refresh()
   if GD.focus > #steps then GD.focus = 1 end
   local s = steps[GD.focus]
   if not s then
-    cur.icon:SetTexture(ICON.explore)
+    T.Pic(cur.icon, ICON.explore, 28, true)
     cur.num:SetText("")
     if D.old then
       cur.text:SetText(L["ForeverDB needs an update."])
@@ -1773,7 +1773,7 @@ function GD:Refresh()
     if cur.obj.SetMaxLines then cur.obj:SetMaxLines(0) end
   else
     cur.art, GD.iconFor = stepIcon(s), s
-    cur.icon:SetTexture(cur.art)
+    T.Pic(cur.icon, cur.art, 28, true)
     cur.num:SetText(GD.focus == 1 and "NOW" or ("#" .. GD.focus))
     cur.text:SetText(GD.StepText(s))
     local dArea, dName = GD.DungeonOf(s)
@@ -1787,8 +1787,8 @@ function GD:Refresh()
     if s.inside then
       local pre, post, all = {}, {}, {}
       for _, part in ipairs(s.inside) do
-        local icon = part.step.type == "turnin" and "|TInterface\\GossipFrame\\ActiveQuestIcon:12|t "
-          or "|TInterface\\GossipFrame\\AvailableQuestIcon:12|t "
+        local icon = part.step.type == "turnin" and T.PicText(ICON.turnin, 12) .. " "
+          or T.PicText(ICON.accept, 12) .. " "
         local ln = "  " .. icon .. GD.StepText(part.step)
         local to = part.before and pre or post
         to[#to + 1] = ln
@@ -1962,7 +1962,7 @@ function GD:Refresh()
       r:SetPoint("TOPLEFT", frame.next, "TOPLEFT", 0, -(i - 1) * 20)
       r:SetPoint("RIGHT", frame.next, "RIGHT", -6, 0)
       r.index = idx
-      r.icon:SetTexture(stepIcon(st))
+      T.Pic(r.icon, stepIcon(st), 14, true)
       local dRow = GD.DungeonOf(st)
       r.icon:SetVertexColor(dRow and 0.85 or 1, dRow and 0.65 or 1, 1, 1)
       r.text:SetText(c(dim, idx .. ". ") .. GD.StepText(st, true))

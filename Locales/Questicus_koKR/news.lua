@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Sharper small icons: the ! and ?, the dungeon sign and the item icons in the route list, the guide and the big window are no longer blurry or jagged."] = "작은 아이콘이 더 선명해졌습니다. 경로 목록, 안내 창, 큰 창의 !와 ?, 던전 표시, 아이템 아이콘이 더 이상 흐릿하거나 깨져 보이지 않습니다."
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "MapUtils도 켜져 있을 때 세계 지도가 다른 배율로 튀고 아이콘 크기가 잘못되던 문제: 두 애드온이 함께 지도를 확대/축소하고 있었습니다. 이제 Questicus가 어느 쪽이 맡을지 물어봅니다."
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "다른 변화가 없으면 접속할 때마다 경로가 바뀌지 않습니다. 똑같이 좋은 길이 두 개면 이제 Questicus가 항상 같은 길을 고릅니다."
 t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "\"구매\"를 비롯한 모든 안내가 이제 정말 가장 가까운 곳을 고릅니다. 상인, 전문 기술 교관, 던전 입구, 퀘스트를 주는 인물을 이동 시간으로 비교합니다. 목록에 빠져 있던 상인(예: 오그리마의 실 상인)도 들어갔습니다."

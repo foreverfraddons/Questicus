@@ -330,6 +330,7 @@ T.Slices = slices
 -- the lines measured again: a window got another scale (only those it changed), or the screen another size (all)
 function T.Measure(all)
   for _, s in ipairs(allSets) do if all or scaleOf(s.f) ~= s.scale then pcall(s.Layout, s) end end
+  T.PicsAgain()
 end
 for _, e in ipairs({ "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do Q:On(e, function() Q.Throttle("pixels", 0.5, function() T.Measure(true) end) end) end
 -- a window's scale: always through here, for the lines in it
@@ -397,6 +398,54 @@ function T.RoundIcon(icon, edge, plain)
   e.plain = plain
   local want = corners ~= "square" and not plain
   if e.on ~= want and pcall(want and icon.AddMaskTexture or icon.RemoveMaskTexture, icon, e.mask) then e.on = want end
+end
+-- A small picture, sharp (user 2026-12-25: "clean up these icons they are a bit blurry/ pixelated"). The client has no smaller versions of a
+-- .tga, and the game's ! and ? are 32 pixels: squeezed or enlarged they break up. So the file drawn for as many pixels as the picture has on the
+-- screen is taken (tools/draw_small.py), again when the scale changes. The game's own icons have their smaller versions: blended here.
+-- size: its height in the frame's units (else its own). crop: a step's picture - an item's icon loses its worn edge, a sign is shown whole
+local GOSSIP = "Interface\\GossipFrame\\"
+T.SIGN = { [GOSSIP .. "AvailableQuestIcon"] = "s_accept", [GOSSIP .. "ActiveQuestIcon"] = "s_turnin" }
+local SMALL = { s_accept = { 16, 32, 64 }, s_turnin = { 16, 32, 64 }, i_dungeon = { 16, 32, 64 }, i_clean = { 32, 64 }, i_close = { 32, 64 },
+  i_questicus = { 32, 64 }, p_portal = { 32, 64 }, p_farm = { 32, 64 } }
+local pics = setmetatable({}, { __mode = "k" })
+-- the file for that many pixels: the next bigger one (a hair of enlarging can't be seen), the big one past the last
+local function sizesOf(path)
+  if type(path) ~= "string" then return nil end
+  local name = T.SIGN[path] or (path:sub(1, #Q.MEDIA) == Q.MEDIA and path:sub(#Q.MEDIA + 1)) or nil
+  return name and SMALL[name], name
+end
+function T.PicFile(path, px)
+  local sizes, name = sizesOf(path)
+  if not sizes then return path end
+  for _, n in ipairs(sizes) do if px <= n * 1.04 then return Q.MEDIA .. name .. "_" .. n end end
+  return T.SIGN[path] and Q.MEDIA .. name .. "_" .. sizes[#sizes] or path
+end
+local function dress(t, e)
+  local path = e.path
+  if not sizesOf(path) then
+    if type(path) == "number" or type(path) == "string" and path:lower():find("^interface\\icons\\") then t:SetTexture(path, nil, nil, "TRILINEAR")
+    else t:SetTexture(path) end
+    return
+  end
+  local size = e.size or t.GetHeight and t:GetHeight()
+  if type(size) ~= "number" or Q.Secret(size) or size <= 0 then size = 16 end
+  t:SetTexture(T.PicFile(path, size / pixel(t.GetParent and t:GetParent())))
+end
+function T.Pic(t, path, size, crop)
+  local e = pics[t]
+  if not e then e = {}; pics[t] = e end
+  e.path, e.size = path, size
+  if crop then
+    local icon = type(path) == "number" or type(path) == "string" and path:lower():find("^interface\\icons\\") ~= nil
+    T.RoundIcon(t, nil, not icon)
+    if icon then T.IconCoord(t, 0.08, 0.92, 0.08, 0.92) else T.IconCoord(t, 0, 1, 0, 1) end
+  end
+  dress(t, e)
+end
+function T.PicsAgain() for t, e in pairs(pics) do pcall(dress, t, e) end end
+-- the same in the middle of a line of text
+function T.PicText(path, size)
+  return ("|T%s:%d|t"):format(T.PicFile(path, size / pixel(UIParent)), size)
 end
 function T.SetBorderColor(f, r, g, b, a)
   for _, l in ipairs(f.__border or {}) do l:SetVertexColor(r, g, b, a or 1) end
@@ -507,7 +556,7 @@ function T.Window(name, w, h, title, store)
   close:SetSize(20, 20)
   close.icon = close:CreateTexture(nil, "ARTWORK")
   close.icon:SetSize(12, 12); close.icon:SetPoint("CENTER")
-  close.icon:SetTexture(Q.MEDIA .. "i_close"); close.icon:SetVertexColor(rgba(T.c.dim))
+  T.Pic(close.icon, Q.MEDIA .. "i_close", 12); close.icon:SetVertexColor(rgba(T.c.dim))
   close:SetPoint("RIGHT", -5, 0)
   close:SetScript("OnEnter", function(s) s.icon:SetVertexColor(rgba(T.c.gold)) end)
   close:SetScript("OnLeave", function(s) s.icon:SetVertexColor(rgba(T.c.dim)) end)

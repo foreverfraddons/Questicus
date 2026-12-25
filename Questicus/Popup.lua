@@ -124,7 +124,7 @@ function PU:Show(o)
   end
   card.key = o.key
   card.age, card.hold = 0, o.complete and HOLD + 1.5 or HOLD
-  card.icon:SetTexture(o.icon or QUEST_ICON)
+  T.Pic(card.icon, o.icon or QUEST_ICON, 36)
   card.title:SetText(o.title or "")
   card.text:SetText(o.text or "")
   card.plus:SetText(o.plus or "")

@@ -194,7 +194,7 @@ function TR:Refresh()
   -- each repaint would lose the click you're making)
   local headed = false
   local function dungeonHead()
-    put("|T" .. Q.MEDIA .. "i_dungeon:13|t " .. Q.Color("c08cff", dname or L["Dungeon"]) ..
+    put(T.PicText(Q.MEDIA .. "i_dungeon", 13) .. " " .. Q.Color("c08cff", dname or L["Dungeon"]) ..
       (runN > 0 and "  " .. Q.Color(T.HEX.dim, runN == 1 and L["1 quest"] or L("%d quests", runN)) or ""), nil, math.max(fs + 8, 20), nil)
     local r, b = rows[n], TR.leave
     if not b then

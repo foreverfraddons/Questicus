@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Sharper small icons: the ! and ?, the dungeon sign and the item icons in the route list, the guide and the big window are no longer blurry or jagged."] = "小图标更清晰：路线列表、指南和大窗口中的 ! 与 ?、地下城标志以及物品图标不再模糊或出现锯齿。"
 t["The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it."] = "同时启用 MapUtils 时世界地图会跳到其他缩放、图标大小出错：两个插件都在缩放地图。现在 Questicus 会询问由哪一个来负责。"
 t["The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one."] = "如果其他情况没有变化，路线不会再因重新登录而改变：两条路线同样好时，Questicus 现在总是选择同一条。"
 t["\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it."] = "“购买”和其他所有“带我去”现在真正选择最近的目标：商人、训练师、地下城入口和任务给予者都按路上所需时间比较。之前列表中缺少的商人（例如奥格瑞玛卖线的商人）也已加入。"

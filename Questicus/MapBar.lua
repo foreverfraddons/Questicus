@@ -191,7 +191,7 @@ local function paintList()
     local s = steps[at]
     r.index = at
     r:ClearAllPoints(); r:SetPoint("TOPLEFT", 2, -4 - (i - 1) * ROW); r:SetPoint("TOPRIGHT", -2, -4 - (i - 1) * ROW)
-    r.icon:SetTexture(GD.StepIcon(s)); r.no:SetText(at .. "."); r.text:SetText(GD.StepText(s, true))
+    T.Pic(r.icon, GD.StepIcon(s), 15, true); r.no:SetText(at .. "."); r.text:SetText(GD.StepText(s, true))
     r.sel:SetShown(at == (GD.focus or 1))
     r:Show()
   end
@@ -226,7 +226,7 @@ function MB.Paint()
     paintList()
     return
   end
-  bar.icon:Show(); bar.icon:SetTexture(n.icon)
+  bar.icon:Show(); T.Pic(bar.icon, n.icon, 18, true)
   bar.text:Show(); bar.text:SetText(n.text)
   bar.dist:SetText(n.dist or "")
   local on = P.Paused()
@@ -272,7 +272,7 @@ function MB.Paint()
       bar.pages[i] = b
     end
     b.key = p.key
-    b.icon:SetTexture(p.icon)
+    T.Pic(b.icon, p.icon)
     b:SetShown(i <= most)
     if i <= most then b:ClearAllPoints(); b:SetPoint("RIGHT", -26 - (min(most, #pages) - i) * (ICON + GAP), 0) end
   end

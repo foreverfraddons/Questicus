@@ -100,7 +100,7 @@ local function drawNav()
     local on = p.key == HB.page
     b.sel:SetVertexColor(f[1] + a[1] * 0.12, f[2] + a[2] * 0.1, f[3] + a[3] * 0.08, on and 1 or 0)
     b.mark:SetColorTexture(a[1], a[2], a[3], on and 1 or 0)
-    b.icon:SetTexture(p.icon)
+    T.Pic(b.icon, p.icon)
     b.icon:SetAlpha(on and 1 or 0.8)
     b.text:SetText(HB.Title(p))
     local c = on and T.c.text or T.c.dim
@@ -140,7 +140,7 @@ local function drawFoot()
   else text = L["No quests to route right now."] end
   foot.now:SetText(s and not paused and L["Now"] or "")
   local nw = s and not paused and (foot.now:GetStringWidth() or 24) + 10 or 0
-  foot.icon:SetTexture(s and Q.Guide.StepIcon(s) or (Q.MEDIA .. "i_questicus"))
+  T.Pic(foot.icon, s and Q.Guide.StepIcon(s) or (Q.MEDIA .. "i_questicus"), nil, true)
   foot.text:ClearAllPoints()
   foot.text:SetPoint("LEFT", 36 + nw, 0)
   foot.text:SetText(text)
@@ -149,7 +149,7 @@ local function drawFoot()
   foot.glow:SetShown(note ~= nil)
   if note then
     foot.now:SetText(""); nw = 0
-    foot.icon:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+    T.Pic(foot.icon, "Interface\\RaidFrame\\ReadyCheck-Ready")
     foot.text:ClearAllPoints(); foot.text:SetPoint("LEFT", 36, 0)
     foot.text:SetText(Q.Color(T.HEX.good, note))
   end
@@ -472,7 +472,7 @@ function HB.Rail()
     local b = rail.b[i] or railButton(i)
     b.key = p.key
     b:SetSize(s, s)
-    b.icon:SetTexture(p.icon)
+    T.Pic(b.icon, p.icon)
     b:ClearAllPoints()
     if mode == "beside" then b:SetPoint("TOPLEFT", pad, -pad - (i - 1) * (s + gap)) else b:SetPoint("LEFT", pad + (i - 1) * (s + gap), 0) end
     b:Paint()

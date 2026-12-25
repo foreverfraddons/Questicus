@@ -19,7 +19,7 @@ local function c(hex, s) return Q.Color(hex, s) end
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 local HAND = "Interface\\Icons\\INV_Misc_Key_14"
 local DOOR = Q.MEDIA .. "i_portal"
-local QMARK = "|TInterface\\GossipFrame\\ActiveQuestIcon:12|t "
+local function QMARK() return Q.T.PicText("Interface\\GossipFrame\\ActiveQuestIcon", 12) .. " " end
 
 RG.FEW = 4                 -- an objective with this many spots inside or fewer (or all of them close together) is a stop
 RG.CLOSE = 45              -- of its own; one spread over the dungeon is done on the way
@@ -909,7 +909,7 @@ local function make(s, way, first)
     else text, short = L("Kill %s", c("ff9a5a", n)), L("Kill %s", n) end
     tex = SKULL
     if s.spec.rare then text = text .. c(DIM, " " .. L["(rare: may not be there)"]) end
-    for _, q in ipairs(s.qs) do ids[#ids + 1] = q.id; add(QMARK .. q.text) end
+    for _, q in ipairs(s.qs) do ids[#ids + 1] = q.id; add(QMARK() .. q.text) end
     if s.spec.call and not s.spec.step then add(c(T.HEX.accent, L["Comes when you do this: "]) .. c(DIM, L[s.spec.call])) end
     if s.spec.after then add(c(DIM, L("Comes when %s dies", s.spec.after))) end
     if s.spec.tip then add(c(T.HEX.accent, L["Tip: "]) .. c(DIM, L[s.spec.tip])) end
@@ -954,7 +954,7 @@ local function make(s, way, first)
     local more = {}
     for t in pairs(s.more or {}) do more[#more + 1] = t end
     table.sort(more)
-    for i, t in ipairs(more) do if i <= 5 then add(QMARK .. t) end; ids[#ids + 1] = s.more[t] end
+    for i, t in ipairs(more) do if i <= 5 then add(QMARK() .. t) end; ids[#ids + 1] = s.more[t] end
     if s.many then add(c(DIM, L["They stand all over the dungeon: this is the nearest one."])) end
   end
   for _, t in ipairs(s.how or {}) do add(c(DIM, t)) end
@@ -1003,7 +1003,7 @@ function RG.Steps()
   if #steps == 0 then
     -- everything is done: out, with what you hand in outside
     local lines = {}
-    for id, e in pairs(QS.log) do if e.complete then lines[#lines + 1] = "  " .. QMARK .. L("Turn in %s", c(GOLD, title(id))) end end
+    for id, e in pairs(QS.log) do if e.complete then lines[#lines + 1] = "  " .. QMARK() .. L("Turn in %s", c(GOLD, title(id))) end end
     table.sort(lines)
     while #lines > 6 do table.remove(lines) end
     if #parts() > 1 and RG.inst ~= 189 then lines[#lines + 1] = "  " .. c(DIM, L["Right-click this step to go on with another part of the dungeon."]) end

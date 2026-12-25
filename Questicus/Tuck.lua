@@ -215,7 +215,7 @@ local function edge()
   end
   function b:Paint()
     local n = TK.Now(true)
-    self.icon:SetTexture(n.icon)
+    T.Pic(self.icon, n.icon, nil, true)
     self.text:SetText(n.dist or P.Paused() and L["Paused"] or "")
   end
   return b
@@ -257,7 +257,7 @@ local function line()
   end
   function b:Paint()
     local n = TK.Now(true)
-    self.icon:SetTexture(n.icon)
+    T.Pic(self.icon, n.icon, nil, true)
     self.text:SetText(n.text)
     self.dist:SetText(n.dist or "")
   end
@@ -302,7 +302,7 @@ local function round()
   end
   function b:Paint()
     local n = TK.Now(true)
-    self.icon:SetTexture(n.icon)
+    T.Pic(self.icon, n.icon, nil, true)
     self.text:SetText(n.dist or P.Paused() and L["Paused"] or "")
     local part = TK.Part()
     local lit = part and floor(max(0, min(1, part)) * DOTS + 0.5) or 0
@@ -365,7 +365,7 @@ end
 local function height(fs) local h = fs:GetStringHeight(); return type(h) == "number" and not Q.Secret(h) and h or 14 end
 function TK.PaintPeek()
   local n = TK.Now()
-  peek.icon:SetTexture(n.icon)
+  T.Pic(peek.icon, n.icon, 24, true)
   peek.text:SetText(n.text)
   local t = {}
   for _, l in ipairs(n.step and GD.ObjectiveLines(n.step) or {}) do if #t < 3 then t[#t + 1] = l end end
@@ -388,7 +388,7 @@ function TK.PaintPeek()
     r:SetShown(s ~= nil)
     if s then
       r:ClearAllPoints(); r:SetPoint("TOPLEFT", 10, -y); r:SetPoint("TOPRIGHT", -10, -y)
-      r.icon:SetTexture(GD.StepIcon(s)); r.no:SetText(at .. "."); r.text:SetText(GD.StepText(s, true))
+      T.Pic(r.icon, GD.StepIcon(s), 14, true); r.no:SetText(at .. "."); r.text:SetText(GD.StepText(s, true))
       y = y + 20
     end
   end
@@ -471,7 +471,7 @@ function TK.DrawTracker(body)
     if show then
       r.icon:ClearAllPoints(); r.icon:SetPoint("TOPLEFT", 6, -y)
       r.text:ClearAllPoints(); r.text:SetPoint("TOPLEFT", 25, -y - 1); r.text:SetPoint("RIGHT", -4, 0)
-      r.icon:SetTexture(i == 1 and n.icon or GD.StepIcon(s))
+      T.Pic(r.icon, i == 1 and n.icon or GD.StepIcon(s), 14, true)
       r.text:SetText(i == 1 and n.text or GD.StepText(s, true))
       y = y + 17
       if i == 1 then

@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "Sharper small icons: the ! and ?, the dungeon sign and the item icons in the route list, the guide and the big window are no longer blurry or jagged.",
       "The world map jumping to other zooms and icons getting the wrong size when MapUtils is on too: both addons were zooming the map. Questicus now asks which one should do it.",
       "The route no longer changes from one login to the next when nothing else has changed: with two equally good ways, Questicus now always takes the same one.",
       "\"Buy\" and every other \"lead me there\" really take the nearest one now: vendors, trainers, dungeon entrances and quest givers are compared by how long you'd travel. Vendors that were missing from the list (thread in Orgrimmar, for example) are in it.",

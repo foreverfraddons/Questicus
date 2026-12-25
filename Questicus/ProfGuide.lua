@@ -1053,18 +1053,26 @@ local function seen(r)
   local a = r:GetAlpha()
   return r:IsShown() and not (type(a) == "number" and not Q.Secret(a) and a < 0.05) and true or false
 end
--- in its title bar (20 high), left: after the game's round "i" (its ring ends at 94), else after the round icon,
--- else at the edge
+-- in its title bar (20 high), left, beside the round icon; at the edge where a skin hid that. (The game's round "i" stands there on
+-- other clients, its ring ends at 94; Forever hides it, sometimes only once it could be seen: asked with IsVisible)
 local function placeTab(f)
   local bar = f.TitleContainer
   local pic = f.PortraitContainer and (f.PortraitContainer.portrait or f.PortraitContainer) or f.portrait
-  local x = seen(f.CraftingPage and f.CraftingPage.TutorialButton) and 96 or seen(pic) and 62 or 8
+  local help = f.CraftingPage and f.CraftingPage.TutorialButton
+  local x = seen(help) and help.IsVisible and help:IsVisible() and 96 or seen(pic) and 62 or 8
   tab:ClearAllPoints()
   tab:SetPoint("TOPLEFT", f, "TOPLEFT", x, -2)
   -- (the bar and its border are drawn far above the window's own things)
   tab:SetFrameLevel(((bar and bar.GetFrameLevel and bar:GetFrameLevel()) or f:GetFrameLevel()) + 5)
   local w = tab.label:GetStringWidth()
-  tab:SetWidth(type(w) == "number" and not Q.Secret(w) and w > 0 and math.ceil(w) + 16 or 130)
+  w = type(w) == "number" and not Q.Secret(w) and w > 0 and math.ceil(w) + 16 or 130
+  tab:SetWidth(w)
+  -- (EllesmereUI's own tabs in the title bar: laid out again when it takes other room than before)
+  if tab.x ~= x or tab.w ~= w then
+    tab.x, tab.w = x, w
+    local PT = type(_G.EllesmereUI) == "table" and _G.EllesmereUI.ProfessionTabs
+    if type(PT) == "table" and PT.Refresh then pcall(PT.Refresh) end
+  end
 end
 Q:On("TRADE_SKILL_SHOW", function()
   Q.After(0.1, function()
@@ -1084,8 +1092,6 @@ Q:On("TRADE_SKILL_SHOW", function()
       end
       PG.Show(NAME[id] and id or nil)
     end)
-    local PT = type(_G.EllesmereUI) == "table" and _G.EllesmereUI.ProfessionTabs
-    if type(PT) == "table" and PT.Refresh then pcall(PT.Refresh) end
   end)
 end)
 local function again() if win and win:IsShown() then Q.Throttle("profguide", 0.5, PG.Refresh) end end
