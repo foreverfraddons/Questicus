@@ -2435,7 +2435,6 @@ QuesticusLocales.ptBR = {
   ["Its enchantment is random. The best for you first:"] = "O encantamento é aleatório. O melhor para você primeiro:",
   ["for sale: %s"] = "à venda: %s",
   ["None of them was for sale at the last auction house scan."] = "Nenhum estava à venda na última leitura da casa de leilões.",
-  ["For sale: %s, %s (score %s)"] = "À venda: %s, %s (pontuação %s)",
   ["Auction: %s"] = "Leilão: %s",
   ["In this order the route ahead takes about %s less"] = "Nesta ordem, o resto da rota leva cerca de %s a menos",
   [" - skipped for now"] = " - pulado por enquanto",

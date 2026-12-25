@@ -293,16 +293,6 @@ function HB.OptionWord(x)
   elseif x.kind == "v" then return getWord(x.id) end
   return L["Lead me"]
 end
--- a random enchantment, for a row: 1st: the stats of the one it's counted with (nil: none of the kind); 2nd: when that one wasn't for
--- sale at the last scan but another was: which, for how much
-function HB.SuffixLines(x)
-  local sf = x and x.suffix and GV.SuffixText(x) or nil
-  if not sf then return nil end
-  if x.kind ~= "a" or GV.Own(x) then return sf end
-  local o, same = GV.BestOnSale(x)
-  if not o or same then return sf end
-  return sf, L("For sale: %s, %s (score %s)", GV.SuffixName(x.id, o.id) or o.text, Q.ProfGuide.Coin(o.price), num(o.score))
-end
 function HB.OptionTip(x)
   local lv = Q.player.level or 1
   local sf = GV.SuffixText(x)
@@ -314,13 +304,15 @@ function HB.OptionTip(x)
     t[#t + 1] = "|cffffd100" .. L["Its enchantment is random. The best for you first:"] .. "|r"
     local function line(o, i)
       local nm = GV.SuffixName(x.id, o.id)
-      t[#t + 1] = (i == 1 and "|cff1eff00" or "|cffffffff") .. i .. ". " .. (nm and nm .. ": " or "") .. o.text .. "|r  -  " .. L("score %s", num(o.score))
+      t[#t + 1] = (o.text == sf and "|cff1eff00" or "|cffffffff") .. i .. ". " .. (nm and nm .. ": " or "") .. o.text .. "|r  -  " .. L("score %s", num(o.score))
         .. (o.price and "  -  |cffffd100" .. L("for sale: %s", Q.ProfGuide.Coin(o.price)) .. "|r" or "")
     end
+    -- (the first five, the one it's listed with and the best one that was up)
     local priced
-    for i = 1, min(5, #l) do line(l[i], i); priced = priced or l[i].price end
-    -- (the best one that is up may be further down)
-    for i = 6, priced and 0 or #l do if l[i].price then line(l[i], i) break end end
+    for i = 1, #l do
+      if i <= 5 or l[i].text == sf or not priced and l[i].price then line(l[i], i) end
+      priced = priced or l[i].price
+    end
     if up == false then t[#t + 1] = L["None of them was for sale at the last auction house scan."] end
   end
   if x.pair then t[#t + 1] = L("Together with: %s", (K.ItemLook(x.pair))) end
@@ -352,16 +344,16 @@ function HB.ItemRow(c, x, y, w, id, o)
   if not there then HB.loading = true end
   -- (o.x: an option of the lists by level, scored already)
   local X = o.x
-  local sf, alt = HB.SuffixLines(X)
-  if sf then name = GV.FullName(X, name) end
+  local sf = X and GV.SuffixText(X)
+  if X and X.suffix then name = GV.FullName(X, name) end     -- (one that is too small to give stats still has its name)
   local g, _, _, pts
   if X then g, pts = X.worn and "worn" or X.gain > 0 and X.gain or false, X.score else g, _, _, pts = GG.Gain(id) end
   local go = function() press(id, X) end
   local role = GG.Role()                                -- (kept: a PvP page's rows go on asking with the PvP weights)
   if g == nil then HB.loading = true end
   local top = o.h or 46
-  local h = top + (sf and 15 or 0) + (alt and 15 or 0)
-  local link = sf and GV.SuffixLink(id, X.suffix) or nil
+  local h = top + (sf and 15 or 0)
+  local link = X and GV.SuffixLink(id, X.suffix) or nil
   c:Card(x, y, w, h, { sel = o.sel, item = id, link = link, fn = o.fn or go, right = function() if Q.GearWhy then Q.GearWhy:Show(link or id, role) end end,
     tip = X and function() return HB.OptionTip(X) end or { GG.Where(id) or false, o.star and L["* = class guides or simulator sets pick it for this role too"] or false, L["Right-click: why it's better. Shift-click: link it."] } })
   local tx = x + 10
@@ -375,12 +367,11 @@ function HB.ItemRow(c, x, y, w, id, o)
   c:Text(right, y + floor(h / 2) - (pts and 15 or 7), g == "worn" and 100 or 56, val, 12, GREEN, { right = true })
   if pts then c:Text(right, y + floor(h / 2) + 2, 100, L("score %s", num(pts)), 12, "dim", { right = true }) end
   right = right - ((g == "worn" or pts) and 92 or 60)
-  -- (the random enchantment's stats under the name, then where from, then what is for sale instead)
+  -- (the random enchantment's stats under the name, then where from)
   local ty = y + floor(top / 2) - 15
   c:Text(tx, ty, right - tx, name .. (o.star and "  |cffffd100*|r" or ""), 13, col)
   if sf then ty = ty + 15; c:Text(tx, ty + 1, right - tx, sf, 12, GREEN) end
   c:Text(tx, ty + 17, right - tx, o.sub or GG.WhereShort(id), 12, "dim")
-  if alt then c:Text(tx, ty + 32, right - tx, alt, 12, "accent") end
   return h
 end
 -- which spec? asked where the page needs one; returns true while it's asking

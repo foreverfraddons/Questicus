@@ -61,6 +61,7 @@ local function finish()
   table.sort(all, function(a, b) return a[2] > b[2] end)
   for i = HOUSES + 1, #all do Q.db.ahsuf[all[i][1]] = nil end
   GV.saleCache = nil
+  GV.sales = (GV.sales or 0) + 1
   if Q.Hub and Q.Hub.Soon then Q.Hub.Soon(0.3) end
 end
 local function row(i)

@@ -195,11 +195,11 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
     local o = l[i]
     local nm, icon, q, there = K.ItemLook(o.id)
     if not there then HB.loading = true end
-    local sf, alt = HB.SuffixLines(o)
+    local sf = GV.SuffixText(o)
     -- (a random enchantment: its name on a line of its own - it's what to look for, and the panel is narrow)
-    local of = sf and GV.SuffixName(o.id, o.suffix)
-    local link = sf and GV.SuffixLink(o.id, o.suffix) or nil
-    local more = (of and 14 or 0) + (sf and 14 or 0) + (alt and 14 or 0)
+    local of = o.suffix and GV.SuffixName(o.id, o.suffix)
+    local link = GV.SuffixLink(o.id, o.suffix)
+    local more = (of and 14 or 0) + (sf and 14 or 0)
     c:Card(x + 5, yy, w - 10, 40 + more, { flat = not o.worn, item = o.id, link = link, tip = function() return HB.OptionTip(o) end, line = o.worn and GREEN or nil,
       fn = function() HB.Press(o.id, o) end,
       right = function() if Q.GearWhy then Q.GearWhy:Show(link or o.id, role) end end })
@@ -210,7 +210,6 @@ function HB.OptionPanel(c, x, y, w, slots, pick, least, close)
     if of then c:Text(x + 50, ty - 2, w - 116, of, 12, q); ty = ty + 14 end
     -- (the stats: all the way to the right, below the gain)
     if sf then c:Text(x + 50, ty, of and w - 62 or w - 116, sf, 11, GREEN); ty = ty + 14 end
-    if alt then c:Text(x + 50, ty + 14, w - 62, alt, 11, "accent") end
     c:Text(x + 50, ty, sf and of and w - 62 or w - 116, (o.need > lv and L("level %d", o.need) .. " - " or "") .. (GV.Where(o, true)), 11, o.need > lv and "accent" or "dim")
     c:Text(x + w - 12, yy + 5, 54, num(o.score), 12, "text", { right = true })
     c:Text(x + w - 12, yy + 22, 54, o.worn and L["worn"] or num(o.gain, true), 11, o.worn and "good" or o.gain > 0 and GREEN or "dim", { right = true })
@@ -263,9 +262,10 @@ local function slotPage(c, w, y, st)
   local avail, best = {}, {}
   for _, s in ipairs(GG.SLOTS) do
     if s ~= "relic" then
-      local l, loading = GV.Options(s, lo, hi, on)
+      local l, loading, out = GV.Options(s, lo, hi, on)
       if loading then HB.loading = true end
-      if #l > 0 or st.slot == s then avail[#avail + 1] = s; best[s] = l end
+      -- (a slot with nothing but what isn't for sale stays: its page says so)
+      if #l > 0 or out > 0 or st.slot == s then avail[#avail + 1] = s; best[s] = l end
     end
   end
   local cur = st.slot or avail[1]

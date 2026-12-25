@@ -125,13 +125,17 @@ local function best(e, w, m)
     end
     m[mk] = tid
   end
+  return GV.With(e, tid), tid
+end
+-- the stats of an item with one certain suffix
+function GV.With(e, tid)
   local st = {}
   for k, v in pairs(e.base) do st[k] = v end
   for k, u in pairs(tid and suffix(tid) or {}) do
     local v = floor(u * e.p / 10000) / (G.PCT[k] or 1)
     if v ~= 0 then st[k] = (st[k] or 0) + v end
   end
-  return st, tid
+  return st
 end
 -- a slot's items, scored for a spec against what you wear: { { e, score, gain, old, worn, st, suffix, slot }, ... }, best first; 2nd: still
 -- loading what you wear. Kept until your gear, level or weights change. lo, hi: only what is for these levels has to be in it
@@ -221,18 +225,39 @@ local function open(x)
   return any and out or nil
 end
 local function denied(id) return G.Learned().deny and G.Learned().deny[id] end
+-- a random enchantment at the auction house: the item is the best one that was for sale at the last scan, not the best there could be (user
+-- 2026-12-24: "just straight up show the item for sale"). true: x stays as it is; else that one's { suffix, score, gain, worn, st }; false: none was
+-- up (2nd: one was, but it's worth nothing to you)
+local function forSale(x, role)
+  if not x.suffix or GV.Own(x) then return true end
+  local at, looked = GV.OnSale(x.id)
+  if not looked then return true end               -- (nobody has looked yet)
+  local s, same = GV.BestOnSale(x, role)
+  if not s then return false end
+  if same then return true end
+  if s.score <= 0 then return false, true end
+  return { suffix = s.id, score = s.score, gain = x.gain + s.score - x.score, worn = GV.IsWorn(x.id, s.id), st = GV.With(x.e, s.id) }
+end
 -- a slot's options between two levels, best score first: the scored ones, each with .need, .kind (the surest source) and .kinds.
 -- kinds: { q = true, ... } or nil = all. 2nd: loading
--- free: whatever it costs; 3rd: how many auction house items your limits left out
+-- free: whatever it costs and whatever is for sale; 3rd: how many auction house items were left out (your limits, or not for sale)
 function GV.Options(slot, lo, hi, kinds, role, free)
   local list, loading = GV.Scored(slot, role, lo, hi)
-  local out, dear = {}, 0
+  local out, dear, mixed = {}, 0, false
   local limits = not free and Q.GearBudget.On()
   for _, x in ipairs(list) do
     local ks = not denied(x.id) and open(x)
+    local cut
     if ks and limits and ks.a and not Q.GearBudget.Fits(x) then
-      if ks.a >= lo and ks.a <= hi and (not kinds or kinds.a) then dear = dear + 1 end
+      cut = ks.a >= lo and ks.a <= hi and (not kinds or kinds.a)
       ks.a = nil
+    end
+    -- (only where it counts: for these levels, with the auction house among the sources)
+    local sale = true
+    if ks and not free and ks.a and ks.a >= lo and ks.a <= hi and (not kinds or kinds.a) then
+      local useless
+      sale, useless = forSale(x, role)
+      if not sale then cut, ks.a = not useless, nil end
     end
     if ks then
       local kind, need, top
@@ -240,11 +265,14 @@ function GV.Options(slot, lo, hi, kinds, role, free)
         if n >= lo and n <= hi and (not kinds or kinds[k]) and (not top or SURE[k] > top or SURE[k] == top and k < kind) then kind, need, top = k, n, SURE[k] end
       end
       if kind then
-        out[#out + 1] = { id = x.id, e = x.e, score = x.score, gain = x.gain, worn = x.worn, empty = x.empty, st = x.st, suffix = x.suffix, slot = slot,
-          need = need, kind = kind, kinds = ks, inv = x.inv }
-      end
+        local o = { id = x.id, e = x.e, score = x.score, gain = x.gain, worn = x.worn, empty = x.empty, st = x.st, suffix = x.suffix, slot = slot,
+          need = need, kind = kind, kinds = ks, inv = x.inv, role = role }
+        if kind == "a" and type(sale) == "table" then for k, v in pairs(sale) do o[k] = v end; mixed = true end
+        out[#out + 1] = o
+      elseif cut then dear = dear + 1 end             -- (still listed when you can get it another way)
     end
   end
+  if mixed then table.sort(out, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.id < b.id end) end
   return out, loading, dear
 end
 -- the level range you look at: what you set, else a little below you to a little above
@@ -313,11 +341,10 @@ function GV.Where(x, short)
   if x.kind == "a" then
     local pr, how
     if Q.ProfGuide and Q.ProfGuide.Price then pr, how = Q.ProfGuide.Price(x.id) end
-    -- (a random enchantment: the price is that of the one it's counted with, when it was up)
+    -- (a random enchantment: only the price of the very one it's listed with; not known: none, never another one's)
     if x.suffix and x.e and GV.BestOnSale then
       local o, same = GV.BestOnSale(x)
-      if o and not same then return L["Auction house"] end
-      if o then pr, how = o.price, "auction" end
+      if o and same then pr, how = o.price, "auction" else pr = nil end
     end
     -- (short: the narrow panel, where the price was cut off)
     if short and pr and how == "auction" then return L("Auction: %s", Q.ProfGuide.Coin(pr)) end
@@ -345,7 +372,10 @@ function GV.Go(x)
   if x.kind == "a" then
     if GG.Shopping(x.id, 1) then
       -- (the list knows the item, not its enchantment: said here)
-      if x.suffix then Q:Print(L("Look for: %s (%s).", GV.FullName(x, GG.Name(x.id)), GV.SuffixText(x) or "")) end
+      if x.suffix then
+        local st = L("Look for: %s (%s).", GV.FullName(x, GG.Name(x.id)), GV.SuffixText(x) or "")
+        Q:Print((st:gsub(" ?%(%)", ""):gsub("（）", "")))       -- (an enchantment too small to give any stats)
+      end
       return "shop"
     end
   elseif x.kind == "q" or x.kind == "d" or x.kind == "w" then
@@ -621,47 +651,74 @@ function GV.FullName(x, name)
   local s = GV.SuffixName(x.id, x.suffix)
   return s and name .. " " .. s or name
 end
+-- what a suffix adds to an item's score (as the score itself counts: a lighter armor type a little less, but not its hit, expertise and Defense)
+local WHOLE = { HIT = true, EXP = true, DEF = true }
+local function adds(e, sid, w, f)
+  local v = 0
+  for k, u in pairs(suffix(sid)) do v = v + floor(u * e.p / 10000) / (G.PCT[k] or 1) * (w[k] or 0) * (WHOLE[k] and 1 or f) end
+  return v
+end
 -- every suffix a listed item can have, best for your spec first: { { id, text, score, price }, ... }; price: the lowest at the
 -- last look at the auction house, nil when none was up. 2nd: was the item up at all (nil: nobody has looked)
 function GV.Suffixes(x)
-  if x.sufs then return x.sufs, x.sufsUp end
+  -- (kept until the next scan)
+  local at, house = Q.ProfGuide.LastScan()
+  local mark = tostring(house) .. ":" .. tostring(at) .. ":" .. (GV.sales or 0)
+  if x.sufs and x.sufsAt == mark then return x.sufs, x.sufsUp end
   local out = {}
   if not (x.suffix and x.e and x.e.set) then return out, nil end
-  local w = G:Weights(GG.Role())
+  -- (as the item's own score counts them)
+  local w, f = G:Weights(x.role or GG.Role()), G.ArmorFactor(x.e.it)
+  local best0 = adds(x.e, x.suffix, w, f)
   local up, looked = nil, nil
   if GV.OnSale then up, looked = GV.OnSale(x.id) end
-  local seen, best0 = {}, nil
+  local seen = {}
   for _, sid in ipairs(sufSet(x.e.set)) do
-    local v = 0
-    for k, u in pairs(suffix(sid)) do v = v + floor(u * x.e.p / 10000) / (G.PCT[k] or 1) * (w[k] or 0) end
+    local v = adds(x.e, sid, w, f)
     local text = GV.SuffixText({ suffix = sid, e = x.e })
     local price = up and up[sid] or nil
-    if sid == x.suffix then best0 = v end
-    -- (several with the same stats: one line, the cheapest)
+    -- (several with the same stats, like the five "of ... Protection": one line, the cheapest that was up, by its own name)
     local o = text and seen[text]
     if o then
-      if sid == x.suffix then o.id = sid end
-      if price and (not o.price or price < o.price) then o.price = price end
+      if price and (not o.price or price < o.price or price == o.price and sid == x.suffix) or not o.price and sid == x.suffix then o.id, o.price = sid, price end
     elseif text then
-      o = { id = sid, text = text, v = v, price = price }
+      o = { id = sid, text = text, v = v, price = price, score = x.score + v - best0 }
       seen[text] = o
       out[#out + 1] = o
     end
   end
-  -- (as the item's own score counts them: a lighter armor type a little less)
-  local f = G.ArmorFactor(x.e.it)
-  for _, o in ipairs(out) do o.score = x.score + (o.v - (best0 or 0)) * f end
   table.sort(out, function(a, b) if a.v ~= b.v then return a.v > b.v end return a.id < b.id end)
   local any
   if looked then any = next(up or {}) ~= nil end
-  x.sufs, x.sufsUp = out, any
+  x.sufs, x.sufsUp, x.sufsAt = out, any, mark
   return out, any
 end
--- the best one that was up for sale: 1st: its entry (nil: none), 2nd: is that the one the item is counted with
-function GV.BestOnSale(x)
-  -- (within what you want to spend)
-  local cap = Q.GearBudget.On() and Q.GearBudget.Cap()
-  for i, o in ipairs((GV.Suffixes(x))) do if o.price and (not cap or o.price <= cap) then return o, i == 1 end end
+-- the best one that was up for sale, within what you want to spend: 1st: { id, price, score } (nil: none), 2nd: is that the one the item is
+-- listed with (only what was up is looked at: every item of the lists asks this)
+function GV.BestOnSale(x, role)
+  if not (x.suffix and x.e and x.e.set) then return nil end
+  local up = GV.OnSale(x.id)
+  if not up or not next(up) then return nil end
+  local cap = Q.GearBudget.On() and Q.GearBudget.Cap() or nil
+  role = role or x.role or GG.Role()
+  -- (kept until the next scan - a new list then - or another limit)
+  local c = x.bos
+  if c and c.up == up and c.cap == cap and c.role == role then return c.o, c.same end
+  c = { up = up, cap = cap, role = role }
+  x.bos = c
+  local w, f = G:Weights(role), G.ArmorFactor(x.e.it)
+  local id, v, price
+  for _, sid in ipairs(sufSet(x.e.set)) do
+    local p = up[sid]
+    if p and (not cap or p <= cap) then
+      local n = adds(x.e, sid, w, f)
+      -- (worth the same: the cheaper one, then the one it's listed with)
+      if not id or n > v + 1e-9 or n > v - 1e-9 and (p < price or p == price and sid == x.suffix) then id, v, price = sid, n, p end
+    end
+  end
+  if not id then return nil end
+  c.o, c.same = { id = id, price = price, score = x.score + v - adds(x.e, x.suffix, w, f) }, id == x.suffix
+  return c.o, c.same
 end
 
 -- (the lists are read a while after you log in, out of a fight, instead of at the first item you point at)
