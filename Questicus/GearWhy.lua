@@ -290,6 +290,7 @@ Q:On("MODIFIER_STATE_CHANGED", function(key)
 end)
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
+    if Q.off then return end
     if tip ~= GameTooltip and tip ~= ItemRefTooltip then return end
     if not (Q.prefs and Q.player and Y.TipOn()) or (Q.CollectOnly and Q.CollectOnly()) then return end
     -- (never stop the game's own tooltip: anything that goes wrong here only means no line)

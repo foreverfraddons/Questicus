@@ -503,6 +503,7 @@ end)
 -- flights you start yourself: remember where to
 if hooksecurefunc and TakeTaxiNode then
   hooksecurefunc("TakeTaxiNode", function(slot)
+    if Q.off then return end
     for _, n in ipairs(load()) do if n.slot == slot then flyingTo = n end end
     if not takeoff or takeoff.to ~= flyingTo then noteTakeoff(flyingTo) end
     -- the flight step is done: plan from where it lands
@@ -523,7 +524,7 @@ end)
 -- flight, and then nothing replanned (the "fly" step stayed after you'd landed)
 do
   local wasOn, acc = false, 0
-  local w = CreateFrame("Frame")
+  local w = Q.Worker()
   w:SetScript("OnUpdate", function(_, el)
     acc = acc + el
     if acc < 0.5 then return end
@@ -562,7 +563,7 @@ end)
 
 -- standing at a "get the flight path" spot for a while without learning one: nobody is there
 local waited, looked = {}, {}           -- node -> seconds beside him / of those, when it could be told
-local watch = CreateFrame("Frame")
+local watch = Q.Worker()
 local acc2 = 0
 watch:SetScript("OnUpdate", function(_, el)
   acc2 = acc2 + el
@@ -770,7 +771,7 @@ end)
 -- (no loading screen for a short hop: a big jump in position just after the cast counts too)
 do
   local last
-  local f = CreateFrame("Frame")
+  local f = Q.Worker()
   local acc = 0
   f:SetScript("OnUpdate", function(_, el)
     acc = acc + (el or 0)

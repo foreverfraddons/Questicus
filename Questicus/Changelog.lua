@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "A new character starts like your others, fresh, or as a bank alt: there Questicus is completely off until you type /qc and turn it on. New players get a short introduction and pick the look once for all their characters.",
+      "Setup as you play: instead of a long survey Questicus asks one short question when you first meet something, like a flight master, a dungeon or a choice of rewards. Nothing changes until you click, every answer has an Undo, and it never asks in a fight or a dungeon. The new Setup page (/qc setup) shows every answer and changes it. If you already use Questicus your settings stay, and you decide whether it asks at all.",
       "What you do just for now, a dungeon, a farm, secrets, an event, a friend's route or a pause, lies on top of your mode. The first line of the guide names it and has the way back. It lasts over a log-out, and the next day the guide asks whether you're still on it.",
       "Modes: the button beside Questicus' name says how your route picks quests: Fast, Steady, Everything or My quests, and up to five modes of your own. One click swaps, and Undo stays there for a minute. Every mode keeps the changes you make to it, on the new Mode page of the big window. Your settings stay as they were. There's a key for it too, and /qc mode.",
       "The guide tucked away can stand on every edge of the screen now. At the sides it's the standing tab, at the top and bottom it lies flat and shows the step and how far it is. Pull it off the edge and it turns into the round button you can put anywhere; bring it near an edge and it snaps on.",

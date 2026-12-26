@@ -278,7 +278,7 @@ Q:On("PLAYER_REGEN_ENABLED", function()
 end)
 
 -- ------------------------------------------------------------------ ticking
-local f = CreateFrame("Frame")
+local f = Q.Worker()
 local acc = 0
 f:SetScript("OnUpdate", function(_, el)
   acc = acc + el

@@ -849,11 +849,12 @@ local function build()
   frame.bar:HookScript("OnDragStop", function()
     frame.ccOwnSpot = true
     frame.__fromDock = nil
+    Q.Ask.Moved()
   end)
   Q.T.Scale(frame, g.scale or 1)
   frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
   -- the x tucks it away (Tuck.lua)
-  frame.close:SetScript("OnClick", function() GameTooltip:Hide(); GD.Close() end)
+  frame.close:SetScript("OnClick", function() GameTooltip:Hide(); GD.Close(); Q.Ask.Closed() end)
   frame.close:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L["Tuck away"], 1, 1, 1)
@@ -1637,7 +1638,10 @@ end
 -- route until you choose something. true = the menu is drawn, nothing else to draw
 -- what the line over the step says: { kind, text, leave = the button, long = where there's room, fn, still = asks first }; nil: no line
 function GD.ModeLine()
-  local MO = Q.Modes
+  local MO, SU = Q.Modes, Q.Setup
+  -- (a question just answered: ten seconds to take it back)
+  local u = SU.UndoShown()
+  if u then return { kind = "undo", text = u.text, leave = "Undo", tip = L["The way it was before"], fn = SU.Undo } end
   local n = MO.Now()
   if n then
     local still = MO.Still() ~= nil
@@ -1831,8 +1835,8 @@ function GD:Refresh()
       cur.text:SetText(L["ForeverDB is not installed."])
       cur.obj:SetText(L["Questicus needs the ForeverDB addon for its quest data."])
     elseif not Q.char.surveyDone then
-      cur.text:SetText(L["Answer a few questions to start."])
-      cur.obj:SetText(L["/qc survey"])
+      cur.text:SetText(L["Pick how you want to level to start."])
+      cur.obj:SetText(L["/qc setup"])
     elseif Q.Planner.Paused and Q.Planner.Paused() then
       cur.text:SetText(L["Route paused."])
       cur.obj:SetText(L["EverArrow waits for you: click a quest, put a pin on the map or type /way and it leads you there. Press the pause button again (or /qc pause) to go on."])
@@ -2222,7 +2226,7 @@ function GD.Guard()
   Q:ShowGuide()
 end
 if UIParent and UIParent.HookScript then
-  UIParent:HookScript("OnShow", function() Q.After(0.5, function() GD.Guard() end) end)
+  UIParent:HookScript("OnShow", function() if not Q.off then Q.After(0.5, function() GD.Guard() end) end end)
 end
 -- shown, but with no place on the screen (its anchor was taken away): back to its spot
 local function checkPlace()

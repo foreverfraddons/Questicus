@@ -1074,3 +1074,255 @@ Follow a friend
 My own route
 Undo
 how your route picks quests: /qc mode fast, steady, everything, my quests or one of your own; next = the next one
+Gear
+Around you
+Groups
+The guide
+Take and hand in quests
+Your third quest by hand
+Want me to click these for you?
+You have taken and handed in a few quests yourself. I can do it when you talk to someone on your route.
+Take and hand in
+Hold Shift to do one yourself
+Only hand in
+I read new quests first
+No
+I click everything
+Elite quests
+The first elite quest somebody offers you
+This one has elites. Do you want quests like it?
+Elite quests pay well, but most need a friend or two.
+Easy ones
+Those I can do alone or with one friend
+Yes, I play with others
+Group quests are planned in
+Leave them out
+No elites on my route
+Your first escort quest
+Escort quests on your route?
+They start as soon as you accept, so I always ask before one begins.
+Yes
+Always with a warning first
+Never routed
+Cooking and profession quests
+Your first cooking or profession quest
+Profession quests too?
+They cost time and materials, and raise your skill.
+Route them in
+Only cooking
+Food is always useful
+Your first battleground or PvP quest
+PvP quests on your route?
+They send you into battlegrounds or contested ground.
+Plan them in
+Stay with normal quests
+Repeatable quests
+Your first repeatable quest
+Hand these in for reputation?
+You can repeat this one. I can route turn-ins like it.
+When it is on the way
+Holiday quests
+A holiday begins
+A holiday is on. Want its quests?
+Its quests are only here for a few days.
+Do the event now
+Just for now, then back to your mode
+Mix them in
+When they are on the way
+The mode button still has them
+Your spec
+Your first choice of rewards
+Which spec are you playing?
+You pick it, I don't guess. With it I can mark the best reward and find you upgrades.
+Upgrades
+Somebody sells an upgrade for you
+There is an upgrade here. Should I look out for those?
+I compare what vendors and quests offer with what you wear.
+Yes, take me to them
+Worth a short detour
+Only on the way
+No extra walking
+I find my own gear
+Scores on item tooltips
+You compare two items
+Keep the score on item tooltips?
+One line that says how much better or worse it is for you.
+On every item
+Keep tooltips clean
+Flights
+Your first flight master
+Should I take flights for you?
+When the route says fly, I can pick the place as soon as you talk to a flight master.
+One click and you are off
+I pick the flight
+The route still plans with them
+No flights
+Walk everywhere
+Your hearthstone
+An innkeeper asks about your home
+Can I plan with your hearthstone?
+I use it where it saves the most walking, and tell you when to set a new home.
+Plan with it
+I keep it for myself
+The world map
+You open the world map
+What do you want to see on the map?
+Your route is on it already. You can have more, or less.
+Route and objectives
+Where to go and what to do there
+Every quest too
+Also those I would skip
+Only the next steps
+A quiet map
+Zone by zone
+The last quests of a zone
+Finish this zone before moving on?
+Only a few quests are left here, and the next steps lead somewhere else.
+Finish it first
+Best first
+Go where it pays
+Herbs and ore
+You can gather
+Gather along the way?
+You have a gathering skill. I can lead you past herbs and ore that lie close to your route.
+Short bends only
+Just quests
+You open a profession
+Want a plan from here to 300?
+Step by step, the fast way or the cheap way, with a shopping list for every step.
+Fewest crafts
+Least gold
+You find a library book
+Collect these books?
+There are more of them, and a librarian who pays for each set.
+Pick them up on the way
+Leave them
+You come near a secret
+Secrets on your route?
+Hidden quest chains and collectibles, solved ones only.
+When I'm close
+Somebody sells a pet
+Collect companions?
+I can take you past vendors with pets you don't have, when you can afford them.
+On the way
+Not for me
+New places
+You uncover new ground
+Uncover the whole map as you go?
+Every new place gives a little experience.
+Short bends to new places
+Only where quests go
+Rares on the map
+You meet a rare
+Show rares on the map?
+With what they drop.
+On the world map
+Dungeon quests
+A dungeon is in reach
+Plan dungeons in?
+Their quests give good gear but need a group. I can collect them before you go.
+Collect the quests first
+Only when I ask
+They are on the Dungeons page
+Inside a dungeon
+You enter your first dungeon
+Guide you through?
+Bosses in order, your quests, the loot that is better for you, and the time.
+Yes, all of it
+The full window
+Small, at the top
+I know the way
+Follow the party leader
+Follow your leader's route?
+You both see the same steps in the same order.
+Always ask
+In every party whose leader uses Questicus
+Never
+Keep my own route
+The guide tucked away
+You close the guide
+Where should it go?
+A click on the small thing brings the guide back. You can drag it to any edge, or anywhere.
+At any side of the screen
+Anywhere
+On top of the quest tracker
+Where the guide stands
+The guide in fights
+After a few fights
+Make way in fights?
+I can tuck the guide away when a fight starts and bring it back after.
+By itself
+It stays
+The guide's place
+You move the guide again
+Lock it here?
+So a stray click doesn't move it.
+Lock it
+Options, General unlocks it
+I move it a lot
+The page icons
+You click your first page icon
+Where do you want these icons?
+They are the pages of the big window.
+In the guide
+A row under the title
+Beside it
+A column as long as the guide
+On mouse-over
+Hidden until then
+Which quests to take, in which order, and when to fly, train or hand in.
+Your gear
+Which reward to pick, and where the next upgrade for your spec is.
+Bosses in order, your quests inside, and the loot that's better for you.
+Everything else
+Professions, reputation, secrets, attunements and what to do at level 60.
+I ask as you go
+Your first flight master, your first dungeon, your first choice of rewards: each time one short question, and then I do it your way.
+I learn how you play
+How fast you travel and fight, and how long your quests really take. Your route is planned with your numbers, not with an average.
+Nothing by itself
+I never click, buy or change anything unless you said so. Every question can be put off or turned down.
+Got it wrong?
+Every answer has an Undo. Later you find them all on the Setup page: click Menu at the top of the guide, then Setup. Or type /qc setup.
+New names
+Speedrun is Fast now, Balanced is Steady, Completionist is Everything. The button beside Questicus' name swaps them.
+Where it all is
+Click Menu at the top of the guide, then Setup. Or type /qc setup.
+Look
+EllesmereUI's look
+A theme of Questicus
+See-through
+Size
+Solid
+A little
+A lot
+Borders
+Corners
+everything Questicus can ask you, and your answers
+the same as /qc setup
+Quests up to this many levels above you
+And this many levels below you
+Any XP
+Everything that still gives experience.
+Experience
+Low
+Top priority
+High
+Route me to them
+Quests and vendors with upgrades get a higher priority.
+Show upgrades, but never detour for them.
+Don't bother
+Solo only
+Skip quests with elite targets or elites around the objectives.
+Easy elites
+Elite quests you can solo or duo near your level.
+Group quests
+Include elite group quests.
+Breadcrumb quests (the ones that send you to a new place)
+Skip
+When useful
+Take them when the route goes there anyway.
+All of them
+New quests
+Quest the zone I'm in first
+The quests of the zone you're in come before moving on to the next one.

@@ -1,0 +1,12 @@
+diff --git a/Questicus/WorldMap/Map/Welcome.lua b/Questicus/WorldMap/Map/Welcome.lua
+index 8cb4d92..31eab4d 100644
+--- a/Questicus/WorldMap/Map/Welcome.lua
++++ b/Questicus/WorldMap/Map/Welcome.lua
+@@ -72,6 +72,7 @@ local boot = CreateFrame("Frame")
+ boot:RegisterEvent("PLAYER_LOGIN")
+ boot:SetScript("OnEvent", function(self)
+ 	self:UnregisterEvent("PLAYER_LOGIN")
++	if _G.Questicus and _G.Questicus.off then return end   -- (Questicus: a bank alt, everything is off)
+ 	if mod.db.presetAsked == nil then mod.db.presetAsked = not mod.fresh end
+ 	if mod.db.presetAsked then return end
+ 	EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", function()

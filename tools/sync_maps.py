@@ -132,6 +132,7 @@ local Q = Questicus
 if _G.OpenMapAPI or _G.OpenMap then          -- (the standalone OpenMap addon loaded first)
   Q.mapStandalone = true
   Q.After(8, function()
+    if Q.off then return end
     Q:Print("Questicus Maps (the world map) is built into Questicus now - disable or delete the OpenMap addon to use it")
   end)
 end

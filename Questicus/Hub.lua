@@ -412,7 +412,7 @@ local function railButton(i)
   b.icon:SetAllPoints()
   b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   T.RoundIcon(b.icon, b.edge)
-  b:SetScript("OnClick", function(s) GameTooltip:Hide(); HB.Flip2(s.key) end)
+  b:SetScript("OnClick", function(s) GameTooltip:Hide(); HB.Flip2(s.key); Q.Ask.Icon() end)
   b:SetScript("OnEnter", function(s)
     s.icon:SetAlpha(1)
     if s.icon.SetDesaturation then s.icon:SetDesaturation(0) end

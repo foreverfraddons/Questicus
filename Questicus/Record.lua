@@ -764,7 +764,7 @@ end)
 
 -- the soft-targeted object (Soft.lua finds it): its spot, name and the skill it needs
 local objAcc = 0
-local objFrame = CreateFrame("Frame")
+local objFrame = Q.Worker()
 objFrame:SetScript("OnUpdate", function(_, el)
   objAcc = objAcc + el
   if objAcc < 1 then return end

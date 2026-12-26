@@ -57,7 +57,7 @@ function TK.InTracker() return on and TK.Style() == "tracker" end
 function TK.Now(short)
   local s = P.steps and P.steps[GD.focus or 1]
   local out = { icon = Q.MEDIA .. "icon", step = s }
-  if not (Q.char and Q.char.surveyDone) then out.text = L["Answer a few questions to start."]
+  if not (Q.char and Q.char.surveyDone) then out.text = L["Pick how you want to level to start."]
   elseif P.Paused() then out.text = L["Route paused."]
   elseif Q.Today and Q.Today.On() then out.text = L["What would you like to do today?"]
   elseif not s then out.text = L["No quests to route right now."]
@@ -708,8 +708,8 @@ local function rest() TK.When("city", IsResting and IsResting() and true or fals
 Q:On("PLAYER_UPDATE_RESTING", rest)
 Q:On("PLAYER_ENTERING_WORLD", function() Q.After(2, rest) end)
 if WorldMapFrame and WorldMapFrame.HookScript then
-  WorldMapFrame:HookScript("OnShow", function() TK.When("map", true) end)
-  WorldMapFrame:HookScript("OnHide", function() TK.When("map", false) end)
+  WorldMapFrame:HookScript("OnShow", function() if not Q.off then TK.When("map", true) end end)
+  WorldMapFrame:HookScript("OnHide", function() if not Q.off then TK.When("map", false) end end)
 end
 
 -- ------------------------------------------------------------------ a new step: a quick look for 5 seconds
@@ -732,7 +732,7 @@ local CMD = "QUESTICUS_TUCK"
 _G["BINDING_NAME_" .. CMD] = "Tuck the guide away / bring it back"
 -- (in your language once the language pack is there)
 Q:On("PLAYER_LOGIN", function() _G["BINDING_NAME_" .. CMD] = L["Tuck the guide away / bring it back"] end)
-function Questicus_Tuck() TK.Toggle() end
+function Questicus_Tuck() if not Q.off then TK.Toggle() end end
 function TK.Key()
   local k = GetBindingKey and GetBindingKey(CMD)
   return k and (GetBindingText and GetBindingText(k) or k) or nil

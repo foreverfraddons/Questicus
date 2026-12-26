@@ -397,7 +397,7 @@ function GR.Find(most)
   end
   return out
 end
-local driver = CreateFrame("Frame")
+local driver = Q.Worker()
 GR.driver = driver
 driver:Hide()
 driver:SetScript("OnUpdate", function(self)
@@ -594,7 +594,7 @@ function GR.Tick()
 end
 do
   local acc, n = 0, 0
-  local f = CreateFrame("Frame")
+  local f = Q.Worker()
   GR.ticker = f
   f:SetScript("OnUpdate", function(_, el)
     acc = acc + (el or 0)

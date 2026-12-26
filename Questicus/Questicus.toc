@@ -29,7 +29,6 @@ Planner.lua
 Order.lua
 Books.lua
 Collectibles.lua
-Survey.lua
 Guide.lua
 Icons.lua
 Spots.lua
@@ -80,6 +79,10 @@ RunOut.lua
 Hub.lua
 Slide.lua
 Tuck.lua
+Setup.lua
+Ask.lua
+First.lua
+StatPick.lua
 TuckRun.lua
 MapBar.lua
 HubPages.lua
@@ -97,6 +100,7 @@ Attune.lua
 ClassNeeds.lua
 HubPages3.lua
 HubMode.lua
+HubSetup.lua
 Complete.lua
 Layout.lua
 Ellesmere.lua

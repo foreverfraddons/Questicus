@@ -324,7 +324,7 @@ A.Refresh = A.Update
 function A:Preview() end        -- (layout mode: EverArrow's own windows are moved in EverArrow's layout mode)
 
 -- the target moves as you go (the nearest open spot of a kill / collect step): checked a few times a second
-local ticker = CreateFrame("Frame")
+local ticker = Q.Worker()
 local acc = 0
 ticker:SetScript("OnUpdate", function(_, el)
   acc = acc + el

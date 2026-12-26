@@ -1,0 +1,12 @@
+diff --git a/Questicus/WorldMap/Map/Launcher.lua b/Questicus/WorldMap/Map/Launcher.lua
+index 94da1ad..d509439 100644
+--- a/Questicus/WorldMap/Map/Launcher.lua
++++ b/Questicus/WorldMap/Map/Launcher.lua
+@@ -133,6 +133,7 @@ local boot = CreateFrame("Frame")
+ boot:RegisterEvent("PLAYER_LOGIN")
+ boot:SetScript("OnEvent", function(self)
+ 	self:UnregisterEvent("PLAYER_LOGIN")
++	if _G.Questicus and _G.Questicus.off then return end   -- (Questicus: a bank alt, everything is off)
+ 	if mod.db and mod.db.enabled then
+ 		mod.RefreshLauncher()
+ 		RegisterBroker()

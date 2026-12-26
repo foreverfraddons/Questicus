@@ -484,7 +484,7 @@ local function build()
   check(p, "Show the minimap button", function() return not db.minimap.hide end,
     function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
   buttons(p, {
-    { "Setup questions again", 160, function() frame:Hide(); Q.Survey:Show() end, "Answer the setup questions again: play style, quests, gear, helpers." },
+    { "Setup", 100, function() Q.Hub.Show("setup") end, "Everything Questicus can ask you, and your answers (also /qc setup)." },
     { "Rebuild route", 110, function() Q.Planner:Build() end, "Works the route out again now." },
     { "Unskip all", 90, function() SlashCmdList.QUESTICUS("unskip") end, "Brings back every quest and step you skipped." },
   })
@@ -897,7 +897,7 @@ local function build()
   wnote:SetWidth(440)
   wnote:SetJustifyH("LEFT")
   p.y = p.y - 28
-  buttons(p, { { "Back to defaults", 130, function() G.ResetWeights(roleNow()); refreshWeights() end,
+  buttons(p, { { "Stats and weapons", 150, function() Q.StatPick.Show() end, "Which stats matter most to you, and the weapon types you actually use. Upgrades and quest rewards follow this." }, { "Back to defaults", 130, function() G.ResetWeights(roleNow()); refreshWeights() end,
     "Forget your own weights for this role and use the defaults again." } })
   refresh[#refresh + 1] = refreshWeights
 

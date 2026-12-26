@@ -471,7 +471,7 @@ kind("toys", "Toys", ICONS .. "INV_Misc_Gift_02", "Fun things that stay in your 
 function CP.Who() return (Q.player.class or "") .. (Q.player.faction or "") .. tostring(Q.player.race) end
 local result                   -- { [key] = { rows, done, total, part } , part = all of it }
 local job, stale, from = nil, true, 0
-local runner = CreateFrame("Frame")
+local runner = Q.Worker()
 runner:Hide()
 local BUDGET = 3               -- (ms a frame)
 local clock = debugprofilestop or function() return (GetTime and GetTime() or 0) * 1000 end

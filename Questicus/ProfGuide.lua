@@ -704,6 +704,7 @@ local W, H = 500, 580
 local rows, nRow, y = {}, 0, 0
 local open = {}                          -- steps unfolded by a click (the first one always is)
 PG.line = nil                            -- the profession shown
+function PG.Has(id) return NAME[id] ~= nil end
 function PG.Method() return Q.prefs.profMethod == "cheap" and "cheap" or "fast" end
 -- your professions first: { line, skill, max }
 -- yours: { { profession, skill, cap }, ... }, { [profession] = skill }

@@ -132,7 +132,7 @@ local function measure()
   end
 end
 -- (measured a few ms a frame, never in a fight; when all of it is known the order is looked at again)
-local runner = CreateFrame("Frame")
+local runner = Q.Worker()
 RG.Runner = runner
 runner:Hide()
 runner:SetScript("OnUpdate", function(self)

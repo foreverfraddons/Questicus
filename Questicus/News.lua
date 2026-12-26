@@ -122,7 +122,7 @@ local function afterLogin()
   local seen = Q.db.newsSeen
   if seen == Q.version then return end
   -- not over the setup questions: once they're answered (checked again every few seconds)
-  local sv = _G.QuesticusSurvey
+  local sv = _G.QuesticusWelcome
   if not (Q.char and Q.char.surveyDone) or (sv and sv.IsShown and sv:IsShown()) then
     Q.After(3, afterLogin)
     return

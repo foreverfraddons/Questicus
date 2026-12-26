@@ -1192,7 +1192,7 @@ do
   GameTooltip:HookScript("OnHide", function()
     if not (panel and panel:IsShown()) then QS.tipItems = nil end
   end)
-  local watch = CreateFrame("Frame")
+  local watch = Q.Worker()
   local wasAlt = false
   watch:SetScript("OnUpdate", function()
     local alt = IsAltKeyDown and IsAltKeyDown()

@@ -102,7 +102,7 @@ function PT:Show()
 end
 
 -- keeps recording even with the window closed
-local ticker = CreateFrame("Frame")
+local ticker = Q.Worker()
 local acc = 0
 ticker:SetScript("OnUpdate", function(_, el)
   if not rec then return end

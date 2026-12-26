@@ -1742,7 +1742,7 @@ function P.CheckExplore(here)
 end
 do
   local acc = 0
-  local tick = CreateFrame("Frame")
+  local tick = Q.Worker()
   tick:SetScript("OnUpdate", function(_, el)
     acc = acc + (el or 0)
     if acc < 1.5 then return end
@@ -3052,7 +3052,7 @@ function P:Build()
   -- comes first, more softly: its quests before you move on, as long as it has some worth doing.
   -- Options > Questing "Quest the zone I'm in first", on unless turned off)
   P.zoneFocus, P.zoneHold = nil, nil
-  local firm = Q.prefs.allInZone or Q.prefs.style == "complete"
+  local firm = Q.prefs.allInZone or Q.prefs.style == "complete" and Q.prefs.stayInZone ~= false
   if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
@@ -3383,7 +3383,7 @@ Q:Command("routelog", "the last changes of your first route step and why (helps 
 end)
 
 -- replans while you play are built in slices; P:Build() itself stays immediate
-local driver = CreateFrame("Frame")
+local driver = Q.Worker()
 driver:Hide()
 driver:SetScript("OnUpdate", function(self)
   if not P.co then self:Hide(); return end
@@ -3480,7 +3480,7 @@ function P.WalkCheck()
   return false
 end
 do
-  local f = CreateFrame("Frame")
+  local f = Q.Worker()
   local acc = 0
   f:SetScript("OnUpdate", function(_, el)
     acc = acc + (el or 0)

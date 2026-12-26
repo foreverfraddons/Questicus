@@ -133,6 +133,7 @@ local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_LOGIN")
+	if _G.Questicus and _G.Questicus.off then return end   -- (Questicus: a bank alt, everything is off)
 	if mod.db and mod.db.enabled then
 		mod.RefreshLauncher()
 		RegisterBroker()

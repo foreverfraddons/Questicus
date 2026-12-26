@@ -37,6 +37,9 @@ Q.MEDIA = "Interface\\AddOns\\Questicus\\Media\\"
 -- ------------------------------------------------------------------ events
 local ev = CreateFrame("Frame")
 local handlers = {}
+-- a frame that works in the background: a bank alt switches all of them off (Q:Off)
+local workers = {}
+function Q.Worker() local f = CreateFrame("Frame"); workers[#workers + 1] = f; return f end
 function Q:On(event, fn)
   local list = handlers[event]
   if not list then
@@ -54,7 +57,18 @@ function Q:Fire(event, ...)
     if not ok then Q:Debug("error in " .. event .. ": " .. tostring(err)) end
   end
 end
-ev:SetScript("OnEvent", function(_, event, ...) Q:Fire(event, ...) end)
+ev:SetScript("OnEvent", function(_, event, ...)
+  Q:Fire(event, ...)
+  -- (a bank alt - user 2026-12-26: "completely disables questicus unless turned back on manually for that character")
+  if event == "ADDON_LOADED" and (...) == Q.name and QuesticusChar and QuesticusChar.bankAlt == true then Q:Off() end
+end)
+-- nothing of Questicus runs on this character: no event, no picture, no data loaded, no window. Only /qc asks (First.lua)
+function Q:Off()
+  Q.off = true
+  Q.Marks = false                        -- (EverArrow leaves the mark over your target to Questicus while this is there)
+  ev:UnregisterAllEvents()
+  for _, f in ipairs(workers) do f:UnregisterAllEvents(); f:SetScript("OnUpdate", nil); f:Hide() end
+end
 
 -- internal messages (not game events) use the same dispatcher
 Q.Send = Q.Fire
@@ -194,6 +208,7 @@ SLASH_QUESTICUS1, SLASH_QUESTICUS2 = "/questicus", "/qc"
 Q.commands = {}
 function Q:Command(name, help, fn) Q.commands[name] = { help = help, fn = fn } end
 SlashCmdList.QUESTICUS = function(msg)
+  if Q.off then Q.First.Bank() return end
   local cmd, rest = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = (cmd or ""):lower()
   local c = Q.commands[cmd]

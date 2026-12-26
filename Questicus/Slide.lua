@@ -399,7 +399,7 @@ function SL.Check()
   if win and win:IsShown() and SL.Docked() and not SL.drag and not guide() and chip() then jobs.glide = nil; SL.Place(win) end
 end
 if UIParent and UIParent.HookScript then UIParent:HookScript("OnShow", function() Q.After(0.1, function()
-  SL.Check(); SL.Follow()
+  if not Q.off then SL.Check(); SL.Follow() end
 end) end) end
 -- the guide moved, grew, came back: along with it; anew = the side may change
 function SL.Follow(anew)

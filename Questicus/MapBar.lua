@@ -383,6 +383,7 @@ local function build()
 end
 
 function MB.Refresh()
+  if Q.off then return end
   if not (WorldMapFrame and WorldMapFrame.ScrollContainer) then return end
   if not WorldMapFrame:IsShown() then return end
   if not bar then build() end

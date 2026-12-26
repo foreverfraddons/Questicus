@@ -40,7 +40,7 @@ local function same()
   local ok, n = pcall(C_AuctionHouse.GetNumReplicateItems)
   return ok and not Q.Secret(n) and n == job.total
 end
-local worker = CreateFrame("Frame")
+local worker = Q.Worker()
 worker:Hide()
 local function finish()
   local j = job

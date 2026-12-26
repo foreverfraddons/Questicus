@@ -224,6 +224,7 @@ local function entries()
   add({ title = P.Paused() and "Go on" or "Pause", icon = "Interface\\Icons\\Spell_Nature_TimeStop", fn = function() P.SetPaused(not P.Paused()) end })
   add({ title = "Clean up quest log", icon = "Interface\\Icons\\INV_Misc_Broom_01", fn = function() Q.Cleanup:Show() end })
   add({ head = "Settings" })
+  add({ title = "Setup", icon = "Interface\\Icons\\INV_Misc_Note_01", fn = function() Q.Hub.Show("setup") end })
   add({ title = "Options", icon = "Interface\\Icons\\INV_Misc_Gear_01", fn = function() if Q.ShowOptions then Q:ShowOptions() end end })
   add({ title = Q.Guide.IconsOn() and "Hide the icons up here" or "Show the icons up here", icon = "Interface\\Icons\\INV_Misc_Eye_01",
     fn = function() Q.db.guide.icons = not Q.Guide.IconsOn(); Q.Guide:Refresh() end })

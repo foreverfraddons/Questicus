@@ -453,7 +453,7 @@ local function seeTarget()
   targetAlive = not dead
 end
 -- (the target's health only: UNIT_HEALTH for every unit fires all the time in a group)
-local tf = CreateFrame("Frame")
+local tf = Q.Worker()
 tf:RegisterEvent("PLAYER_TARGET_CHANGED")
 if not (tf.RegisterUnitEvent and pcall(tf.RegisterUnitEvent, tf, "UNIT_HEALTH", "target")) then tf:RegisterEvent("UNIT_HEALTH") end
 tf:SetScript("OnEvent", function(_, event, unit)
@@ -466,6 +466,7 @@ local function questItem(id)
   return ok and cls == 12                                         -- (item class 12: Quest)
 end
 local function usedFromBag(bag, slot)
+  if Q.off then return end
   local C = C_Container
   local f = (C and C.GetContainerItemID) or _G.GetContainerItemID
   local ok, id = false, nil
@@ -476,6 +477,7 @@ if UseContainerItem then hooksecurefunc("UseContainerItem", usedFromBag) end
 if C_Container and C_Container.UseContainerItem then hooksecurefunc(C_Container, "UseContainerItem", usedFromBag) end
 if UseItemByName then
   hooksecurefunc("UseItemByName", function(item)
+    if Q.off then return end
     local ok, id = false, nil
     if C_Item and C_Item.GetItemInfoInstant then ok, id = pcall(C_Item.GetItemInfoInstant, item) end
     if ok and questItem(id) then lastItemUse = GetTime() end
@@ -839,7 +841,7 @@ function SP.Kick()
 end
 
 local acc = 0
-local f = CreateFrame("Frame")
+local f = Q.Worker()
 f:SetScript("OnUpdate", function(_, el)
   acc = acc + el
   if acc < 0.5 then return end

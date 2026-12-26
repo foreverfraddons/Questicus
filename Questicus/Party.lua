@@ -808,7 +808,7 @@ Q:On("PARTY_LEADER_CHANGED", function() Q.Throttle("partysync", 1, roster) end)
 Q:On("QC_READY", function() Q.After(5, roster) end)
 
 -- following: ask for the route again now and then (the leader may have reloaded and forgotten you)
-local tick = CreateFrame("Frame")
+local tick = Q.Worker()
 local acc = 0
 tick:SetScript("OnUpdate", function(_, el)
   acc = acc + el

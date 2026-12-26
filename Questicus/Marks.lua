@@ -301,6 +301,7 @@ end
 
 -- tooltip line on units we mark (modern tooltip API; never in combat, never on forbidden tooltips)
 local function tipLine(tt)
+  if Q.off then return end
   if (Q.CollectOnly and Q.CollectOnly()) then return end        -- collection mode: Questicus adds nothing
   if not tt or (tt.IsForbidden and tt:IsForbidden()) or (InCombatLockdown and InCombatLockdown()) then return end
   local ok, _, unit = pcall(tt.GetUnit, tt)

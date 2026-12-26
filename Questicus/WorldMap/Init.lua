@@ -87,6 +87,7 @@ boot:SetScript("OnEvent", function(self, event, name)
 		ns:InitDB()
 		self:UnregisterEvent("ADDON_LOADED")
 	elseif event == "PLAYER_LOGIN" then
+		if _G.Questicus and _G.Questicus.off then return end   -- (Questicus: a bank alt, everything is off)
 		local t0 = debugprofilestop and debugprofilestop()
 		ns:EnableModules()
 		if t0 then ns.loadMs.login = debugprofilestop() - t0 end

@@ -11,7 +11,7 @@ Q.Modes = MO
 
 -- what belongs to a mode. The first column of every mode has all of them
 MO.KEYS = { "style", "unguided", "levelRange", "levelBelow", "gray", "breadcrumbs", "allInZone", "stayInZone", "repeatable", "rep", "elite", "dungeons", "gear", "xp",
-  "gold", "collectibles", "escort", "cooking", "profQuests", "seasonal", "pvp", "explore", "books", "secrets", "companions" }
+  "gold", "collectibles", "escort", "cooking", "profQuests", "seasonal", "pvp", "explore", "books", "secrets", "companions", "classQuests", "forever", "legacy" }
 local function base(o, from)
   local t = {}
   for k, v in pairs(from) do t[k] = v end
@@ -20,7 +20,7 @@ local function base(o, from)
 end
 local STEADY = { style = "balanced", unguided = false, levelRange = 2, levelBelow = 0, gray = false, breadcrumbs = "useful", allInZone = false, stayInZone = true,
   repeatable = false, rep = false, elite = "solo", dungeons = false, gear = "route", xp = 3, gold = 2, collectibles = false, escort = true, cooking = true,
-  profQuests = false, seasonal = false, pvp = false, explore = false, books = false, secrets = false, companions = false }
+  profQuests = false, seasonal = false, pvp = false, explore = false, books = false, secrets = false, companions = false, classQuests = true, forever = true, legacy = true }
 MO.BASE = {
   fast = base({ style = "speed", levelRange = 3, elite = "some", gear = "onway", gold = 1, escort = false, cooking = false }, STEADY),
   steady = STEADY,
@@ -73,6 +73,15 @@ local function cfg()
   end
   local m = c.modes
   m.set, m.own, m.no = m.set or {}, m.own or {}, m.no or 0
+  -- (these three were one setting for every mode before: turned off, they start turned off in all of them)
+  if not m.three then
+    m.three = true
+    local keys = { "fast", "steady", "all", "mine" }
+    for _, o in ipairs(m.own) do keys[#keys + 1] = o.key end
+    for _, k in ipairs({ "classQuests", "forever", "legacy" }) do
+      if Q.prefs[k] == false then for _, key in ipairs(keys) do if key ~= m.cur then m.set[key] = m.set[key] or {}; if m.set[key][k] == nil then m.set[key][k] = false end end end end
+    end
+  end
   return m
 end
 MO.Cfg = cfg
@@ -104,15 +113,17 @@ function MO.Base(key)
   if type(b) == "table" then return b end
   return MO.BASE[o.from] or STEADY
 end
+-- (a setting that came with a later version isn't in an own mode made before)
+local function came(key, k) local v = MO.Base(key)[k]; if v == nil then v = STEADY[k] end return v end
 -- a setting of a mode, and is it changed from how it came
 function MO.Get(key, k)
   if key == MO.Cur() then return live(k) end
   local s = cfg().set[key]
   local v = s and s[k]
-  if v == nil then v = MO.Base(key)[k] end
+  if v == nil then v = came(key, k) end
   return v
 end
-function MO.Changed(key, k) return MO.Get(key, k) ~= MO.Base(key)[k] end
+function MO.Changed(key, k) return MO.Get(key, k) ~= came(key, k) end
 function MO.Changes(key)
   local n = 0
   for _, k in ipairs(MO.KEYS) do if MO.Changed(key, k) then n = n + 1 end end
@@ -145,13 +156,13 @@ end
 local function store()
   local c, key = cfg(), MO.Cur()
   local s = {}
-  for _, k in ipairs(MO.KEYS) do local v = live(k); if v ~= MO.Base(key)[k] then s[k] = v end end
+  for _, k in ipairs(MO.KEYS) do local v = live(k); if v ~= came(key, k) then s[k] = v end end
   c.set[key] = next(s) and s or nil
 end
 local function apply(key)
   local c = cfg()
-  local s, b = c.set[key] or {}, MO.Base(key)
-  for _, k in ipairs(MO.KEYS) do local v = s[k]; if v == nil then v = b[k] end Q.prefs[k] = v end
+  local s = c.set[key] or {}
+  for _, k in ipairs(MO.KEYS) do local v = s[k]; if v == nil then v = came(key, k) end Q.prefs[k] = v end
   c.cur, c.set[key] = key, nil
   if not Q.prefs.unguided then c.last = key end
 end
@@ -216,7 +227,7 @@ function MO.Reset(key)
   local c = cfg()
   c.set[key] = nil
   if key == MO.Cur() then
-    for _, k in ipairs(MO.KEYS) do Q.prefs[k] = MO.Base(key)[k] end
+    for _, k in ipairs(MO.KEYS) do Q.prefs[k] = came(key, k) end
     tell()
   else Q:Send("QC_MODE_CHANGED") end
 end

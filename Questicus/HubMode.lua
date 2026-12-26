@@ -11,6 +11,9 @@ local floor, max = math.floor, math.max
 local PICKS = {
   { "style", "Slow quests", { { "speed", "Only quick ones", "Only quests that are worth the walk." }, { "balanced", "Leave out the slowest" }, { "complete", "Take them all" } } },
   { "levelRange", "Quests up to this many levels above you", { { 1, "+1" }, { 2, "+2" }, { 3, "+3" }, { 4, "+4" } } },
+  { "levelBelow", "And this many levels below you", { { 0, "Any XP", "Everything that still gives experience." }, { 2, "-2" }, { 3, "-3" }, { 5, "-5" }, { 8, "-8" } } },
+  { "xp", "Experience", { { 1, "Low" }, { 2, "Normal" }, { 3, "Top priority" } } },
+  { "gold", "Gold", { { 1, "Low" }, { 2, "Normal" }, { 3, "High" } } },
   { "gear", "Detour for an upgrade", { { "route", "Route me to them", "Quests and vendors with upgrades get a higher priority." }, { "onway", "Only on the way", "Show upgrades, but never detour for them." }, { "off", "Don't bother" } } },
   { "elite", "Elite quests", { { "solo", "Solo only", "Skip quests with elite targets or elites around the objectives." }, { "some", "Easy elites", "Elite quests you can solo or duo near your level." }, { "group", "Group quests", "Include elite group quests." } } },
   { "breadcrumbs", "Breadcrumb quests (the ones that send you to a new place)", { { "skip", "Skip" }, { "useful", "When useful", "Take them when the route goes there anyway." }, { "all", "All of them" } } },
@@ -27,11 +30,14 @@ local TICKS = {
   { "explore", "Explore the whole zone along the way", "Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)." },
   { "repeatable", "Repeatable quests and reputation turn-ins" },
   { "rep", "Prefer quests with reputation rewards" },
+  { "classQuests", "Class quests (spells, class items)" },
   { "profQuests", "Profession quests" },
   { "cooking", "Cooking and recipe quests", "Off: skipped unless a chain needs them for gear or a dungeon (the step says why)." },
   { "escort", "Escort quests", "Off: never on your route (unless you add one yourself, or it's a dungeon quest in dungeon mode)." },
   { "seasonal", "Holiday / seasonal quests" },
   { "pvp", "PvP and battleground quests", "Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands and other PvP quests. Off by default." },
+  { "forever", "WoW Forever's new zones and quests" },
+  { "legacy", "Classic (legacy) zones and routes" },
   { "collectibles", "Show rares and notable drops on the map" },
 }
 MO.PICKS, MO.TICKS = PICKS, TICKS

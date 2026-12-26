@@ -216,7 +216,7 @@ Q:On("QC_TARGET_CHANGED", soon)
 Q:On("BAG_UPDATE_COOLDOWN", function() QI:Cooldown() end)
 Q:On("PLAYER_REGEN_ENABLED", function() QI.Drop(); if QI.pending then QI.pending = nil; QI:Refresh() end end)
 -- walking into / out of an objective area
-local tick = CreateFrame("Frame")
+local tick = Q.Worker()
 local acc = 0
 tick:SetScript("OnUpdate", function(_, el)
   acc = acc + el

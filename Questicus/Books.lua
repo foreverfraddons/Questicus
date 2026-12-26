@@ -79,6 +79,7 @@ function B.Carried(b)
   if P and P.bagSet then return P.bagSet[b.item] == true end
   return count(b.item) > 0
 end
+function B.AnyCarried() for _, b in ipairs(build()) do if B.Carried(b) and not B.Done(b) then return true end end return false end
 function B.Banked(b) return Q.char and Q.char.bank and Q.char.bank[b.item] == true or false end
 function B.Done(b, st) return (st and st.done and st.done[b.quest]) or QS.done[b.quest] or false end
 -- books handed in so far
