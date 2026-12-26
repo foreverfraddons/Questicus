@@ -3319,4 +3319,5 @@ QuesticusLocales.zhTW = {
   ["the same as /qc setup"] = "與 /qc setup 相同",
   ["Your settings and your look stay exactly as they are. If you like, I ask about things the next time you run into them."] = "你的設定和外觀完全保持原樣。如果你愿意，下次遇到時我再問。",
   ["Not picked yet"] = "還沒選",
+  ["an hour"] = "每小時",
 }

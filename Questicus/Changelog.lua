@@ -20,6 +20,7 @@ Q.Changelog = {
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
     changed = {
+      "Economy: a place that brings less than a gold an hour shows it in silver and copper instead of 0.",
       "Objective pop-ups: the game's own yellow line at the top of the screen (\"Wolf slain: 3/8\") stays away while Questicus shows its card, so you see each step once. With the pop-ups off, the game's lines are back.",
       "The icon bar beside the guide is always exactly as long as the guide, and the one that comes up on mouse-over exactly as wide. The icons spread over it and grow and shrink with it, also while you drag the guide's corner.",
       "Pause and Stop clear EverArrow too: the arrow goes and nothing leads by itself, also not the quest the game tracks. It waits until you pick something: click a quest, put a pin on the map, type /way or start a route in EyeKneed.",

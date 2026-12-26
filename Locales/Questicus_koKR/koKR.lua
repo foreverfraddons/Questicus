@@ -3319,4 +3319,5 @@ QuesticusLocales.koKR = {
   ["the same as /qc setup"] = "/qc setup과 같음",
   ["Your settings and your look stay exactly as they are. If you like, I ask about things the next time you run into them."] = "설정과 모양은 그대로입니다. 원하시면 다음에 마주칠 때 물어보겠습니다.",
   ["Not picked yet"] = "아직 고르지 않음",
+  ["an hour"] = "시간당",
 }

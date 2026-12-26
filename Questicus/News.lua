@@ -117,6 +117,11 @@ function N:Show(since, title)
   win:Show()
 end
 
+-- are the notes open, or do they still come at this login? (First.lua, Q:SetupBusy)
+function N.Coming()
+  if win and win:IsShown() then return true end
+  return (Q.db.newsSeen ~= Q.version and not Q.db.newsOff and Q.char.surveyDone) and true or false
+end
 -- first login after an update: the notes for every version you haven't seen
 local function afterLogin()
   local seen = Q.db.newsSeen

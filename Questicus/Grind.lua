@@ -624,7 +624,7 @@ local function coin(c)
   c = floor(c + 0.5)
   local g, s = floor(c / 10000), floor(c / 100) % 100
   if g > 0 then return L("%dg %ds", g, s) end
-  return L("%ds", s)
+  return s > 0 and L("%ds", s) or L("%dc", c)
 end
 local function zoneOf(s)
   local z = D:ZoneAt(s.i, s.x, s.y)

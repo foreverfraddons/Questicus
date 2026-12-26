@@ -3319,4 +3319,5 @@ QuesticusLocales.zhCN = {
   ["the same as /qc setup"] = "与 /qc setup 相同",
   ["Your settings and your look stay exactly as they are. If you like, I ask about things the next time you run into them."] = "你的设置和外观完全保持原样。如果你愿意，下次遇到时我再问。",
   ["Not picked yet"] = "还没选",
+  ["an hour"] = "每小时",
 }

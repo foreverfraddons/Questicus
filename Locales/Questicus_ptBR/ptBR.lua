@@ -3319,4 +3319,5 @@ QuesticusLocales.ptBR = {
   ["the same as /qc setup"] = "o mesmo que /qc setup",
   ["Your settings and your look stay exactly as they are. If you like, I ask about things the next time you run into them."] = "Suas configurações e aparência ficam exatamente como estão. Se quiser, pergunto sobre as coisas na próxima vez que você encontrar cada uma.",
   ["Not picked yet"] = "Ainda não escolhida",
+  ["an hour"] = "por hora",
 }

@@ -259,6 +259,7 @@ end
 
 -- ------------------------------------------------------------------ at login
 function F.Start()
+  F.begun = true
   if Q.off or Q.CollectOnly and Q.CollectOnly() then return end
   local ch, db = Q.char, Q.db
   -- (a language pack that is turned off: asked once for the account)
@@ -279,8 +280,18 @@ function F.Start()
   if db.surveyNever then if not Q.Setup.TakeLike() then Q.Setup.SetOften("none") end return F.Done() end
   F.Next()
 end
+-- for other addons whose own first steps come after ours (EyeKneed, R-11): are the first pages, the layout editor or "What's new" open or
+-- still to come at this login? Closed or skipped: no. The questions as you play don't count
+function Q:SetupBusy()
+  if Q.off then return false end
+  if not (Q.db and Q.char and F.begun) then return true end
+  return F.Busy() or Q.News.Coming() or Q.Layout ~= nil and Q.Layout:Active() or false
+end
+-- (the database could not even be loaded: nothing comes any more)
+Q:On("PLAYER_LOGIN", function() Q.After(10, function() if not F.wait and not Q.Data:Ready() then F.begun = true end end) end)
 Q:On("QC_READY", function(ok)
   -- (nothing asks until this is through)
+  if not ok then F.begun = true end
   if ok then Q.After(3, function() if not (InCombatLockdown and InCombatLockdown()) then F.Start() else F.wait = true end end) end
 end)
 Q:On("PLAYER_REGEN_ENABLED", function() if F.wait then F.wait = nil; Q.After(1, F.Start) end end)

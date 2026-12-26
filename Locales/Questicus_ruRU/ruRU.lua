@@ -3319,4 +3319,5 @@ QuesticusLocales.ruRU = {
   ["the same as /qc setup"] = "то же, что /qc setup",
   ["Your settings and your look stay exactly as they are. If you like, I ask about things the next time you run into them."] = "Ваши настройки и вид остаются точно как были. Если хотите, я спрошу о разных вещах, когда они встретятся в следующий раз.",
   ["Not picked yet"] = "Ещё не выбрано",
+  ["an hour"] = "в час",
 }

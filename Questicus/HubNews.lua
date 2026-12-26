@@ -332,10 +332,10 @@ local function bestTab(c, w, y, st)
     local r = l[i]
     c:Card(0, yy, lw, 46, { sel = r == cur, fn = function() st.best = r.key; HB.canvasTop(); HB.Refresh() end, tip = { r.title } })
     c:Icon(8, yy + 8, 30, ICONS .. (r.e and ECO_ICON[r.e.kind] or "INV_Sword_04"), true)
-    c:Text(48, yy + 8, lw - 118, r.title, 12, "gold")
-    c:Text(48, yy + 25, lw - 118, r.sub, 12, "dim")
-    c:Text(lw - 10, yy + 8, 62, r.e and goldText(r.e.gold) or ("%.0f"):format(r.g), 14, "text", { right = true })
-    c:Text(lw - 10, yy + 26, 62, L["gold/h"], 12, "dim", { right = true })
+    c:Text(48, yy + 8, lw - 154, r.title, 12, "gold")
+    c:Text(48, yy + 25, lw - 154, r.sub, 12, "dim")
+    c:Text(lw - 10, yy + 8, 100, r.e and goldText(r.e.gold) or GR.Coin(r.s.cph), 14, "text", { right = true })
+    c:Text(lw - 10, yy + 26, 100, r.e and L["gold/h"] or L["an hour"], 12, "dim", { right = true })
     yy = yy + 50
   end
   local x, dw = lw + 12, w - lw - 12
