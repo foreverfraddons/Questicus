@@ -191,8 +191,7 @@ local function round()
     if not self.moving then return end
     self.moving = false
     self:StopMovingOrSizing()
-    local p, _, _, x, y = self:GetPoint()
-    TK.Cfg().runRound = { p, x, y }
+    TK.Cfg().runRound = T.PlaceOf(self) or TK.Cfg().runRound
     self:Place()
   end
   -- a piece of the ring for each boss, small discs close together

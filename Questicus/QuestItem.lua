@@ -130,7 +130,7 @@ local function build()
   btn:SetAttribute("type", "item")
   btn:SetAttribute("shift-type1", "macro")      -- Shift-drag moves it without using the item
   btn:SetAttribute("shift-macrotext1", "")
-  local at = Q.db.questItem and Q.db.questItem.at
+  local at = Q.T.GoodPlace(Q.db.questItem and Q.db.questItem.at)
   if at then btn:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else btn:SetPoint("CENTER", UIParent, "CENTER", 0, -170) end
   btn.icon = btn:CreateTexture(nil, "ARTWORK")
   btn.icon:SetPoint("TOPLEFT", 3, -3); btn.icon:SetPoint("BOTTOMRIGHT", -3, 3)
@@ -171,9 +171,8 @@ function QI.Drop()
   if not QI.moving or fight() then return end
   QI.moving = nil
   btn:StopMovingOrSizing()
-  local p, _, _, x, y = btn:GetPoint()
   Q.db.questItem = Q.db.questItem or {}
-  Q.db.questItem.at = { p, x, y }
+  Q.db.questItem.at = Q.T.PlaceOf(btn) or Q.db.questItem.at
 end
 Q:On("PLAYER_REGEN_DISABLED", function() QI.Drop() end)
 

@@ -242,6 +242,7 @@ local function build()
     acc = acc + el
     if acc < 0.5 then return end
     acc = 0
+    Q.Slide.Guard(win)
     if not Q.OnTaxi() then drawFoot() end
   end)
   win:SetScript("OnHide", function(self)

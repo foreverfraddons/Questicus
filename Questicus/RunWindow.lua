@@ -696,9 +696,9 @@ local function make(frame)
   local function start() if not Q.db.guide.locked then frame:StartMoving() end end
   local function stop()
     frame:StopMovingOrSizing()
-    local p, _, _, x, y = frame:GetPoint()
     g = Q.db.guide
-    g.at = { p, x, y }
+    local at = Q.T.PlaceOf(frame)
+    if at then g.at = at else Q.T.PlaceAt(frame, g.at) end
     frame.ccOwnSpot, frame.__fromDock = true, nil
     if Q.Hub then Q.Hub.Rail() end
     Q.Slide.Follow(true)

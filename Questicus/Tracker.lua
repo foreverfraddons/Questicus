@@ -808,8 +808,8 @@ function TR:Build()
     frame:StopMovingOrSizing()
     c.width = math.floor((frame:GetWidth() or c.width) + 0.5)
     c.height = math.floor((frame:GetHeight() or 200) + 0.5)
-    local pt, _, _, x, yy = frame:GetPoint()
-    c.at = { pt, x, yy }
+    local at = Q.T.PlaceOf(frame)
+    if at then c.at = at else Q.T.PlaceAt(frame, c.at) end
     TR:Refresh()
   end)
   grip:SetScript("OnClick", function() c.height = nil; TR:Refresh() end)

@@ -34,6 +34,10 @@ local function mix(a, b, p) return a + (b - a) * p end
 
 -- ------------------------------------------------------------------ what moves now: { step(seconds) -> true while it goes on }
 local jobs, clock = {}, nil
+local function report(e)
+  Q:Debug("slide: " .. tostring(e))
+  if geterrorhandler then geterrorhandler()(e) end
+end
 local function run(key, step)
   jobs[key] = step
   if not clock then
@@ -47,10 +51,9 @@ local function run(key, step)
         -- (one may have ended or started another)
         if jobs[j[1]] == j[2] then
           local ok, on = pcall(j[2], el)
-          if not ok then Q:Debug("slide: " .. tostring(on)) end
           if (not ok or not on) and jobs[j[1]] == j[2] then jobs[j[1]] = nil end
           -- (never a window left see-through, or half on its way)
-          if not ok then SL.Broke(j[1]) end
+          if not ok then SL.Broke(j[1]); report(on) end
         end
       end
       if next(jobs) == nil then s:Hide() end
@@ -100,13 +103,13 @@ local function fly(key, from, to, icon, shows)
   if g.on then from = g.at end
   SL.Land(key)
   g.on, g.shows = true, shows or false
-  if shows then shows:SetAlpha(0) end
   T.Pic(g.icon, icon or (Q.MEDIA .. "i_questicus"), 32, true)
   -- (a click on the way must not land on a window you can't see yet)
   g:EnableMouse(shows ~= nil)
   g:SetAlpha(1)
   lay(g, from)
   g:Show()
+  if shows then shows:SetAlpha(0) end
   local t, dur = 0, shows and OUT or BACK
   run("fly" .. key, function(el)
     if not g.on then return false end
@@ -128,7 +131,7 @@ end
 SL.Fly = fly
 function SL.Broke(key)
   local g = key:match("^fly(.+)")
-  if g then SL.Land(g) elseif key == "glide" then SL.Place(Q.Hub.Frame()) end
+  if g then SL.Land(g) elseif key == "drag" then SL.drag = nil elseif key == "glide" then SL.Place(Q.Hub.Frame()) end
 end
 
 -- ------------------------------------------------------------------ the guide: away and back
@@ -178,11 +181,10 @@ function SL.Closed(win, key)
   local d = SL.drag
   if d then
     SL.drag, jobs.drag = nil, nil
-    pcall(win.StopMovingOrSizing, win)
     -- (closed with it in your hand: that's its place)
     if not d.on and not d.loose then
-      local p, _, _, x, y = win:GetPoint()
-      if p and num(x) and num(y) then cfg().at, cfg().dock = { p, x, y }, false end
+      local spot = SL.Spot(win)
+      if spot then cfg().at, cfg().dock = spot, false end
     end
   end
   if jobs.glide then jobs.glide = nil; SL.Place(win) end
@@ -222,19 +224,32 @@ local function choose(win, h)
   if abs(x - y) < 1 then return first == "left" and a or b end
   return x < y and a or b
 end
+-- a place on the screen, held by nothing (units of the screen)
+local function put(win, l, t)
+  local k = size(win)
+  win:ClearAllPoints()
+  win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l / k, t / k)
+end
+-- where it stands, as it is saved: { point, x, y }
+function SL.Spot(win)
+  local at = rect(win)
+  if not at then return nil end
+  local k, _, sh = size(win), screen()
+  return { "TOPLEFT", at.l / k, (at.t - sh) / k }
+end
 -- fixed to the guide: it goes along when the guide is moved
 local function fix(win, h, s)
   local H, k = rect(h), size(win)
   win:ClearAllPoints()
-  win:SetPoint("TOPLEFT", h, "TOPLEFT", (s.l - H.l) / k, (s.t - H.t) / k)
+  -- (a frame that hangs on the window itself can't hold it: never a window without a place)
+  if not pcall(win.SetPoint, win, "TOPLEFT", h, "TOPLEFT", (s.l - H.l) / k, (s.t - H.t) / k) then put(win, s.l, s.t) end
   local other = SL.side ~= s.side
   SL.side, SL.home = s.side, h
   -- (the shopping list stands on the far side)
   if other and Q.Hub.PlaceList then Q.Hub.PlaceList() end
 end
 local function free(win, at)
-  win:ClearAllPoints()
-  if type(at) == "table" and at[1] then win:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else win:SetPoint("CENTER") end
+  T.PlaceAt(win, at)
   SL.side, SL.home = nil, nil
 end
 -- before it opens
@@ -245,6 +260,13 @@ function SL.Place(win)
   local s = h and choose(win, h)
   if s then fix(win, h, s); SL.Link(win) else free(win, cfg().at); SL.Unlink() end
 end
+-- on, but nowhere on the screen (it lost its place): back beside the guide, or in the middle
+function SL.Guard(win)
+  if not win:IsShown() or not win.GetRect or win:GetRect() ~= nil then return end
+  SL.drag, jobs.drag, jobs.glide = nil, nil, nil
+  SL.Place(win)
+  if win:GetRect() == nil then free(win); SL.Unlink() end
+end
 -- what held it is gone from the screen (another small thing stands for the guide now, or none): no link to nothing
 function SL.Check()
   local h = SL.home
@@ -254,7 +276,7 @@ function SL.Check()
   local win = Q.Hub.Frame()
   if win and win:IsShown() and SL.Docked() and not SL.drag and not guide() and chip() then jobs.glide = nil; SL.Place(win) end
 end
-if UIParent and UIParent.HookScript then UIParent:HookScript("OnShow", function() Q.After(0.1, SL.Check) end) end
+if UIParent and UIParent.HookScript then UIParent:HookScript("OnShow", function() Q.After(0.1, function() SL.Check(); SL.Follow() end) end) end
 -- the guide moved, grew, came back: along with it; anew = the side may change
 function SL.Follow(anew)
   SL.WireGuide()
@@ -279,12 +301,11 @@ function SL.Glide(win, h, s, done)
   -- (still flying out: it lands where it was going to be put)
   SL.Land("hub")
   SL.Unlink()
-  local k, t = size(win), 0
+  local t = 0
   run("glide", function(el)
     t = t + el
     local e = ease(min(1, t / 0.18))
-    win:ClearAllPoints()
-    win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", mix(from.l, s.l, e) / k, mix(from.t, s.t, e) / k)
+    put(win, mix(from.l, s.l, e), mix(from.t, s.t, e))
     if t < 0.18 then return true end
     jobs.glide = nil
     there()
@@ -449,7 +470,7 @@ end
 
 -- ------------------------------------------------------------------ pulling it off, putting it back
 -- the nearest side of the guide, and how far off (1 = the link breaks)
-local function near(win)
+local function near(win, d)
   local h = home()
   local at = h and rect(win)
   if not at then return nil end
@@ -458,37 +479,101 @@ local function near(win)
   for _, side in ipairs({ "left", "right" }) do
     local s, lack = slot(win, h, side)
     -- (a side the window doesn't fit on: only when it is there already, or fits nowhere better)
-    if s and (lack < 1 or SL.drag and SL.drag.side == side or own and own.side == side) then
+    if s and (lack < 1 or d and d.side == side or own and own.side == side) then
       local d = max(abs(at.l - s.l) / REACH_X, abs(at.t - s.t) / REACH_Y)
       if not bd or d < bd then best, bd = s, d end
     end
   end
   return best, bd, h
 end
+local function effects(win, d)
+  local s, far, h = near(win, d)
+  if not s then
+    -- (the guide went away meanwhile)
+    if d.on then d.on, d.loose = false, true; SL.Unlink() end
+    return
+  end
+  if d.on and far >= 1 then
+    d.on = false
+    snap(win, d.h or h, d.side or s.side)
+  elseif not d.on and far < 0.8 then
+    d.on, d.loose, d.side, d.h = true, false, s.side, h
+    join(win, h, s.side)
+  elseif d.on then
+    d.side, d.h = s.side, h
+    if not jobs.join then paint(win, h, s.side, 1, min(1, far), 1) end
+  end
+  if link then
+    local hint = link.hint
+    hint:SetShown(d.on and far > 0.12)
+    if d.on then hint:ClearAllPoints(); hint:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", s.l, s.t); hint:SetSize(s.w, s.h) end
+  end
+end
+local function mouse()
+  local k = num(UIParent:GetEffectiveScale()) or 1
+  local x, y = GetCursorPosition()
+  x, y = num(x), num(y)
+  if x and y then return x / k, y / k end
+end
+-- The window is moved by us, not by StartMoving: that one lost the place of a window that is fixed to another frame (user 2026-12-26: "broke my
+-- frame"; saved place empty). It hangs on the screen itself from the first moment you pull it.
+local function carry(win, d)
+  local x, y = mouse()
+  if not x then return end
+  local sw, sh = screen()
+  local w, h = d.from.w, d.from.h
+  put(win, max(min(0, sw - w), min(max(0, sw - w), d.from.l + x - d.x)), max(min(h, sh), min(max(h, sh), d.from.t + y - d.y)))
+end
+-- late: the button went up some time ago, the mouse is somewhere else by now
+local function drop(win, late)
+  local d = SL.drag
+  if not d then return end
+  SL.drag = nil
+  jobs.drag = nil
+  -- (where it is now decides, not the last picture)
+  if not late then carry(win, d) end
+  -- (the whole interface was hidden with it in your hand: still held, it goes back)
+  if d.on and not UIParent:IsVisible() then
+    local s = d.h and slot(win, d.h, d.side)
+    if s then fix(win, d.h, s) return end
+  end
+  local ok, s, far, h = pcall(near, win, d)
+  if not ok then report(s); s, far, h = nil, nil, nil end
+  if s and far and (d.on and far < 1 or far < 0.8) then
+    -- (the place you had it at stays for the next time you pull it off)
+    cfg().dock, cfg().dockSide = nil, s.side
+    local was = d.on
+    SL.Glide(win, h, s, function() if was then SL.Link(win); if link and link:IsShown() then flash(T.c.good, 70) end else join(win, h, s.side, function() SL.Link(win) end) end end)
+  else
+    local to = rect(win)
+    local moved = to and max(abs(to.l - d.from.l) / REACH_X, abs(to.t - d.from.t) / REACH_Y) or 1
+    -- (nudged while the guide was tucked away: attached all the same when that's back)
+    if not (d.loose and h and moved < 1) then
+      cfg().at = SL.Spot(win) or cfg().at
+      if not d.loose or h then cfg().dock = false end
+    end
+    SL.side, SL.home = nil, nil
+    if d.on and link then snap(win, d.h, d.side) elseif not jobs.snap then SL.Unlink() end
+  end
+  -- (the switch in the options says it)
+  Q.Hub.Soon()
+end
 local function pulling(win)
   return function()
     local d = SL.drag
     if not d then return false end
-    local s, far, h = near(win)
-    if not s then
-      -- (the guide went away meanwhile)
-      if d.on then d.on, d.loose = false, true; SL.Unlink() end
+    -- (let go, and nobody said so)
+    if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then
+      d.up = (d.up or 0) + 1
+      if d.up > 2 then drop(win, true) return false end
       return true
     end
-    if d.on and far >= 1 then
-      d.on = false
-      snap(win, d.h or h, d.side or s.side)
-    elseif not d.on and far < 0.8 then
-      d.on, d.loose, d.side, d.h = true, false, s.side, h
-      join(win, h, s.side)
-    elseif d.on then
-      d.side, d.h = s.side, h
-      if not jobs.join then paint(win, h, s.side, 1, min(1, far), 1) end
-    end
-    if link then
-      local hint = link.hint
-      hint:SetShown(d.on and far > 0.12)
-      if d.on then hint:ClearAllPoints(); hint:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", s.l, s.t); hint:SetSize(s.w, s.h) end
+    d.up = 0
+    carry(win, d)
+    -- (a picture that fails never keeps the window from following your hand)
+    if not d.plain then
+      local ok, e = pcall(effects, win, d)
+      if not ok then d.plain = true; SL.Unlink(); report(e) end
     end
     return true
   end
@@ -496,41 +581,21 @@ end
 function SL.Wire(win)
   if SL.wired == win or not win.bar then return end
   SL.wired = win
-  win.bar:HookScript("OnDragStart", function()
-    if cfg().locked then return end
+  win.bar:SetScript("OnDragStart", function()
+    if cfg().locked or SL.drag then return end
     jobs.glide = nil
     SL.Land("hub")
+    SL.Guard(win)
+    local from = rect(win)
+    local x, y = mouse()
+    if not from or not x then return end
     -- loose: attached, but the guide isn't there to hold it now
     local on = SL.home ~= nil and SL.Docked()
-    SL.drag = { on = on, loose = SL.Docked() and not on, side = SL.side, h = SL.home, at = cfg().at, from = rect(win) }
+    SL.drag = { on = on, loose = SL.Docked() and not on, side = SL.side, h = SL.home, from = from, x = x, y = y }
+    put(win, from.l, from.t)
     run("drag", pulling(win))
   end)
-  win.bar:HookScript("OnDragStop", function()
-    local d = SL.drag
-    if not d then return end
-    -- (where it is now decides, not the last picture)
-    local s, far, h = near(win)
-    SL.drag = nil
-    jobs.drag = nil
-    if s and far and (d.on and far < 1 or far < 0.8) then
-      cfg().dock, cfg().dockSide = nil, s.side
-      -- (the place you had it at stays for the next time you pull it off)
-      cfg().at = d.at
-      local was = d.on
-      SL.Glide(win, h, s, function() if was then SL.Link(win); if link and link:IsShown() then flash(T.c.good, 70) end else join(win, h, s.side, function() SL.Link(win) end) end end)
-    else
-      local to = rect(win)
-      local moved = d.from and to and max(abs(to.l - d.from.l) / REACH_X, abs(to.t - d.from.t) / REACH_Y) or 1
-      if d.loose and h and moved < 1 then
-        -- (nudged while the guide was tucked away: attached all the same when that's back)
-        cfg().at = d.at
-      elseif not d.loose or h then cfg().dock = false end
-      SL.side, SL.home = nil, nil
-      if d.on and link then snap(win, d.h, d.side) elseif not jobs.snap then SL.Unlink() end
-    end
-    -- (the switch in the options says it)
-    Q.Hub.Soon()
-  end)
+  win.bar:SetScript("OnDragStop", function() drop(win) end)
 end
 -- the guide: moved, or gone from the screen (closed, tucked away, hidden by somebody): nothing holds the window then
 function SL.WireGuide()
@@ -543,7 +608,7 @@ function SL.WireGuide()
     if SL.home ~= g or not UIParent:IsShown() or g:IsShown() then return end
     SL.home, SL.side = nil, nil
     if SL.drag then SL.drag.on, SL.drag.loose = false, true end
-    if jobs.glide then jobs.glide = nil; local w = Q.Hub.Frame(); local at = rect(w); if at then w:ClearAllPoints(); w:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at.l / size(w), at.t / size(w)) end end
+    if jobs.glide then jobs.glide = nil; local w = Q.Hub.Frame(); local at = rect(w); if at then put(w, at.l, at.t) end end
     SL.Unlink()
   end)
 end
@@ -555,13 +620,8 @@ function SL.SetDock(v)
   if v then SL.Follow(true)
   else
     -- (it stays where it is)
-    local at = rect(win)
-    if at then
-      local k = size(win)
-      local _, sh = screen()
-      cfg().at = { "TOPLEFT", at.l / k, (at.t - sh) / k }
-      free(win, cfg().at)
-    end
+    local at = SL.Spot(win)
+    if at then cfg().at = at; free(win, at) end
     SL.Unlink()
   end
 end

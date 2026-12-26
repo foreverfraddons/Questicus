@@ -296,8 +296,7 @@ local function round()
     if not self.moving then return end
     self.moving = false
     self:StopMovingOrSizing()
-    local p, _, _, x, y = self:GetPoint()
-    TK.Cfg().round = { p, x, y }
+    TK.Cfg().round = T.PlaceOf(self) or TK.Cfg().round
     self:Place()
   end
   function b:Paint()

@@ -1428,8 +1428,8 @@ local function build()
     -- (inside a dungeon it is the boss window's size you change, not the route's)
     if Q.RunWindow and Q.RunWindow.shown then
       Q.RunWindow.Resized(frame:GetWidth(), frame:GetHeight())
-      local p, _, _, x, y = frame:GetPoint()
-      g.at = { p, x, y }
+      local at = T.PlaceOf(frame)
+      if at then g.at = at else T.PlaceAt(frame, g.at) end
       frame.ccOwnSpot = true
       Q.RunWindow.Draw()
       Q.Slide.Follow(true)
@@ -1438,8 +1438,8 @@ local function build()
     -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
     g.w = math.floor(frame:GetWidth() + 0.5)
     if not GD.menuH then g.h = math.floor((Q.Hub and Q.Hub.Snap(frame:GetHeight()) or frame:GetHeight()) + 0.5) end
-    local p, _, _, x, y = frame:GetPoint()
-    g.at = { p, x, y }
+    local at = T.PlaceOf(frame)
+    if at then g.at = at else T.PlaceAt(frame, g.at) end
     frame.ccOwnSpot = true
     frame.scroll.byHand = nil           -- (resized: the list starts at the next step again)
     GD:Refresh()
@@ -2181,8 +2181,7 @@ local function checkPlace()
   if Q.Layout and Q.Layout.Active and Q.Layout:Active() then return end
   if frame:GetRect() ~= nil then return end
   local g = Q.db.guide
-  frame:ClearAllPoints()
-  if g.at then frame:SetPoint(g.at[1], UIParent, g.at[1], g.at[2], g.at[3]) else frame:SetPoint("CENTER") end
+  T.PlaceAt(frame, g.at)
 end
 
 function Q:ShowGuide()
@@ -2196,8 +2195,7 @@ function Q:ShowGuide()
   local spot = not frame:IsShown() and Q.Tuck.On() and Q.Tuck.Spot() or nil
   local from = spot and spot:IsVisible() and Q.Slide.Rect(spot) or nil
   if g.at and not frame:IsShown() then
-    frame:ClearAllPoints()
-    frame:SetPoint(g.at[1], UIParent, g.at[1], g.at[2], g.at[3])
+    T.PlaceAt(frame, g.at)
     frame.ccOwnSpot = true
     frame.__fromDock = nil
   end

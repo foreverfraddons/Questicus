@@ -24,7 +24,7 @@ local function buildAnchor()
   anchor:SetSize(W, H)
   anchor:SetMovable(true)
   anchor:SetClampedToScreen(true)
-  local at = cfg().at
+  local at = Q.T.GoodPlace(cfg().at)
   if at then anchor:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else anchor:SetPoint("TOP", 0, -190) end
 end
 
@@ -63,8 +63,7 @@ local function newCard()
   f:SetScript("OnDragStart", function() if IsShiftKeyDown and IsShiftKeyDown() then anchor:StartMoving() end end)
   f:SetScript("OnDragStop", function()
     anchor:StopMovingOrSizing()
-    local p, _, _, x, y = anchor:GetPoint()
-    cfg().at = { p, x, y }
+    cfg().at = Q.T.PlaceOf(anchor) or cfg().at
     PU:Layout()
   end)
   f:SetScript("OnEnter", function(s) s.hover = true end)

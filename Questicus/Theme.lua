@@ -477,6 +477,22 @@ function T.Text(parent, size, color, flags)
   return fs
 end
 
+-- a saved place is { point, x, y } on the screen. An empty or broken one (the client gave none: user 2026-12-26) = the middle
+local POINT = { TOPLEFT = 1, TOP = 1, TOPRIGHT = 1, LEFT = 1, CENTER = 1, RIGHT = 1, BOTTOMLEFT = 1, BOTTOM = 1, BOTTOMRIGHT = 1 }
+local function place(p, x, y)
+  if Q.Secret(p) or Q.Secret(x) or Q.Secret(y) or not (p and POINT[p]) or type(x) ~= "number" or type(y) ~= "number" or x ~= x or y ~= y then return nil end
+  return { p, x, y }
+end
+function T.GoodPlace(at) return type(at) == "table" and place(at[1], at[2], at[3]) or nil end
+function T.PlaceAt(f, at)
+  at = T.GoodPlace(at)
+  f:ClearAllPoints()
+  if at then f:SetPoint(at[1], UIParent, at[1], at[2], at[3]) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
+end
+function T.PlaceOf(f)
+  local p, _, _, x, y = f:GetPoint()
+  return place(p, x, y)
+end
 -- movable window with a title bar; saved position in `store` ({point, x, y})
 function T.Window(name, w, h, title, store)
   local f = CreateFrame("Frame", name, UIParent)
@@ -548,8 +564,9 @@ function T.Window(name, w, h, title, store)
   bar:SetScript("OnDragStop", function()
     f:StopMovingOrSizing()
     if store then
-      local p, _, _, x, y = f:GetPoint()
-      store.at = { p, x, y }
+      local at = T.PlaceOf(f)
+      -- (the client lost its place: back to the last one, never nowhere)
+      if at then store.at = at else T.PlaceAt(f, store.at) end
     end
   end)
   local close = CreateFrame("Button", nil, bar)
@@ -562,11 +579,7 @@ function T.Window(name, w, h, title, store)
   close:SetScript("OnLeave", function(s) s.icon:SetVertexColor(rgba(T.c.dim)) end)
   close:SetScript("OnClick", function() f:Hide() end)
   f.close = close
-  if store and store.at then
-    f:SetPoint(store.at[1], UIParent, store.at[1], store.at[2], store.at[3])
-  else
-    f:SetPoint("CENTER")
-  end
+  T.PlaceAt(f, store and store.at)
   return f
 end
 
