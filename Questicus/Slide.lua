@@ -506,11 +506,13 @@ local function ends(win, h, side, down)
   local x2 = side == "right" and W.l or W.l + W.w
   return { x1, H.t - min(down, max(8, H.h - 10)) }, { x2, W.t - down }, (x2 - x1) * (side == "right" and 1 or -1)
 end
+-- (on the frame they belong to, which stands in the screen's corner: the game refuses a line on UIParent, "Not allowed to depend on UIParent",
+-- his error log 2026-12-26 02:42)
 local function draw(l, a, b, thick, c, alpha)
   local k = size(link)
   l:SetThickness(thick)
-  l:SetStartPoint("BOTTOMLEFT", UIParent, a[1] / k, a[2] / k)
-  l:SetEndPoint("BOTTOMLEFT", UIParent, b[1] / k, b[2] / k)
+  -- (refused after all: this line stays away, the window and the rest of the effect go on)
+  if not (pcall(l.SetStartPoint, l, "BOTTOMLEFT", link, a[1] / k, a[2] / k) and pcall(l.SetEndPoint, l, "BOTTOMLEFT", link, b[1] / k, b[2] / k)) then l:Hide() return end
   l:SetVertexColor(c[1], c[2], c[3], alpha)
   l:Show()
 end
@@ -539,7 +541,7 @@ local function paint(win, h, side, p, pull, alpha)
       draw(r.a, from, m1, thick, c, alpha); draw(r.b, to, m2, thick, c, alpha)
       for j, e in ipairs({ from, to }) do
         local d = r.knob[j]
-        d:ClearAllPoints(); d:SetPoint("CENTER", UIParent, "BOTTOMLEFT", e[1] / size(link), e[2] / size(link))
+        d:ClearAllPoints(); d:SetPoint("CENTER", link, "BOTTOMLEFT", e[1] / size(link), e[2] / size(link))
         d:SetVertexColor(c[1], c[2], c[3], alpha); d:Show()
       end
     else for _, l in ipairs({ r.a, r.b, r.da, r.db, r.knob[1], r.knob[2] }) do l:Hide() end end
@@ -556,7 +558,7 @@ local function flash(c, wide)
     t = t + el
     local p = min(1, t / 0.35)
     local s = mix(16, wide, ease(p))
-    f:SetSize(s, s); f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", m[1] / size(link), m[2] / size(link))
+    f:SetSize(s, s); f:ClearAllPoints(); f:SetPoint("CENTER", link, "BOTTOMLEFT", m[1] / size(link), m[2] / size(link))
     f:SetVertexColor(c[1], c[2], c[3], 1 - p)
     if p < 1 then return true end
     f:Hide()
