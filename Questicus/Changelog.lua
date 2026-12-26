@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.055",
     added = {
       "Your gold, on the Economics page: all your characters together, a bar for each day, and the mouse over it says who made how much. Click it for the full breakdown: where the money came from, where it went, every entry with its time, for one character or all of them, over a day, a week or 30 days.",
       "Questicus notices how you play. Skip three quests, take three that aren't on your route, skip three upgrades, finish three group quests together or farm in one place for a while, and it asks once whether your mode should follow. Nothing changes by itself. Setup has them all under \"How you play\".",
