@@ -152,14 +152,26 @@ function A.CampWait(s)
   return { text = L["Type /sit next to the campfire and stay seated for a minute"] }
 end
 
--- a quest to pick up: how to get there and that you take it. What it will ask for comes with the step after (user 2026-12-26, "Accept The Mindless
--- Ones" with its kills under it: "the how should say Follow the arrow to Shadow Priest Sarvis and the objective underneath should be Accept the Quest")
--- (tip: a portal or a dungeon's door on the way says how instead; EverArrow's bar has room for two lines)
-local function acceptLines(s, tip)
-  local out = {}
-  if s.npc and s.npc ~= "?" and not s.startItem and not tip then out[1] = L["How: "] .. L("Follow the arrow to %s", s.npc) end
-  out[#out + 1] = L["Accept the quest"]
-  return out
+-- how to get there, and what to do there (user 2026-12-26, "Accept The Mindless Ones" with its kills under it: "the how should say Follow the arrow
+-- to Shadow Priest Sarvis and the objective underneath should be Accept the Quest"; then The Damned +1 with what Novice Elreth requires: "How should
+-- be Follow the arrow to quest location then under it say KIll duskbats and scavengers till you collect all items ... check to make sure all other
+-- quests receive the correct formatting"). EverArrow gets them on their own (data.how, data.todo) and, for an older one, as the first objectives.
+-- (tip: a portal or a dungeon's door on the way says how instead)
+local function guidance(s, tip)
+  if s.run then return nil end
+  local GD, to, todo = Q.Guide, nil, nil
+  if s.type == "accept" or s.type == "turnin" then
+    if s.npc and s.npc ~= "?" and not s.startItem then to = s.npc end
+    todo = { s.type == "accept" and L["Accept the quest"] or L["Hand in the quest"] }
+  elseif s.type == "complete" and GD.TodoLines then
+    todo = GD.TodoLines(s)
+    local camp = A.CampWait(s)
+    if camp then todo = { camp.text } end
+    -- (nobody knows where: nothing to follow, unless the game does)
+    to = s.dungeon or (not s.unknown or D:QuestWaypoint((s.quests or {})[1])) and true or nil
+  else return nil end
+  local how = not tip and to and L["How: "] .. (to == true and L["Follow the arrow to the quest location"] or L("Follow the arrow to %s", to)) or tip or nil
+  return how, todo
 end
 -- the step, for EverArrow to show: what to do, its quests, their objectives, why it's on the route
 local function stepData(s, title)
@@ -176,10 +188,15 @@ local function stepData(s, title)
   data.npc = s.npc ~= "?" and s.npc or nil
   local lines = {}
   local port, inside = GD.PortTip and GD.PortTip(s, GD.focus), GD.InsideTip and GD.InsideTip(s)
-  if s.type == "accept" and not s.run then lines = acceptLines(s, port or inside)
-  elseif GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
+  local how, todo = guidance(s, port or inside)
+  if s.type ~= "accept" and s.type ~= "turnin" or s.run then
+    for _, l in ipairs(GD.ObjectiveLines and GD.ObjectiveLines(s, todo ~= nil) or {}) do lines[#lines + 1] = plain(l) end
+  end
+  for k, l in ipairs(todo or {}) do todo[k] = plain(l); table.insert(lines, k, todo[k]) end
+  if how and how ~= port and how ~= inside then table.insert(lines, 1, how) end
   if port then table.insert(lines, 1, port) end
   if inside then table.insert(lines, 1, inside) end
+  data.how, data.todo = how, todo
   data.objectives = lines
   local why = {}
   for _, w in ipairs(s.why or {}) do why[#why + 1] = plain(w) end

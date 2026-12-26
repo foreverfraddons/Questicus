@@ -160,7 +160,25 @@ local function nameText(f, depth, skip, want)
   end
   return any
 end
+-- on a plate Toque draws, a kill mark goes where Toque puts the raid mark, beside one that's already there (user 2026-12-26: "the raid marker isn't
+-- lining up with the one from ever arrow, these addons should talk so they match up"). It hangs on Toque's own spot, so it moves along with it
+local function toqueSpot(plate, o)
+  local TA = rawget(_G, "ToqueAPI")
+  local fn = type(TA) == "table" and TA.MarkAnchor
+  if type(fn) ~= "function" then return false end
+  local ok, region, dx, size = pcall(fn, plate)
+  if not ok or type(region) ~= "table" then return false end
+  dx, size = tonumber(dx) or 0, tonumber(size) or 22
+  if o.anchor == region and o.dx == dx and o.size == size then return true end
+  o.anchor, o.dx, o.size = region, dx, size
+  o:SetSize(size, size)
+  o:ClearAllPoints()
+  o:SetPoint("CENTER", region, "CENTER", dx, 0)
+  return true
+end
 local function place(plate, o, unit)
+  if o.kill and toqueSpot(plate, o) then return end
+  if o.size then o.size, o.dx, o.anchor = nil, nil, nil; o:SetSize(22, 22) end
   local want
   if unit and UnitName then
     local ok, n = pcall(UnitName, unit)
@@ -192,6 +210,7 @@ function M:Plate(unit)
   if not kind then if o then o:Hide(); Q.GiverMarks.Hide(o) end return end
   o = overlay(plate)
   o.tex:SetShown(kind ~= STAR)
+  o.kill = kind ~= STAR
   if kind == STAR then Q.GiverMarks.Show(o, npc, list, unit) else Q.GiverMarks.Hide(o); o.tex:SetTexture(ICON[kind]) end
   o:Show()
   place(plate, o, unit)
@@ -227,6 +246,8 @@ Q:On("UNIT_HEALTH", function(unit)
   if type(unit) ~= "string" or unit:sub(1, 9) ~= "nameplate" then return end
   if UnitIsDead and UnitIsDead(unit) then M:Plate(unit) end
 end)
+-- (a raid mark set or cleared: Toque makes room for it beside ours)
+Q:On("RAID_TARGET_UPDATE", function() if rawget(_G, "ToqueAPI") then Q.Throttle("marksraid", 0.1, function() M:RefreshPlates() end) end end)
 Q:On("QC_QUESTS_CHANGED", function() Q.Throttle("marks", 0.5, function() M:Rebuild() end) end)
 Q:On("QC_PLAN_UPDATED", function() Q.Throttle("marks", 0.5, function() M:Rebuild() end) end)
 Q:On("QC_TARGET_CHANGED", function() Q.Throttle("marksmain", 0.3, function() M:RebuildMain() end) end)

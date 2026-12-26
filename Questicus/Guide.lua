@@ -173,6 +173,347 @@ function GD.HowText(id)
   return txt
 end
 
+-- ------------------------------------------------------------------ what to do for a quest, in one line
+-- (user 2026-12-26, The Damned +1: "Thats not tell me how, its telling me what the quest giver needs ... How should be Follow the arrow to quest
+-- location then under it say KIll duskbats and scavengers till you collect all items, there is also no instruction of what the +1 means or why the
+-- rattlecage skeletons are there or what to do with them"). Made from what the database knows: which mobs drop it, what to kill, use, buy. The
+-- quest's own words are kept where only they say it ("Place Nimboya's Laden Pike at ..."), without the walk back: that's the next step.
+do
+  -- (English words; another language: by the kinds of the objectives alone)
+  local KILL = { "kill", "slay", "destroy", "defeat", "eliminate", "hunt", "exterminate", "assassinate", "murder", "execute", "dispatch", "vanquish",
+    "take down", "take out", "thin", "cull", "put an end", "put down", "wipe out", "rid ", "end the", "bring down", "fight", "clear", "avenge", "death of", "the head", "best " }
+  -- (only where it's told to you: "Use the ...", "... and place it", "wants you to free" - not "Captain of the Guard", "a set of")
+  local DO = { "use", "using", "insert", "douse", "place", "plant", "free", "sit", "wait", "escort", "protect", "defend", "light", "burn", "drink", "eat", "wear", "disguise",
+    "activate", "summon", "capture", "rescue", "release", "extinguish", "cleanse", "purify", "fill", "tame", "throw", "toss", "attach", "bury", "touch",
+    "ring", "read", "sabotage", "blow", "shoot", "ride", "fly", "test", "duel", "dance", "salute", "open", "close", "shut", "disable", "set", "dispel",
+    "combine", "examine", "inspect", "study", "search", "seek", "investigate", "scout", "explore", "discover", "locate", "follow", "help", "assist", "aid",
+    "interrogate", "question", "beat", "challenge", "survive", "lure", "trap", "catch", "fish", "cook", "craft", "create", "forge", "brew", "smelt",
+    "enchant", "mine", "skin", "cast", "heal", "cure", "revive", "resurrect", "bless", "pray", "kneel", "show", "convince", "persuade", "play",
+    "draw", "dip", "pour", "spread", "scatter", "sprinkle", "hang", "raise", "lower", "pull", "push", "turn on", "turn off", "launch", "strike",
+    "break", "smash", "poison", "mark", "tag", "measure", "swim", "dive", "climb", "jump", "enter", "reach", "talk", "speak", "listen", "fulfill", "claim",
+    "wave", "bow", "cheer", "watch", "guard", "chase", "steal", "pickpocket", "unlock", "fix", "repair", "feed", "sacrifice", "travel", "venture",
+    "conduct", "perform", "win", "race", "learn", "equip", "stand", "remain", "stay", "seal", "banish", "subdue", "destroy the", "gather information", "confront" }
+  local LEAD = { ["and"] = true, ["to"] = true, ["then"] = true, ["you"] = true, ["must"] = true, ["should"] = true, ["by"] = true, ["or"] = true, ["also"] = true }
+  -- (the text as written: "to guard" is told, "to Guard Berton" is a name; what you get for it, or could, isn't what to do)
+  local function told(full)
+    full = full:gsub(" in order to .-([%.!])", "%1"):gsub(" if you .-([%.!])", "%1"):gsub(" so that .-([%.!])", "%1"):gsub(" to learn .-([%.!])", "%1")
+    local t = full:lower()
+    for _, w in ipairs(DO) do
+      local s = 1
+      while true do
+        local a, b = t:find(w, s, true)
+        if not a then break end
+        if not t:sub(b + 1, b + 1):find("[%a']") then
+          local before = t:sub(1, a - 1)
+          if before == "" or before:find("[%.!%?,;:]%s+$") or LEAD[before:match("(%a+) $") or ""] and full:sub(a, a):find("%l") then return true end
+        end
+        s = b + 1
+      end
+    end
+    return false
+  end
+  local function hit(t, list)
+    for _, w in ipairs(list) do
+      local s = 1
+      while true do
+        local a, b = t:find(w, s, true)
+        if not a then break end
+        if not t:sub(a - 1, a - 1):find("%a") and (w:sub(-1) == " " or not t:sub(b + 1, b + 1):find("[%a']")) then return true end
+        s = b + 1
+      end
+    end
+    return false
+  end
+  -- (the walk back to the one who hands it out isn't part of doing it)
+  local BACK = { "^return ", "^then return", "^report ", "^then report", "^go back", "^once .-return ", "^once .-report ", "^when .-return ", "^when .-report ", "^after .-return ",
+    "^after .-report ", "^if .-return to ", "^bring .-when ", "^speak with .-when ", "^this writ must", "^you should also", "^you must return", "^you should return", "^you will then", "^should you ", "^upon .-return ", "^upon .-report " }
+  local TAIL = { ", and then return .*$", ", then return .*$", " and then return .*$", ", and return to .*$", " and return to .*$", " then return to .*$", ", return to .*$",
+    ", and then report .*$", ", then report .*$", " and then report .*$", " and report .*$", ", and then speak .*$", ", then speak .*$", ", and then bring .*$", ", then bring .*$",
+    ", and then go back .*$", ", then go back .*$", ", then take .*$" }
+  function GD.WithoutBack(t)
+    local out = {}
+    -- (a full stop ends a sentence, one after "J" or "Mr" doesn't)
+    local s = t:gsub("(%f[%a][A-Z])%. ", "%1\1 "):gsub("(%f[%a][MD]rs?)%. ", "%1\1 "):gsub("%.%.%.", "\2")
+    for one in (s .. " "):gmatch("(.-[%.!%?]+[\"']?) ") do out[#out + 1] = one end
+    local rest = (s .. " "):gsub(".-[%.!%?]+[\"']? ", ""):gsub("%s+$", "")
+    if rest ~= "" then out[#out + 1] = rest end
+    local keep = {}
+    for _, one in ipairs(out) do
+      local low, back = one:gsub("^%s+", ""):lower(), false
+      for _, p in ipairs(BACK) do if low:find(p) then back = true break end end
+      if not back then
+        for _, p in ipairs(TAIL) do
+          local at = one:lower():find(p)
+          -- (", and then bring Nataka Longhorn 2 Bloodbelly fish": those are still to get)
+          if at and at > 8 and not (p:find("bring") and one:sub(at):find("%d")) then one = one:sub(1, at - 1) .. "."; break end
+        end
+        keep[#keep + 1] = one
+      end
+    end
+    local r = table.concat(keep, " "):gsub("[,;:%s]+%.$", "."):gsub("\1", "."):gsub("\2", "...")
+    return r ~= "" and r or t
+  end
+  -- "Rattlecage Skeleton" -> "Rattlecage Skeletons" (English)
+  local SAME = { shaman = true, undead = true, dead = true, naga = true, ursa = true, fish = true, sheep = true, tauren = true, draenei = true, highborne = true,
+    scourge = true, kaldorei = true, moonkin = true, debris = true, brood = true, elite = true, elves = true, dwarves = true, men = true, wolves = true, quilboar = true, murlocs = true, spawn = true, forsaken = true }
+  function GD.Plural(n)
+    if not D.ENGLISH or n == "" then return n end
+    local head, rest = n:match("^(.-)( of .+)$")
+    if not head then head, rest = n:match("^(.-)( %(.+%))$") end
+    if not head then head, rest = n, "" end
+    local last = (head:match("([%a']+)$") or ""):lower()
+    if last == "" or SAME[last] then return n end
+    if last:find("[^s]s$") and not last:find("[ui]s$") then return n end        -- (one already: "Crates")
+    if last:find("man$") and last ~= "human" and last ~= "talisman" then head = head:sub(1, -3) .. "en"
+    elseif last:find("wolf$") then head = head:sub(1, -2) .. "ves"
+    elseif last == "dwarf" or last == "elf" or last == "thief" then head = head:sub(1, -2) .. "ves"
+    elseif last:find("[^aeiou]y$") then head = head:sub(1, -2) .. "ies"
+    elseif last:find("arch$") then head = head .. "s"
+    elseif last:find("s$") or last:find("x$") or last:find("ch$") or last:find("sh$") or last:find("z$") then head = head .. "es"
+    else head = head .. "s" end
+    return head .. rest
+  end
+  function GD.And(t)
+    if #t == 0 then return "" end
+    if #t == 1 then return t[1] end
+    return L("%s and %s", table.concat(t, ", ", 1, #t - 1), t[#t])
+  end
+  -- one of its kind: named mobs keep their name as it is (what: the thing it drops, "Head of Baron Vardus")
+  local TITLES = { Baron = true, Baroness = true, Lord = true, Lady = true, Captain = true, General = true, King = true, Queen = true, Prince = true, Princess = true, High = true,
+    Overlord = true, Chief = true, Chieftain = true, Archmage = true, Commander = true, Lieutenant = true, Foreman = true, Warlord = true, Duke = true, Emperor = true, Highlord = true }
+  -- (a last word many creatures share is a kind - Bat, Forager -, one hardly any other has is a name - Grimlok)
+  local lastN, lastOf
+  local function kinds(name)
+    if lastOf ~= D.db.npc then
+      lastN, lastOf = {}, D.db.npc
+      for _, n in pairs(D.db.npc) do
+        local w = type(n[1]) == "string" and n[1]:match("(%S+)$")
+        if w then lastN[w] = (lastN[w] or 0) + 1 end
+      end
+    end
+    return lastN[name:match("(%S+)$") or ""] or 0
+  end
+  local function only(key, what)
+    local n, name = #(D:Points(key) or {}), D:EName(key) or ""
+    if type(what) == "string" and name ~= "" and what:find(name, 1, true) or name:find("%l the %u") or n <= 1 then return true end
+    if n <= 6 and TITLES[name:match("^%a+") or ""] then return true end
+    local k = kinds(name)
+    return n <= 3 and k < 8 or n <= 12 and k < 3
+  end
+  -- mobs that share the end of their name are called by it: Young Scavenger, Ragged Scavenger -> Scavenger
+  local function shared(names)
+    if #names < 2 or not D.ENGLISH then return nil end
+    local w = {}
+    for x in names[1]:gmatch("%S+") do w[#w + 1] = x end
+    for from = 1, #w do
+      local tail = table.concat(w, " ", from)
+      local all = true
+      for _, n in ipairs(names) do if n ~= tail and n:sub(-#tail - 1) ~= " " .. tail then all = false break end end
+      if all then return tail end
+    end
+  end
+  -- (your own side's people aren't killed for it)
+  local function friendly(key)
+    local f = key:sub(1, 1) == "c" and D:Faction(tonumber(key:sub(2)))
+    local mine = Q.player.faction                -- ("A" / "H")
+    return f ~= nil and f ~= false and f == mine                 -- ("AH": neutral ones too, wolves and bats)
+  end
+  local function sources(l)
+    local out = {}
+    for _, k in ipairs(#(l.srcs or {}) > 0 and l.srcs or { l.from }) do
+      if not friendly(k) and not (D:EName(k) or ""):find("Target Dummy", 1, true) then out[#out + 1] = k end
+    end
+    return out
+  end
+  local function mobs(keys, what)
+    local list, names, seen = {}, {}, {}
+    for i, k in ipairs(keys) do
+      local n = D:Name(k)
+      -- (one the database has no name for yet: left out)
+      if n and n ~= "" and not n:find("^NPC %d+$") and not seen[n] then
+        seen[n] = true
+        list[#list + 1] = { n = n, at = i, spots = #(D:Points(k) or {}), one = only(k, what) }
+      end
+    end
+    -- (the likeliest first, then those there are most of; with enough of them the odd single one isn't worth naming)
+    table.sort(list, function(a, b) if (a.at == 1) ~= (b.at == 1) then return a.at == 1 end; if a.spots ~= b.spots then return a.spots > b.spots end; return a.at < b.at end)
+    local many = 0
+    for _, e in ipairs(list) do if e.spots > 3 then many = many + 1 end end
+    if many >= 2 then for i = #list, 1, -1 do if list[i].spots <= 3 then table.remove(list, i) end end end
+    for i, e in ipairs(list) do names[i] = e.n end
+    local s = shared(names)
+    if s then return { GD.Plural(s) } end
+    for i, e in ipairs(list) do names[i] = e.one and e.n or GD.Plural(e.n) end
+    return names
+  end
+  local function add(t, x) for _, v in ipairs(t) do if v == x then return end end; t[#t + 1] = x end
+  local function put(t, who, what)                 -- (by where it comes from)
+    for _, g in ipairs(t) do if g.who == who then add(g, what) return end end
+    t[#t + 1] = { who = who, what }
+  end
+  -- (by hand, where neither the quest's words nor its objectives say it: what's used on the mobs - an item, or the parts you were given - and
+  -- what is done with what they drop)
+  GD.TOOL = { [592] = 3912, [4512] = "parts", [4513] = "parts" }
+  GD.THEN = { [5206] = { 13156, 13157 } }
+  -- anyone makes, buys or finds it: more kinds drop it than can be named, or a customer ordered it
+  function GD.Bought(l, m)
+    local it = D:Item(tonumber(l.key:sub(2)))
+    local class = it and it[5]
+    if class ~= 0 and class ~= 5 and class ~= 7 then return false end
+    return #(l.srcs or {}) > 15 or (m.info and m.info.etitle or ""):find("Craftsman's Writ", 1, true) ~= nil
+  end
+  -- (the quests above whose own words say it, as judged by their English text in ForeverDB, for the other languages and for quests whose text isn't
+  -- known yet: the steps from one quest id to the next. Made again with each larger change of the rules - "claude/everarrow-notes-r123")
+  GD.OWN_IDS = {}
+  do
+    local id = 0
+    for step in (
+      "10 15 30 7 14 22 57 16 10 33 5 52 2 14 3 19 29 10 17 34 10 8 17 1 17 46 5 13 16 9 12 5 9 23 21 22 15 6 2 4 5 1 1 29 21 14 4 11 8 4 2 26 7 16 3 24 13 " ..
+      "14 2 26 7 2 1 4 5 1 4 6 4 4 4 1 4 6 1 8 4 6 13 7 9 2 1 7 1 13 6 16 8 33 1 6 3 1 35 1 14 1 31 1 48 1 27 16 5 3 51 69 42 5 7 1 31 79 2 19 1 77 1 29 113 " ..
+      "278 40 20 63 2 75 223 19 41 80 40 61 2 11 10 2 17 17 42 2 3 31 47 3 3 4 6 2 7 3 8 7 23 2 1 128 1 1 1 1 14 180 46 7 3 5 59 8 4 10 57 8 40 33 1 23 3 10 " ..
+      "2 2 59 1 83 1 16 20 3 20 38 19 4 1 2 3 12 38 20 19 2 2 17 1 1 37 20 1 39 11 14 39 39 21 16 1 3 20 1 1 1 2 2 1 1 48 20 79 50 14 1 95 1 99 28 5 1 8 19 " ..
+      "1 7 1 40 1 10 20 20 4 1 34 3 17 20 25 5 1 1 1 77 12 1 3 1 13 7 8 1 1 4 24 1 14 2 1 1 1 2 3 4 1 1 6 2 1 1 36 8 2 3 3 3 3 4 2 2 2 8 2 2 4 12 19 23 1 15 " ..
+      "20 1 1 1 37 1 2 2 55 20 5 36 2 3 6 2 2 4 3 2 1 17 17 20 40 3 1 23 2 63 8 2 4 15 19 20 20 1 19 24 3 15 38 2 40 1 78 2 1 16 91 1 10 3 15 2 22 2 194 22 " ..
+      "18 60 1 22 19 20 1 22 3 2 12 2 17 5 14 1 2 3 1 13 20 143 177 2 18 2 24 2 12 2 1 2 21 14 1 19 1 20 2 17 1 19 1 39 80 1 19 1 59 1 1 1 1 1 15 1 1 18 1 " ..
+      "39 20 20 1 122 18 103 63 1 51 1 2 19 9 1 1 1 1 1 10 1 1 19 14 1 1 1 1 2 1 1 151 1 24 15 3 1 30 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 95 1 1 1 17 5 1 1 1 " ..
+      "3 1 1 1 4 2 3 2 1 3 38 1 1 1 1 1 1 1 7 1 1 1 1 1 1 1 1 8 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 18 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 4 13 " ..
+      "21 17 3 1 5 12 15 1 1 1 1 1 9 24 1 1 12 20 14 67 42 2 4 1 1 1 1 1 6 16 8 1 1 1 1 1 1 1 1 2 7 80 1 15 20 1 20 4 38 1 1 1 20 1 1 1 23 126 24 13 1 2 1 1 " ..
+      "1 1 1 1 1 2 1 3 1 1 1 1 2 1 1 1 1 1 1 5 2 8 1 1 1 1 1 1 1 32 1 1 1 1 1 54 48 1 18 33 3 242 1 66495 80 2590 412 2491 1 1 4 1 46 1 1 1 28 3 13 1 1 2 1 " ..
+      "1 16 1 1 1 1 1 5 3 2 1 2342 2372 28 54 129 16 1 1 2199 25 15 175 2269 3 48 20 40 2 75 66 21 662 308 11 66 53 22 136 11 3 1 13 4 114 20 389 94 60 224 " ..
+      "302 71 6 2 662 188 1 1 2 64 23 24 12 133 54 3 23 87 26 50 51 22 5 12 29 3 66 40 73 33 13 1 1 1 3 5 1 1 1 1 17 26 37 102 91 2 3 55 1 2 209 1 1 1 1 18 " ..
+      "3 5 21 3 3 110 54 157 7 5 3 20 1 27 1 28 96 1 17 6 6 3 1 18 42 28 35 4 115 39 5 93 80 221 7 8 1 1 1 1 1 1 1 1 1 7 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 " ..
+      "1 1 1 1 1 1 1 1 1 1 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 98 8 28 71 50 31 1 4 58 9 6 61 3 28 7 6 457 2 2 2 2 2 2 2 2 1 1 1 1 1 8 1 136 55 15 11 7 3 57 1 2 1 " ..
+      "1 1 1 1 1 1 1 1 1 1 2 1 108 40 1 44 24 925 1 1 1 "):gmatch("%d+") do id = id + tonumber(step); GD.OWN_IDS[id] = true end
+  end
+  GD.TRADED = { [0] = true, [1] = true, [2] = true, [4] = true, [5] = true, [6] = true, [7] = true, [11] = true }
+  -- the quest's own words say how, and nothing else does
+  local owned = {}               -- [quest] = { its text, its data, own words or not }: asked with every repaint
+  function GD.OwnWords(id, m, t)
+    local c = owned[id]
+    if c and c[1] == (t or "") and c[2] == m then return c[3] end
+    local r = GD.JudgeWords(id, m, t)
+    owned[id] = { t or "", m, r }
+    return r
+  end
+  function GD.JudgeWords(id, m, t)
+    local lines = m and m.lines or {}
+    if #lines == 0 then return true end
+    if GD.TOOL[id] or GD.THEN[id] then return false end
+    -- (the enemy's players drop it - or, 865, the database knows only the wrong ones)
+    if id == 865 or t and D.ENGLISH and t:find("[Pp]layers") then return true end
+    for _, l in ipairs(lines) do
+      -- (somebody of your own side: you get it from them, or do something with them)
+      if l.kind == "kill" and friendly(l.key) or l.kind == "loot" and l.from and friendly(l.from) and #sources(l) == 0 then return true end
+    end
+    -- (another language, or a quest whose words aren't known here: as judged by its English ones)
+    if not (D.ENGLISH and t) then return GD.OWN_IDS[id] == true end
+    if P.Kind(id) == "escort" then for _, l in ipairs(lines) do if l.kind == "explore" then return true end end end
+    local bare = GD.WithoutBack(t)
+    local low = bare:lower()
+    if told(bare) then return true end
+    -- (something you were given for it, by name: "... with Catelyn's Blade")
+    local x = D:QuestExtra(id) or {}
+    local mine = x[18] and D:EName("i" .. x[18])
+    local named = mine and low:find(mine:lower(), 1, true)
+    if named and not low:find("^bring ") then return true end
+    for _, l in ipairs(lines) do
+      -- (a thing nobody knows the source of, and not one people make or sell: a quest's item, a mark, a badge)
+      local it = l.kind == "loot" and not l.from and #(l.srcs or {}) == 0 and l.key and D:Item(tonumber(l.key:sub(2)))
+      if it and (not GD.TRADED[it[5] or 12] or (it[1] or ""):find("Mark of Honor", 1, true)) then return true end
+      if l.kind == "kill" and (l.name:find("Credit") or l.name:find("Counter") or l.name:find("Trigger") or l.name:find("Marker") or l.name:find("Bunny")) then return true end
+      local from = l.from and D:EName(l.from) or l.name
+      if from:find("(DND)", 1, true) or from:find("Spell Focus", 1, true) then return true end
+      if l.kind == "kill" and not hit(low, KILL) then return true end
+      if l.kind == "use" and (named or hit(low, KILL)) then return true end
+    end
+    return false
+  end
+  -- (live: only what's still open counts; nil: nothing left, or nothing known. s: the step - of a quest done in parts only its own part)
+  function GD.Todo(id, s)
+    local e = QS.log[id]
+    if e and e.complete then return nil end
+    local m = P.Meta(id)
+    local t = GD.HowText(id)
+    if GD.OwnWords(id, m, t) then return t and D.ENGLISH and GD.WithoutBack(t) or t end
+    if not (m and m.lines) then return t end
+    local tool = GD.TOOL[id]
+    local open = P.OpenLines(id, m, tool ~= nil, true)      -- (true: a dungeon's lines too, seen from outside)
+    for _, part in ipairs(s and s.parts or {}) do
+      if part.id == id and part.lines and #part.lines > 0 then
+        local mine
+        for _, li in ipairs(part.lines) do if open[li] and m.lines[li] then mine = mine or {}; mine[li] = open[li] end end
+        open = mine or open
+      end
+    end
+    local byLine = P.MatchObjectives(id, m, e)
+    local kills, from, pick, get, buy, make, use, go = {}, {}, {}, {}, {}, {}, {}, false
+    local killKeys, looted, n1, first, call = {}, 0, nil, {}, {}
+    for li, l in ipairs(m.lines) do
+      if open[li] and tool and (l.part or l.kind == "loot") then
+        -- (not killed for it: what you were given is used on them)
+        if not l.part then
+          local with = tool
+          if tool == "parts" then for _, pl in ipairs(l.after or {}) do with = m.lines[pl].part; if m.lines[pl].forItem == tonumber(l.key:sub(2)) then break end end end
+          if tonumber(with) then first[#first + 1] = L("Use %s on %s", D:Name("i" .. with), GD.And(mobs(sources(l), l.name))) end
+        end
+      elseif open[li] then
+        -- (it comes when you use what you got first: Frostmaw to the fresh carcass)
+        if l.after and (l.kind == "kill" or l.mob) then for _, pl in ipairs(l.after) do add(call, m.lines[pl].name) end end
+        local o = byLine[li]
+        local need = o and tonumber(o.numRequired) or nil
+        if l.kind == "kill" then
+          local name = l.name
+          killKeys[l.key] = true
+          kills[#kills + 1] = need and need > 1 and ("%d %s"):format(need, GD.Plural(name)) or (need == 1 or only(l.key)) and name or GD.Plural(name)
+        elseif l.kind == "use" then add(use, l.name)
+        elseif l.kind == "explore" then go = true
+        elseif l.recipe then make[#make + 1] = l
+        elseif l.kind == "buy" then put(buy, l.from and D:Name(l.from) or "", l.name)
+        elseif l.from and l.from:sub(1, 1) == "o" and #(l.srcs or {}) == 0 then
+          local who = D:Name(l.from)
+          if who == l.name or who == "" then add(pick, l.name) else put(get, who, l.name) end
+        elseif (l.from or #(l.srcs or {}) > 0) and not GD.Bought(l, m) and #sources(l) > 0 then
+          local keys = sources(l)
+          keys.what = l.name
+          from[#from + 1] = keys
+          looted = looted + 1
+          n1 = (need == 1 or l.part) and l.name or nil
+        elseif l.name ~= (m.info and m.info.title) and not (GD.THEN[id] and l.after) then add(make, l.name) end
+      end
+    end
+    local out = first
+    if #call > 0 then out[#out + 1] = L("Use %s", GD.And(call)) end
+    -- (what drops it is what you kill anyway: one sentence)
+    local extra = {}
+    for _, keys in ipairs(from) do
+      local rest = {}
+      for _, k in ipairs(keys) do if not killKeys[k] then rest[#rest + 1] = k end end
+      for _, x in ipairs(mobs(rest, keys.what)) do add(extra, x) end
+    end
+    if #kills > 0 then
+      out[#out + 1] = (#from > 0 and #extra == 0) and L("Kill %s and loot them until you have all the items", GD.And(kills)) or L("Kill %s", GD.And(kills))
+    end
+    if #extra > 0 then
+      if #extra > 4 then local cut = {}; for i = 1, 3 do cut[i] = extra[i] end; cut[4] = L["others nearby"]; extra = cut end
+      out[#out + 1] = looted == 1 and n1 and L("Kill %s and loot %s", GD.And(extra), n1) or L("Kill %s until you have all the items", GD.And(extra))
+    end
+    if #pick > 0 then out[#out + 1] = L("Pick up %s", GD.And(pick)) end
+    for _, g in ipairs(get) do out[#out + 1] = L("Get %s from %s", GD.And(g), g.who) end
+    for _, g in ipairs(buy) do out[#out + 1] = g.who ~= "" and L("Buy %s from %s", GD.And(g), g.who) or L("Buy %s", GD.And(g)) end
+    local trade = {}
+    for _, l in ipairs(make) do
+      if type(l) == "table" then out[#out + 1] = L("Buy the recipe from %s and make %s", D:Name(l.from), l.name) else trade[#trade + 1] = l end
+    end
+    if #trade > 0 then out[#out + 1] = L("Make, buy or trade for %s", GD.And(trade)) end
+    if #use > 0 then out[#out + 1] = L("Use %s", GD.And(use)) end
+    if go then out[#out + 1] = L["Go to the marked place"] end
+    local last = GD.THEN[id]
+    if last then out[#out + 1] = L("Use %s on %s", D:Name("i" .. last[1]), D:Name("i" .. last[2])) end
+    if #out == 0 then return t end
+    return table.concat(out, ". ")
+  end
+end
+
 -- where an objective comes from, by its name in the quest's planning data: "(drops from Kobold
 -- Vermin)", "(from Raw Windstone)", "(sold by ...)"
 local function sourceHint(id, text)
@@ -212,15 +553,30 @@ end
 -- objective lines with live progress (from the quest log when the quest is there), plus how to do
 -- it: the quest's own line, the quest item to use and on what, where items come from
 local objectiveLines
-function GD.ObjectiveLines(s) return s and objectiveLines and objectiveLines(s) or {} end
-objectiveLines = function(s)
+-- (bare: for EverArrow - what to do comes on its own there (GD.TodoLines), and says where things drop)
+function GD.ObjectiveLines(s, bare) return s and objectiveLines and objectiveLines(s, bare) or {} end
+-- what to do at this step: a line for each of its quests, named when there's more than one. The one the arrow is for comes first.
+function GD.TodoLines(s)
+  local out, left = {}, 0
+  local ids, first = {}, GD.targetOf and GD.targetOf.id
+  for _, id in ipairs(s.quests or {}) do if id == first then table.insert(ids, 1, id) else ids[#ids + 1] = id end end
+  for _, id in ipairs(ids) do
+    local t = GD.Todo(id, s)
+    if t then
+      if #out < 3 then out[#out + 1] = #ids > 1 and ("%s: %s"):format((QS:Info(id) or {}).title or D:Name("q" .. id), t) or t else left = left + 1 end
+    end
+  end
+  if left > 0 then out[#out + 1] = left == 1 and L["and 1 more quest"] or L("and %d more quests", left) end
+  return out
+end
+objectiveLines = function(s, bare)
   local out = {}
   local items = Q.QuestItem and Q.QuestItem.Items and Q.QuestItem:Items() or {}
   for _, id in ipairs(s.quests) do
     local e = QS.log[id]
-    local how = GD.HowText(id)
-    if how and not (e and e.complete) then
-      out[#out + 1] = c(T.HEX.gold, "  " .. L["How: "]) .. c(white, how)
+    local how = not bare and GD.Todo(id, s)
+    if how then
+      out[#out + 1] = c(T.HEX.gold, "  " .. (#s.quests > 1 and ((QS:Info(id) or {}).title or D:Name("q" .. id)) .. ": " or L["How: "])) .. c(white, how)
     end
     -- the quest's item to use (the quest item button / its key binding)
     local item = items[id]
@@ -238,9 +594,9 @@ objectiveLines = function(s)
     if e and e.objectives and #e.objectives > 0 then
       for _, o in ipairs(e.objectives) do
         local txt = o.text or ""
-        out[#out + 1] = o.finished and c(dim, "  - " .. txt) or ("  - " .. txt .. sourceHint(id, txt))
+        out[#out + 1] = o.finished and c(dim, "  - " .. txt) or ("  - " .. txt .. (bare and "" or sourceHint(id, txt)))
       end
-    else
+    elseif not bare then
       local m = P.Meta(id)
       for _, l in ipairs(m and m.lines or {}) do
         local verb = ({ kill = L["Kill "], loot = L["Get "], use = L["Use "], explore = "", buy = L["Buy "] })[l.kind] or ""
