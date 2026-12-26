@@ -277,11 +277,41 @@ function A.HandOff()
   nilSince = nil
 end
 
+-- Pause and Stop: EverArrow drops what it leads to and waits for you to pick something (user 2026-12-26: "if a user presses pause or stop in
+-- questicus, ever arrow should clear its task and wait for instruction from the user"; T-0039). Stop counts while its menu is up; the menu a
+-- level 60 character starts with, nothing pressed, isn't one.
+local waits, pressed
+function A.Pressed(stop)
+  if not stop then pressed = true return end
+  -- (looked at a moment later: grind mode also stops on the way to something else, and that isn't a Stop)
+  Q.After(0, function() if Q.char and Q.Planner.Idle() then pressed, Q.char.halted = true, true; A:Update() end end)
+end
+local function tellWait(ea)
+  if type(rawget(ea, "Wait")) ~= "function" then return end
+  local P = Q.Planner
+  if Q.char.halted and not P.Idle() then Q.char.halted = nil end
+  local on = not (Q.CollectOnly and Q.CollectOnly()) and (P.Paused() or Q.char.halted == true)
+  local now = pressed
+  pressed = nil
+  if on == waits and not (on and now) then return end
+  waits = on
+  if on and now then handed, nilSince = nil, nil end       -- (EverArrow clears ours too; your corpse is handed again below)
+  pcall(ea.Wait, ea, on, on and not now or nil)
+end
+-- a quest you picked while the route is paused: EverArrow leads there (nil: no longer). true = it does
+function A.LeadQuest(id)
+  local ea = A.EverArrow()
+  if not ea or type(rawget(ea, "LeadQuest")) ~= "function" then return false end
+  tellWait(ea)
+  local ok, done = pcall(ea.LeadQuest, ea, id)
+  return ok and done == true
+end
 -- hand EverArrow what Questicus' route points at now
 function A:Update()
   if not (Q.char and Q.char.surveyDone) then return end
   local ea = A.EverArrow()
   if not ea then return end
+  tellWait(ea)
   local p, s = Q.Guide:Target()
   local body = corpse()
   if body then p, s = body, nil end

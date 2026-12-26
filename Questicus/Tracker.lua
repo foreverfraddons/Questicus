@@ -378,6 +378,7 @@ function TR:Focus(id)
   local ground = Q.Grind and Q.Grind.On() ~= nil
   if ground then Q.Grind.Stop() end
   if Q.char.focus == id and not ground then Q.char.focus = nil; Q:Print(L["focus off - back to the normal route"])
+    if P.Paused and P.Paused() and Q.Arrow then Q.Arrow.LeadQuest(nil) end
   -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
   else
     Q.char.focus = id; wipe(P.prefer)
@@ -390,9 +391,13 @@ function TR:Focus(id)
       -- game watches before it super-tracks, and watching it from here taints the objective tracker)
       local QL = C_QuestLog
       local watched = QS.log[id] and QL and QL.GetQuestWatchType and QL.GetQuestWatchType(id) ~= nil
+      -- (EverArrow leads to a quest in your log whatever the game tracks; an older one follows the game's focus)
+      local led = Q.Arrow and Q.Arrow.LeadQuest(id)
       if watched and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
         if InCombatLockdown and InCombatLockdown() then TR.superTrackAfter = id   -- (after the fight: below)
         else TR.superTrackAfter = nil; pcall(C_SuperTrack.SetSuperTrackedQuestID, id) end
+        Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"])
+      elseif led then
         Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route is paused: EverArrow leads you there now, and the route goes there first when you go on"])
       else
         Q:Print(L["focus: "] .. ((i and i.title) or id) .. L[" - the route is paused: track it in your quest log and EverArrow leads you there; the route goes there first when you go on"])

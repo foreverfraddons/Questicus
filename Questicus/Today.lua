@@ -66,6 +66,7 @@ function TD.Stop()
   if Q.RunGuide then Q.RunGuide.Quit(true) end
   TD.Menu()
   Q.char.today, Q.char.todayDate = "menu", day()
+  if Q.Arrow then Q.Arrow.Pressed(true) end
   rebuild()
 end
 -- "Your log" was on: the whole route again
@@ -292,7 +293,7 @@ for _, ev in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "QC_QUESTS_CHANGED", "BAG_UPDA
 end
 -- "quests" holds for the day: tomorrow the menu asks again
 Q:On("QC_READY", function()
-  if Q.char.today and Q.char.todayDate ~= day() then Q.char.today, Q.char.todayDate = nil, nil end
+  if Q.char.today and Q.char.todayDate ~= day() then Q.char.today, Q.char.todayDate, Q.char.halted = nil, nil, nil end
 end)
 -- reaching 60: the menu takes the route's place
 Q:On("PLAYER_LEVEL_UP", function() Q.After(2, function() if TD.On() then rebuild() end end) end)

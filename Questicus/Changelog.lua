@@ -13,6 +13,9 @@ Q.Changelog = {
       "Hearthstone steps have a \"No hearthstone\" button: the route is worked out again right away, the quickest way without it, flights included, for 30 minutes. Options > Questing > \"Use my hearthstone in the route\" turns it off for good, and EverArrow goes along.",
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
+    changed = {
+      "Pause and Stop clear EverArrow too: the arrow goes and nothing leads by itself, also not the quest the game tracks. It waits until you pick something: click a quest, put a pin on the map, type /way or start a route in EyeKneed.",
+    },
     fixed = {
       "Profession guides: a recipe is only suggested once your skill is high enough to learn it. Heavy Leather was listed from 120, but its trainer wants 125. The skill levels of every recipe were checked, using trainers' own lists where we have them. Many Tailoring and Leatherworking recipes can now be suggested earlier.",
       "Skipping a hearthstone step could leave you walking the whole way even though you had the flight path. The route takes the flight now, and when a flight would be quicker but Questicus hasn't seen it on your character, it tells you which one.",

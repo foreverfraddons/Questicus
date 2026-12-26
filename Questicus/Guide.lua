@@ -1475,7 +1475,7 @@ local function build()
   end)
   -- pause (user 2026-12-13: a text button down here with Hide list and Options, not an icon up top): no
   -- route until you press it again - do your own thing; Questicus leads nowhere and leaves your quest tracker
-  -- and map alone, EverArrow follows the quest you track
+  -- and map alone, EverArrow waits for what you pick yourself
   frame.pause = T.Button(frame, L["Pause"], 56, 18)
   frame.pause:SetPoint("RIGHT", frame.list, "LEFT", -4, 0)
   frame.pause:SetScript("OnClick", function()
@@ -1731,8 +1731,8 @@ function GD:Refresh()
     local on = P.Paused()
     frame.pause:SetText(on and "Go on" or "Pause")
     GD.Snug(frame.pause, 46); GD.Snug(frame.stop, 40)
-    frame.pause.tip = on and "Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on."
-      or "Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track."
+    frame.pause.tip = on and "Paused: Questicus and EverArrow lead nowhere until you pick something yourself: a quest, a map pin or a /way. Click to go on."
+      or "Stops the route and clears the arrow until you press it again. Meanwhile EverArrow only leads to what you pick yourself: a quest, a map pin or a /way."
   end
   do
     local only = Q.Today.LogOnly()
@@ -1784,7 +1784,7 @@ function GD:Refresh()
       cur.obj:SetText(L["/qc survey"])
     elseif Q.Planner.Paused and Q.Planner.Paused() then
       cur.text:SetText(L["Route paused."])
-      cur.obj:SetText(L["EverArrow follows the quest you track. Press the pause button again (or /qc pause) to go on."])
+      cur.obj:SetText(L["EverArrow waits for you: click a quest, put a pin on the map or type /way and it leads you there. Press the pause button again (or /qc pause) to go on."])
     elseif Q.Planner.Unguided and Q.Planner.Unguided() then
       cur.text:SetText(L["Unguided: no quests in your log to follow."])
       cur.obj:SetText(L["Pick up quests yourself, or turn unguided off (/qc unguided)."])

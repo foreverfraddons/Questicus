@@ -535,6 +535,7 @@ function GR.Stop(quiet)
   if not Q.char.gmode then return end
   local r = GR.Rate()
   Q.char.gmode, GR.session = nil, nil
+  if Q.Arrow then Q.Arrow.Pressed(true) end       -- (back to the menu, not to the route: nothing leads)
   if not quiet then Q:Print(L["Grind mode off - back to your normal route."] .. (r and (" " .. r .. ".") or "")) end
   P:ModeChanged()
   Q:Send("QC_GMODE_CHANGED", false)

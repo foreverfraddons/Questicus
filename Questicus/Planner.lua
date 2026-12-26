@@ -2873,7 +2873,7 @@ function Q.WantExtra(key)
 end
 
 -- (the route paused - the guide's pause button, /qc pause: no route at all until you go on, whatever the mode -
--- P:Build makes an empty one; EverArrow then follows the quest you track. Ticket T-0011: unguided still routed,
+-- P:Build makes an empty one; EverArrow waits for what you pick yourself, Arrow.lua. Ticket T-0011: unguided still routed,
 -- watched quests and redrew the map, which is not a pause)
 function P.Paused() return Q.char and Q.char.paused == true and not P.Syncing() or false end
 P.PAUSED = {}                           -- (the route while paused: always this one empty table)
@@ -2891,11 +2891,12 @@ function P.SetPaused(on)
     return
   end
   Q.char.paused = on and true or nil
-  Q:Print(on and L["Route paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Press pause again (or /qc pause) to go on."]
+  if on and Q.Arrow then Q.Arrow.Pressed() end
+  Q:Print(on and L["Route paused: Questicus and EverArrow lead nowhere until you pick something yourself: a quest, a map pin or a /way. Press pause again (or /qc pause) to go on."]
     or L["Route going on."])
   Q:Send("QC_PREFS_CHANGED")
 end
-Q:Command("pause", "pause the route / go on: while paused Questicus leads nowhere - EverArrow follows the quest you track", function()
+Q:Command("pause", "pause the route / go on: while paused Questicus and EverArrow lead nowhere until you pick something yourself", function()
   P.SetPaused(not P.Paused())
 end)
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
@@ -2972,7 +2973,7 @@ end
 function P:Build()
   if not (D:Ready() and QS.pool) then return end
   -- paused (the guide's pause button, /qc pause): Questicus leads nowhere - no route, nothing handed to EverArrow
-  -- (it follows the quest you track), your quest tracker's quests and the map left as they are (ticket T-0011)
+  -- (it waits for what you pick), your quest tracker's quests and the map left as they are (ticket T-0011)
   if P.Idle() then
     if P.co and coroutine.running() ~= P.co then P.co = nil end
     B = nil

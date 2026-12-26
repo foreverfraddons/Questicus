@@ -638,8 +638,8 @@ Unsolved - only the known steps can be routed
 ForeverDB doesn't know who gives / takes this quest yet - doing it teaches it (ForeverDB collector on)
 # the guide's Pause / Go on button (Guide.lua: its label changes with the state)
 Go on
-Paused: Questicus leads you nowhere and leaves your quest tracker and map alone - EverArrow follows the quest you track. Click to go on.
-Do your own quests or something else: Questicus stops leading until you press it again - EverArrow follows the quest you track.
+Paused: Questicus and EverArrow lead nowhere until you pick something yourself: a quest, a map pin or a /way. Click to go on.
+Stops the route and clears the arrow until you press it again. Meanwhile EverArrow only leads to what you pick yourself: a quest, a map pin or a /way.
 
 All
 Which herb and ore nodes the way veers to, and how far.

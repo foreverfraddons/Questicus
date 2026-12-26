@@ -504,6 +504,7 @@ end
 function FM.Stop()
   if not Q.char.farm then return end
   Q.char.farm = nil
+  if Q.Arrow then Q.Arrow.Pressed(true) end       -- (back to the menu, not to the route: nothing leads)
   P:ModeChanged()
   if Q.Guide then Q.Guide:Refresh() end
   FM.Refresh()

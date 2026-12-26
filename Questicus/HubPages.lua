@@ -159,7 +159,7 @@ end
 HB.Page({ key = "route", title = "Route", icon = ICONS .. "INV_Misc_Map_01", draw = function(c, w)
   local st = HB.St("route")
   local steps = P.steps or {}
-  local y = c:Head(L["Your route"], P.Paused() and L["Paused: EverArrow follows the quest you track."]
+  local y = c:Head(L["Your route"], P.Paused() and L["Paused: EverArrow waits for what you pick."]
     or #steps > 0 and L("%d steps - about level %d by the end", #steps, P.endLevel or Q.player.level or 1) or L["Nothing is routed until you pick something."], w)
   if st.plan ~= steps then st.plan, st.sel = steps, 1 end        -- (a new route: the step you're on)
   local sel = min(st.sel or 1, max(1, #steps))
