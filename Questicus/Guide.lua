@@ -800,6 +800,7 @@ function GD.SkipStep()
   if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
   -- (a run step leading to a hand-in / pick-up inside first: that's the quest the guide and arrow name)
   s = (P.FirstInside and P.FirstInside(s)) or s
+  if Q.Habits then Q.Habits.Skipped(s) end
   if s and s.quests and s.quests[1] then
     for _, id in ipairs(s.quests) do Q.char.skipped[id] = true end
     GD.focus = 1

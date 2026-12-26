@@ -18,9 +18,11 @@ HB.Page({ key = "setup", order = 98, title = "Setup", icon = "Interface\\Icons\\
   y = y + 38
   -- the groups
   st.group = st.group or SU.GROUPS[1]
-  local gw = floor((w + 6) / #SU.GROUPS) - 6
-  for i, g in ipairs(SU.GROUPS) do c:Button((i - 1) * (gw + 6), y, gw, 28, L[g], function() st.group, st.open = g, nil; HB.Soon() end, { sel = st.group == g }) end
-  y = y + 40
+  -- (two lines of them: the words have room in every language)
+  local per = math.ceil(#SU.GROUPS / 2)
+  local gw = floor((w + 6) / per) - 6
+  for i, g in ipairs(SU.GROUPS) do c:Button(((i - 1) % per) * (gw + 6), y + floor((i - 1) / per) * 32, gw, 28, L[g], function() st.group, st.open = g, nil; HB.Soon() end, { sel = st.group == g }) end
+  y = y + 72
   for _, e in ipairs(SU.ITEMS) do
     if e.group == st.group then
       local said = SU.Said(e.key)

@@ -106,6 +106,7 @@ HubSetup.lua
 Complete.lua
 Endgame.lua
 HubEnd.lua
+Habits.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua

@@ -141,7 +141,7 @@ local function under(g)
 end
 local function draw(key)
   local e = SU.BY[key]
-  local small = e.size ~= "C"
+  local small = e.size == "L"
   local pad, y = 12, 12
   card.q:ClearAllPoints(); card.q:SetPoint("TOPLEFT", pad, -y); card.q:SetText(L[e.question]); y = y + high(card.q, W - 2 * pad) + 6
   card.t:ClearAllPoints(); card.t:SetPoint("TOPLEFT", pad, -y); card.t:SetText(L[e.text]); y = y + high(card.t, W - 2 * pad) + 10

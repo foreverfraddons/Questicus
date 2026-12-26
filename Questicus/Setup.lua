@@ -35,7 +35,7 @@ SU.Read = read
 -- ------------------------------------------------------------------ everything it can ask
 -- { key, group, name, moment (when it asks), size "C" card / "L" small, level, question, text, answers, say = what the line in the guide says }
 -- an answer: { name, text, { place, setting, value } ... ; fn = does more, on = says whether it holds (without it: when all its settings do), when = is there to choose now }
-SU.GROUPS = { "Quests", "Gear", "Travel", "Around you", "Groups", "The guide", "Level 60" }
+SU.GROUPS = { "Quests", "Gear", "Travel", "Around you", "Groups", "The guide", "How you play", "Level 60" }
 local function spec(role) return { G.RoleName(role), "", { "P", "autoReward", true }, on = function() return G.SpecPicked() and Q.prefs.role == role end, fn = function() G.PickSpec(role) end } end
 local function gather(on) return function() if Q.Gather then Q.Gather.SetOn(on) end end end
 local function hearth(on) return function() Q.Flight.SetHearth(on) end end
@@ -47,6 +47,11 @@ local function goal(k, page) return function(live) Q.End.Set(k, true); if live a
 local function has(k) return function() return Q.End.Has(k) ~= nil end end
 local function hasNot(k) return function() return Q.End.Has(k) == nil end end
 local function never() return false end
+-- what a habit asks (Habits.lua): the mode you play, or another one
+local function mode(k, v) return function() MO.Set(MO.Cur(), k, v) end end
+local function modeIs(k, v) return function() return MO.Get(MO.Cur(), k) == v end end
+local function pick(m) return function() MO.Pick(m) end end
+local function playing(m) return function() return MO.Cur() == m end end
 local function repOn() return Q.char.farm ~= nil and Q.char.farm.kind == "rep" end
 -- the holiday that is on, with quests for you
 function SU.Event()
@@ -129,6 +134,24 @@ SU.ITEMS = {
   { "bar", "The guide", "The page icons", "You click your first page icon", "L", 1, "Where do you want these icons?", "They are the pages of the big window.", {
     { "In the guide", "A row under the title", on = function() return Q.Hub.Bar() == "inside" end, fn = bar("inside") }, { "Beside it", "A column as long as the guide", on = function() return Q.Hub.Bar() == "beside" end, fn = bar("beside") },
     { "On mouse-over", "Hidden until then", on = function() return Q.Hub.Bar() == "hover" end, fn = bar("hover") } } },
+  { "h_skip", "How you play", "Quests you skip", "You skip three quests on one day", "H", 4, "Leave out quests like these?", "You skipped three today. Fast keeps only the quests that are worth the walk.", {
+    { "Leave them out", "One change to the mode you play", on = function() return MO.Cur() ~= "fast" and MO.Get(MO.Cur(), "style") == "speed" end, fn = mode("style", "speed") },
+    { "Switch to Fast", "A whole new pace", on = playing("fast"), fn = pick("fast") }, { "No, just those three", "", on = function() return MO.Get(MO.Cur(), "style") ~= "speed" end, fn = function() end } } },
+  { "h_extra", "How you play", "Quests you take yourself", "You take three quests that aren't on your route", "H", 4, "You seem to want them all. Switch to Everything?", "It keeps every quest on the route and finishes a zone before moving on.", {
+    { "Switch to Everything", "Every quest, zone by zone", on = playing("all"), fn = pick("all") }, { "Only finish zones first", "One change to the mode you play", on = function() return MO.Cur() ~= "all" and MO.Get(MO.Cur(), "allInZone") == true end, fn = mode("allInZone", true) },
+    { "No", "What you take is on the route anyway", on = function() return MO.Cur() ~= "all" and MO.Get(MO.Cur(), "allInZone") ~= true end, fn = function() end } } },
+  { "h_gear", "How you play", "Upgrades you skip", "You skip three upgrades on one day", "H", 5, "Stop walking to upgrades?", "I can still show them when they are on the way.", {
+    { "Only on the way", "No extra walking", on = modeIs("gear", "onway"), fn = mode("gear", "onway") }, { "No gear at all", "I find my own", on = modeIs("gear", "off"), fn = mode("gear", "off") },
+    { "Keep them", "I was in a hurry", on = modeIs("gear", "route"), fn = function() end } } },
+  { "h_own", "How you play", "Pick-ups you skip", "You skip three quests to pick up on one day", "H", 4, "Rather only your own quests?", "I stop suggesting new ones and help you finish what you have.", {
+    { "Yes, My quests", "Only what you pick up yourself", on = playing("mine"), fn = function() MO.Mine(true) end }, { "No", "I didn't want those three", on = function() return MO.Cur() ~= "mine" end, fn = function() end } } },
+  { "h_group", "How you play", "Group quests", "You finish three group quests with others", "H", 8, "Plan group quests while you're together?", "They leave the route again when the party ends.", {
+    { "Yes, in this party", "Until it ends", when = function() return Q.Habits.Together() end, on = function() return Q.char.groupNow ~= nil end, fn = function() Q.Habits.PartyOn() end },
+    { "Always", "One change to the mode you play", on = function() return Q.char.groupNow == nil and MO.Get(MO.Cur(), "elite") == "group" end, fn = function() Q.char.groupNow = nil; MO.Set(MO.Cur(), "elite", "group") end },
+    { "No", "I pick them myself", on = function() return MO.Get(MO.Cur(), "elite") ~= "group" end, fn = function() end } } },
+  { "h_camp", "How you play", "Farming without a quest", "You fight in one place for ten minutes, for no quest", "H", 5, "Farming? I know a better place.", "More enemies of your level, close together, with few casters. The Farming page has them all.", {
+    { "Take me there", "Just for now", when = function() return Q.Habits.Better() ~= nil end, on = function() return Q.char.gmode ~= nil end, fn = function(live) local s = live and Q.Habits.Better(); if s then Q.Grind.Start(s) end end },
+    { "I'm fine here", "", on = function() return Q.char.gmode == nil end, fn = function() end } } },
   { "keys55", "Level 60", "Attunements and keys", "You reach level 55", "C", 55, "Start your keys and attunements now?", "Most of them run through dungeons you do for experience anyway. Begun now, they are done when you reach 60.", {
     { "Plan them in", "Their quests join your route", on = function() return Q.End.Has("keys") ~= nil and not Q.char.goalOnly end, fn = function() Q.End.Set("keys", true); if Q.char.goalOnly then Q.char.goalOnly = nil; Q.End.Changed(true) end end },
     { "Only Onyxia", "The longest one, Onyxia's Lair needs it", on = function() return Q.End.Has("keys") ~= nil and Q.char.goalOnly == "ony" end, fn = function() Q.End.Set("keys", true); Q.char.goalOnly = "ony"; Q.End.Changed(true) end },
@@ -199,6 +222,8 @@ SU.UNDO = 10
 local function running1() local n = MO.Now(); return n and n.key .. ((n.key == "dungeon" or n.key == "secrets" or n.key == "event") and tostring(n.text) or "") or false end
 local KEEP = {
   spec = { { "P", "role" }, { "P", "statPrio" }, { "P", "statPrioBy" } }, bar = { { "H", "bar" }, { "H", "barWas" } }, run = { { "R", "size" } }, hearth = { { "P", "hearth" }, { "C", "noHearth" } },
+  h_skip = { { "P", "style" }, { "P", "explore" }, { "P", "books" }, { "P", "secrets" }, { "P", "companions" } }, h_extra = { { "P", "allInZone" } }, h_gear = { { "P", "gear" } }, h_group = { { "P", "elite" }, { "C", "groupNow" } },
+  h_camp = { { "C", "gmode" } },
   keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" } }, raid = { { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
   reals = { { "C", "goals" } }, quarter = { { "C", "farm" }, { "C", "focus" } },
   holiday = { { "C", "emode" }, { "C", "xmode" }, { "C", "dmode" }, { "C", "dwing" }, { "C", "gmode" }, { "C", "farm" } },
@@ -228,12 +253,13 @@ function SU.Undo()
   if not u then return end
   SU.undo = nil
   local a = u.was and SU.Answers(SU.BY[u.key])[u.was]
-  if a and a.fn and u.key ~= "spec" and u.key ~= "holiday" and SU.BY[u.key].group ~= "Level 60" then a.fn(false) end
+  if a and a.fn and u.key ~= "spec" and u.key ~= "holiday" and SU.BY[u.key].group ~= "Level 60" and SU.BY[u.key].group ~= "How you play" then a.fn(false) end
   -- (last: exactly as it stood)
   for _, s in ipairs(u.old) do write(s[1], s[2], s[3]) end
   -- (EverArrow keeps the hearthstone's setting too: told the same)
   if u.key == "hearth" then local now30 = tonumber(Q.char.noHearth); Q.char.noHearth = nil; Q.Flight.SetHearth(Q.prefs.hearth ~= false); if now30 and time and now30 > time() then Q.Flight.HearthNotNow(); Q.char.noHearth = now30 end end
   if SU.BY[u.key].group == "Level 60" then Q.End.Changed(false); P:ModeChanged() end
+  if SU.BY[u.key].group == "How you play" then Q:Send("QC_MODE_CHANGED"); Q:Send("QC_PREFS_CHANGED"); if u.key == "h_camp" then Q:Send("QC_GMODE_CHANGED"); P:ModeChanged() end end
   if u.key == "spec" then G:Reset()
   elseif u.key == "holiday" then for _, e in ipairs({ "QC_EMODE_CHANGED", "QC_XMODE_CHANGED", "QC_DMODE_CHANGED", "QC_GMODE_CHANGED" }) do Q:Send(e) end end
   if not u.had then SU.Cfg().ans[u.key] = nil end

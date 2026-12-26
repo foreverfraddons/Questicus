@@ -1410,3 +1410,49 @@ Collect these?
 Work on this reputation?
 Remind you of enchants?
 Ask you every day what you want to do?
+How you play
+Quests you skip
+You skip three quests on one day
+Leave out quests like these?
+You skipped three today. Fast keeps only the quests that are worth the walk.
+One change to the mode you play
+Switch to Fast
+A whole new pace
+No, just those three
+Quests you take yourself
+You take three quests that aren't on your route
+You seem to want them all. Switch to Everything?
+It keeps every quest on the route and finishes a zone before moving on.
+Switch to Everything
+Every quest, zone by zone
+Only finish zones first
+What you take is on the route anyway
+Upgrades you skip
+You skip three upgrades on one day
+Stop walking to upgrades?
+I can still show them when they are on the way.
+No gear at all
+I find my own
+Keep them
+I was in a hurry
+Pick-ups you skip
+You skip three quests to pick up on one day
+Rather only your own quests?
+I stop suggesting new ones and help you finish what you have.
+Yes, My quests
+Only what you pick up yourself
+I didn't want those three
+You finish three group quests with others
+Plan group quests while you're together?
+They leave the route again when the party ends.
+Yes, in this party
+Until it ends
+Always
+I pick them myself
+Farming without a quest
+You fight in one place for ten minutes, for no quest
+Farming? I know a better place.
+More enemies of your level, close together, with few casters. The Farming page has them all.
+Take me there
+Just for now
+I'm fine here
