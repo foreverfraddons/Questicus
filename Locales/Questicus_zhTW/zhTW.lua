@@ -3624,4 +3624,5 @@ QuesticusLocales.zhTW = {
   ["Trade"] = "交易",
   ["7 days"] = "7 天",
   ["30 days"] = "30 天",
+  ["The list keeps the last %d entries of a character, the sums count everything."] = "列表保留每個角色最近 %d 條記錄，合計則包含全部。",
 }

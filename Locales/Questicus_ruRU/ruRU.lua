@@ -3624,4 +3624,5 @@ QuesticusLocales.ruRU = {
   ["Trade"] = "Обмен",
   ["7 days"] = "7 дней",
   ["30 days"] = "30 дней",
+  ["The list keeps the last %d entries of a character, the sums count everything."] = "В списке последние %d записей персонажа, итоги учитывают всё.",
 }

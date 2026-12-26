@@ -14,7 +14,17 @@ LE.OUT = { { "repair", "Repairs" }, { "train", "Trainers" }, { "buy", "Bought fr
 local function now() return GetTime and GetTime() or 0 end
 local function clock() return time and time() or 0 end
 local function plain(v) if v == nil or Q.Secret(v) then return nil end return v end
-function LE.Day(t) return date and date("%Y-%m-%d", t or clock()) or "0" end
+local dayOf, nDay = {}, 0
+function LE.Day(t)
+  if not t then return date and date("%Y-%m-%d", clock()) or "0" end
+  local d = dayOf[t]
+  if not d then
+    if nDay > 5000 then dayOf, nDay = {}, 0 end
+    d = date and date("%Y-%m-%d", t) or "0"
+    dayOf[t], nDay = d, nDay + 1
+  end
+  return d
+end
 local function money()
   local ok, m = pcall(GetMoney or function() end)
   return ok and tonumber(plain(m)) or nil
@@ -32,6 +42,26 @@ function LE.Key()
   if type(name) ~= "string" or name == "" or name == (UNKNOWNOBJECT or "Unknown") then return nil end
   return name .. "-" .. (type(realm) == "string" and realm or ""), name, realm
 end
+local function same(who, name, realm)
+  local n, r = who:match("^([^%-]+)%-?(.*)$")
+  return n ~= nil and n:lower() == name:lower() and (r == "" or r:gsub("[%s%-]", "") == tostring(realm):gsub("[%s%-]", ""))
+end
+-- a character seen for the first time: what the others sent it, or got from it, before that was between your own
+function LE.Found(g, new, name, realm)
+  for _, e in pairs(g) do
+    if type(e) == "table" and e ~= new and e.realm == realm and type(e.log) == "table" then
+      for i = #e.log, 1, -1 do
+        local l = e.log[i]
+        if type(l) == "table" and l[4] == "Mail" and type(l[6]) == "string" and type(l[3]) == "number" and same(l[6], name, realm) and (l[2] == "rest" or l[2] == "other") then
+          local d = type(e.days) == "table" and type(l[1]) == "number" and e.days[LE.Day(l[1])]
+          local t = type(d) == "table" and d[l[3] > 0 and "i" or "o"]
+          if type(t) == "table" then t[l[2]] = math.max(0, (tonumber(t[l[2]]) or 0) - math.abs(l[3])) end
+          table.remove(e.log, i)
+        end
+      end
+    end
+  end
+end
 local mine
 local function me()
   local g = all()
@@ -39,7 +69,7 @@ local function me()
   local key, name, realm = LE.Key()
   if not key then return nil end
   local e = g[key]
-  if type(e) ~= "table" then e = {}; g[key] = e end
+  if type(e) ~= "table" then e = {}; g[key] = e; LE.Found(g, e, name, realm) end
   if e ~= mine then
     if Q.char then Q.char.purse = nil end        -- (the first version's: a sum a day of this character only)
     e.name, e.realm = name, realm
@@ -71,7 +101,13 @@ function LE.Add(kind, v, what, name)
   local d = today(e)
   -- (outbid: your own money comes back, it was never spent)
   local back = kind == "back"
-  if back then kind = "ahbuy"; d.o.ahbuy = math.max(0, (tonumber(d.o.ahbuy) or 0) - v)
+  if back then
+    kind = "ahbuy"
+    -- (bid today or some days ago: the newest first)
+    local left, ds = v, {}
+    for k, x in pairs(e.days) do if type(x) == "table" and type(x.o) == "table" and (tonumber(x.o.ahbuy) or 0) > 0 then ds[#ds + 1] = k end end
+    table.sort(ds, function(a, b) return a > b end)
+    for _, k in ipairs(ds) do local o = e.days[k].o; local n = math.min(left, tonumber(o.ahbuy)); o.ahbuy = o.ahbuy - n; left = left - n; if left <= 0 then break end end
   else
     local side = v > 0 and d.i or d.o
     side[kind] = (tonumber(side[kind]) or 0) + math.abs(v)
@@ -105,13 +141,15 @@ local marks = {}                               -- what you just did: { kind, cop
 local function mark(kind, v, what, name) marks[#marks + 1] = { kind, v, what, name, now() }; while #marks > 40 do table.remove(marks, 1) end end
 LE.Mark = mark
 -- the thing done that fits: the same amount first, then one without an amount (fresh ones only)
-local LIFE = { quest = 5, repair = 3, fly = 6, fee = 6, send = 15, take = 15, own = 6 }
-local function take(v, kinds)
+local LIFE = { loot = 4, quest = 5, repair = 3, fly = 6, fee = 6, send = 15, take = 15, own = 6 }
+-- (t: when the money changed. What you do costs after you did it: something done later isn't it; the oldest of them first)
+local AFTER = { repair = true, fly = true, fee = true, send = true, own = true }
+local function take(v, kinds, t)
   local best
   for k = #marks, 1, -1 do
     local m = marks[k]
     if now() - m[5] > (LIFE[m[1]] or 5) or m[5] > now() then table.remove(marks, k); if best then best = best - 1 end
-    elseif kinds[m[1]] and (m[2] == nil or m[2] == math.abs(v)) and (not best or m[2] and not marks[best][2]) then best = k end
+    elseif kinds[m[1]] and not (AFTER[m[1]] and t and m[5] > t) and (m[2] == nil or m[2] == math.abs(v)) and (not best or m[2] or not marks[best][2]) then best = k end
   end
   return best and table.remove(marks, best) or nil
 end
@@ -126,9 +164,9 @@ function LE.Own(name)
   return false
 end
 local function zone() local z = plain(GetRealZoneText and GetRealZoneText()); return type(z) == "string" and z ~= "" and z or nil end
-local function sort(v, ctx)
+local function sort(v, ctx, t)
   if v > 0 then
-    local m = take(v, { quest = true, take = true, own = true })
+    local m = take(v, { quest = true, take = true, own = true }, t)
     if m then
       if m[1] == "own" then return nil end
       if m[1] == "quest" then return "quest", nil, m[4] end
@@ -139,9 +177,11 @@ local function sort(v, ctx)
     if ctx.mail then return "other", "Mail" end
     if ctx.vendor then return "vendor", "Sold", ctx.who end
     if ctx.bank then return nil end                -- (from the bank all your characters share)
-    return "coin", nil, ctx.zone
+    -- (the game says "You loot 5 Copper" for coins; what comes without that is a purse, a box, a reward of another kind)
+    if take(v, { loot = true }, t) or not LE.said then return "coin", nil, ctx.zone end
+    return "other", "Something else"
   end
-  local m = take(v, { repair = true, fly = true, fee = true, send = true, own = true })
+  local m = take(v, { repair = true, fly = true, fee = true, send = true, own = true }, t)
   if m then
     if m[1] == "own" then return nil end
     if m[1] == "repair" then return "repair", nil, m[4] end
@@ -158,26 +198,49 @@ local function sort(v, ctx)
 end
 local last
 local wait = {}
-local function settle()
-  local l = wait
-  wait = {}
-  for _, x in ipairs(l) do
-    local v = x[1]
-    -- (a quest's money and a coin looted at once are one change: the quest's part is known)
-    if v > 0 then
-      for k = #marks, 1, -1 do
-        local m = marks[k]
-        if m[1] == "quest" and m[2] and m[2] < v and now() - m[5] < 5 and not (x[2].vendor or x[2].mail or x[2].trade or x[2].ah) then
-          LE.Add("quest", m[2], nil, m[4]); v = v - m[2]; table.remove(marks, k)
-        end
-      end
-    end
-    if v ~= 0 then
-      local kind, what, name = sort(v, x[2])
-      if kind then LE.Add(kind, v, what, name) end
+local came = 0                                 -- how often money came in: the next mail stands in the same place as the one before
+-- is there another change waiting that is exactly this much?
+local function awaited(v, but) for _, x in ipairs(wait) do if x ~= but and not x.done and x[1] == v then return true end end return false end
+local function part(kind, v, x, exact)
+  for k = #marks, 1, -1 do
+    local m = marks[k]
+    if m[1] == kind and m[2] and now() - m[5] < 5 and (kind == "quest" or m[5] <= x[3]) and (exact and m[2] == v or not exact and m[2] ~= v and not awaited(kind == "quest" and m[2] or -m[2], x)) then return k, m end
+  end
+end
+local function book(x)
+  local v, ctx = x[1], x[2]
+  -- (a quest's money and a coin looted at once are one change: the quest's part is known, when none fits as a whole)
+  if v > 0 and not (ctx.vendor or ctx.mail or ctx.trade or ctx.ah) and not part("quest", v, x, true) then
+    for k = #marks, 1, -1 do
+      local m = marks[k]
+      if m[1] == "quest" and m[2] and m[2] < v and now() - m[5] < 5 and not awaited(m[2], x) then LE.Add("quest", m[2], nil, m[4]); v = v - m[2]; table.remove(marks, k) end
     end
   end
-  Q:Send("QC_GOLD")
+  -- (sold and repaired at once)
+  if ctx.vendor and not part("repair", -v, x, true) then
+    local k, m = part("repair", -v, x)
+    if k then
+      table.remove(marks, k)
+      -- (more came in than it cost: both; else the repair was all of it, a coin more or less than said)
+      if v > 0 then LE.Add("repair", -m[2], nil, m[4]); v = v + m[2] else LE.Add("repair", v, nil, m[4]); v = 0 end
+    end
+  end
+  if v ~= 0 then
+    local kind, what, name = sort(v, ctx, x[3])
+    if kind then LE.Add(kind, v, what, name) end
+  end
+end
+-- each change a second after it came: what it was is often said a moment later (the quest handed in, the mail opened)
+local function settle(everything)
+  local n = 0
+  for i = 1, #wait do
+    local x = wait[i]
+    if not everything and now() - x[3] < 0.95 then break end
+    x.done = true; n = i
+    book(x)
+  end
+  for _ = 1, n do table.remove(wait, 1) end
+  if n > 0 then Q:Send("QC_GOLD") end
 end
 local function look()
   local m = money()
@@ -189,16 +252,17 @@ local function look()
     for _, k in ipairs({ "trade", "ah", "mail", "train", "vendor", "bank" }) do if at(k) then ctx[k] = true; ctx.who = ctx.who or who[k] end end
     -- (one piece mended with the hammer)
     if ctx.vendor and InRepairMode and InRepairMode() then ctx.repair = true end
-    wait[#wait + 1] = { m - last, ctx }
-    -- (what it was is often said a moment later: the quest handed in, the mail opened)
-    Q.After(1, function() if #wait > 0 then settle() end end)
+    if m > last then came = came + 1 end
+    wait[#wait + 1] = { m - last, ctx, now() }
+    Q.After(1, function() settle() end)
   end
   last = m
 end
 LE.Look, LE.Settle = look, settle
 Q:On("PLAYER_MONEY", look)
 Q:On("PLAYER_ENTERING_WORLD", function() if not last then last = money() end; Q.After(2, look) end)
-Q:On("PLAYER_LOGOUT", function() if #wait > 0 then pcall(settle) end; pcall(look) end)
+Q:On("PLAYER_LOGOUT", function() pcall(look); pcall(settle, true) end)
+Q:On("CHAT_MSG_MONEY", function() LE.said = true; mark("loot") end)
 
 Q:On("QUEST_TURNED_IN", function(id, _, v)
   id, v = plain(id), tonumber(plain(v))
@@ -215,9 +279,20 @@ local function hook(t, name, fn)
   local function f(...) if not Q.off then pcall(fn, ...) end end
   if t then pcall(hooksecurefunc, where, name, f) else pcall(hooksecurefunc, name, f) end
 end
-hook(nil, "RepairAllItems", function(guild) if not guild or Q.Secret(guild) then mark("repair", nil, nil, npc()) end end)
+-- (what a full repair costs: read at the vendor before too, the game may have it at nothing right after)
+local due = 0
+local function cost() local ok, c = pcall(GetRepairAllCost or function() end); return ok and tonumber(plain(c)) or 0 end
+Q:On("MERCHANT_SHOW", function() due = cost() end)
+Q:On("UPDATE_INVENTORY_DURABILITY", function() if open.vendor then Q.After(2, function() due = cost() end) end end)
+hook(nil, "RepairAllItems", function(guild)
+  if guild and not Q.Secret(guild) then return end
+  local c = cost()
+  if c <= 0 then c = due end
+  -- (more than you have: the game does nothing)
+  if c > 0 and c <= (money() or 0) then mark("repair", c, nil, npc()); due = 0 end
+end)
 hook(nil, "TakeTaxiNode", function(i) mark("fly", nil, nil, plain(TaxiNodeName and TaxiNodeName(i))) end)
-for _, f in ipairs({ "PostItem", "PostCommodity" }) do hook("C_AuctionHouse", f, function() mark("fee") end) end
+for _, f in ipairs({ "PostItem", "PostCommodity", "ConfirmPostItem", "ConfirmPostCommodity", "CancelAuction" }) do hook("C_AuctionHouse", f, function() mark("fee") end) end
 hook(nil, "PostAuction", function() mark("fee") end)
 hook("C_Bank", "DepositMoney", function() mark("own") end); hook("C_Bank", "WithdrawMoney", function() mark("own") end)
 local function subject(fmt) return type(fmt) == "string" and "^" .. fmt:gsub("([%^%$%(%)%.%[%]%*%+%-%?])", "%%%1"):gsub("%%%%?%d?%$?s", "(.+)") .. "$" or nil end
@@ -242,11 +317,19 @@ local function mail(i)
   if not m then m = LE.Own(sender) and { "own", v } or { "take", v, "other", sender, nil, "Mail" } end
   m[5] = now()
   -- (asked for twice before the game answered: still one)
-  for _, x in ipairs(marks) do if x[7] == i and x[2] == v and now() - x[5] < 2 then return end end
-  m[7] = i
+  for _, x in ipairs(marks) do if x[7] == i and x[2] == v and x[8] == came and now() - x[5] < 2 then return end end
+  m[7], m[8] = i, came
   marks[#marks + 1] = m
 end
 hook(nil, "TakeInboxMoney", mail); hook(nil, "AutoLootMailItem", mail)
+-- (cash on delivery, from another one of yours)
+hook(nil, "TakeInboxItem", function(i)
+  i = tonumber(plain(i))
+  if not (i and GetInboxHeaderInfo) then return end
+  local _, _, sender, _, _, cod = GetInboxHeaderInfo(i)
+  cod = tonumber(plain(cod))
+  if cod and cod > 0 and LE.Own(plain(sender)) then mark("own", cod) end
+end)
 hook(nil, "SendMail", function(to) to = plain(to); mark(LE.Own(to) and "own" or "send", nil, nil, to) end)
 
 -- time played, a minute at a time

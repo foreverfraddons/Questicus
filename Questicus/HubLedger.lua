@@ -139,7 +139,7 @@ local function what(e)
   elseif kind == "ah" and w == "Sold" and name then s = L("%s sold", name)
   elseif kind == "ahbuy" and w == "Bid given back" and name then s = L("%s: outbid, your bid came back", name)
   else
-    s = L[w and (w == "Mail" or w == "Trade" or w == "Auction house") and w or PLAIN[kind] or WORD[kind] or "Something else"]
+    s = L[w and (w == "Mail" or w == "Trade" or w == "Auction house" or w == "Something else") and w or PLAIN[kind] or WORD[kind] or "Something else"]
     if name then s = s .. ", " .. name end
   end
   return n > 1 and s .. " (" .. n .. "x)" or s
@@ -293,6 +293,10 @@ function HB.GoldBook(c, w, y, st)
     c:Text(x0 + W - 13, ry + 4, 76, signed(e[3]), 12, e[3] < 0 and RED or GREEN, { right = true })
     ry = ry + 24
   end
+  -- (the sums know more than the list)
+  local cut = false
+  for _, p in ipairs(who) do if type(p.e.log) == "table" and #p.e.log >= LE.LOG then cut = true end end
+  if cut and n == #rows then c:Text(x0 + 13, y + LH + 6, W - 26, L("The list keeps the last %d entries of a character, the sums count everything.", LE.LOG), 12, "dim", { wrap = true }); y = y + 24 end
   if n == 0 then c:Text(x0 + 13, ry + 2, W - 26, started(l) and L["Nothing here for this pick."] or L["Counted from today on."], 12, "dim") end
   if #rows > n then c:Button(x0 + 13, ry + 3, 0, 24, L("Show more (%d)", #rows - n), set(function() st.bmore = n + 30 end)) end
   y = y + LH + 8

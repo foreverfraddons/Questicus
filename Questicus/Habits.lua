@@ -48,22 +48,26 @@ function HA.Skipped(s)
   if s.type == "accept" then HA.Count("h_own", id)
   elseif s.type ~= "turnin" and style() ~= "speed" then HA.Count("h_skip", id) end
 end
+local function grouped() return IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid()) or false end
 -- a quest taken that the route didn't ask for
 local function onRoute(id)
   if Q.char.forced and Q.char.forced[id] or P.focusSet and P.focusSet[id] or P.goalSet and P.goalSet[id] then return true end
   for _, s in ipairs(P.steps or {}) do for _, q in ipairs(s.quests or {}) do if q == id then return true end end end
   return false
 end
+-- (what an NPC offers right after a hand-in, what a friend shares and what Questicus takes itself isn't your own choice)
+local handed = -100
 Q:On("QUEST_ACCEPTED", function(a, b)
   -- (the quest's id is the only or the second thing said, by client)
   local id = type(b) == "number" and b or a
   if not A.Open("h_extra") or type(id) ~= "number" or Q.Secret(id) or not normal() or style() == "complete" then return end
+  if (GetTime and GetTime() or 0) - handed < 6 or grouped() or Q.Books and Q.Books.Handles(id) or Q.Secrets and Q.Secrets.HiddenGiver and Q.Secrets.HiddenGiver(id) then return end
   if #(P.steps or {}) > 0 and not onRoute(id) then HA.Count("h_extra", id) end
 end)
 -- a group quest done together
-local function grouped() return IsInGroup and IsInGroup() and not (IsInRaid and IsInRaid()) or false end
 HA.Together = grouped
 Q:On("QUEST_TURNED_IN", function(id)
+  handed = GetTime and GetTime() or 0
   if not A.Open("h_group") or type(id) ~= "number" or Q.Secret(id) or not grouped() or not normal() or SU.Read("P", "elite") == "group" then return end
   local i = QS:Info(id)
   if i and i.elite then HA.Count("h_group", id) end
@@ -73,6 +77,9 @@ end)
 -- Q.char.groupNow = { mode, was }
 function HA.PartyOn()
   local m = MO.Cur()
+  -- (said before in another mode: that one is as it was)
+  local g = Q.char.groupNow
+  if type(g) == "table" and g.mode ~= m then if MO.Known(g.mode) and MO.Get(g.mode, "elite") == "group" then MO.Set(g.mode, "elite", g.was) end; Q.char.groupNow = nil end
   if not Q.char.groupNow then Q.char.groupNow = { mode = m, was = MO.Get(m, "elite") } end
   MO.Set(m, "elite", "group")
 end
@@ -101,7 +108,8 @@ Q:On("PLAYER_REGEN_ENABLED", function()
   camp.n = camp.n + 1
   if camp.n < HA.FIGHTS or t - camp.t < HA.CAMP then return end
   -- (it says it knows a better place: only when it does)
-  if HA.Better(me) then camp = nil; Q.After(2, function() A.Moment("h_camp") end) else GR.Fresh() end
+  -- (two seconds later you may be fighting again: then after the next one)
+  if HA.Better(me) then Q.After(2, function() if camp and A.Fits("h_camp") and not A.Busy() then A.Moment("h_camp"); if A.card and A.card:IsShown() and A.card.key == "h_camp" then camp = nil end end end) else GR.Fresh() end
 end)
 -- the best place that isn't this one
 function HA.Better(me)

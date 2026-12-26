@@ -227,7 +227,7 @@ local KEEP = {
   h_skip = { { "P", "style" }, { "P", "explore" }, { "P", "books" }, { "P", "secrets" }, { "P", "companions" } }, h_extra = { { "P", "allInZone" } }, h_gear = { { "P", "gear" } }, h_group = { { "P", "elite" }, { "C", "groupNow" } },
   -- (what starts to run ends what ran before, a pause too: all of it comes back)
   h_camp = { { "C", "dmode" }, { "C", "dwing" }, { "C", "xmode" }, { "C", "emode" }, { "C", "gmode" }, { "C", "paused" }, { "C", "farm" } },
-  keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" }, { "C", "skipped" } }, raid = { { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
+  keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" }, { "C", "skipped" } }, raid = { { "C", "skipped" }, { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
   reals = { { "C", "goals" } }, quarter = { { "C", "farm" }, { "C", "focus" }, { "C", "dmode" }, { "C", "dwing" }, { "C", "xmode" }, { "C", "emode" }, { "C", "gmode" }, { "C", "paused" } },
   holiday = { { "C", "emode" }, { "C", "xmode" }, { "C", "dmode" }, { "C", "dwing" }, { "C", "gmode" }, { "C", "farm" } },
 }
@@ -236,15 +236,18 @@ function SU.Answer(key, i, live)
   local a = e and SU.Answers(e)[i]
   if not a then return false end
   local was, had = SU.Now(e), SU.Said(key)
+  local mode0 = MO.Cur()
   -- (what a function of its own changes: kept as it stands)
   local old = {}
   for _, s in ipairs(KEEP[key] or {}) do old[#old + 1] = { s[1], s[2], copy(box(s[1])[s[2]]) } end
-  for k = 3, #a do local s = a[k]; old[#old + 1] = { s[1], s[2], read(s[1], s[2]) }; write(s[1], s[2], s[3]) end
+  for k = 3, #a do local s = a[k]; old[#old + 1] = { s[1], s[2], box(s[1])[s[2]] }; write(s[1], s[2], s[3]) end
   if a.fn then a.fn(live) end
   local c = SU.Cfg()
   c.ans[key], c.later[key], c.never[key] = true, nil, nil
   SU.undo = { key = key, mode = MO.Cur(), was = was, had = had, old = old, text = L[e.name] .. ": " .. L[a[1]], t = GetTime() }
   SU.undo.now = running1()
+  -- (another mode now: the mode's own Undo brings the old one back, and takes the answer back with it)
+  if MO.Cur() ~= mode0 then SU.undo = nil; SU.swap = { key = key, had = had, undo = MO.undo } end
   Q.After(SU.UNDO + 0.3, function() Q.Guide:Refresh() end)
   show()
   return true
@@ -279,9 +282,15 @@ local function who() return tostring(Q.player and Q.player.name) .. "-" .. tostr
 function SU.Pack()
   local p, s = {}, copy(SU.Cfg())
   for k, v in pairs(Q.prefs) do if not OWN[k] then p[k] = copy(v) end end
+  local modes = copy(MO.Cfg())
+  -- ("in this party" is this character's party only)
+  local g = Q.char.groupNow
+  if type(g) == "table" and g.mode then
+    if g.mode == MO.Cur() then p.elite = g.was elseif type(modes.set) == "table" and type(modes.set[g.mode]) == "table" then modes.set[g.mode].elite = g.was end
+  end
   for k in pairs(OWNQ) do s.ans[k], s.never[k], s.later[k] = nil, nil, nil end
   s.n = nil
-  return { prefs = p, modes = copy(MO.Cfg()), setup = s, who = who() }
+  return { prefs = p, modes = modes, setup = s, who = who() }
 end
 -- the one to copy: the character you said, else the one you played last
 function SU.Like() local l = Q.db.like; return type(l) == "table" and type(l.prefs) == "table" and l or nil end

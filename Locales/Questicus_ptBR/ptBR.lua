@@ -3624,4 +3624,5 @@ QuesticusLocales.ptBR = {
   ["Trade"] = "Troca",
   ["7 days"] = "7 dias",
   ["30 days"] = "30 dias",
+  ["The list keeps the last %d entries of a character, the sums count everything."] = "A lista guarda as últimas %d entradas de um personagem; os totais contam tudo.",
 }

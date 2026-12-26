@@ -3624,4 +3624,5 @@ QuesticusLocales.koKR = {
   ["Trade"] = "거래",
   ["7 days"] = "7일",
   ["30 days"] = "30일",
+  ["The list keeps the last %d entries of a character, the sums count everything."] = "목록에는 캐릭터의 최근 %d개 항목만 남고, 합계는 모두 셉니다.",
 }

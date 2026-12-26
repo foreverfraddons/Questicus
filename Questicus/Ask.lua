@@ -48,8 +48,14 @@ local STILL = {
   raid = function() return not Q.End.Has("keys") and not QS.done[6502] and not QS.done[6602] and not Q.GearGuide.Have(16309) end,
   reals = function() return not Q.End.Has("reals") and Q.Farm.Have() > 0 end,
   daily = function() return Q.prefs.todayMenu == nil end,
+  -- (how you play, Habits.lua: the mode was changed by hand meanwhile)
+  h_skip = function() return not P.Unguided() and SU.Read("P", "style") ~= "speed" end,
+  h_extra = function() return not P.Unguided() and SU.Read("P", "style") ~= "complete" end,
+  h_gear = function() return SU.Read("P", "gear") == "route" end,
+  h_own = function() return not P.Unguided() end,
+  h_group = function() return Q.Habits.Together() and SU.Read("P", "elite") ~= "group" end,
 }
-local HERE = { raid = true, quarter = true }
+local HERE = { raid = true, quarter = true, h_camp = true }
 function A.Fits(key) return A.Open(key) and (not STILL[key] or STILL[key]() and true or false) end
 local function drop(key) for i = #wait, 1, -1 do if wait[i] == key then table.remove(wait, i) end end end
 function A.Waiting() for i = #wait, 1, -1 do if not A.Fits(wait[i]) then table.remove(wait, i) end end return #wait end

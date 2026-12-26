@@ -208,6 +208,10 @@ function MO.Undo()
   if not u then return end
   MO.Pick(u.from, nil, u.under)
   MO.undo = nil
+  -- (it was a question's answer that swapped it: not answered then)
+  local SU = Q.Setup
+  local w = SU and SU.swap
+  if w and w.undo == u then SU.swap = nil; if not w.had then SU.Cfg().ans[w.key] = nil end end
   if Q.Guide then Q.Guide:Refresh() end
 end
 -- the next one: the key, /qc mode without a name does it from a macro
