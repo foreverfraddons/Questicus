@@ -1,5 +1,7 @@
 # Questicus
 
+> **All rights reserved.** You may install Questicus and use it for your own play. Copying, changing or reusing its code, designs, artwork or texts, or uploading it anywhere else, is not allowed without written permission. See [LICENSE](LICENSE). Parts made by others stay under their own licences, listed there.
+
 Step-by-step questing guide for **WoW: Forever**: plans the fastest route through quests (Questie-style
 map data, RestedXP-style steps, gear upgrades), with a quest tracker, dungeon mode, boss tracker - and
 **Questicus Maps**, one seamless world map (built from [OpenMap](https://github.com/openmap-world/openmap), MIT).

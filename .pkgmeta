@@ -32,6 +32,7 @@ ignore:
   - tools
   - upstream.json
   - README.md
+  - LICENSE
   - NOTICE.md
   - CHANGELOG.md
   - .github

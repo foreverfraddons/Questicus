@@ -6,6 +6,7 @@
 ## Dependencies: Questicus
 ## LoadOnDemand: 1
 ## Version: @project-version@
+## X-License: All Rights Reserved
 ## X-Questicus-Language: frFR
 
 frFR.lua
