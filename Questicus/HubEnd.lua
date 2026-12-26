@@ -64,6 +64,7 @@ local function todayView(c, x, y, w)
   local _, h = c:Text(x, y, w, L["One evening can move several of your goals. The best match for all of them stands on top."], 12, "dim", { wrap = true })
   y = y + h + 10
   local l = EG.On() and EG.Today() or {}
+  if l.loading then HB.loading = true end
   if #l == 0 then c:Text(x, y, w, EG.On() and L["Nothing here right now."] or L["Pick what you want to work on"], 13, "dim"); return y + 24 end
   for i = 1, min(8, #l) do
     local e = l[i]

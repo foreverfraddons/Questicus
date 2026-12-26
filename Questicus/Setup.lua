@@ -14,7 +14,7 @@ local function copy(t) if type(t) ~= "table" then return t end local o = {}; for
 local INMODE = {}
 for _, k in ipairs(MO.KEYS) do INMODE[k] = true end
 local DEF = { flights = true, autoFly = false, gearTip = true, partySync = true, runGuide = true, bossTracker = true, objectives = true, others = false,
-  gather = false, fight = false, locked = false, todayMenu = true }
+  gather = false, fight = false, locked = false, todayMenu = true, enchHint = false }
 local function box(w)
   if w == "P" then return Q.prefs elseif w == "N" then return Q.db.pins elseif w == "G" then return Q.db.guide elseif w == "T" then return TK.Cfg()
   elseif w == "A" then return TK.Cfg().auto elseif w == "H" then return Q.Hub.Cfg() elseif w == "C" then return Q.char elseif w == "R" then return Q.RunWindow.Cfg() end
@@ -47,6 +47,8 @@ local function goal(k, page) return function(live) Q.End.Set(k, true); if live a
 local function has(k) return function() return Q.End.Has(k) ~= nil end end
 local function hasNot(k) return function() return Q.End.Has(k) == nil end end
 local function never() return false end
+-- (several goals picked: the one that counts most)
+local function firstGoal(k) return function() return Q.End.List()[1] == k end end
 -- what a habit asks (Habits.lua): the mode you play, or another one
 local function mode(k, v) return function() MO.Set(MO.Cur(), k, v) end end
 local function modeIs(k, v) return function() return MO.Get(MO.Cur(), k) == v end end
@@ -150,26 +152,26 @@ SU.ITEMS = {
     { "Always", "One change to the mode you play", on = function() return Q.char.groupNow == nil and MO.Get(MO.Cur(), "elite") == "group" end, fn = function() Q.char.groupNow = nil; MO.Set(MO.Cur(), "elite", "group") end },
     { "No", "I pick them myself", on = function() return MO.Get(MO.Cur(), "elite") ~= "group" end, fn = function() end } } },
   { "h_camp", "How you play", "Farming without a quest", "You fight in one place for ten minutes, for no quest", "H", 5, "Farming? I know a better place.", "More enemies of your level, close together, with few casters. The Farming page has them all.", {
-    { "Take me there", "Just for now", when = function() return Q.Habits.Better() ~= nil end, on = function() return Q.char.gmode ~= nil end, fn = function(live) local s = live and Q.Habits.Better(); if s then Q.Grind.Start(s) end end },
+    { "Take me there", "Just for now", page = function() Q.Hub.Show("farm") end, when = function() return Q.Habits.Better() ~= nil end, on = function() return Q.char.gmode ~= nil end, fn = function(live) local s = live and Q.Habits.Better(); if s then Q.Grind.Start(s) end end },
     { "I'm fine here", "", on = function() return Q.char.gmode == nil end, fn = function() end } } },
   { "keys55", "Level 60", "Attunements and keys", "You reach level 55", "C", 55, "Start your keys and attunements now?", "Most of them run through dungeons you do for experience anyway. Begun now, they are done when you reach 60.", {
     { "Plan them in", "Their quests join your route", on = function() return Q.End.Has("keys") ~= nil and not Q.char.goalOnly end, fn = function() Q.End.Set("keys", true); if Q.char.goalOnly then Q.char.goalOnly = nil; Q.End.Changed(true) end end },
     { "Only Onyxia", "The longest one, Onyxia's Lair needs it", on = function() return Q.End.Has("keys") ~= nil and Q.char.goalOnly == "ony" end, fn = function() Q.End.Set("keys", true); Q.char.goalOnly = "ony"; Q.End.Changed(true) end },
     { "Not now", "The Endgame page has them", on = hasNot("keys"), fn = function() Q.End.Set("keys", false) end } } },
   { "end60", "Level 60", "Your endgame plan", "You reach level 60", "C", 60, "You made it. What do you want to work on?", "Pick one now, as many as you like on the page that opens. I plan your evenings around them.", {
-    { "Attunements and keys", "Raid doors and dungeon doors", on = has("keys"), fn = goal("keys", true) }, { "Dungeon Set 2", "Your class set, upgraded piece by piece", on = has("set2"), fn = goal("set2", true) },
-    { "Gear for raids", "The best for your spec, slot by slot", on = has("gear"), fn = goal("gear", true) }, { "Show me everything", "Opens your endgame plan", on = function() return #Q.End.List() == 0 end, fn = function(live) if live then Q.Hub.Show("end") end end } } },
+    { "Attunements and keys", "Raid doors and dungeon doors", on = firstGoal("keys"), fn = goal("keys", true) }, { "Dungeon Set 2", "Your class set, upgraded piece by piece", on = firstGoal("set2"), fn = goal("set2", true) },
+    { "Gear for raids", "The best for your spec, slot by slot", on = firstGoal("gear"), fn = goal("gear", true) }, { "Show me everything", "Opens your endgame plan", page = function() Q.Hub.Show("end") end, on = function() return #Q.End.List() == 0 end, fn = function(live) if live then Q.Hub.Show("end") end end } } },
   { "set2", "Level 60", "Dungeon Set 2", "You get your class set's bracers", "C", 58, "Start Dungeon Set 2 with these?", "The bracers of your class' first set are all you need to begin. The set grows from there, piece by piece.", {
     { "Yes, start it", "Leads you to the first quest", on = has("set2"), fn = function(live) Q.End.Set("set2", true); local id = live and Q.End.Set2Next(); if id then Q.GearGuide.Focus(id) end end },
     { "No", "The Endgame page still has it", on = hasNot("set2"), fn = function() Q.End.Set("set2", false) end } } },
   { "raid", "Level 60", "Onyxia's amulet", "You stand before Onyxia's Lair without it", "C", 58, "Get the amulet?", "Onyxia's Lair needs the Drakefire Amulet: a long chain through Blackrock Depths and Blackrock Spire. I lead you quest by quest.", {
     { "Yes, start it", "Its next quest comes first", on = has("keys"), fn = function(live) Q.End.Set("keys", true); if live then Q.Hub.Show("attune", "ony"); local a = Q.Attune.Get(Q.Attune.ByKey("ony")); if a.next and a.next.kind == "quest" then Q.Hub.GoQuest(a.goal, a.next) end end end },
-    { "Show me the chain", "Opens Attunements", on = never, fn = function(live) if live then Q.Hub.Show("attune", "ony") end end },
+    { "Show me the chain", "Opens Attunements", page = function() Q.Hub.Show("attune", "ony") end, on = never, fn = function(live) if live then Q.Hub.Show("attune", "ony") end end },
     { "Not now", "The Attunements page has it", on = hasNot("keys"), fn = function() end } } },
   { "reals", "Level 60", "Tarnished Undermine Reals", "You get your first one", "C", 55, "Collect these?", "Dungeon bosses give one a day. In Booty Bay they buy rings, cloaks, belts and trinkets. I keep count and know who still has one today.", {
     { "Yes", "A daily list of bosses", on = has("reals"), fn = function(live) Q.End.Set("reals", true); if live then Q.Farm.Show("reals") end end }, { "Only count them", "No plan for them", on = hasNot("reals"), fn = function() Q.End.Set("reals", false) end } } },
   { "quarter", "Level 60", "Farm reputation", "You talk to a quartermaster", "L", 55, "Work on this reputation?", "There is gear for your spec at a higher standing.", {
-    { "Yes", "Just for now", on = repOn, fn = function(live) if live and SU.fac then Q.Farm.Rep(SU.fac, SU.stand) end end }, { "Later", "The Reputation page has it", on = function() return not repOn() end, fn = function() end } } },
+    { "Yes", "Just for now", page = function() Q.Hub.Show("rep") end, on = repOn, fn = function(live) if live and SU.fac then Q.Farm.Rep(SU.fac, SU.stand) end end }, { "Later", "The Reputation page has it", on = function() return not repOn() end, fn = function() end } } },
   { "enchant", "Level 60", "Enchant reminders", "You put on a piece without an enchant", "L", 60, "Remind you of enchants?", "I know the best ones for your spec, and who makes them.", {
     { "Yes", "Named in the chat, once for each piece", { "P", "enchHint", true } }, { "No", "I look after that", { "P", "enchHint", false } } } },
   { "daily", "Level 60", "At level 60, ask what I want to do", "Your second day at 60", "L", 60, "Ask you every day what you want to do?", "The guide shows a list instead of a route until you pick something.", {
@@ -223,9 +225,10 @@ local function running1() local n = MO.Now(); return n and n.key .. ((n.key == "
 local KEEP = {
   spec = { { "P", "role" }, { "P", "statPrio" }, { "P", "statPrioBy" } }, bar = { { "H", "bar" }, { "H", "barWas" } }, run = { { "R", "size" } }, hearth = { { "P", "hearth" }, { "C", "noHearth" } },
   h_skip = { { "P", "style" }, { "P", "explore" }, { "P", "books" }, { "P", "secrets" }, { "P", "companions" } }, h_extra = { { "P", "allInZone" } }, h_gear = { { "P", "gear" } }, h_group = { { "P", "elite" }, { "C", "groupNow" } },
-  h_camp = { { "C", "gmode" } },
-  keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" } }, raid = { { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
-  reals = { { "C", "goals" } }, quarter = { { "C", "farm" }, { "C", "focus" } },
+  -- (what starts to run ends what ran before, a pause too: all of it comes back)
+  h_camp = { { "C", "dmode" }, { "C", "dwing" }, { "C", "xmode" }, { "C", "emode" }, { "C", "gmode" }, { "C", "paused" }, { "C", "farm" } },
+  keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" }, { "C", "skipped" } }, raid = { { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
+  reals = { { "C", "goals" } }, quarter = { { "C", "farm" }, { "C", "focus" }, { "C", "dmode" }, { "C", "dwing" }, { "C", "xmode" }, { "C", "emode" }, { "C", "gmode" }, { "C", "paused" } },
   holiday = { { "C", "emode" }, { "C", "xmode" }, { "C", "dmode" }, { "C", "dwing" }, { "C", "gmode" }, { "C", "farm" } },
 }
 function SU.Answer(key, i, live)
@@ -259,9 +262,9 @@ function SU.Undo()
   -- (EverArrow keeps the hearthstone's setting too: told the same)
   if u.key == "hearth" then local now30 = tonumber(Q.char.noHearth); Q.char.noHearth = nil; Q.Flight.SetHearth(Q.prefs.hearth ~= false); if now30 and time and now30 > time() then Q.Flight.HearthNotNow(); Q.char.noHearth = now30 end end
   if SU.BY[u.key].group == "Level 60" then Q.End.Changed(false); P:ModeChanged() end
-  if SU.BY[u.key].group == "How you play" then Q:Send("QC_MODE_CHANGED"); Q:Send("QC_PREFS_CHANGED"); if u.key == "h_camp" then Q:Send("QC_GMODE_CHANGED"); P:ModeChanged() end end
+  if SU.BY[u.key].group == "How you play" then Q:Send("QC_MODE_CHANGED"); Q:Send("QC_PREFS_CHANGED"); if u.key == "h_camp" then P:ModeChanged() end end
   if u.key == "spec" then G:Reset()
-  elseif u.key == "holiday" then for _, e in ipairs({ "QC_EMODE_CHANGED", "QC_XMODE_CHANGED", "QC_DMODE_CHANGED", "QC_GMODE_CHANGED" }) do Q:Send(e) end end
+  elseif u.key == "holiday" or u.key == "h_camp" or u.key == "quarter" then for _, e in ipairs({ "QC_EMODE_CHANGED", "QC_XMODE_CHANGED", "QC_DMODE_CHANGED", "QC_GMODE_CHANGED" }) do Q:Send(e) end end
   if not u.had then SU.Cfg().ans[u.key] = nil end
   show()
 end
@@ -271,7 +274,7 @@ function SU.Again() Q.char.setup = nil; if Q.Ask then Q.Ask.Clear() end; Q:Send(
 -- ------------------------------------------------------------------ one character like another
 -- what belongs to the character: its spec, stats, weapons, professions
 local OWN = { role = true, spec = true, statPrio = true, statPrioBy = true, weapons = true, gather = true, profMethod = true }
-local OWNQ = { spec = true, gather = true, prof = true }
+local OWNQ = { spec = true, gather = true, prof = true, keys55 = true, end60 = true, set2 = true, raid = true, reals = true, quarter = true, h_group = true, h_camp = true }
 local function who() return tostring(Q.player and Q.player.name) .. "-" .. tostring(GetRealmName and GetRealmName() or "") end
 function SU.Pack()
   local p, s = {}, copy(SU.Cfg())
@@ -288,6 +291,8 @@ function SU.TakeLike()
   if not l then return false end
   for k, v in pairs(l.prefs) do if not OWN[k] then Q.prefs[k] = copy(v) end end
   Q.char.modes, Q.char.setup = copy(l.modes), copy(l.setup)
+  -- (written down by a version that didn't know yet these are the character's own)
+  for k in pairs(OWNQ) do for _, t in ipairs({ "ans", "never", "later" }) do if type(Q.char.setup) == "table" and type(Q.char.setup[t]) == "table" then Q.char.setup[t][k] = nil end end end
   MO.undo = nil
   return true
 end

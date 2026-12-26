@@ -941,6 +941,7 @@ local function buildRep()
   end
 end
 function FM.Refresh()
+  if Q.End then Q.End.Forget() end
   if Q.Hub then Q.Hub.Soon() end
   if not (win and win:IsShown()) then return end
   nRow, y = 0, 0

@@ -36,8 +36,23 @@ function A.Busy(key)
   local kb = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
   return kb ~= nil
 end
+-- does it still make sense? (it may have waited for days; what depends on where you stand doesn't wait at all)
+local STILL = {
+  keys55 = function() return level() >= 55 and level() < 60 and not Q.End.Has("keys") end,
+  end60 = function() return level() >= 60 and #Q.End.List() == 0 end,
+  set2 = function()
+    local q = Q.End.Set2()
+    local it = level() >= 58 and q and not Q.End.Has("set2") and not QS.done[q[1]] and not QS.log[q[1]] and Q.End.Bracers()
+    return it and Q.GearGuide.Have(it) and true or false
+  end,
+  raid = function() return not Q.End.Has("keys") and not QS.done[6502] and not QS.done[6602] and not Q.GearGuide.Have(16309) end,
+  reals = function() return not Q.End.Has("reals") and Q.Farm.Have() > 0 end,
+  daily = function() return Q.prefs.todayMenu == nil end,
+}
+local HERE = { raid = true, quarter = true }
+function A.Fits(key) return A.Open(key) and (not STILL[key] or STILL[key]() and true or false) end
 local function drop(key) for i = #wait, 1, -1 do if wait[i] == key then table.remove(wait, i) end end end
-function A.Waiting() for i = #wait, 1, -1 do if not A.Open(wait[i]) then table.remove(wait, i) end end return #wait end
+function A.Waiting() for i = #wait, 1, -1 do if not A.Fits(wait[i]) then table.remove(wait, i) end end return #wait end
 function A.Clear() for i = #wait, 1, -1 do wait[i] = nil end; if card then card:Hide() end; A.Badge() end
 
 -- ------------------------------------------------------------------ the card
@@ -186,7 +201,7 @@ local function show(key, host)
 end
 
 -- ------------------------------------------------------------------ asking
-function A.Put(key) if A.Open(key) then drop(key); wait[#wait + 1] = key; A.Badge() end end
+function A.Put(key) if HERE[key] then drop(key) elseif A.Fits(key) then drop(key); wait[#wait + 1] = key; A.Badge() end end
 -- the moment is here. host: the game's window it belongs to
 function A.Moment(key, host)
   if not here() or not A.Open(key) or level() < SU.BY[key].level then return end
@@ -330,10 +345,8 @@ on("BAG_UPDATE_DELAYED", function()
   if level() < 55 or not (A.Open("set2") or A.Open("reals")) then return end
   Q.Throttle("askend", 6, function()
     if not here() then return end
-    local q = Q.End.Set2()
-    local it = level() >= 58 and A.Open("set2") and q and not QS.done[q[1]] and not QS.log[q[1]] and Q.End.Bracers()
-    if it and Q.GearGuide.Have(it) then return A.Moment("set2") end
-    if A.Open("reals") and not Q.End.Has("reals") and Q.Farm.Have() > 0 then A.Moment("reals") end
+    if A.Fits("set2") then return A.Moment("set2") end
+    if A.Fits("reals") then A.Moment("reals") end
   end)
 end)
 -- a quartermaster with something for your spec
@@ -398,9 +411,9 @@ function A.Look()
   end
   -- (the endgame)
   if level() >= 60 then
-    if A.Open("end60") and #Q.End.List() == 0 then return A.Moment("end60") end
-    if A.Open("raid") and not Q.GearGuide.Have(16309) and before(2159) then return A.Moment("raid") end
-  elseif level() >= 55 and A.Open("keys55") and not Q.End.Has("keys") then return A.Moment("keys55") end
+    if A.Fits("end60") then return A.Moment("end60") end
+    if A.Fits("raid") and before(2159) then return A.Moment("raid") end
+  elseif A.Fits("keys55") then return A.Moment("keys55") end
   if A.Open("gather") and Q.Gather and Q.Gather.Can() and not Q.Gather.On() then
     local have = QS.Skills()
     if have and (have[182] or have[186]) then return A.Moment("gather") end
@@ -424,10 +437,11 @@ on("PLAYER_ENTERING_WORLD", function()
   -- (your second day at 60)
   if level() >= 60 then
     local d = date and date("%Y-%m-%d") or ""
-    if Q.char.sixty == nil then Q.char.sixty = d elseif Q.char.sixty ~= d and A.Open("daily") then A.Moment("daily") end
+    if Q.char.sixty == nil then Q.char.sixty = d elseif Q.char.sixty ~= d and A.Fits("daily") then A.Moment("daily") end
   end
   A.Badge()
 end, 4)
+Q:On("PLAYER_LEVEL_UP", function(lv) if tonumber(Q.Secret(lv) and 0 or lv) == 60 and Q.char and Q.char.sixty == nil then Q.char.sixty = date and date("%Y-%m-%d") or "" end end)
 if WorldMapFrame and WorldMapFrame.HookScript then
   WorldMapFrame:HookScript("OnShow", function() if here() and A.Open("map") then Q.After(0.4, function() if WorldMapFrame:IsVisible() then A.Moment("map", WorldMapFrame) end end) end end)
 end

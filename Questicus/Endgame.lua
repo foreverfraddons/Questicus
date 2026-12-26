@@ -57,12 +57,13 @@ function EG.Set(key, on)
   if key == "keys" then Q.char.goalOnly = nil end
   EG.Changed(ROUTE[key])
 end
-for _, e in ipairs({ "QC_QUESTS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP", "QC_PREFS_CHANGED" }) do Q:On(e, EG.Forget) end
+for _, e in ipairs({ "QC_QUESTS_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "UPDATE_FACTION", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_UP", "QC_PREFS_CHANGED", "QC_RUN_CHANGED" }) do Q:On(e, EG.Forget) end
 local function kept(key, fn)
   local e, now = cache[key], GetTime and GetTime() or 0
   if e and now - e[1] < 20 and now >= e[1] then return e[2] end
   local v = fn()
-  cache[key] = { now, v }
+  -- (names or counts still on their way: worked out again next time)
+  if not (type(v) == "table" and v.loading) then cache[key] = { now, v } end
   return v
 end
 
@@ -268,7 +269,7 @@ function ROWS.raids()
       local need = not a.all and not e.free and e.per == "you"
       out[#out + 1] = { title = name, sub = L("%d players", e.size) .. ", " .. (need and L("Needs: %s", Q.Hub.WhatOf(e)) or L["open to you at level 60"]), icon = e.icon, item = e.icon, face = not e.icon and ICONS .. "INV_Misc_Head_Dragon_01" or nil,
         done = r and r.total > 0 and r.done >= r.total or false, part = r and L("%d of %d", r.done, r.total) or nil, areas = {}, raid = true, open = not need and level() >= 60, zone = e.zone,
-        word = need and L["More info"] or L["Lead me there"], go = need and function() Q.Hub.Show("attune", e.key) end or function() Q.Hub.LeadTo(e.zone, name) end, page = function() Q.Hub.Show("attune", e.key) end }
+        word = (need or level() < 60) and L["More info"] or L["Lead me there"], go = (need or level() < 60) and function() Q.Hub.Show("attune", e.key) end or function() Q.Hub.LeadTo(e.zone, name) end, page = function() Q.Hub.Show("attune", e.key) end }
     end
   end
   return out
@@ -276,6 +277,7 @@ end
 function ROWS.all()
   local out = {}
   local c = Q.Complete.Get()
+  out.loading = not c or nil
   local function part(key, title, icon, go, trip)
     local r = c and c[key]
     if r and r.total and r.total > 0 then out[#out + 1] = { title = L[title], sub = L("%d of %d", r.done, r.total), icon = icon, done = r.done >= r.total, areas = {}, trip = trip, word = L["Open"], go = go } end
@@ -301,6 +303,7 @@ end
 -- ------------------------------------------------------------------ today
 -- what one evening can do, the best match for your goals first: { key, title, icon, area, goals = { [goal] = why }, n, first, go, word, page }
 local WHY = { keys = "keys", set2 = "Dungeon Set 2", gear = "gear for you", reals = "Reals", rep = "reputation", all = "quests" }
+local function raidZone(a) for _, e in ipairs(Q.Attune.LIST) do if e.raid and e.zone == a then return true end end return false end
 function EG.Today()
   return kept("today", function()
     local by, out = {}, {}
@@ -315,12 +318,20 @@ function EG.Today()
     local function trip(goal, r, title, why) if r then out[#out + 1] = { key = goal .. r.title, title = title or r.title, icon = r.icon, item = r.item, flat = r.flat, goals = { [goal] = why or r.sub }, points = 0, reals = 0, go = r.go, word = r.word, page = r.page } end end
     for _, goal in ipairs(EG.List()) do
       local first = true
-      for _, r in ipairs(EG.Rows(goal)) do
-        if not r.done then
+      local rows = EG.Rows(goal)
+      if rows.loading then out.loading = true end
+      for _, r in ipairs(rows) do
+        -- (a raid is nothing for an evening before 60)
+        if not r.done and not (r.raid and goal == "raids" and not r.open) then
           local inside = false
-          for a in pairs(r.areas or {}) do
+          -- (a raid: one place, whatever goals it serves; of the raids alone the first one is enough)
+          if goal == "raids" and r.zone and (by[r.zone] or first) then
+            local e = dungeon(r.zone)
+            e.goals.raids = e.goals.raids or r.sub; e.title, e.page = r.title, r.page; first, inside = false, true
+          end
+          for a in pairs(goal ~= "raids" and r.areas or {}) do
             inside = true
-            local e = dungeon(a)
+            local e = not (level() < 60 and raidZone(a)) and dungeon(a) or { goals = {}, points = 0, reals = 0 }
             if goal == "keys" then e.goals.keys = e.goals.keys and e.goals.keys .. ", " .. r.sub or r.sub
             elseif goal == "gear" then e.goals.gear = r.sub; e.points = max(e.points, r.points or 0)
             elseif goal == "reals" then e.reals = e.reals + (r.reals or 0); e.goals.reals = L("%d Reals", e.reals)
@@ -354,7 +365,7 @@ function EG.Today()
         local a, name = e.area, e.title
         -- (its quests on the route first when there are any; else just the way there. Inside, the run guide takes over)
         if e.quests then e.word, e.go = L["Do this"], function() P:DungeonMode(a) end else e.word, e.go = L["Lead me there"], function() Q.Hub.LeadTo(a, name) end end
-        e.page = function() Q.Hub.Show("dungeons", { area = a }) end
+        e.page = e.page or function() Q.Hub.Show("dungeons", { area = a }) end
       end
     end
     table.sort(out, function(a, b)

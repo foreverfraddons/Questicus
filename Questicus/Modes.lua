@@ -291,7 +291,7 @@ function MO.Back()
 end
 -- what the button says, and on a narrow guide
 -- (at 60 with goals picked there is no levelling left to name: the endgame plan)
-function MO.Endgame() return (Q.player and Q.player.level or 1) >= 60 and Q.End ~= nil and Q.End.On() end
+function MO.Endgame() return not P.Unguided() and (Q.player and Q.player.level or 1) >= 60 and Q.End ~= nil and Q.End.On() end
 function MO.Label() local n = MO.Now(); return n and n.name or MO.Endgame() and L["Endgame"] or MO.Name(), n end
 function MO.Short(s)
   local out, n = "", 0

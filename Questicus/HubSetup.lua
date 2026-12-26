@@ -45,7 +45,7 @@ HB.Page({ key = "setup", order = 98, title = "Setup", icon = "Interface\\Icons\\
         local cw = floor((w - 24 + 8) / cols) - 8
         for k, x in ipairs(list) do
           local cx, cy = 12 + ((k - 1) % cols) * (cw + 8), y + floor((k - 1) / cols) * 54
-          c:Card(cx, cy, cw, 46, { sel = i == x[3], fn = function() SU.Answer(e.key, x[3]); HB.Soon() end, tip = x[2] ~= "" and { L[x[1]], L[x[2]] } or nil })
+          c:Card(cx, cy, cw, 46, { sel = i == x[3], fn = function() local pg = SU.Answers(e)[x[3]].page; if pg then return pg() end SU.Answer(e.key, x[3]); HB.Soon() end, tip = x[2] ~= "" and { L[x[1]], L[x[2]] } or nil })
           c:Text(cx + 12, cy + (x[2] ~= "" and 8 or 16), cw - 24, L[x[1]], 13, i == x[3] and "gold" or "text")
           if x[2] ~= "" then c:Text(cx + 12, cy + 27, cw - 24, L[x[2]], 11, "dim") end
         end

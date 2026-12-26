@@ -2973,6 +2973,7 @@ function P.StepQuests(s)
 end
 
 function P:Build()
+  P.goalSet = nil
   if not (D:Ready() and QS.pool) then return end
   -- paused (the guide's pause button, /qc pause): Questicus leads nowhere - no route, nothing handed to EverArrow
   -- (it waits for what you pick), your quest tracker's quests and the map left as they are (ticket T-0011)
