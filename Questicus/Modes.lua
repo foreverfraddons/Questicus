@@ -442,6 +442,7 @@ function MO.Menu(anchor)
     end)
     menu:SetScript("OnShow", function() away = 0 end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusModeMenu") end
+    Q.T.OneMenu(_G["QuesticusModeMenu"])
   end
   menu.anchor = anchor
   local W = 300

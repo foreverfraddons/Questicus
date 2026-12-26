@@ -3373,7 +3373,7 @@ QuesticusLocales.ptBR = {
   ["1 thing worth more than a vendor pays"] = "1 item vale mais do que um vendedor paga",
   ["In the auction house. This is what it brings more than a vendor."] = "Na casa de leilões. É o que rende a mais do que um vendedor.",
   ["Show my list"] = "Mostrar minha lista",
-  ["Quests with coin"] = "Missões com dinheiro",
+  ["Quests with gold"] = "Missões com ouro",
   ["1 in your log"] = "1 no seu registro",
   ["Their rewards together. You do them anyway."] = "As recompensas somadas. Você as faz de qualquer jeito.",
   ["one craft"] = "uma criação",
@@ -3433,4 +3433,5 @@ QuesticusLocales.ptBR = {
   ["What it adds up to in that time."] = "O que rende nesse tempo.",
   ["Save for something"] = "Juntar para algo",
   ["Overview"] = "Visão geral",
+  ["Too few of what you can make are on sale to know what it brings."] = "Há pouco à venda do que você pode fazer para saber quanto rende.",
 }

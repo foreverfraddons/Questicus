@@ -52,6 +52,7 @@ local function pageStats(p)
         if away > 1.5 then self:Hide() end
       end)
       if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusStatMenu") end
+      Q.T.OneMenu(_G["QuesticusStatMenu"])
     end
     local pl = prio()
     if i > #pl + 1 then i = #pl + 1 end

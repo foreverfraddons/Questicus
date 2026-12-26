@@ -371,35 +371,55 @@ O.Play = play
 -- A flight path on the route is taken the first time the way goes by it (user: "grab the flight path on the way to do the
 -- quest"), not on some later pass: it only has to be got once, and it serves everything after it.
 O.PASS = 15              -- seconds out of the way at most
+-- A finished quest the same: handed in the first time the way goes by its NPC, never carried past it to a later visit (Deathknell: The Mindless
+-- Ones, done, was put behind three more quests of the same two NPCs. User 2026-12-26: "it skipped the hand in step for the mindless ones")
+O.HAND = 8
 local function passing(list)
   local S = P.sim
   local st0 = S.state()
   local pos, lv = st0.pos, Q.player.level
   local out
+  local moved = 0
   for u = 2, #list do
     local x = (out or list)[u]
-    if x.a.type == "fp" and x.a.point and not fixed(x) then
+    local hand = x.a.type == "turnin"
+    -- (one the author tied to the step before or after it stays there)
+    local tied = hand and P.Hint and (P.Hint(P.ActionKey((out or list)[u - 1].a)) == P.ActionKey(x.a) or (out or list)[u + 1] and P.Hint(P.ActionKey(x.a)) == P.ActionKey((out or list)[u + 1].a))
+    if (x.a.type == "fp" or hand and not tied) and x.a.point and not fixed(x) then
       local l = out or list
       local r = rank(x.a)
-      for k = 1, u - 1 do
+      -- (a hand-in: once its quest is taken and done)
+      local first = 1
+      if hand then
+        for k = u - 1, 1, -1 do
+          local b, mine = l[k].a, l[k].a.id == x.a.id
+          for _, g in ipairs(b.parts or {}) do if g.id == x.a.id then mine = true end end
+          if mine then first = k + 1 break end
+        end
+      end
+      for k = first, u - 1 do
         yield()
         local from, to = pos, l[k].at
         if k > 1 then from = l[k - 1].at end
+        -- (several NPCs take it: the one it would really go to from there, as O.Action picks him)
+        local spot = x.at
+        if hand and from then spot = D.Nearest(from, S.meta(x.a.id).enders) or spot end
         -- (never out of a dungeon you're in, or between the steps of a run)
         local inside
         if k == 1 then inside = st0.inDungeon else inside = fixed(l[k - 1]) and fixed(l[k]) end
         if from and to and not inside and rank(l[k].a) >= r
           and not (P.Hint and k > 1 and P.Hint(P.ActionKey(l[k - 1].a)) == P.ActionKey(l[k].a))
-          and S.travel(from, x.at, lv) + S.travel(x.at, to, lv) - S.travel(from, to, lv) <= O.PASS then
+          and S.travel(from, spot, lv) + S.travel(spot, to, lv) - S.travel(from, to, lv) <= (hand and O.HAND or O.PASS) then
           if not out then out = {}; for i, y in ipairs(list) do out[i] = y end end
           table.remove(out, u)
+          if hand then local y = copy(x); y.at = spot; x = y; moved = moved + 1 end
           table.insert(out, k, x)
           break
         end
       end
     end
   end
-  return out
+  return out, moved
 end
 
 -- ------------------------------------------------------------------ the better order, or nil
@@ -485,7 +505,16 @@ function O.Best(acts, hs)
   O.last = nil
   if O.off or #acts < 2 then return nil end
   local list = whole(acts, hs)
-  local way = passing(list or acts)
-  if way and play(way, hs, list and list.via) then way.saved, way.via = list and list.saved, list and list.via; list = way end
+  local way, moved = passing(list or acts)
+  -- (the end of a route can hold steps nothing here can play through: they aren't timed, the same in both)
+  local function known(l) local o = {}; for _, x in ipairs(l) do if not x.cut then o[#o + 1] = x end end return o end
+  local via = list and list.via
+  if not way then return list end
+  local ok, _, t1 = play(known(way), hs, via)
+  if ok and moved > 0 then
+    local ok0, _, t0 = play(known(list or acts), hs, via)
+    if ok0 and t1 > t0 + moved * O.HAND + 5 then ok = nil end
+  end
+  if ok then way.saved, way.via = list and list.saved, via; list = way end
   return list
 end

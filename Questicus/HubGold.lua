@@ -97,7 +97,7 @@ function E.Ways()
   for i, s in ipairs(GR.pool or GR.list or {}) do
     if s.mobs and not s.out and not s.many and s.pay and s.cph >= 1 then
       local on = GR.Same(g, s)
-      out[#out + 1] = { key = "p" .. FP.Key(s), kind = "kill", icon = ICONS .. "INV_Sword_04", title = FP.Name(s), sub = GR.ZoneOf(s) .. ", " .. FP.Away(s), text = L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)),
+      out[#out + 1] = { key = "p" .. FP.Key(s), kind = "kill", mob = s.mobs[1][1], icon = ICONS .. "INV_Sword_04", title = FP.Name(s), sub = GR.ZoneOf(s) .. ", " .. FP.Away(s), text = L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)),
         coin = s.pay[1], vendor = s.pay[2], auction = s.pay[3], place = s, near = 1 - min(0.75, s.go / 3600), on = on, word = on and L["Stop"] or L["Lead me round it"], go = function() if on then GR.Stop() else GR.Start(s) end end }
     end
   end
@@ -120,7 +120,7 @@ function E.Ways()
   end
   local q = logMoney()
   if q[1] > 0 then
-    once[#once + 1] = { key = "quests", kind = "quest", icon = "Interface\\GossipFrame\\AvailableQuestIcon", title = L["Quests with coin"], sub = q[2] == 1 and L["1 in your log"] or L("%d in your log", q[2]), text = L["Their rewards together. You do them anyway."],
+    once[#once + 1] = { key = "quests", kind = "quest", icon = "Interface\\GossipFrame\\AvailableQuestIcon", title = L["Quests with gold"], sub = q[2] == 1 and L["1 in your log"] or L("%d in your log", q[2]), text = L["Their rewards together. You do them anyway."],
       coin = q[1], vendor = 0, auction = 0, once = true, word = L["Your route"], go = function() HB.Show("route") end }
   end
   for i, e in ipairs(kept("craft", 10, function() local l = E.crafts(); return l end)) do
@@ -233,7 +233,7 @@ local function lineTile(c, x, y, w, h, title, sub, foot, rows, go)
 end
 local function detail(c, x, y, w, e)
   local by = y + 14
-  c:Icon(x + 14, by, 32, e.icon, e.kind ~= "quest" or nil)
+  if e.mob then c:Face(x + 12, by - 2, 38, { nid = e.mob, name = D:Name("c" .. e.mob) }, {}) else c:Icon(x + 14, by, 32, e.icon, e.kind ~= "quest" or nil) end
   c:Text(x + 56, by + 1, w - 70, e.title, 14, "gold")
   c:Text(x + 56, by + 20, w - 70, e.sub, 12, "dim"); by = by + 44
   c:Text(x + 14, by, w - 28, e.report and L("%s gold/h", e.report) or coinText(all(e)), 20, "text")
@@ -284,7 +284,7 @@ function HB.GoldOverview(c, w, y, st)
     for _, e in ipairs(l) do most = max(most, all(e)) end
     for _, e in ipairs(l) do
       c:Card(0, yy, lw, 40, { sel = e == cur, fn = function() st.way = e.key; HB.Refresh() end, tip = { e.title, e.sub } })
-      c:Icon(9, yy + 9, 22, e.icon, e.kind ~= "quest" or nil)
+      if e.mob then c:Face(6, yy + 6, 28, { nid = e.mob, name = D:Name("c" .. e.mob) }, {}) else c:Icon(9, yy + 9, 22, e.icon, e.kind ~= "quest" or nil) end
       c:Text(41, yy + 7, lw * 0.5 - 46, e.title, 12, "gold"); c:Text(41, yy + 22, lw * 0.5 - 46, e.sub, 12, "dim")
       stack(c, floor(lw * 0.5), yy + 17, floor(lw * 0.5) - 92, e, most)
       c:Text(lw - 10, yy + 13, 78, e.report and L("%s g", e.report) or coinText(all(e)), 13, "text", { right = true })
@@ -475,7 +475,7 @@ function HB.GoldSave(c, w, y, st)
       HB.Refresh()
     end })
     c:Tick(11, yy + 12, on)
-    c:Icon(37, yy + 9, 22, e.icon, e.kind ~= "quest" or nil)
+    if e.mob then c:Face(34, yy + 6, 28, { nid = e.mob, name = D:Name("c" .. e.mob) }, {}) else c:Icon(37, yy + 9, 22, e.icon, e.kind ~= "quest" or nil) end
     c:Text(68, yy + 7, lw - 190, e.title, 12, "gold"); c:Text(68, yy + 22, lw - 190, e.sub, 12, "dim")
     c:Text(lw - 12, yy + 6, 110, e.report and L("%s g", e.report) or coinText(all(e)), 13, "text", { right = true })
     c:Text(lw - 12, yy + 22, 110, e.once and L["once"] or L["an hour"], 12, "dim", { right = true })

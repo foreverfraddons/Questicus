@@ -3373,7 +3373,7 @@ QuesticusLocales.koKR = {
   ["1 thing worth more than a vendor pays"] = "상인 값보다 비싼 물건 1개",
   ["In the auction house. This is what it brings more than a vendor."] = "경매장에서. 상인에게 팔 때보다 더 버는 금액입니다.",
   ["Show my list"] = "내 목록 보기",
-  ["Quests with coin"] = "돈을 주는 퀘스트",
+  ["Quests with gold"] = "골드를 주는 퀘스트",
   ["1 in your log"] = "퀘스트 목록에 1개",
   ["Their rewards together. You do them anyway."] = "보상을 모두 합친 금액. 어차피 할 퀘스트입니다.",
   ["one craft"] = "1회 제작",
@@ -3433,4 +3433,5 @@ QuesticusLocales.koKR = {
   ["What it adds up to in that time."] = "그 시간 동안 얻는 양.",
   ["Save for something"] = "목표 저축",
   ["Overview"] = "개요",
+  ["Too few of what you can make are on sale to know what it brings."] = "만들 수 있는 물건이 경매장에 너무 적어 가격을 알 수 없습니다.",
 }

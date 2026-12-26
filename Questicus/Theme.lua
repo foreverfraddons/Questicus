@@ -406,7 +406,7 @@ end
 local GOSSIP = "Interface\\GossipFrame\\"
 T.SIGN = { [GOSSIP .. "AvailableQuestIcon"] = "s_accept", [GOSSIP .. "ActiveQuestIcon"] = "s_turnin" }
 local SMALL = { s_accept = { 16, 32, 64 }, s_turnin = { 16, 32, 64 }, i_dungeon = { 16, 32, 64 }, i_clean = { 32, 64 }, i_close = { 32, 64 },
-  i_questicus = { 32, 64 }, p_portal = { 32, 64 }, p_farm = { 32, 64 } }
+  i_questicus = { 32, 64 }, p_portal = { 32, 64 }, p_farm = { 32, 64 }, pin = { 32, 64 }, pin_ring = { 32, 64 } }
 local pics = setmetatable({}, { __mode = "k" })
 -- the file for that many pixels: the next bigger one (a hair of enlarging can't be seen), the big one past the last
 local function sizesOf(path)
@@ -429,7 +429,7 @@ local function dress(t, e)
   local size = e.size or t.GetHeight and t:GetHeight()
   if type(size) ~= "number" or Q.Secret(size) or size <= 0 then size = 16 end
   -- (a file that came with an update isn't there until the game is started again: the old picture until then)
-  if t:SetTexture(T.PicFile(path, size / pixel(t.GetParent and t:GetParent()))) == false then t:SetTexture(path) end
+  if t:SetTexture(T.PicFile(path, size / pixel(t.GetParent and t:GetParent()))) == false and t:SetTexture(path) == false and path == Q.MEDIA .. "pin" then t:SetTexture(Q.MEDIA .. "dot") end
 end
 function T.Pic(t, path, size, crop)
   local e = pics[t]
@@ -446,6 +446,17 @@ function T.PicsAgain() for t, e in pairs(pics) do if sizesOf(e.path) then pcall(
 -- the same in the middle of a line of text
 function T.PicText(path, size)
   return ("|T%s:%d|t"):format(T.PicFile(path, size / pixel(UIParent)), size)
+end
+-- one menu at a time: the one that opens closes the other at once (user 2026-12-26: "Mode button and menu button can open at the same time and
+-- cause a visual glitch while overlapping")
+local menus = {}
+function T.OneMenu(f)
+  if not f then return end
+  menus[#menus + 1] = f
+  local function alone() for _, o in ipairs(menus) do if o ~= f and o:IsShown() then o:Hide() end end end
+  f:HookScript("OnShow", alone)
+  -- (just made, for its first opening: it is shown already, the game says nothing)
+  alone()
 end
 function T.SetBorderColor(f, r, g, b, a)
   for _, l in ipairs(f.__border or {}) do l:SetVertexColor(r, g, b, a or 1) end

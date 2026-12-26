@@ -3373,7 +3373,7 @@ QuesticusLocales.zhCN = {
   ["1 thing worth more than a vendor pays"] = "1 件物品比商人收购价更值钱",
   ["In the auction house. This is what it brings more than a vendor."] = "在拍卖行。这是比卖给商人多赚的部分。",
   ["Show my list"] = "显示我的清单",
-  ["Quests with coin"] = "有金钱奖励的任务",
+  ["Quests with gold"] = "有金币奖励的任务",
   ["1 in your log"] = "任务日志中 1 个",
   ["Their rewards together. You do them anyway."] = "它们的奖励总和。反正你都要做。",
   ["one craft"] = "制作一次",
@@ -3433,4 +3433,5 @@ QuesticusLocales.zhCN = {
   ["What it adds up to in that time."] = "这段时间内的总收益。",
   ["Save for something"] = "为目标存钱",
   ["Overview"] = "总览",
+  ["Too few of what you can make are on sale to know what it brings."] = "你能制作的物品在售太少，无法得知价格。",
 }

@@ -495,6 +495,7 @@ function TR:Menu(id, anchor)
       if away > 1.2 then self:Hide() end
     end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusTrackerMenu") end
+    Q.T.OneMenu(_G["QuesticusTrackerMenu"])
   end
   local inLog = QS.log[id] ~= nil
   local items = {}

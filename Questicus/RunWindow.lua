@@ -263,6 +263,7 @@ local function popup(anchor, items)
     end)
     pop:SetScript("OnShow", function() away = 0 end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusRunMenu") end
+    Q.T.OneMenu(_G["QuesticusRunMenu"])
     RW.pop = pop
   end
   if pop:IsShown() and pop.anchor == anchor then pop:Hide() return end

@@ -3373,7 +3373,7 @@ QuesticusLocales.ruRU = {
   ["1 thing worth more than a vendor pays"] = "1 предмет дороже, чем у торговца",
   ["In the auction house. This is what it brings more than a vendor."] = "На аукционе. Настолько больше, чем у торговца.",
   ["Show my list"] = "Показать список",
-  ["Quests with coin"] = "Задания с деньгами",
+  ["Quests with gold"] = "Задания с золотом",
   ["1 in your log"] = "1 в журнале",
   ["Their rewards together. You do them anyway."] = "Их награды вместе. Вы всё равно их выполняете.",
   ["one craft"] = "одно изделие",
@@ -3433,4 +3433,5 @@ QuesticusLocales.ruRU = {
   ["What it adds up to in that time."] = "Сколько наберётся за это время.",
   ["Save for something"] = "Копить на цель",
   ["Overview"] = "Обзор",
+  ["Too few of what you can make are on sale to know what it brings."] = "Того, что вы можете изготовить, продаётся слишком мало, чтобы знать цену.",
 }

@@ -139,6 +139,8 @@ local newPart, newDrops         -- (a search fills its own; they count from when
 local coinUnit = 1                -- (an ordinary mob's coin: to weigh gold against XP)
 function GR.Part(id) return partOf and partOf[id] end
 function GR.Drops(id) return dropsOf and dropsOf[id] or {} end
+local OFTEN = { [2] = 0.03, [4] = 0.03, [7] = 0.6 }        -- gear, materials; the rest one in ten
+local SELLS = { [0] = true, [2] = true, [3] = true, [4] = true, [5] = true, [7] = true }
 local function buildLoot(cands)
   lootOf, newPart, newDrops = {}, {}, {}
   local db = D.db
@@ -155,7 +157,8 @@ local function buildLoot(cands)
     local f = math.min(1, (chance or 0) / 10000)
     local p, d = newPart[id], newDrops[id]
     lootOf[id] = lootOf[id] + v * f
-    p[2], p[3] = p[2] + v * f, p[3] + more * f
+    -- (many rates were counted from a handful of kills, "50%" for a scroll: no more than such things really drop)
+    p[2], p[3] = p[2] + v * f, p[3] + more * math.min(f, OFTEN[(D:Item(item) or {})[5] or 0] or 0.1)
     if not d then d = {}; newDrops[id] = d end
     d[#d + 1], d[#d + 2] = item, chance or 0
   end
@@ -163,8 +166,12 @@ local function buildLoot(cands)
   local function more(item, v)
     local PG = Q.ProfGuide
     if not PG then return 0 end
-    local a, how = PG.Price(item)
-    return how == "auction" and math.max(0, a * 0.95 - v) or 0
+    -- (an hour's farming is counted in what sells every day: materials, food, potions, gear. A recipe, a bag, a crate or a page that drops once in
+    -- a hundred mobs, or was seen from three, isn't an income)
+    local r = D:Item(item)
+    if not r or not SELLS[r[5]] then return 0 end
+    local a = PG.Worth(item)
+    return a and math.max(0, a * 0.95 - v) or 0
   end
   for item, t in pairs(db.drop or {}) do
     GR.tick()

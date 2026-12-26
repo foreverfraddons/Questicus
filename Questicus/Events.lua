@@ -266,6 +266,7 @@ function EV:Menu(anchor)
       if away > 1.5 then self:Hide() end
     end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusEventMenu") end
+    Q.T.OneMenu(_G["QuesticusEventMenu"])
   end
   local counts = EV.Counts()
   local items = {}

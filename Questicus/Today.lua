@@ -249,6 +249,7 @@ function TD.Dropdown(anchor)
     end)
     drop:SetScript("OnShow", function() away = 0 end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusMainMenu") end
+    Q.T.OneMenu(_G["QuesticusMainMenu"])
   end
   drop.anchor = anchor
   local list, y, w = entries(), 6, 150

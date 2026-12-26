@@ -664,6 +664,7 @@ function GD:Menu(index, anchor)
       if away > 1.2 then self:Hide() end
     end)
     if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusStepMenu") end
+    Q.T.OneMenu(_G["QuesticusStepMenu"])
   end
   local items = menuItems(index)
   local s = (index == 0) and P.prevStep or P.steps[index]
@@ -1998,7 +1999,8 @@ function GD:Refresh()
     GD.foldKey = fkey
     cur.more:SetShown(long)
     cur.more.t:SetTexture(unfolded and "Interface\\Buttons\\Arrow-Up-Up" or "Interface\\Buttons\\Arrow-Down-Up")
-    local up = s.upgrade
+    -- (not one of "+0.0 points")
+    local up = s.upgrade and (tonumber(s.upgrade.gain) or 0) >= 0.05 and s.upgrade or nil
     cur.up:SetText(up and (L["Upgrade: "] .. itemText(up.item) .. "  " .. Q.Gear.Points(up.gain)) or "")
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end

@@ -324,9 +324,9 @@ local function crafts()
   for _, p in ipairs(PG.Mine()) do mine[p[1]] = p[2] end
   for spell, r in pairs(D.db.recipe or {}) do
     if type(r) == "table" and mine[r.s] and r.m and type(r.re) == "table" and next(r.re) and PG.Known(spell) then
-      local p, how = PG.Price(r.m)
-      if how == "auction" then
-        any = true
+      local p, how = PG.Worth(r.m), select(2, PG.Price(r.m))
+      if how == "auction" then any = true end
+      if p then
         local cost, guess = 0, false
         for it, n in pairs(r.re) do local q, h = PG.Price(it); cost = cost + q * n; if h == "guess" then guess = true end end
         -- (some make several at once; the auction house keeps 5%)
@@ -344,6 +344,7 @@ local function craftTab(c, w, y)
   local _, h = c:Text(0, y, w, any and L["What you can make now, at the last auction prices you saw, less the materials and the auction house's 5%. ? = a material without a price yet."]
     or L["No prices yet: open your profession window once, and scan the auction house with EyeKneed or Auctionator."], 12, "dim", { wrap = true })
   y = y + h + 10
+  if any and #l == 0 then c:Text(0, y, w, L["Too few of what you can make are on sale to know what it brings."], 13, "text", { wrap = true }); y = y + 30 end
   for i = 1, min(#l, 30) do
     local e = l[i]
     local nm, icon, q, there = K.ItemLook(e.item)
@@ -415,9 +416,9 @@ end
 function NW.BagGain()
   local l, sum = {}, 0
   for _, e in ipairs(bags()) do
-    local p, how = PG.Price(e.id)
+    local p = PG.Worth(e.id)
     local sell = D.db.iprice and D.db.iprice[e.id] and tonumber(D.db.iprice[e.id][2]) or 0
-    if how == "auction" and p * 0.95 > sell * 1.2 then e.gain = (p * 0.95 - sell) * e.n; e.p = p; l[#l + 1] = e; sum = sum + e.gain end
+    if p and p * 0.95 > sell * 1.2 then e.gain = (p * 0.95 - sell) * e.n; e.p = p; l[#l + 1] = e; sum = sum + e.gain end
   end
   table.sort(l, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
   return l, sum

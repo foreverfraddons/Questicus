@@ -159,6 +159,31 @@ Q:On("QC_READY", function()
   local A = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
   if A and A.RegisterForDBUpdate then pcall(A.RegisterForDBUpdate, "Questicus", function() Q.Throttle("ahfresh", 1, fresh) end) end
 end)
+-- What you would really get for one in the auction house, or nil: nobody buys it there, or too few sell it to know. One hopeful seller's price
+-- isn't what a thing is worth: worn-out gear stood there at 50 silver, and farming spiders at level 2 paid "26 gold an hour" (user 2026-12-26:
+-- "I think the currency numbers are off"). Gear has to be uncommon or better, on sale at least three times, and counts ten times the vendor's price at most
+PG.SELLERS, PG.TIMES = 3, 10
+function PG.Worth(item)
+  local p, how = PG.Price(item)
+  if how ~= "auction" then return nil end
+  local r = D:Item(item)
+  if not r then return nil end
+  local gear = r[5] == 2 or r[5] == 4
+  if (r[2] or 0) < 1 or gear and r[2] < 2 then return nil end
+  local _, key = PG.LastScan()
+  local h = key and _G.EyeKneedCollect.ah[key]
+  local s = h and type(h.items) == "table" and h.items[item]
+  if type(s) == "table" and tonumber(s.min) and s.min > 0 then
+    local n, many = tonumber(s.n) or 0, tonumber(s.qty) or 0
+    -- (two with a few stacks of herbs or ore are a price too)
+    if n < PG.SELLERS and (gear or n < 2 or many < 10) then return nil end
+  elseif gear or h then return nil end             -- (a whole scan without it: nobody sells it)
+  local v = D.db.iprice and D.db.iprice[item] and tonumber(D.db.iprice[item][2]) or 0
+  if gear then if v <= 0 then return nil end p = math.min(p, v * PG.TIMES) end
+  -- (Auctionator's price says nothing about how many ask it)
+  if type(s) ~= "table" and v > 0 then p = math.min(p, v * 50) end
+  return p
+end
 local firstUse
 -- copper for one, and how it's known: "vendor", "auction", "guess"
 function PG.Price(item)

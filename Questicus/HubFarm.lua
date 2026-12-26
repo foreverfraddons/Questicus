@@ -131,9 +131,11 @@ local function drawMap(c, x, y, W, H, s, list, g, st)
     local function bright(v) return function() for _, l in ipairs(lines) do l:SetAlpha(v) end end end
     c:Card(px - 14, py - 14, 28, 28, { flat = true, fn = function() st.place = FP.Key(p); HB.Refresh() end, over = not on and bright(1) or nil, out = not on and bright(0.3) or nil,
       tip = { FP.Name(p, 3), FP.Levels(p) .. ", " .. FP.Away(p), GR.Mix() >= 50 and L("%s/h", GR.Coin(p.cph)) or L("%s XP/h", GR.Num(p.xph)) } })
-    c:Icon(px - 12, py - 12, 24, Q.MEDIA .. "dot", nil, { color = on and T.c.text or T.c.accent, sub = 3 })
-    c:Icon(px - 10, py - 10, 20, Q.MEDIA .. "dot", nil, { color = on and T.c.accent or { 0.09, 0.07, 0.05 }, sub = 4 })
-    c:Text(px - 15, py - 6, 30, i > 0 and tostring(i) or "", 12, "text", { center = true })
+    -- (user 2026-12-26: "icons a bit rough": drawn in the size they're shown, a soft shadow under them, dark on light and light on dark)
+    local s0 = on and 28 or 24
+    c:Icon(px - s0 / 2, py - s0 / 2, s0, Q.MEDIA .. "pin", nil, { color = on and T.c.gold or { 0.13, 0.11, 0.09 }, sub = 3 })
+    c:Icon(px - s0 / 2, py - s0 / 2, s0, Q.MEDIA .. "pin_ring", nil, { color = on and { 0.13, 0.11, 0.09 } or T.c.accent, sub = 4 })
+    c:Text(px - 15, py - 6, 30, i > 0 and tostring(i) or "", 12, on and { 0.10, 0.08, 0.06 } or "text", { center = true })
   end
   local here = D:PlayerPos()
   local hx, hy = HB.OnMap(here, map)
@@ -267,8 +269,8 @@ function FP.Drops(id)
     local e = seen[item]
     if e then e[2] = max(e[2], ch) else
       local sell = sellPrice(item)
-      local p, how = PG.Price(item)
-      if how ~= "auction" or p * 0.95 <= (sell or 0) then p, how = sell or 0, sell and "vendor" or "unknown" end
+      local p, how = PG.Worth(item), "auction"
+      if not p or p * 0.95 <= (sell or 0) then p, how = sell or 0, sell and "vendor" or "unknown" end
       e = { item, ch, p, how }
       seen[item] = e; out[#out + 1] = e
     end
