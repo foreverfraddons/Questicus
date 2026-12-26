@@ -16,49 +16,14 @@ local floor, max, min = math.floor, math.max, math.min
 local ICONS = "Interface\\Icons\\"
 local GREEN, RED, ORANGE, BLUE = { 0.25, 1, 0.35 }, { 1, 0.38, 0.32 }, { 1, 0.62, 0.25 }, { 0.44, 0.66, 0.85 }
 
--- ------------------------------------------------------------------ your gold, day by day
--- Q.char.purse = { ["2026-12-26"] = copper }: what you had last that day, 30 days back. Written from the first day with this version on
+-- ------------------------------------------------------------------ your gold (where it came from: Ledger.lua, HubLedger.lua)
 local PU = {}
 Q.Purse = PU
-local DAY = 86400
--- (counted from noon: the days the clock changes are an hour longer or shorter)
-local function stamp(back)
-  if not (date and time) then return "0" end
-  local d = date("*t")
-  return date("%Y-%m-%d", time({ year = d.year, month = d.month, day = d.day, hour = 12 }) - (back or 0) * DAY)
-end
 function PU.Now()
   local ok, m = pcall(GetMoney or function() end)
   return ok and not Q.Secret(m) and tonumber(m) or nil
 end
-function PU.Note()
-  local m = PU.Now()
-  if not (m and Q.char) then return end
-  if type(Q.char.purse) ~= "table" then Q.char.purse = {} end
-  local p, d = Q.char.purse, stamp(0)
-  if not p[d] then
-    -- (the newest one stays, however old: what you had when you were here last)
-    local old, last = stamp(30), nil
-    for k in pairs(p) do if type(k) == "string" and (not last or k > last) then last = k end end
-    for k in pairs(p) do if type(k) ~= "string" or k < old and k ~= last then p[k] = nil end end
-  end
-  p[d] = m
-end
--- the last n days, today last: { { day, copper or false (nothing known yet) }, ... } - a day you weren't on: as the one before
-function PU.Days(n)
-  local p, out, last = type(Q.char.purse) == "table" and Q.char.purse or {}, {}, false
-  local first = stamp(n - 1)
-  local at
-  for k, v in pairs(p) do if type(k) == "string" and k < first and (not at or k > at) and type(v) == "number" then at, last = k, v end end
-  for back = n - 1, 0, -1 do
-    local d = stamp(back)
-    if type(p[d]) == "number" then last = p[d] end
-    out[#out + 1] = { d, last, back = back }
-  end
-  return out
-end
-Q:On("PLAYER_MONEY", function() PU.Note(); if HB.Shown("eco") then HB.Soon(0.5) end end)
-Q:On("PLAYER_ENTERING_WORLD", function() Q.After(2, PU.Note) end)
+Q:On("QC_GOLD", function() if HB.Shown("eco") then HB.Soon(0.5) end end)
 
 -- ------------------------------------------------------------------ the ways to make gold
 local cache = {}
@@ -172,35 +137,7 @@ local function dayName(d)
   end
   return n and WEEK[n + 1] or ""
 end
-local function purseTile(c, x, y, w, h, st)
-  c:Card(x, y, w, h, { under = true })
-  local days = PU.Days(7)
-  local now = PU.Now()
-  if now then days[7][2] = now end
-  local at = st.day and days[st.day] and days[st.day][2] and st.day or 7
-  c:Text(x + 13, y + 12, w * 0.5, L["Your gold"], 14, "accent")
-  c:Text(x + w - 13, y + 13, w * 0.45, at == 7 and L["Today"] or dayName(days[at][1]), 12, "dim", { right = true })
-  local v, before = days[at][2], at > 1 and days[at - 1][2]
-  local fs = c:Text(x + 13, y + 34, 0, v and PG.Coin(v) or "-", 22, "text")
-  if v and before then
-    local dv = v - before
-    local tw = fs:GetStringWidth() or 80
-    if Q.Secret(tw) then tw = 80 end
-    c:Text(x + 23 + tw, y + 42, w - tw - 36, L("%s that day", (dv < 0 and "-" or "+") .. PG.Coin(math.abs(dv))), 12, dv < 0 and RED or GREEN)
-  end
-  local top, known = 1, 0
-  for _, d in ipairs(days) do if d[2] then top = max(top, d[2]); known = known + 1 end end
-  local bw = (w - 26) / 7
-  local room = h - 34 - 34 - 30
-  for i, d in ipairs(days) do
-    local bh = d[2] and max(3, floor(room * d[2] / top)) or 1
-    local bx = x + 13 + (i - 1) * bw
-    c:Card(bx, y + 66, bw, h - 74, { flat = true, fn = d[2] and function() st.day = i; HB.Refresh() end or nil, tip = d[2] and { i == 7 and L["Today"] or d[1], PG.Coin(d[2]) } or nil })
-    c:Rect(bx + 3, y + h - 28 - bh, bw - 6, bh, i == at and "gold" or d[2] and "accent" or "line", i == at and 1 or 0.55)
-    c:Text(bx, y + h - 21, bw, dayName(d[1]), 12, i == at and "text" or "dim", { center = true })
-  end
-  if known <= 1 then c:Text(x + 13, y + 72, w - 26 - bw, L["Counted from today on."], 12, "dim") end
-end
+HB.DayName = dayName
 local function moves()
   local out = {}
   for _, id in ipairs(NW.Watch()) do
@@ -252,12 +189,13 @@ local function detail(c, x, y, w, e)
   return by
 end
 function HB.GoldOverview(c, w, y, st)
+  if st.book then return HB.GoldBook(c, w, y, st) end
   GR.Fresh()
   local hourly, once = E.Ways()
   -- three tiles
   local tw = floor((w - 24) / 3)
   local H = 176
-  purseTile(c, 0, y, tw, H, st)
+  HB.GoldTile(c, 0, y, tw, H, st)
   local b = bagGain()
   local rows = {}
   for i, e in ipairs(b[1]) do rows[i] = { e.id, e.n, "+" .. PG.Coin(e.gain) } end

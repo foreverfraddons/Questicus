@@ -96,7 +96,9 @@ HubPages2.lua
 HubFarm.lua
 Feed.lua
 HubNews.lua
+Ledger.lua
 HubGold.lua
+HubLedger.lua
 HubList.lua
 Attune.lua
 ClassNeeds.lua

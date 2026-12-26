@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Your gold, on the Economics page: all your characters together, a bar for each day, and the mouse over it says who made how much. Click it for the full breakdown: where the money came from, where it went, every entry with its time, for one character or all of them, over a day, a week or 30 days.",
       "Questicus notices how you play. Skip three quests, take three that aren't on your route, skip three upgrades, finish three group quests together or farm in one place for a while, and it asks once whether your mode should follow. Nothing changes by itself. Setup has them all under \"How you play\".",
       "Endgame, a new page from level 55 on: pick what you want to work on, first pick first. Attunements and keys, Dungeon Set 2, gear for raids, Reals, reputation, gold and professions, raids, or everything. \"Your plan\" shows what is left of each, \"Today\" puts the run that serves most of your goals on top. Before 60 the quests for your keys and Dungeon Set 2 join your route.",
       "Farming: the best places stand on the zone's map with their loops, beside XP, time to your next level and silver an hour. More info shows every mob of a place in 3D with its level, its spells and what it drops. Tune routes has sliders for XP or gold, distance, casters and your time, and the places line up as you drag.",

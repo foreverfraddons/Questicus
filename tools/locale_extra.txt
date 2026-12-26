@@ -1456,3 +1456,21 @@ More enemies of your level, close together, with few casters. The Farming page h
 Take me there
 Just for now
 I'm fine here
+Coins from mobs
+Sold to vendors
+Mail and trades
+Repairs
+Trainers
+Bought from vendors
+Auction purchases
+Auction fees
+Mail and the rest
+Repaired
+Training
+Auction purchase
+Flight
+Auction fee
+Something else
+Trade
+7 days
+30 days

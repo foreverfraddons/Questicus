@@ -488,7 +488,7 @@ HB.Page({ key = "eco", order = 6.5, title = "Economics", icon = ICONS .. "INV_Mi
   local st = HB.St("eco")
   local tab = st.tab or "all"
   local tabs = {}
-  for i, t in ipairs(ETABS) do tabs[i] = { L[t[2]], function() PG.Forget(); st.tab, st.id = t[1], nil; HB.canvasTop(); HB.Refresh() end, tab == t[1] } end
+  for i, t in ipairs(ETABS) do tabs[i] = { L[t[2]], function() PG.Forget(); st.tab, st.id, st.book = t[1], nil, nil; HB.canvasTop(); HB.Refresh() end, tab == t[1] } end
   c:Tabs(w, 0, tabs)
   local y = c:Head(L["Economics"], tab == "save" and L["Pick a goal and what you want to do for it."] or (tab == "market" or tab == "craft") and L["Prices: your own auction house."] or L("Ways to make gold. Posts up to %s.", day(NW.Feed().date)), w)
   if tab == "posts" then return postsTab(c, w, y, st) elseif tab == "craft" then return craftTab(c, w, y) elseif tab == "market" then return marketTab(c, w, y) end
