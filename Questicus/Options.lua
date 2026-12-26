@@ -438,9 +438,14 @@ local function build()
   end
   slider(p, "Size", 0.6, 1.8, 0.05, function() return db.guide.scale or 1 end, function(v)
     db.guide.scale = v
-    local f = Q.Guide.Frame()
-    if f then Q.T.Scale(f, v) end
-    Q.Tuck.Soon()
+    local function set()
+      local f = Q.Guide.Frame()
+      if f then Q.T.Scale(f, db.guide.scale or 1) end
+      Q.Tuck.Soon()
+      Q.Slide.Follow()
+    end
+    -- (this slider's window attached to the guide: it would run away under the mouse)
+    if Q.Slide.home then Q.Throttle("guidescale", 0.6, set) else set() end
   end)
   -- tucked away instead of closed (Tuck.lua)
   local TK = Q.Tuck
@@ -539,10 +544,13 @@ local function build()
   slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)
     HB.Cfg().scale = v
     -- (not while the slider in it is held: the window would run away under the mouse)
-    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then Q.T.Scale(f, HB.Cfg().scale or 1) end end)
+    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then Q.T.Scale(f, HB.Cfg().scale or 1); Q.Slide.Follow() end end)
   end)
   check(p, "Each guide in a window of its own", function() return HB.Cfg().own == true end, function(v) HB.Cfg().own = v or nil end,
     "The gear guide, professions, farming, dungeons, secrets and the options open as separate windows, the way they did before the big window.")
+  check(p, "Attached to the guide", Q.Slide.Docked, Q.Slide.SetDock, "It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again.")
+  check(p, "Slide windows in and out", function() return HB.Cfg().slide ~= false end, function(v) if v then HB.Cfg().slide = nil else HB.Cfg().slide = false end end,
+    "The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back.")
   check(p, "Tell me about new blue notes", function() return HB.Cfg().noBlue ~= true end, function(v) HB.Cfg().noBlue = not v or nil end,
     "A line on the Today page when Blizzard has posted something new about WoW: Forever.")
   group(p, "Borders and corners")

@@ -701,6 +701,7 @@ local function make(frame)
     g.at = { p, x, y }
     frame.ccOwnSpot, frame.__fromDock = true, nil
     if Q.Hub then Q.Hub.Rail() end
+    Q.Slide.Follow(true)
   end
   host:SetScript("OnDragStart", start)
   host:SetScript("OnDragStop", stop)

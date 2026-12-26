@@ -177,6 +177,8 @@ end
 local function build()
   local cfg = HB.Cfg()
   win = T.Window("QuesticusHub", HB.W, HB.H, "Questicus", cfg)
+  -- (a new frame is there at once: this one opens in HB.Show)
+  win:Hide()
   -- (the same layer as the world map, step details and the guides' own windows: what you open last is in front)
   win:SetFrameStrata("MEDIUM")
   if win.SetToplevel then win:SetToplevel(true) end
@@ -248,6 +250,7 @@ local function build()
     local p = HB.BY[HB.page]
     if p and p.leave then p.leave() end
     HB.Rail()
+    Q.Slide.Closed(self, HB.page)
   end)
 end
 HB.Frame = function() return win end
@@ -350,10 +353,14 @@ function HB.Show(key, arg)
   if p and p.enter then p.enter(arg) end
   if was ~= HB.page or not win:IsShown() then win.canvas.scroll:SetVerticalScroll(0) end
   if not win:IsShown() and HB.extras and HB.extras.model then HB.extras.model.__up = nil end
+  -- (beside the guide, or where you put it; out of the page's button: Slide.lua)
+  local fresh = not win:IsShown()
+  if fresh then Q.Slide.Place(win) end
   win:Show()
   if win.Raise then win:Raise() end
   HB.Refresh()
   HB.Rail()
+  if fresh then Q.Slide.Opened(win, HB.page) end
   return true
 end
 function HB.Hide() if win then win:Hide() end end
@@ -441,7 +448,7 @@ function HB.Rail()
     g:SetClampRectInsets(s == "left" and -SIDE_W or 0, s == "right" and SIDE_W or 0, 0, 0)
   end
   -- (the boss window as one line has no room for it)
-  if mode == "off" or mode == "inside" and Q.RunWindow and Q.RunWindow.Small() then if rail then rail:Hide() end return end
+  if mode == "off" or mode == "inside" and Q.RunWindow and Q.RunWindow.Small() then if rail then rail:Hide() end Q.Slide.Follow() return end
   if not rail then
     rail = CreateFrame("Frame", "QuesticusSideBar", g)
     rail:EnableMouse(true)
@@ -501,6 +508,8 @@ function HB.Rail()
   rail.bg:SetShown(mode ~= "inside")
   for _, e in ipairs(rail.__border or {}) do e:SetShown(mode ~= "inside") end
   if mode == "hover" then rail:SetShown(g:IsMouseOver() or rail:IsMouseOver()) else rail:Show() end
+  -- (the window attached to the guide stands beside the bar)
+  Q.Slide.Follow()
 end
 
 -- ------------------------------------------------------------------ when to look again

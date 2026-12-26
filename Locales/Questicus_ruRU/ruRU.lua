@@ -2999,4 +2999,8 @@ QuesticusLocales.ruRU = {
   ["Buy %d for %s"] = "Купить %d за %s",
   ["Buy %d for now, %s"] = "Купить пока %d, %s",
   ["Then here: %d %s"] = "Затем здесь: %d %s",
+  ["Attached to the guide"] = "Прикреплять к проводнику",
+  ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Окно открывается рядом с проводником и движется вместе с ним. Перетащите его в сторону, и оно останется там; верните его к проводнику, и оно снова прикрепится.",
+  ["Slide windows in and out"] = "Плавно выдвигать и убирать окна",
+  ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "Большое окно выезжает из своей кнопки и возвращается в неё, а проводник плавно сворачивается и возвращается.",
 }

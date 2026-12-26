@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "The big window slides out of the button you click and is attached to the guide: it moves along with it. Drag it away and the link between them snaps; put it back beside the guide and they join again. A window you moved keeps its place and still comes out of its button and goes back into it. The guide slides too when you tuck it away or bring it back. Options > Look turns it off.",
       "Buying trip: once you've clicked Buy, the other Buy buttons become \"Buy this too\" and \"Only this\". The profession page lists your stops, what each one costs and the total. Questicus keeps the stops few and close together, and the arrow goes from one vendor to the next.",
       "Profession guide: a window at the vendor. After you click Buy, the arrow leads you there, the item glows in the vendor's window and a small window beside it shows the exact number you still need, the total cost and whether you have enough money. One click buys it, and nothing is ever bought without your click.",
       "Hearthstone steps have a \"No hearthstone\" button: the route is worked out again right away, the quickest way without it, flights included, for 30 minutes. Options > Questing > \"Use my hearthstone in the route\" turns it off for good, and EverArrow goes along.",

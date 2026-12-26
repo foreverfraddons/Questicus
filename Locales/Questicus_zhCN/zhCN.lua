@@ -2999,4 +2999,8 @@ QuesticusLocales.zhCN = {
   ["Buy %d for %s"] = "购买 %d 个，%s",
   ["Buy %d for now, %s"] = "先购买 %d 个，%s",
   ["Then here: %d %s"] = "接着在这里：%d 个 %s",
+  ["Attached to the guide"] = "附着在向导窗口旁",
+  ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "它在向导窗口旁打开并随之移动。把它拖开后会停在你放的位置；放回向导窗口旁就会重新附着。",
+  ["Slide windows in and out"] = "窗口滑入滑出",
+  ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "大窗口从它的按钮中滑出并收回，向导窗口在收起或恢复时也会滑动。",
 }

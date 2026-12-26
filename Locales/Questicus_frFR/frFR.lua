@@ -2999,4 +2999,8 @@ QuesticusLocales.frFR = {
   ["Buy %d for %s"] = "En acheter %d pour %s",
   ["Buy %d for now, %s"] = "En acheter %d pour l'instant, %s",
   ["Then here: %d %s"] = "Ensuite ici : %d %s",
+  ["Attached to the guide"] = "Attachée au guide",
+  ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Elle s'ouvre à côté du guide et le suit. Éloignez-la et elle reste où vous la mettez ; remettez-la à côté du guide et elle s'y attache de nouveau.",
+  ["Slide windows in and out"] = "Faire glisser les fenêtres",
+  ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "La grande fenêtre sort de son bouton et y retourne, et le guide glisse quand il est rangé ou ramené.",
 }

@@ -100,10 +100,17 @@ local function place()
   -- (on the right of the big window; on its left, else over its right edge, where the screen ends)
   local r, l, sw = h:GetRight(), h:GetLeft(), UIParent and UIParent:GetWidth()
   local s = (h:GetEffectiveScale() or 1) / (UIParent and UIParent:GetEffectiveScale() or 1)
+  -- (attached to the guide: never on the side where that stands)
+  local side = Q.Slide.home and Q.Slide.side
+  if side == "left" then
+    if type(l) == "number" and not Q.Secret(l) and l > W + 6 then win:SetPoint("TOPRIGHT", h, "TOPLEFT", -4, 0) else win:SetPoint("TOPRIGHT", h, "TOPRIGHT", -8, -30) end
+    return
+  end
   if type(r) == "number" and type(sw) == "number" and not Q.Secret(r) and (r + W + 6) * s > sw then
-    if type(l) == "number" and l > W + 6 then win:SetPoint("TOPRIGHT", h, "TOPLEFT", -4, 0) else win:SetPoint("TOPRIGHT", h, "TOPRIGHT", -8, -30) end
+    if not side and type(l) == "number" and l > W + 6 then win:SetPoint("TOPRIGHT", h, "TOPLEFT", -4, 0) else win:SetPoint("TOPRIGHT", h, "TOPRIGHT", -8, -30) end
   else win:SetPoint("TOPLEFT", h, "TOPRIGHT", 4, 0) end
 end
+function HB.PlaceList() if win and win:IsShown() then place() end end
 local function build()
   win = T.Window("QuesticusList", W, 420, "Shopping list", { locked = true })
   win:SetParent(HB.Frame())

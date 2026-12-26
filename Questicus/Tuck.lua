@@ -507,14 +507,20 @@ function TK.Paint()
   local was = drawn
   drawn = style
   if (was == "tracker") ~= (style == "tracker") and Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
+  Q.Slide.Check()
 end
 function TK.Chip() return drawn and chips[drawn] or nil end
+-- what stands for the guide on the screen: also its part of the quest tracker
+function TK.Spot() return drawn == "tracker" and top or TK.Chip() end
 function TK.Soon() if on then Q.Throttle("tuck", 0.15, function() if on then TK.Paint(); if peek and peek:IsShown() then TK.PaintPeek() end end end) end end
 
 -- tucks the guide away; why = "fight" / "map" / "city" when it does so by itself
 function TK.Tuck(why)
   if Q.CollectOnly and Q.CollectOnly() or not (Q.char and Q.char.surveyDone) then return false end
   if Q.Layout and Q.Layout.Active and Q.Layout:Active() then return false end
+  -- (one that is only made now, at login, wasn't on the screen: it doesn't fly)
+  local there = GD.Frame()
+  local from = there and there:IsVisible() and Q.Slide.Rect(there) or nil
   local f = GD.Make()
   GD.tucking = true
   f:Hide()
@@ -524,6 +530,7 @@ function TK.Tuck(why)
   Q.db.guide.tucked = not why or nil
   GameTooltip:Hide()
   TK.Paint()
+  Q.Slide.Tucked(from)
   return true
 end
 -- the guide is there again, or closed (Guide.lua calls this, whatever showed or closed it)

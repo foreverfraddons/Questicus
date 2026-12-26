@@ -1432,6 +1432,7 @@ local function build()
       g.at = { p, x, y }
       frame.ccOwnSpot = true
       Q.RunWindow.Draw()
+      Q.Slide.Follow(true)
       return
     end
     -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
@@ -1442,6 +1443,7 @@ local function build()
     frame.ccOwnSpot = true
     frame.scroll.byHand = nil           -- (resized: the list starts at the next step again)
     GD:Refresh()
+    Q.Slide.Follow(true)
   end)
   grip:SetScript("OnClick", function() if Q.RunWindow and Q.RunWindow.shown then Q.RunWindow.ResetSize() else GD:ResetSize() end end)
   grip:SetScript("OnEnter", function(self)
@@ -2190,6 +2192,9 @@ function Q:ShowGuide()
   end
   if not frame then build() end
   local g = Q.db.guide
+  -- (it comes out of what stood for it)
+  local spot = not frame:IsShown() and Q.Tuck.On() and Q.Tuck.Spot() or nil
+  local from = spot and spot:IsVisible() and Q.Slide.Rect(spot) or nil
   if g.at and not frame:IsShown() then
     frame:ClearAllPoints()
     frame:SetPoint(g.at[1], UIParent, g.at[1], g.at[2], g.at[3])
@@ -2200,6 +2205,7 @@ function Q:ShowGuide()
   Q.Tuck.Gone()
   checkPlace()
   GD:Refresh()
+  if from then Q.Slide.Untucked(from) end
 end
 -- closed, also when it was only tucked away
 function Q:HideGuide()

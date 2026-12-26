@@ -2999,4 +2999,8 @@ QuesticusLocales.koKR = {
   ["Buy %d for %s"] = "%d개 구입: %s",
   ["Buy %d for now, %s"] = "우선 %d개 구입: %s",
   ["Then here: %d %s"] = "다음 물건: %d개 %s",
+  ["Attached to the guide"] = "안내 창에 붙이기",
+  ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "안내 창 옆에 열리고 함께 움직입니다. 멀리 끌어내면 놓은 자리에 남고, 다시 안내 창 옆에 놓으면 다시 붙습니다.",
+  ["Slide windows in and out"] = "창을 미끄러지듯 열고 닫기",
+  ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "큰 창이 해당 버튼에서 나왔다가 다시 들어가고, 안내 창은 접어 두거나 다시 열 때 미끄러지듯 움직입니다.",
 }
