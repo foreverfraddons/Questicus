@@ -2575,9 +2575,7 @@ QuesticusLocales.frFR = {
   ["Edge tab"] = "Onglet au bord",
   ["One line"] = "Une ligne",
   ["Round button"] = "Bouton rond",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Un petit onglet au bord de l'écran. Faites-le glisser le long du bord ou de l'autre côté.",
   ["Rolls up where it stands: the step and how far it is."] = "S'enroule sur place : l'étape et sa distance.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Un bouton rond à placer où vous voulez. L'anneau montre votre farm ou votre niveau.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Votre itinéraire en haut du suivi de quêtes de Questicus, sans fenêtre en plus. Sans ce suivi : l'onglet au bord.",
   ["Tuck away by itself in a fight"] = "Se ranger tout seul en combat",
   ["Tuck away by itself while the map is open"] = "Se ranger tout seul quand la carte est ouverte",
@@ -3003,4 +3001,6 @@ QuesticusLocales.frFR = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Elle s'ouvre à côté du guide et le suit. Éloignez-la et elle reste où vous la mettez ; remettez-la à côté du guide et elle s'y attache de nouveau.",
   ["Slide windows in and out"] = "Faire glisser les fenêtres",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "La grande fenêtre sort de son bouton et y retourne, et le guide glisse quand il est rangé ou ramené.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Un petit onglet sur n'importe quel bord de l'écran : debout sur les côtés, couché en haut et en bas. Éloignez-le du bord et il devient le bouton rond.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Un bouton rond à placer où vous voulez. L'anneau montre votre farm ou votre niveau. Glissez-le jusqu'à un bord et il devient l'onglet.",
 }

@@ -2575,9 +2575,7 @@ QuesticusLocales.deDE = {
   ["Edge tab"] = "Randreiter",
   ["One line"] = "Eine Zeile",
   ["Round button"] = "Runder Knopf",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Ein kleiner Reiter am Bildschirmrand. Zieh ihn am Rand entlang oder auf die andere Seite.",
   ["Rolls up where it stands: the step and how far it is."] = "Rollt sich an Ort und Stelle ein: der Schritt und wie weit er ist.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Ein runder Knopf, den du überall hinsetzen kannst. Der Ring ist dein Farmziel oder deine Stufe.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Deine Route oben in Questicus' Questliste, ohne eigenes Fenster. Ohne diese Liste: der Randreiter.",
   ["Tuck away by itself in a fight"] = "Im Kampf von selbst einklappen",
   ["Tuck away by itself while the map is open"] = "Bei offener Karte von selbst einklappen",
@@ -3003,4 +3001,6 @@ QuesticusLocales.deDE = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Es öffnet sich neben dem Guide und bewegt sich mit ihm. Zieh es weg, dann bleibt es, wo du es hinstellst; stell es wieder neben den Guide, dann hängt es wieder dran.",
   ["Slide windows in and out"] = "Fenster hinein- und herausgleiten lassen",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "Das große Fenster kommt aus seinem Knopf und geht wieder hinein, und der Guide gleitet, wenn er eingeklappt oder zurückgeholt wird.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Ein kleiner Reiter an jedem Bildschirmrand: stehend an den Seiten, liegend oben und unten. Zieh ihn vom Rand weg, und er wird zum runden Knopf.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Ein runder Knopf, den du überall hinstellen kannst. Der Ring zeigt dein Farmen oder deine Stufe. Zieh ihn an einen Rand, und er wird zum Randreiter.",
 }

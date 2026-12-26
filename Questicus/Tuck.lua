@@ -13,9 +13,9 @@ local floor, max, min = math.floor, math.max, math.min
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 
 TK.STYLES = {
-  { "edge", "Edge tab", "A small tab at the side of the screen. Drag it along the edge, or to the other side." },
+  { "edge", "Edge tab", "A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button." },
   { "line", "One line", "Rolls up where it stands: the step and how far it is." },
-  { "round", "Round button", "A round button you can put anywhere. The ring is your farm, or your level." },
+  { "round", "Round button", "A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab." },
   { "tracker", "Tracker", "Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab." },
 }
 TK.AUTO = { "fight", "map", "city" }
@@ -163,63 +163,221 @@ local function guideAt()
   return l, t - h * k, r, w * k
 end
 
--- 1. a tab at the edge
-local EW, EH = 42, 104
+-- 1. a tab at any edge of the screen, or a round button anywhere: one piece with three looks (user 2026-12-26: "move this across the top and
+-- bottom aswell and pull it off the edge for a button mode I can put anywhere, vertical horizontal and button mode should all have distinct
+-- looks" ... "Moving it to each edge automatically snaps to the edge and uses its corresponding look")
+local EW, EH = 42, 104                   -- standing, at the left or right
+local LW, LH = 236, 38                   -- lying, at the top or bottom
+local RD, DOTS = 52, 30                  -- the button; the farm (or your level) as a ring round it
+local OUT = 5                            -- the rounded corners on the screen's side are past it
+local SIDES = { left = "v", right = "v", top = "h", bottom = "h" }
+local ANCHOR = { left = { "LEFT", "BOTTOMLEFT" }, right = { "RIGHT", "BOTTOMRIGHT" }, top = { "TOP", "TOPLEFT" }, bottom = { "BOTTOM", "BOTTOMLEFT" } }
+-- the edge, and how far along it: 0 .. 1 from the bottom, or from the left
 function TK.EdgeSpot()
   local e = TK.Cfg().edge
-  if type(e) == "table" and type(e.at) == "number" then return e.side == "right" and "right" or "left", max(0, min(1, e.at)) end
+  if type(e) == "table" and type(e.at) == "number" then return SIDES[e.side] and e.side or "left", max(0, min(1, e.at)) end
   local l, t, r, w = guideAt()
   if not l then return "left", 0.6 end
   local _, h = screen()
   local s = Q.db.guide.scale or 1
   return (l + r) / 2 > w / 2 and "right" or "left", max(0, min(1, 1 + (t - EH / 2) * s / h))
 end
-local function edge()
+-- which edge the mouse means: now = the edge it is at (nil: the button). Coming on is nearer than going off, and at a corner the other edge
+-- has to be clearly nearer: it never flickers between two looks
+local ON, OFF, TURN = 12, 30, 14
+function TK.EdgeAt(x, y, now, s)
+  local w, h = screen()
+  local d = { left = x, right = w - x, bottom = y, top = h - y }
+  local best = "left"
+  for _, k in ipairs({ "right", "top", "bottom" }) do if d[k] < d[best] then best = k end end
+  if now and d[best] > d[now] - TURN then best = now end
+  local reach = now and (SIDES[now] == "v" and EW or LH) * s + OFF or RD / 2 * s + ON
+  if d[best] > reach then return nil end
+  return best
+end
+local function piece()
   local b = CreateFrame("Button", "QuesticusTuckEdge", UIParent)
   b:SetSize(EW, EH)
-  T.RFill(b, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96 }, 6)
-  T.Border(b, T.c.line, 6)
-  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(24, 24); b.icon:SetPoint("TOP", 0, -10)
-  b.text = T.Text(b, 11, T.c.accent); b.text:SetPoint("TOPLEFT", 2, -42); b.text:SetPoint("TOPRIGHT", -2, -42)
-  b.text:SetJustifyH("CENTER"); b.text:SetWordWrap(true)
-  if b.text.SetMaxLines then b.text:SetMaxLines(3) end
-  b.arrow = chevron(b, "right", 11); b.arrow:SetPoint("BOTTOM", 0, 9)
-  wire(b)
-  function b:Place(side, at)
-    if not side then side, at = TK.EdgeSpot() end
-    local _, h = screen()
-    local s = self:GetScale() or 1
-    -- (the rounded corners on the screen's side are past it)
-    local y = max(EH / 2, min(h / s - EH / 2, at * h / s))
-    self:ClearAllPoints()
-    if side == "right" then self:SetPoint("RIGHT", UIParent, "BOTTOMRIGHT", 5, y) else self:SetPoint("LEFT", UIParent, "BOTTOMLEFT", -5, y) end
-    local dx = side == "right" and -2 or 2
-    self.icon:ClearAllPoints(); self.icon:SetPoint("TOP", dx, -10)
-    self.arrow:ClearAllPoints(); self.arrow:SetPoint("BOTTOM", dx, 9)
-    self.text:ClearAllPoints(); self.text:SetPoint("TOPLEFT", side == "right" and 1 or 5, -42); self.text:SetPoint("TOPRIGHT", side == "right" and -5 or -1, -42)
-    self.arrow:Turn(side == "right" and "left" or "right")
-    self.side, self.at = side, at
+  b.side, b.at, b.hang, b.face, b.hold = false, false, false, false, false
+  local function card()
+    local f = CreateFrame("Frame", nil, b)
+    f:SetAllPoints(b)
+    f:EnableMouse(false)
+    f:Hide()
+    return f
   end
-  function b:Start() self.dragging = true end
-  function b:Drag()
-    if not GetCursorPosition then return end
+  -- standing: the picture, the distance under it
+  local v = card()
+  T.RFill(v, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96 }, 6)
+  T.Border(v, T.c.line, 6)
+  v.icon = v:CreateTexture(nil, "ARTWORK"); v.icon:SetSize(24, 24)
+  v.text = T.Text(v, 11, T.c.accent); v.text:SetJustifyH("CENTER"); v.text:SetWordWrap(true)
+  if v.text.SetMaxLines then v.text:SetMaxLines(3) end
+  v.arrow = chevron(v, "right", 11)
+  -- lying: the picture, the step, the distance; the farm (or your level) as a line at its inner side
+  local h = card()
+  T.RFill(h, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96 }, 6)
+  T.Border(h, T.c.line, 6)
+  h.icon = h:CreateTexture(nil, "ARTWORK"); h.icon:SetSize(20, 20)
+  h.arrow = chevron(h, "down", 10)
+  h.dist = T.Text(h, 12, T.c.accent); h.dist:SetWordWrap(false)
+  h.text = T.Text(h, 12, T.c.text); h.text:SetWordWrap(false)
+  h.rest = h:CreateTexture(nil, "ARTWORK", nil, 1); h.rest:SetTexture(WHITE); h.rest:SetSize(LW - 16, 2); h.rest:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(h.rest, T.c.line)
+  h.part = h:CreateTexture(nil, "ARTWORK", nil, 2); h.part:SetTexture(WHITE); h.part:SetHeight(2); h.part:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3], 1); T.Skin(h.part, T.c.accent)
+  h.part:SetPoint("LEFT", h.rest, "LEFT", 0, 0)
+  -- the button: the picture in its ring, the distance under it
+  local r = card()
+  local bg = r:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetTexture(Q.MEDIA .. "disc")
+  bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96); T.Skin(bg, T.c.bg)
+  r.dots = {}
+  for i = 1, DOTS do
+    local d, a = r:CreateTexture(nil, "ARTWORK"), (i - 1) / DOTS * 2 * math.pi
+    d:SetSize(5, 5); d:SetTexture(Q.MEDIA .. "disc")
+    d:SetPoint("CENTER", math.sin(a) * 22, math.cos(a) * 22)
+    r.dots[i] = d
+  end
+  r.icon = r:CreateTexture(nil, "OVERLAY"); r.icon:SetSize(24, 24); r.icon:SetPoint("CENTER")
+  r.text = T.Text(r, 12, T.c.accent, "OUTLINE"); r.text:SetPoint("TOP", r, "BOTTOM", 0, -2); r.text:SetJustifyH("CENTER"); r.text:SetWordWrap(false)
+  b.v, b.h, b.r = v, h, r
+  wire(b)
+  function b:Look(face)
+    if self.face == face then return end
+    self.face = face
+    v:SetShown(face == "v"); h:SetShown(face == "h"); r:SetShown(face == "r")
+    if face == "v" then self:SetSize(EW, EH) elseif face == "h" then self:SetSize(LW, LH) else self:SetSize(RD, RD) end
+    -- (a tab is a little past its edge)
+    self:SetClampedToScreen(face == "r")
+    self:Paint()
+  end
+  -- at an edge; at = how far along it
+  function b:Edge(side, at)
+    local lying = SIDES[side] == "h"
+    self:Look(lying and "h" or "v")
+    local sw, sh = screen()
+    local s = self:GetScale() or 1
+    local a = ANCHOR[side]
+    self:ClearAllPoints()
+    if lying then
+      local x = max(LW / 2, min(sw / s - LW / 2, at * sw / s))
+      self:SetPoint(a[1], UIParent, a[2], x, side == "top" and OUT or -OUT)
+    else
+      local y = max(EH / 2, min(sh / s - EH / 2, at * sh / s))
+      self:SetPoint(a[1], UIParent, a[2], side == "right" and OUT or -OUT, y)
+    end
+    if self.side ~= side then
+      if lying then
+        local y = side == "top" and -OUT / 2 or OUT / 2
+        h.icon:ClearAllPoints(); h.icon:SetPoint("LEFT", 10, y)
+        h.arrow:ClearAllPoints(); h.arrow:SetPoint("RIGHT", -10, y); h.arrow:Turn(side == "top" and "down" or "up")
+        h.dist:ClearAllPoints(); h.dist:SetPoint("RIGHT", -28, y)
+        h.text:ClearAllPoints(); h.text:SetPoint("LEFT", 37, y); h.text:SetPoint("RIGHT", h.dist, "LEFT", -8, 0)
+        h.rest:ClearAllPoints(); h.rest:SetPoint(side == "top" and "BOTTOM" or "TOP", 0, side == "top" and 2 or -2)
+      else
+        local right = side == "right"
+        local dx = right and -2 or 2
+        v.icon:ClearAllPoints(); v.icon:SetPoint("TOP", dx, -10)
+        v.arrow:ClearAllPoints(); v.arrow:SetPoint("BOTTOM", dx, 9); v.arrow:Turn(right and "left" or "right")
+        v.text:ClearAllPoints(); v.text:SetPoint("TOPLEFT", right and 1 or 5, -42); v.text:SetPoint("TOPRIGHT", right and -5 or -1, -42)
+      end
+    end
+    -- (hang: the big window goes under or over it - Slide.lua)
+    self.side, self.at, self.hang = side, at, lying and side or false
+  end
+  function b:Free() self:Look("r"); self.side, self.at, self.hang = false, false, false end
+  function b:Place()
+    if TK.Style() ~= "round" then self:Edge(TK.EdgeSpot()) return end
+    self:Free()
+    local at = TK.Cfg().round
+    if type(at) == "table" and at[1] then T.PlaceAt(self, at) return end
+    local l, t = guideAt()
+    self:ClearAllPoints()
+    if l then self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", l, t) else self:SetPoint("LEFT", UIParent, "LEFT", 20, 100) end
+  end
+  local function mouse()
+    if not GetCursorPosition then return nil end
     local x, y = GetCursorPosition()
     local k = UIParent:GetEffectiveScale() or 1
-    local w, h = screen()
-    self:Place(x / k > w / 2 and "right" or "left", max(0, min(1, y / k / h)))
+    if type(x) ~= "number" or type(y) ~= "number" or Q.Secret(x) or Q.Secret(y) then return nil end
+    return x / k, y / k
   end
-  function b:Stop()
+  function b:Start()
+    local x, y = mouse()
+    if not x then return end
+    self.dragging = true
+    -- (the button stays under your hand where you took it)
+    local at = self.face == "r" and Q.Slide.Rect(self)
+    self.hold = { x = at and at.l + at.w / 2 - x or 0, y = at and at.t - at.h / 2 - y or 0, style = TK.Picked(), up = 0 }
+    Q.Slide.Let()
+  end
+  function b:Drag()
+    local x, y = mouse()
+    local d = self.hold
+    if not x or not d then return end
+    -- (let go, and nobody said so)
+    if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then
+      d.up = d.up + 1
+      if d.up > 2 then self:Stop(true) end
+      return
+    end
+    d.up = 0
+    local s = self:GetScale() or 1
+    local sw, sh = screen()
+    local side = TK.EdgeAt(x, y, self.side or nil, s)
+    local turned = side ~= (self.side or nil)
+    local from = turned and Q.Slide.Rect(self)
+    local cfg = TK.Cfg()
+    if side then
+      -- (your pick follows what it is; the tab that stands in for the quest tracker's part is no pick)
+      if cfg.style == "round" then cfg.style = d.style ~= "round" and d.style or "edge" end
+      d.x, d.y = 0, 0
+      self:Edge(side, max(0, min(1, SIDES[side] == "h" and x / sw or y / sh)))
+      cfg.edge = { side = self.side, at = self.at }
+    else
+      cfg.style = "round"
+      self:Free()
+      local half = RD / 2 * s
+      local cx, cy = max(half, min(sw - half, x + d.x)), max(half, min(sh - half, y + d.y))
+      cfg.round = { "CENTER", (cx - sw / 2) / s, (cy - sh / 2) / s }
+      T.PlaceAt(self, cfg.round)
+    end
+    if turned and self:IsVisible() then Q.Slide.Morph(self, from) end
+  end
+  -- late: the button went up some time ago, the mouse is somewhere else by now
+  function b:Stop(late)
     if not self.dragging then return end
-    self.dragging = false
-    TK.Cfg().edge = { side = self.side, at = self.at }
+    if not late and self:IsVisible() and not (IsMouseButtonDown and self.hold and self.hold.up > 0) then self:Drag() end
+    self.dragging, self.hold = false, false
+    Q.Slide.Moved()
+    -- (the pick in the options says it)
+    if Q.Hub and Q.Hub.Soon then Q.Hub.Soon() end
   end
   function b:Paint()
     local n = TK.Now(true)
-    T.Pic(self.icon, n.icon, nil, true)
-    self.text:SetText(n.dist or P.Paused() and L["Paused"] or "")
+    local far = n.dist or P.Paused() and L["Paused"] or ""
+    local part = self.face ~= "v" and TK.Part() or nil
+    part = part and max(0, min(1, part))
+    if self.face == "v" then
+      T.Pic(v.icon, n.icon, nil, true)
+      v.text:SetText(far)
+    elseif self.face == "h" then
+      T.Pic(h.icon, n.icon, nil, true)
+      h.text:SetText(n.text); h.dist:SetText(n.dist or "")
+      h.rest:SetShown(part ~= nil); h.part:SetShown(part ~= nil and part > 0.004)
+      h.part:SetWidth(max(1, (LW - 16) * (part or 0)))
+    elseif self.face == "r" then
+      T.Pic(r.icon, n.icon, nil, true)
+      r.text:SetText(far)
+      local lit = floor((part or 0) * DOTS + 0.5)
+      for i, d in ipairs(r.dots) do
+        local c = i <= lit and T.c.accent or T.c.line
+        d:SetVertexColor(c[1], c[2], c[3], 1)
+      end
+    end
   end
   return b
 end
+-- (one piece for both picks)
+local function tab() local b = chips.edge or chips.round or piece(); chips.edge, chips.round = b, b; return b end
 
 -- 2. one line, where the guide stands (drag it: the guide moves with it)
 local function line()
@@ -254,6 +412,7 @@ local function line()
     local f = GD.Frame()
     if f then f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", l, t); f.ccOwnSpot, f.__fromDock = true, nil end
     self:Place()
+    Q.Slide.Moved()
   end
   function b:Paint()
     local n = TK.Now(true)
@@ -265,55 +424,7 @@ local function line()
   return b
 end
 
--- 3. a round button anywhere, the farm (or your level) as a ring round it
-local DOTS = 30
-local function round()
-  local b = CreateFrame("Button", "QuesticusTuckRound", UIParent)
-  b:SetSize(52, 52)
-  b:SetMovable(true)
-  b:SetClampedToScreen(true)
-  local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetTexture(Q.MEDIA .. "disc")
-  bg:SetVertexColor(T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96); T.Skin(bg, T.c.bg)
-  b.dots = {}
-  for i = 1, DOTS do
-    local d, a = b:CreateTexture(nil, "ARTWORK"), (i - 1) / DOTS * 2 * math.pi
-    d:SetSize(5, 5); d:SetTexture(Q.MEDIA .. "disc")
-    d:SetPoint("CENTER", math.sin(a) * 22, math.cos(a) * 22)
-    b.dots[i] = d
-  end
-  b.icon = b:CreateTexture(nil, "OVERLAY"); b.icon:SetSize(24, 24); b.icon:SetPoint("CENTER")
-  b.text = T.Text(b, 12, T.c.accent, "OUTLINE"); b.text:SetPoint("TOP", b, "BOTTOM", 0, -2); b.text:SetJustifyH("CENTER"); b.text:SetWordWrap(false)
-  wire(b)
-  function b:Place()
-    local at = TK.Cfg().round
-    self:ClearAllPoints()
-    if type(at) == "table" and at[1] then self:SetPoint(at[1], UIParent, at[1], at[2], at[3]) return end
-    local l, t = guideAt()
-    if l then self:SetPoint("TOPLEFT", UIParent, "TOPLEFT", l, t) else self:SetPoint("LEFT", 20, 100) end
-  end
-  function b:Start() self.moving = true; self:StartMoving() end
-  function b:Stop()
-    if not self.moving then return end
-    self.moving = false
-    self:StopMovingOrSizing()
-    TK.Cfg().round = T.PlaceOf(self) or TK.Cfg().round
-    self:Place()
-  end
-  function b:Paint()
-    local n = TK.Now(true)
-    T.Pic(self.icon, n.icon, nil, true)
-    self.text:SetText(n.dist or P.Paused() and L["Paused"] or "")
-    local part = TK.Part()
-    local lit = part and floor(max(0, min(1, part)) * DOTS + 0.5) or 0
-    for i, d in ipairs(self.dots) do
-      local c = i <= lit and T.c.accent or T.c.line
-      d:SetVertexColor(c[1], c[2], c[3], 1)
-    end
-  end
-  b:HookScript("OnHide", function(s) if s.moving then s:Stop() end end)
-  return b
-end
-local MAKE = { edge = edge, line = line, round = round }
+local MAKE = { edge = tab, line = line, round = tab }
 TK.MAKE, TK.Wire, TK.GuideAt, TK.Screen = MAKE, wire, guideAt, screen
 
 -- ------------------------------------------------------------------ the quick look
@@ -406,9 +517,12 @@ function TK.Peek(a, lasts)
   if a == chips.line then
     local b = a:GetBottom()
     if type(b) == "number" and not Q.Secret(b) and b < 190 then peek:SetPoint("BOTTOMLEFT", a, "TOPLEFT", 0, 3) else peek:SetPoint("TOPLEFT", a, "BOTTOMLEFT", 0, -3) end
+  elseif a.hang then
+    -- (under it at the top, over it at the bottom)
+    if a.hang == "top" then peek:SetPoint("TOP", a, "BOTTOM", 0, -4) else peek:SetPoint("BOTTOM", a, "TOP", 0, 4) end
   else
     local right = a.side == "right"
-    if a ~= chips.edge then
+    if not a.side then
       local l = a:GetLeft()
       right = type(l) == "number" and not Q.Secret(l) and l * (a:GetScale() or 1) > (screen()) / 2
     end
@@ -491,7 +605,7 @@ local drawn                   -- the style on the screen now (nil = none)
 function TK.Paint()
   -- (collection mode guides nobody: nothing of it on the screen, and it's back when that ends)
   local style = on and not (Q.CollectOnly and Q.CollectOnly()) and TK.Style() or nil
-  for k, c in pairs(chips) do if k ~= style then c:Hide() end end
+  for _, c in pairs(chips) do if c ~= chips[style or ""] then c:Hide() end end
   if peek and peek:IsShown() and (not style or peek.anchor ~= chips[style]) then peek:Hide() end
   if TK.runPeek and TK.runPeek:IsShown() and (not style or TK.runPeek.anchor ~= chips[style]) then TK.runPeek:Hide() end
   if style and MAKE[style] then
@@ -547,6 +661,7 @@ end
 function TK.SetStyle(s)
   TK.Cfg().style = s
   TK.Paint()
+  Q.Slide.Moved()
 end
 
 -- ------------------------------------------------------------------ by itself

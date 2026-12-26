@@ -2575,9 +2575,7 @@ QuesticusLocales.ptBR = {
   ["Edge tab"] = "Aba lateral",
   ["One line"] = "Uma linha",
   ["Round button"] = "Botão redondo",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Uma pequena aba na lateral da tela. Arraste-a pela borda ou para o outro lado.",
   ["Rolls up where it stands: the step and how far it is."] = "Enrola onde está: o passo e a distância.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Um botão redondo que você pode pôr em qualquer lugar. O anel é seu farm ou seu nível.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Sua rota no topo do rastreador do Questicus, sem outra janela. Sem o rastreador: a aba lateral.",
   ["Tuck away by itself in a fight"] = "Recolher sozinho em combate",
   ["Tuck away by itself while the map is open"] = "Recolher sozinho com o mapa aberto",
@@ -3003,4 +3001,6 @@ QuesticusLocales.ptBR = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Ela abre ao lado do guia e se move com ele. Arraste para longe e ela fica onde você colocar; ponha de volta ao lado do guia e ela se prende de novo.",
   ["Slide windows in and out"] = "Deslizar as janelas ao abrir e fechar",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "A janela grande sai do seu botão e volta para ele, e o guia desliza quando é recolhido ou trazido de volta.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Uma pequena aba em qualquer borda da tela: em pé nos lados, deitada em cima e embaixo. Puxe-a para longe da borda e ela vira o botão redondo.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Um botão redondo que você pode pôr em qualquer lugar. O anel é o seu farm ou o seu nível. Arraste-o até uma borda e ele vira a aba.",
 }

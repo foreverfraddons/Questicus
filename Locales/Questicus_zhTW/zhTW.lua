@@ -2575,9 +2575,7 @@ QuesticusLocales.zhTW = {
   ["Edge tab"] = "邊緣標簽",
   ["One line"] = "一行",
   ["Round button"] = "圓形按鈕",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "畫面邊上的小標簽。可沿邊緣拖曳，或拖到另一側。",
   ["Rolls up where it stands: the step and how far it is."] = "在原處收成一行：顯示步驟和距離。",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "可放在任意位置的圓形按鈕。圓環表示你的刷取進度或等級進度。",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "你的路線顯示在 Questicus 任務追蹤頂部，無需額外視窗。沒有該追蹤時使用邊緣標簽。",
   ["Tuck away by itself in a fight"] = "戰鬥中自動收起",
   ["Tuck away by itself while the map is open"] = "開啟地圖時自動收起",
@@ -3003,4 +3001,6 @@ QuesticusLocales.zhTW = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "它在向導視窗旁開啟並隨之移動。把它拖開後會停在你放的位置；放回向導視窗旁就會重新附著。",
   ["Slide windows in and out"] = "視窗滑入滑出",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "大視窗從它的按鈕中滑出並收回，向導視窗在收起或恢復時也會滑動。",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "畫面任意邊緣的小標籤：在兩側時豎放，在上下時橫放。把它拖離邊緣就會變成圓形按鈕。",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "可以放在任何位置的圓形按鈕。圓環顯示你的刷取進度或等級。拖到畫面邊緣就會變成邊緣標籤。",
 }

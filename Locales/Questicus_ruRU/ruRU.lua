@@ -2575,9 +2575,7 @@ QuesticusLocales.ruRU = {
   ["Edge tab"] = "У края",
   ["One line"] = "Строка",
   ["Round button"] = "Кружок",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Небольшая вкладка у края экрана. Её можно перетащить вдоль края или на другую сторону.",
   ["Rolls up where it stands: the step and how far it is."] = "Сворачивается на месте: шаг и расстояние до него.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Круглая кнопка, которую можно поставить где угодно. Кольцо показывает ваш фарм или уровень.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Ваш маршрут вверху трекера заданий Questicus, без отдельного окна. Без этого трекера: вкладка у края.",
   ["Tuck away by itself in a fight"] = "Сворачиваться в бою",
   ["Tuck away by itself while the map is open"] = "Сворачиваться при открытой карте",
@@ -3003,4 +3001,6 @@ QuesticusLocales.ruRU = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Окно открывается рядом с проводником и движется вместе с ним. Перетащите его в сторону, и оно останется там; верните его к проводнику, и оно снова прикрепится.",
   ["Slide windows in and out"] = "Плавно выдвигать и убирать окна",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "Большое окно выезжает из своей кнопки и возвращается в неё, а проводник плавно сворачивается и возвращается.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Небольшая вкладка у любого края экрана: стоит по бокам, лежит сверху и снизу. Оттяните её от края, и она станет круглой кнопкой.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Круглая кнопка, которую можно поставить где угодно. Кольцо показывает ваш фарм или уровень. Перетащите её к краю, и она станет вкладкой.",
 }

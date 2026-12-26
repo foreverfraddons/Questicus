@@ -2575,9 +2575,7 @@ QuesticusLocales.koKR = {
   ["Edge tab"] = "가장자리 탭",
   ["One line"] = "한 줄",
   ["Round button"] = "둥근 버튼",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "화면 옆의 작은 탭입니다. 가장자리를 따라, 또는 반대쪽으로 끌 수 있습니다.",
   ["Rolls up where it stands: the step and how far it is."] = "있던 자리에서 말려 올라갑니다: 단계와 거리만 표시.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "어디에나 둘 수 있는 둥근 버튼입니다. 고리는 파밍 또는 레벨 진행도입니다.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "별도 창 없이 Questicus 퀘스트 추적기 맨 위에 경로를 표시합니다. 추적기가 없으면 가장자리 탭을 씁니다.",
   ["Tuck away by itself in a fight"] = "전투 중 자동으로 접기",
   ["Tuck away by itself while the map is open"] = "지도가 열려 있는 동안 자동으로 접기",
@@ -3003,4 +3001,6 @@ QuesticusLocales.koKR = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "안내 창 옆에 열리고 함께 움직입니다. 멀리 끌어내면 놓은 자리에 남고, 다시 안내 창 옆에 놓으면 다시 붙습니다.",
   ["Slide windows in and out"] = "창을 미끄러지듯 열고 닫기",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "큰 창이 해당 버튼에서 나왔다가 다시 들어가고, 안내 창은 접어 두거나 다시 열 때 미끄러지듯 움직입니다.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "화면의 어느 가장자리에나 두는 작은 탭입니다. 옆에서는 세로로, 위아래에서는 가로로 놓입니다. 가장자리에서 떼어 내면 둥근 버튼이 됩니다.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "어디에나 둘 수 있는 둥근 버튼입니다. 고리는 파밍 또는 레벨을 나타냅니다. 가장자리로 끌면 가장자리 탭이 됩니다.",
 }

@@ -52,7 +52,7 @@ local function plainApply(e)
   pcall(function()
     Q.T.Scale(f, scaleOf(e))
     f:ClearAllPoints()
-    local at = spot(e)
+    local at = T.GoodPlace(spot(e))
     if at then f:SetPoint(at[1], UIParent, at[1], at[2], at[3])
     else f:SetPoint(e.point, UIParent, e.point, e.x, e.y) end
   end)

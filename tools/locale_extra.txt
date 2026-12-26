@@ -984,9 +984,9 @@ Quest tracker
 Edge tab
 One line
 Round button
-A small tab at the side of the screen. Drag it along the edge, or to the other side.
+A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button.
 Rolls up where it stands: the step and how far it is.
-A round button you can put anywhere. The ring is your farm, or your level.
+A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab.
 Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab.
 Tuck away by itself in a fight
 Tuck away by itself while the map is open

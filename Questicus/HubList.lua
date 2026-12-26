@@ -102,6 +102,8 @@ local function place()
   local s = (h:GetEffectiveScale() or 1) / (UIParent and UIParent:GetEffectiveScale() or 1)
   -- (attached to the guide: never on the side where that stands)
   local side = Q.Slide.home and Q.Slide.side
+  -- (under or over a small thing: both its sides are free)
+  if side ~= "left" and side ~= "right" then side = nil end
   if side == "left" then
     if type(l) == "number" and not Q.Secret(l) and l > W + 6 then win:SetPoint("TOPRIGHT", h, "TOPLEFT", -4, 0) else win:SetPoint("TOPRIGHT", h, "TOPRIGHT", -8, -30) end
     return

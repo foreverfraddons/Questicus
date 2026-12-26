@@ -2575,9 +2575,7 @@ QuesticusLocales.itIT = {
   ["Edge tab"] = "Linguetta",
   ["One line"] = "Una riga",
   ["Round button"] = "Tondo",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Una piccola linguetta al lato dello schermo. Trascinala lungo il bordo o dall'altra parte.",
   ["Rolls up where it stands: the step and how far it is."] = "Si arrotola dov'è: il passo e quanto è lontano.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Un pulsante tondo da mettere dove vuoi. L'anello è il tuo farming o il tuo livello.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Il tuo percorso in cima al tracciatore di Questicus, senza altre finestre. Senza il tracciatore: la linguetta.",
   ["Tuck away by itself in a fight"] = "Si ripone da sola in combattimento",
   ["Tuck away by itself while the map is open"] = "Si ripone da sola con la mappa aperta",
@@ -3003,4 +3001,6 @@ QuesticusLocales.itIT = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Si apre accanto alla guida e si sposta con lei. Trascinala via e resta dove la metti; rimettila accanto alla guida e si aggancia di nuovo.",
   ["Slide windows in and out"] = "Fai scorrere le finestre",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "La finestra grande esce dal suo pulsante e ci rientra, e la guida scorre quando viene messa via o riportata.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Una piccola linguetta su qualsiasi bordo dello schermo: in piedi ai lati, distesa in alto e in basso. Staccala dal bordo e diventa il pulsante rotondo.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Un pulsante rotondo da mettere dove vuoi. L'anello è il tuo farm o il tuo livello. Trascinalo su un bordo e diventa la linguetta.",
 }

@@ -2575,9 +2575,7 @@ QuesticusLocales.esES = {
   ["Edge tab"] = "Pestaña lateral",
   ["One line"] = "Una línea",
   ["Round button"] = "Botón redondo",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "Una pestaña pequeña en el lateral de la pantalla. Arrástrala por el borde o al otro lado.",
   ["Rolls up where it stands: the step and how far it is."] = "Se enrolla donde está: el paso y a qué distancia queda.",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "Un botón redondo que puedes poner donde quieras. El anillo es tu farmeo o tu nivel.",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "Tu ruta encima del rastreador de misiones de Questicus, sin otra ventana. Sin ese rastreador: la pestaña lateral.",
   ["Tuck away by itself in a fight"] = "Guardarse sola en combate",
   ["Tuck away by itself while the map is open"] = "Guardarse sola con el mapa abierto",
@@ -3003,4 +3001,6 @@ QuesticusLocales.esES = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "Se abre junto a la guía y se mueve con ella. Arrástrala lejos y se queda donde la pongas; vuelve a ponerla junto a la guía y se une de nuevo.",
   ["Slide windows in and out"] = "Deslizar las ventanas al abrir y cerrar",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "La ventana grande sale de su botón y vuelve a él, y la guía se desliza cuando la guardas o la traes de vuelta.",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "Una pestaña pequeña en cualquier borde de la pantalla: de pie en los lados, tumbada arriba y abajo. Sepárala del borde y será el botón redondo.",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "Un botón redondo que puedes poner donde quieras. El anillo es tu farmeo o tu nivel. Arrástralo a un borde y será la pestaña.",
 }

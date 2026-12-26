@@ -2575,9 +2575,7 @@ QuesticusLocales.zhCN = {
   ["Edge tab"] = "边缘标签",
   ["One line"] = "一行",
   ["Round button"] = "圆形按钮",
-  ["A small tab at the side of the screen. Drag it along the edge, or to the other side."] = "屏幕边上的小标签。可沿边缘拖动，或拖到另一侧。",
   ["Rolls up where it stands: the step and how far it is."] = "在原处收成一行：显示步骤和距离。",
-  ["A round button you can put anywhere. The ring is your farm, or your level."] = "可放在任意位置的圆形按钮。圆环表示你的刷取进度或等级进度。",
   ["Your route on top of Questicus' quest tracker, no extra window. Without that tracker: the edge tab."] = "你的路线显示在 Questicus 任务追踪顶部，无需额外窗口。没有该追踪时使用边缘标签。",
   ["Tuck away by itself in a fight"] = "战斗中自动收起",
   ["Tuck away by itself while the map is open"] = "打开地图时自动收起",
@@ -3003,4 +3001,6 @@ QuesticusLocales.zhCN = {
   ["It opens beside the guide and moves with it. Drag it away and it stays where you put it; put it back beside the guide and it's attached again."] = "它在向导窗口旁打开并随之移动。把它拖开后会停在你放的位置；放回向导窗口旁就会重新附着。",
   ["Slide windows in and out"] = "窗口滑入滑出",
   ["The big window comes out of its button and goes back into it, and the guide slides when it's tucked away or brought back."] = "大窗口从它的按钮中滑出并收回，向导窗口在收起或恢复时也会滑动。",
+  ["A small tab at any edge of the screen: standing at the sides, lying at the top and bottom. Pull it off the edge and it's the round button."] = "屏幕任意边缘的小标签：在两侧时竖放，在上下时横放。把它拖离边缘就会变成圆形按钮。",
+  ["A round button you can put anywhere. The ring is your farm, or your level. Drag it to an edge and it's the edge tab."] = "可以放在任何位置的圆形按钮。圆环显示你的刷取进度或等级。拖到屏幕边缘就会变成边缘标签。",
 }
