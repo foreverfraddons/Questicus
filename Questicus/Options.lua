@@ -782,7 +782,7 @@ local function build()
   check(p, "Play a sound with them", function() return db.popups.sound end, function(v) db.popups.sound = v end)
   group(p, "Nameplates")
   check(p, "Marks over mobs you need and quest NPCs", function() return db.marks.plates end,
-    function(v) db.marks.plates = v; Q.Marks:RefreshPlates() end, "An X over mobs your quests need, a star over quest givers.")
+    function(v) db.marks.plates = v; Q.Marks:RefreshPlates() end, "An X over mobs your quests need. Over quest givers the step they are on your route, and more words the closer you are.")
 
   -- 5. Dungeons
   p = page("Dungeons", "The boss window: what the guide's window turns into inside a dungeon.")

@@ -24,6 +24,7 @@ Q.Changelog = {
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
     changed = {
+      "Quest givers: instead of a star, the NPC shows which step of your route he is. Far away it's just the number. Close by it says the step and the quest, or what comes first, like \"After The Damned\". Point at him for the whole answer.",
       "Economics (was Economy): the first page shows your gold day by day, what your bags hold for the auction house, prices that moved and the best ways to make gold now, also below a gold an hour. \"Save for something\": pick a goal such as your next class skills, riding or an amount of your own, click what you want to do for it, and see how long it takes.",
       "Objective pop-ups: the game's own yellow line at the top of the screen (\"Wolf slain: 3/8\") stays away while Questicus shows its card, so you see each step once. With the pop-ups off, the game's lines are back.",
       "The icon bar beside the guide is always exactly as long as the guide, and the one that comes up on mouse-over exactly as wide. The icons spread over it and grow and shrink with it, also while you drag the guide's corner.",

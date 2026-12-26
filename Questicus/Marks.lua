@@ -1,5 +1,5 @@
 -- Questicus marks: a skull over the mobs of the step you're on, an X over other mobs you still need for a quest in your log (kills and the mobs that
--- drop your quest items), a star over NPCs with a quest for you. Drawn on nameplates (the game's
+-- drop your quest items); over NPCs with a quest for you their step, in words (GiverMarks.lua). Drawn on nameplates (the game's
 -- real raid markers can't be set by addons in WoW Forever).
 local Q = Questicus
 local L = Q.L
@@ -9,10 +9,9 @@ Q.Marks = M
 
 local CROSS, STAR, SKULL = 7, 1, 8
 local ICON = { [CROSS] = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
-  [STAR] = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
   [SKULL] = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8" }
 M.ICON, M.SKULL = ICON, SKULL
-local need, givers, main = {}, {}, {}   -- npc id -> quest title
+local need, givers, main = {}, {}, {}   -- npc id -> quest title; givers: GiverMarks.lua's lists
 M.need, M.givers, M.main = need, givers, main
 local overlays = {}               -- nameplate -> texture frame
 
@@ -21,6 +20,9 @@ local function npcID(unit)
   local kind, id = Q.ParseGUID(guid)
   if kind == "Creature" or kind == "Vehicle" then return id, guid end
 end
+
+function M.NPC(unit) return npcID(unit) end
+function M.EachOverlay(fn) for _, o in pairs(overlays) do fn(o) end end
 
 -- what to mark, rebuilt when the quest log or the route changes
 M.ver = 0
@@ -62,21 +64,10 @@ function M:Rebuild()
           end
         end
       end
-    else
-      for _, k in ipairs((QS:Info(id) or {}).enders or {}) do
-        if k:sub(1, 1) == "c" then givers[tonumber(k:sub(2))] = L["Turn in: "] .. (e.title or "") end
-      end
     end
   end
-  local function giver(s)
-    if (s.type == "accept" or s.stop and s.stop.kind == "accept") and s.point and s.point.key and s.point.key:sub(1, 1) == "c" then
-      givers[tonumber(s.point.key:sub(2))] = givers[tonumber(s.point.key:sub(2))] or (L["Quest: "] .. (s.title or s.titles and s.titles[1] or ""))
-    end
-  end
-  for _, s in ipairs(P.steps or {}) do
-    giver(s)
-    for _, part in ipairs(s.inside or {}) do giver(part.step) end   -- (a dungeon run's pick-ups inside)
-  end
+  local ok, by = pcall(Q.GiverMarks.Collect)
+  if ok then for npc, l in pairs(by) do givers[npc] = l end elseif geterrorhandler then geterrorhandler()(by) end
   M:RebuildMain(true)
   M:RefreshPlates()
 end
@@ -111,7 +102,7 @@ function M:Kind(unit)
   if Q.Grind and not dead and not P.Paused() and Q.Grind.IsMob(id) then return SKULL, L["Grind mode"] end
   if main[id] and not dead then return SKULL, main[id] .. L[" (current step)"] end
   if need[id] and not dead then return CROSS, need[id] end
-  if givers[id] and not (UnitCanAttack and UnitCanAttack("player", unit)) then return STAR, givers[id] end
+  if givers[id] and not (UnitCanAttack and UnitCanAttack("player", unit)) then return STAR, Q.GiverMarks.Line(givers[id]), givers[id], id end
 end
 
 -- ------------------------------------------------------------------ nameplates
@@ -120,6 +111,7 @@ local function overlay(plate)
   if not o then
     o = CreateFrame("Frame", nil, plate)
     o:SetSize(22, 22)
+    o.giver = false
     o:SetPoint("BOTTOM", plate, "TOP", 0, 2)
     o.tex = o:CreateTexture(nil, "OVERLAY")
     o.tex:SetAllPoints()
@@ -194,11 +186,13 @@ function M:Plate(unit)
   if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return end
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
   if not plate or (plate.IsForbidden and plate:IsForbidden()) then return end
-  local kind = Q.db.marks.plates and not (Q.CollectOnly and Q.CollectOnly()) and M:Kind(unit)
+  local kind, _, list, npc
+  if Q.db.marks.plates and not (Q.CollectOnly and Q.CollectOnly()) then kind, _, list, npc = M:Kind(unit) end
   local o = overlays[plate]
-  if not kind then if o then o:Hide() end return end
+  if not kind then if o then o:Hide(); Q.GiverMarks.Hide(o) end return end
   o = overlay(plate)
-  o.tex:SetTexture(ICON[kind])
+  o.tex:SetShown(kind ~= STAR)
+  if kind == STAR then Q.GiverMarks.Show(o, npc, list, unit) else Q.GiverMarks.Hide(o); o.tex:SetTexture(ICON[kind]) end
   o:Show()
   place(plate, o, unit)
   -- (the plate's addon writes its text a moment after the plate appears)
@@ -221,12 +215,12 @@ function M:RefreshPlates()
 end
 
 -- Real raid markers are NOT possible: SetRaidTarget is protected in WoW Forever (ADDON_ACTION_FORBIDDEN
--- when an addon calls it), so Questicus only draws its own X / star icons.
+-- when an addon calls it), so Questicus only draws its own marks.
 
 Q:On("NAME_PLATE_UNIT_ADDED", function(unit) M:Plate(unit) end)
 Q:On("NAME_PLATE_UNIT_REMOVED", function(unit)
   local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit and C_NamePlate.GetNamePlateForUnit(unit)
-  if plate and overlays[plate] then overlays[plate]:Hide() end
+  if plate and overlays[plate] then overlays[plate]:Hide(); Q.GiverMarks.Hide(overlays[plate]) end
 end)
 -- a mob dies: its skull / X goes at once (the plate itself can stay a moment while the game lets you loot it)
 Q:On("UNIT_HEALTH", function(unit)
@@ -306,8 +300,8 @@ local function tipLine(tt)
   if not tt or (tt.IsForbidden and tt:IsForbidden()) or (InCombatLockdown and InCombatLockdown()) then return end
   local ok, _, unit = pcall(tt.GetUnit, tt)
   if not ok or type(unit) ~= "string" then return end
-  local ok2, kind, why = pcall(M.Kind, M, unit)
-  if ok2 and kind then tt:AddLine("|T" .. ICON[kind] .. L[":12|t Questicus: "] .. why, 0.25, 0.82, 0.79) end
+  local ok2, kind, why, list = pcall(M.Kind, M, unit)
+  if ok2 and kind then tt:AddLine("|T" .. (list and Q.GiverMarks.SIGN[list[1].kind] or ICON[kind]) .. L[":12|t Questicus: "] .. why, 0.25, 0.82, 0.79, list ~= nil) end
   pcall(mobInfo, tt, unit)
 end
 Q:Command("mobinfo", "money per kill and skinning on mob tooltips on / off", function()

@@ -69,6 +69,7 @@ Runs.lua
 RunMoney.lua
 QuestItem.lua
 Marks.lua
+GiverMarks.lua
 Way.lua
 LFG.lua
 Options.lua
