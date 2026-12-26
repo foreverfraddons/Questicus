@@ -2952,4 +2952,12 @@ QuesticusLocales.ruRU = {
   ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map выключен, но MapUtils всё ещё удерживает масштаб карты.",
   ["Questicus Maps (turns the zoom in MapUtils off)"] = "Questicus Maps (отключит масштаб в MapUtils)",
   ["Questicus Maps is off. /qc map turns it on again."] = "Questicus Maps выключен. /qc map включит его снова.",
+  ["Find trainer"] = "Найти учителя",
+  ["learn it from %s"] = "учитель: %s",
+  ["needs %s first"] = "сначала нужно: %s",
+  ["The arrow leads you to the nearest trainer who teaches %s: %s."] = "Стрелка ведёт к ближайшему учителю, который обучает «%s»: %s.",
+  ["As far as Questicus knows that takes skill %d."] = "Насколько известно Questicus, для этого нужен навык %d.",
+  ["Opens %s, so Questicus sees which recipes you have."] = "Открывает «%s», чтобы Questicus увидел, какие рецепты у вас есть.",
+  ["%s: learn %s"] = "%s: изучить «%s»",
+  ["The recipe is in your bags: use it to learn it."] = "Рецепт у вас в сумках: используйте его, чтобы изучить.",
 }

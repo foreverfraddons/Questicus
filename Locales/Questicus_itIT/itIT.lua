@@ -2952,4 +2952,12 @@ QuesticusLocales.itIT = {
   ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map è disattivato, ma MapUtils controlla ancora lo zoom della mappa.",
   ["Questicus Maps (turns the zoom in MapUtils off)"] = "Questicus Maps (disattiva lo zoom di MapUtils)",
   ["Questicus Maps is off. /qc map turns it on again."] = "Questicus Maps è disattivato. /qc map lo riattiva.",
+  ["Find trainer"] = "Trova istruttore",
+  ["learn it from %s"] = "imparala da %s",
+  ["needs %s first"] = "prima serve %s",
+  ["The arrow leads you to the nearest trainer who teaches %s: %s."] = "La freccia ti porta all'istruttore più vicino che insegna %s: %s.",
+  ["As far as Questicus knows that takes skill %d."] = "Per quanto ne sa Questicus, serve abilità %d.",
+  ["Opens %s, so Questicus sees which recipes you have."] = "Apre %s, così Questicus vede quali ricette hai.",
+  ["%s: learn %s"] = "%s: impara %s",
+  ["The recipe is in your bags: use it to learn it."] = "La ricetta è nelle tue borse: usala per impararla.",
 }

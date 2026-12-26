@@ -81,9 +81,25 @@ end
 local function look() if Q.Hub and Q.Hub.Soon and Q.Hub.Shown("prof") then Q.Hub.Soon(0.1) end end
 local sawBusy
 
+-- the button for a recipe you don't have yet (user 2026-12-25: "if the next step requires crafting something they don't have learn put a
+-- button on that, guides them to the nearest trainer"): to the trainer, or the vendor of the recipe; nil: neither has it.
+-- of = the thing it is a part of
+local function learnState(spell, line, of)
+  local r = D.db.recipe and D.db.recipe[spell]
+  if not r or PG.Known(spell) then return nil end
+  local how, item = PG.Learn(spell, r)
+  if how ~= "known" and how ~= "trainer" and how ~= "vendor" then return nil end
+  -- (nobody is sent off to learn what he has: until this character's window was open once Questicus can't tell)
+  if (how == "known" or not PG.HasRead(line)) and api() and openLine() ~= line then return { kind = "open", n = 1, spell = spell, line = line, read = true } end
+  if how == "trainer" then return { kind = "train", spell = spell, line = line, of = of, at = PG.SkillAt(spell, r) } end
+  -- (bought already: the step says to use it)
+  if how == "vendor" and bags(item) > 0 then return nil end
+  if how == "vendor" then return { kind = "recipe", spell = spell, line = line, of = of, item = item } end
+end
+PG.LearnState = learnState
 -- the button for a recipe of yours: { kind, n, spell, line, key }; nil: none. want = crafts still to do; o = { key = whose
 -- button it is, plan = for how many the parts are made (want, when not given) }
--- kinds: "craft", "part" (a part first), "open" (the window first), "enchant" (picks its item there), "run", "busy", "short"
+-- kinds: "train" / "recipe" (a part's recipe to learn first), "craft", "part" (a part first), "open" (the window first), "enchant" (picks its item there), "run", "busy", "short"
 function PG.CraftState(spell, line, want, have, o, depth)
   local r = D.db.recipe and D.db.recipe[spell]
   o = o or {}
@@ -92,11 +108,14 @@ function PG.CraftState(spell, line, want, have, o, depth)
   local n, short = can(r)
   if n < 1 then
     -- (a part you make yourself: that first)
+    local lack
     if (depth or 0) < 3 then
       for item, c in pairs(type(r.re) == "table" and r.re or {}) do
         local mk = PG.Maker(line, item)
         local miss = c * max(1, min(want, o.plan or want)) - bags(item)
-        if mk and mk ~= spell and bags(item) < c and miss > 0 then
+        if mk and mk ~= spell and bags(item) < c and miss > 0 and not PG.Known(mk) then
+          if not lack or mk < lack then lack = mk end
+        elseif mk and mk ~= spell and bags(item) < c and miss > 0 then
           local p = PG.CraftState(mk, line, ceil(miss / yield(mk)), have, { key = o.key }, (depth or 0) + 1)
           if p and p.kind ~= "short" then
             if p.kind == "craft" then p.kind, p.item = "part", item end
@@ -105,7 +124,8 @@ function PG.CraftState(spell, line, want, have, o, depth)
         end
       end
     end
-    return { kind = "short", n = want, spell = spell, short = short }
+    -- (a part you can't make yet)
+    return lack and learnState(lack, line, spell) or { kind = "short", n = want, spell = spell, short = short }
   end
   if busy() then sawBusy = true; return { kind = "busy", n = min(want, n), spell = spell } end
   n = min(want, n)
@@ -115,8 +135,10 @@ function PG.CraftState(spell, line, want, have, o, depth)
 end
 -- the button for a step: the points from here to its goal, as far as your rank lets you go
 function PG.StepCraft(line0, st, skill, cap, have)
-  if not (have[line0] and st and api()) then return nil end
+  if not (have[line0] and st) then return nil end
   local want = min(st.to, cap) - max(skill, st.from)
+  if want > 0 and st.how ~= "known" and not PG.Known(st.spell) then return learnState(st.spell, line0) end
+  if not api() then return nil end
   -- (a recipe that comes with the profession, and the window hasn't told us yet that you have it: a look at the window does)
   if want > 0 and skill >= st.from and st.how == "known" and not PG.Known(st.spell) then
     return openLine() ~= line0 and { kind = "open", n = want, spell = st.spell, line = line0, read = true } or nil
@@ -130,6 +152,8 @@ function PG.MatCraft(line0, item, miss, have)
     local mk = have[l] and PG.Maker(l, item)
     if mk then
       local s = PG.CraftState(mk, l, ceil(miss / yield(mk)), have, { key = "i" .. item })
+      -- (not learned: only what your skill is up to - the list holds the whole way to 300)
+      if not s and type(have[l]) == "number" and PG.SkillAt(mk, D.db.recipe[mk]) <= have[l] then s = learnState(mk, l) end
       if s then return s end
     end
   end
@@ -138,10 +162,28 @@ function PG.CraftText(s)
   if s.kind == "run" then return L("%d left", s.n) end
   if s.kind == "open" or s.kind == "enchant" then return L["Open"] end
   if s.kind == "part" then return L("Make %d parts", s.n) end
+  if s.kind == "train" then return L["Find trainer"] end
+  if s.kind == "recipe" then return L["Buy the recipe"] end
   if s.kind == "short" then return L["Craft"] end
   return L("Craft %d", s.n)
 end
 function PG.CraftTip(s, line0, mat)
+  if s.kind == "train" then
+    local r, have = D.db.recipe[s.spell], nil
+    local t = L("The arrow leads you to the nearest trainer who teaches %s: %s.", PG.RecipeName(s.spell, r), PG.TrainerText(s.spell) or "?")
+    have = select(2, PG.Mine())[s.line]
+    if s.at and type(have) == "number" and s.at > have then t = t .. " " .. L("As far as Questicus knows that takes skill %d.", s.at) end
+    return t
+  end
+  if s.kind == "recipe" then
+    -- (the click goes to its vendor, whatever the auction house has)
+    local _, _, cost, npc, lim = PG.Learn(s.spell, D.db.recipe[s.spell])
+    npc = PG.Seller(s.item, 1) or npc
+    local why = npc and PG.HIDDEN[npc]
+    return L["The arrow leads you to the nearest vendor who has it"] .. ". " .. L("The recipe costs %s%s.", PG.Coin(cost or 0), lim and " " .. L["(limited stock - it can be sold out for a while)"] or "")
+      .. (why and " " .. L[why] or "")
+  end
+  if s.kind == "open" and s.read then return L("Opens %s, so Questicus sees which recipes you have.", L[PG.NAME[s.line or line0]]) end
   if s.kind == "run" then return L["Being crafted now"] end
   if s.kind == "busy" then return L["Once you're done with what you're making or casting now."] end
   if s.kind == "short" then return s.short and L("Not enough in your bags yet: %d %s missing.", s.short[2], D:Name("i" .. s.short[1])) or L["Not enough in your bags yet."] end
@@ -165,6 +207,14 @@ function PG.Craft(s, again)
   if not s then return end
   local HB = Q.Hub
   local function say(t) if not (HB and HB.Say and HB.Say(t)) then Q:Print(t) end end
+  if s.kind == "train" then
+    local npc, p = PG.Trainer(s.spell, true)
+    local name = npc and D:Name("c" .. npc)
+    if npc and Q.GearGuide.WayTo(p, L("%s: learn %s", name, PG.RecipeName(s.spell, D.db.recipe[s.spell]))) then say(L("The arrow leads you to %s.", name)) end
+    look()
+    return
+  end
+  if s.kind == "recipe" then PG.BuyMat(s.item, 1, "recipe"); look() return end
   if InCombatLockdown and InCombatLockdown() then say(L["Not in combat."]) return end
   if again then
     local now = again()

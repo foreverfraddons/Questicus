@@ -370,7 +370,7 @@ local function matLine(c, x, y, w, m, line0, key, o)
     if make then
       c:Button(bx, by, 0, 20, PG.CraftText(make), function()
         PG.Craft(make, function() local _, mine = PG.Mine(); return PG.MatCraft(line0, item, max(0, need - PG.Have(item)), mine) end)
-      end, { sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", dim = make.kind == "busy", tip = PG.CraftTip(make, line0, true) })
+      end, { sel = make.kind == "craft" or make.kind == "part" or make.kind == "run" or make.kind == "train", dim = make.kind == "busy", tip = PG.CraftTip(make, line0, true) })
       by = by + 24
     end
     -- (on EyeKneed's list already, all you still need: says so; a click shows it there)
@@ -414,8 +414,12 @@ function HB.WheelNow(m, w, y, row, line0, skill, cap, mine, rt, have)
   text(PG.RecipeName(s.spell, s.r), 14, "gold")
   text(L("%d to %d", s.from, s.to) .. "  -  " .. L("about %d", s.crafts), 12, "text", 1)
   local make, click = stepMake(line0, s, skill, cap, have, mine)
+  -- (whom you learn it from, or what part of it)
+  local learn = PG.LearnText(s)
+  if make and learn then text(learn, 12, "accent")
+  elseif make and make.of then text(L("needs %s first", PG.RecipeName(make.spell, D.db.recipe[make.spell])), 12, "accent") end
   if make then return row(y + 3, { { PG.CraftText(make), click, PG.CraftTip(make, line0) } }) end
-  if not PG.Known(s.spell) then text(s.how == "trainer" and L["learn it from a trainer"] or s.how == "vendor" and L("recipe: %s", PG.VendorText(s)) or "", 12, "accent") end
+  if learn then text(learn, 12, "accent") end
   return y
 end
 HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = 190, head = 40,
@@ -536,7 +540,8 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   end
   st.usedAt = nil
   for i, s in ipairs(rt.steps) do
-    local learn = not PG.Known(s.spell) and (s.how == "trainer" and L["learn it from a trainer"] or s.how == "vendor" and L("recipe: %s", PG.VendorText(s))) or nil
+    local make, click = stepMake(line0, s, skill, cap, have, cur ~= nil)
+    local learn = PG.LearnText(s) or make and make.of and L("needs %s first", PG.RecipeName(make.spell, D.db.recipe[make.spell])) or nil
     local mats = {}
     for k, m in ipairs(PG.Mats(line0, s)) do if k <= 4 then mats[k] = floor(m[2] / max(1, s.crafts) + 0.99) .. " " .. D:Name("i" .. m[1]) end end
     local h = learn and 72 or 58
@@ -547,9 +552,8 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
     c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
     local bw = 0
-    local make, click = stepMake(line0, s, skill, cap, have, cur ~= nil)
     if make then
-      bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), click, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run", tip = PG.CraftTip(make, line0) }) + 8
+      bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), click, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run" or (make.kind == "train" or make.kind == "recipe") and s.from <= skill, tip = PG.CraftTip(make, line0) }) + 8
     end
     c:Text(mx + 58, my + 24, mw - 68 - bw, L("%d to %d", s.from, s.to), 12, "text")
     c:Text(mx + 58, my + 39, mw - 68 - bw, table.concat(mats, ", "), 12, "dim")

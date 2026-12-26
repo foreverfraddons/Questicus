@@ -2952,4 +2952,12 @@ QuesticusLocales.zhTW = {
   ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map 已關閉，但 MapUtils 仍在控制地圖縮放。",
   ["Questicus Maps (turns the zoom in MapUtils off)"] = "Questicus Maps（關閉 MapUtils 的縮放）",
   ["Questicus Maps is off. /qc map turns it on again."] = "Questicus Maps 已關閉。輸入 /qc map 可重新開啟。",
+  ["Find trainer"] = "尋找訓練師",
+  ["learn it from %s"] = "學習：%s",
+  ["needs %s first"] = "需要先學會：%s",
+  ["The arrow leads you to the nearest trainer who teaches %s: %s."] = "箭頭會帶你去最近的能教%s的訓練師：%s。",
+  ["As far as Questicus knows that takes skill %d."] = "據 Questicus 所知，需要技能 %d。",
+  ["Opens %s, so Questicus sees which recipes you have."] = "開啟%s，讓 Questicus 看到你有哪些配方。",
+  ["%s: learn %s"] = "%s：學習%s",
+  ["The recipe is in your bags: use it to learn it."] = "配方在你的背包裡：使用它來學會。",
 }

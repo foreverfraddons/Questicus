@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it."] = "专业指南：如果某一步的配方你还没学会，会有“寻找训练师”按钮。箭头会带你去最近的能教这个配方的训练师，学会后就会出现制作按钮。你还不会做的材料（例如布卷）也一样。商人出售的配方有购买按钮。"
 t["Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?."] = "路线中的两个步骤在同一地点时，例如在同一个NPC处交任务再接下一个任务：地图和小地图只显示一个图标，即前一个步骤的图标，鼠标指向它会显示两个步骤。地图上的图标带有两个编号。以前后一个步骤的 ! 会盖住 ?。"
 t["Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10."] = "提瑞斯法林地的“巡查后方”：路线可能在10级之前就带你去接第二部分，而那时游戏还不给这个任务。现在路线会等到10级。"
 t["Sharper small icons: the ! and ? and the dungeon sign in the route list, the guide and the big window are no longer blurry or jagged."] = "小图标更清晰：路线列表、指南和大窗口中的 ! 与 ? 以及地下城标志不再模糊或出现锯齿。"

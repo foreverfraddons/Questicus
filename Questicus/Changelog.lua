@@ -7,6 +7,9 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
+    },
     fixed = {
       "Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?.",
       "Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10.",

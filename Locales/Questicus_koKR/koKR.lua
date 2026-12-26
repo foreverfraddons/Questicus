@@ -2952,4 +2952,12 @@ QuesticusLocales.koKR = {
   ["One Map is off, but MapUtils still holds the map's zoom."] = "One Map은 꺼져 있지만 MapUtils가 아직 지도 배율을 붙잡고 있습니다.",
   ["Questicus Maps (turns the zoom in MapUtils off)"] = "Questicus Maps (MapUtils의 확대/축소를 끔)",
   ["Questicus Maps is off. /qc map turns it on again."] = "Questicus Maps가 꺼져 있습니다. /qc map으로 다시 켤 수 있습니다.",
+  ["Find trainer"] = "기술 전문가 찾기",
+  ["learn it from %s"] = "배울 곳: %s",
+  ["needs %s first"] = "먼저 필요: %s",
+  ["The arrow leads you to the nearest trainer who teaches %s: %s."] = "화살표가 %s 제조법을 가르치는 가장 가까운 기술 전문가에게 안내합니다: %s.",
+  ["As far as Questicus knows that takes skill %d."] = "Questicus가 아는 바로는 숙련도 %d이(가) 필요합니다.",
+  ["Opens %s, so Questicus sees which recipes you have."] = "%s 창을 열어 Questicus가 보유한 제조법을 확인하게 합니다.",
+  ["%s: learn %s"] = "%s: %s 배우기",
+  ["The recipe is in your bags: use it to learn it."] = "제조법이 가방에 있습니다: 사용해서 배우세요.",
 }

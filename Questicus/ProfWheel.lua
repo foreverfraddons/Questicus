@@ -70,9 +70,7 @@ local function getRecipe(spell, r)
   local how, item, cost = PG.Learn(spell, r)
   if how == "known" then return L["You know it."], {}, true end
   if how == "trainer" then
-    local keys = {}
-    for _, n in ipairs(r.t) do if PG.Reachable(n) and PG.Ours(n) then keys[#keys + 1] = "c" .. n end end
-    return L["Learn it from a trainer."], { leadTo(keys) }
+    return L["Learn it from a trainer."], { leadTo(PG.TrainerKeys(r)) }
   end
   -- (the recipe that is the easiest to come by: sold to everybody, sold to friends, dropped)
   local best

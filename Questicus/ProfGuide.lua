@@ -41,10 +41,13 @@ local function mine(npc)
   return s == nil or s == side() or s == "AH"
 end
 PG.Ours = mine
+-- ... and friendly for sure: some who "teach" are on nobody's list (a Moonrage Tailor in Silverpine, a mob; Meilosh in the Timbermaw tunnel,
+-- who wants a standing first): nobody is sent to them to learn
+local function friend(npc) return mine(npc) and (not D.db.nfac or D.db.nfac[npc] ~= nil) end
 
 -- ------------------------------------------------------------------ prices (copper for one)
 local priceOf, vendorOf = {}, {}
-function PG.Forget() wipe(priceOf); wipe(vendorOf); PG.route = nil end
+function PG.Forget() if PG.ForgetTrainers then PG.ForgetTrainers() end wipe(priceOf); wipe(vendorOf); PG.route = nil end
 -- has an NPC a spot out in the world? (a dungeon's points are its entrance, marked .dungeon; one inside a dungeon, or one nobody has seen yet, is no place to send you)
 local spotOf = {}
 local function reachable(npc)
@@ -211,14 +214,57 @@ local function chance(r, s)
   return 0
 end
 PG.Chance = chance
+-- (not one who only teaches a specialization you don't have - Gnomish, Goblin, Armorsmith ... - nor one in a dungeon)
+local function teaches(npc)
+  local tr = D.db.trainer and D.db.trainer[npc]
+  local need = tr and tonumber(tr.need) or 0
+  return friend(npc) and (need == 0 or known(need)) and reachable(npc)
+end
 local function teachers(r)
-  -- (not one who only teaches a specialization you don't have - Gnomish, Goblin, Armorsmith ... - nor one in a dungeon)
-  for _, npc in ipairs(r.t or {}) do
-    local tr = D.db.trainer and D.db.trainer[npc]
-    local need = tr and tonumber(tr.need) or 0
-    if mine(npc) and (need == 0 or known(need)) and reachable(npc) then return true end
-  end
+  for _, npc in ipairs(r.t or {}) do if teaches(npc) then return true end end
   return false
+end
+-- everybody who teaches you a recipe: { "c123", ... }
+function PG.TrainerKeys(r)
+  local keys = {}
+  for _, npc in ipairs(r and r.t or {}) do if teaches(npc) then keys[#keys + 1] = "c" .. npc end end
+  return keys
+end
+-- the one who is the quickest to reach: npc, spot. Kept for a while (every step of the page asks; most have the same trainers);
+-- again = looked up anew
+local trainerAt = {}
+function PG.ForgetTrainers() wipe(trainerAt) end
+function PG.Trainer(spell, again)
+  local keys = PG.TrainerKeys(D.db.recipe and D.db.recipe[spell])
+  if not keys[1] then return nil end
+  local id = table.concat(keys, ",")
+  local now = GetTime and GetTime() or 0
+  local e = trainerAt[id]
+  if again or not e or now - e.t > 15 then
+    local p, k = Q.Planner.NearestOf(keys, function(q) return D.Open(q) and D:MapPos(q) ~= nil end)
+    e = { t = now, p = p, npc = k and tonumber(k:sub(2)) or nil }
+    trainerAt[id] = e
+  end
+  return e.npc, e.p
+end
+-- "Name, Zone"
+function PG.TrainerText(spell)
+  local npc, p = PG.Trainer(spell)
+  if not npc then return nil end
+  local m = D:MapPos(p)
+  local info = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+  return D:Name("c" .. npc) .. (info and info.name and (", " .. info.name) or "")
+end
+-- how a step's recipe is learned, in words; nil when you know it
+function PG.LearnText(st)
+  if known(st.spell) then return nil end
+  if st.how == "vendor" then
+    if PG.InBags(st.item) > 0 then return L["The recipe is in your bags: use it to learn it."] end
+    return L("recipe: %s", PG.VendorText(st))
+  end
+  if st.how ~= "trainer" then return nil end
+  local who = PG.TrainerText(st.spell)
+  return who and L("learn it from %s", who) or L["learn it from a trainer"]
 end
 -- how you'd learn it: "known", "trainer", "vendor" (+ recipe item, its price) or nil
 function PG.Learn(spell, r)
@@ -463,7 +509,7 @@ function PG.Rank(line, skill, max)
   local bn, need, inside
   local out = {}
   for npc, t in pairs(D.db.ptrn or {}) do
-    if type(t) == "table" and t[rank] and mine(npc) and PG.Teaches(npc, line) then
+    if type(t) == "table" and t[rank] and friend(npc) and PG.Teaches(npc, line) then
       need = need or t[rank]
       if not reachable(npc) then
         -- (the only one there is may stand in a dungeon: Annora in Uldaman)
@@ -620,6 +666,7 @@ local open = {}                          -- steps unfolded by a click (the first
 PG.line = nil                            -- the profession shown
 function PG.Method() return Q.prefs.profMethod == "cheap" and "cheap" or "fast" end
 -- your professions first: { line, skill, max }
+-- yours: { { profession, skill, cap }, ... }, { [profession] = skill }
 function PG.Mine()
   local out, have = {}, {}
   if GetProfessions and GetProfessionInfo then
@@ -627,14 +674,14 @@ function PG.Mine()
     for _, i in pairs(ok and { a, b, c, d, e, f } or {}) do
       local ok2, _, _, rank, max, _, _, line = pcall(GetProfessionInfo, i)
       if ok2 and not Q.Secret(line) and line and NAME[line] and not have[line] and not Q.Secret(rank) and not Q.Secret(max) then
-        have[line] = true
+        have[line] = tonumber(rank) or 1
         out[#out + 1] = { line, tonumber(rank) or 1, tonumber(max) or 75 }
       end
     end
   end
   for line, rank in pairs(Q.Quests.Skills and Q.Quests.Skills() or {}) do
     if NAME[line] and not have[line] and not Q.Secret(rank) and type(rank) == "number" then
-      have[line] = true
+      have[line] = rank
       out[#out + 1] = { line, rank, math.min(300, math.max(75, math.ceil(rank / 75) * 75)) }
     end
   end
@@ -683,6 +730,7 @@ local function line(kind, name, sub, val, icon, indent)
   indent = indent or 0
   r:ClearAllPoints(); r:SetPoint("TOPLEFT", indent, -y); r:SetPoint("TOPRIGHT", 0, -y)
   r.buy:Hide(); r.farm:Hide()
+  r.buy.label:SetText(L["Buy"]); r.buy:SetWidth(58)
   r.name:ClearAllPoints(); r.sub:ClearAllPoints(); r.val:ClearAllPoints(); r.icon:ClearAllPoints()
   r.icon:SetShown(icon ~= nil)
   local left = 8
@@ -818,8 +866,7 @@ function PG.RouteNow(line0, skill)
 end
 local function stepRow(line0, i, st)
   local r = st.r
-  local learn = st.how == "trainer" and L["learn it from a trainer"] or st.how == "vendor" and L("recipe: %s", PG.VendorText(st)) or nil
-  if known(st.spell) then learn = nil end
+  local learn = PG.LearnText(st)
   local unfolded = i == 1 or open[st.spell .. ":" .. st.to]
   local row = line("step", Q.Color(T.HEX.gold, st.from .. " - " .. st.to) .. "  " .. PG.RecipeName(st.spell, r),
     (learn and Q.Color(T.HEX.accent, learn)) or L["you know it"], L("about %d", st.crafts), iconOf(r.m))
@@ -829,7 +876,14 @@ local function stepRow(line0, i, st)
   if learn and HIDDEN[st.npc] then row.tip[#row.tip + 1] = L[HIDDEN[st.npc]] end
   row.fn = function() local k = st.spell .. ":" .. st.to; open[k] = not open[k] or nil; PG.Refresh() end
   if unfolded then
-    if st.how == "vendor" and learn then
+    local s = st.how == "trainer" and learn and PG.LearnState(st.spell, line0)
+    if s then
+      local b = line("mat", PG.TrainerText(st.spell) or L["a trainer"], nil, nil, "Interface\\Icons\\INV_Misc_Book_09", 24)
+      b.buy:Show(); b.buy.label:SetText(PG.CraftText(s)); b.buy:SetWidth(120)
+      b.buy.tip = PG.CraftTip(s, line0)
+      b.buy:SetScript("OnClick", function() PG.Craft(s) end)
+    end
+    if st.how == "vendor" and learn and PG.InBags(st.item) < 1 then
       local b = line("mat", D:Name("i" .. st.item), nil, coin(st.cost or 0), iconOf(st.item), 24)
       b.item = st.item
       if HIDDEN[st.npc] then line("text", Q.Color(T.HEX.accent, L[HIDDEN[st.npc]]), nil, nil, nil, 24) end
@@ -1101,9 +1155,32 @@ local function learned()
   wipe(makes); PG.route = nil; again()
   if Q.Hub and Q.Hub.Shown("prof") then Q.Hub.Soon(0.1) end
 end
-Q:On("LEARNED_SPELL_IN_TAB", learned)
-Q:On("LEARNED_SPELL_IN_SKILL_LINE", learned)       -- (its newer name)
-Q:On("NEW_RECIPE_LEARNED", learned)
+-- which professions' own windows this character has had read: { [profession] = true } (from before this was kept: those with a recipe noted)
+local function readOnes()
+  local c = Q.char
+  if type(c.profRead) ~= "table" then
+    c.profRead = {}
+    for spell in pairs(type(c.profKnown) == "table" and c.profKnown or {}) do
+      local r = D.db.recipe and D.db.recipe[spell]
+      if r and r.s then c.profRead[r.s] = true end
+    end
+  end
+  return c.profRead
+end
+-- (a recipe a trainer or an item just taught you: known at once, not only when the window is opened next)
+local function taught(spell)
+  if type(spell) == "number" and not Q.Secret(spell) and Q.char and D.db and D.db.recipe and D.db.recipe[spell] then
+    readOnes()
+    if type(Q.char.profKnown) ~= "table" then Q.char.profKnown = {} end
+    Q.char.profKnown[spell] = true
+  end
+  learned()
+end
+Q:On("LEARNED_SPELL_IN_TAB", taught)
+Q:On("LEARNED_SPELL_IN_SKILL_LINE", taught)       -- (its newer name)
+Q:On("NEW_RECIPE_LEARNED", taught)
+-- has this character's own window of a profession been read yet? (before that Questicus can't tell a recipe you lack from one it hasn't seen)
+function PG.HasRead(line0) return Q.char ~= nil and D.db ~= nil and readOnes()[line0] == true end
 -- the profession window knows best which recipes you have
 Q:On("TRADE_SKILL_LIST_UPDATE", function()
   local C = C_TradeSkillUI
@@ -1118,11 +1195,14 @@ Q:On("TRADE_SKILL_LIST_UPDATE", function()
     end
     local ok, ids = pcall(C.GetAllRecipeIDs)
     local k, new = type(Q.char.profKnown) == "table" and Q.char.profKnown or {}, false
+    local read = readOnes()
     for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
       local ok2, info = pcall(C.GetRecipeInfo, id)
       if ok2 and type(info) == "table" and not Q.Secret(info.learned) then
         local v = info.learned and true or nil
         if k[id] ~= v then k[id] = v; new = true end
+        local r = D.db.recipe and D.db.recipe[id]
+        if r and r.s and not read[r.s] then read[r.s] = true; new = true end
       end
     end
     if new then Q.char.profKnown = k; learned() end
