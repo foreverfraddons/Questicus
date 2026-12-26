@@ -8,10 +8,13 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Buying trip: once you've clicked Buy, the other Buy buttons become \"Buy this too\" and \"Only this\". The profession page lists your stops, what each one costs and the total. Questicus keeps the stops few and close together, and the arrow goes from one vendor to the next.",
+      "Profession guide: a window at the vendor. After you click Buy, the arrow leads you there, the item glows in the vendor's window and a small window beside it shows the exact number you still need, the total cost and whether you have enough money. One click buys it, and nothing is ever bought without your click.",
       "Hearthstone steps have a \"No hearthstone\" button: the route is worked out again right away, the quickest way without it, flights included, for 30 minutes. Options > Questing > \"Use my hearthstone in the route\" turns it off for good, and EverArrow goes along.",
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
     fixed = {
+      "Profession guides: a recipe is only suggested once your skill is high enough to learn it. Heavy Leather was listed from 120, but its trainer wants 125. The skill levels of every recipe were checked, using trainers' own lists where we have them. Many Tailoring and Leatherworking recipes can now be suggested earlier.",
       "Skipping a hearthstone step could leave you walking the whole way even though you had the flight path. The route takes the flight now, and when a flight would be quicker but Questicus hasn't seen it on your character, it tells you which one.",
       "Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?.",
       "Rear Guard Patrol in Tirisfal Glades: the route could send you to its second part before level 10, when the game doesn't give it yet. Now it waits until level 10.",

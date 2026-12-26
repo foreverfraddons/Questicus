@@ -29,9 +29,14 @@ local SCARCE = { [7076] = 30000, [7078] = 30000, [7080] = 30000, [7082] = 40000,
 -- vendors you have to do something for first: what the step says (Magnus Frostwake)
 local HIDDEN = { [11278] = "Only seen while you wear the Spectral Essence trinket, from the quests that end with Kirtonos in Scholomance." }
 PG.HIDDEN = HIDDEN
--- said to be learnable at 125 when it's grey at 115: no use (its twin, Heavy Sharpening Stone, has that minimum in the client)
--- where the published WoW Forever guides start with it (Heavy Grinding Stone)
-local LEARN = { [3337] = 100 }
+-- the skill trainers really ask for in WoW Forever, read off their own lists (trainers visited until 2026-12-26, and Simon Tanner's in ticket
+-- T-0042): only where SkillAt below would say something else
+local LIVE = {
+  [1249630] = 40, [1249633] = 40, [1229737] = 20, [7771] = 70, [1249634] = 120, [1244432] = 55, [1244433] = 110, [2161] = 50, [3759] = 50,
+  [3760] = 125, [3780] = 125, [3818] = 125, [9065] = 45, [9193] = 125, [9194] = 125, [2386] = 40, [2395] = 40, [2399] = 60, [2401] = 70,
+  [3813] = 125, [3839] = 100, [3842] = 45, [3843] = 60, [3845] = 55, [3848] = 85, [3850] = 85, [3852] = 105, [3855] = 100, [3859] = 125,
+  [3866] = 85, [6690] = 110, [8467] = 85, [8758] = 115, [8760] = 120, [12046] = 50, [1257426] = 150, [1257427] = 150, [1257428] = 150,
+  [1257429] = 150, [1257430] = 150, [1257431] = 150 }
 local USELESS = { [3117] = true }
 local COOLDOWN = { [18560] = true, [19566] = true }
 local function side() local f = Q.player.faction; return (f == "H" or f == "Horde") and "H" or "A" end
@@ -82,19 +87,25 @@ function PG.Vendor(item)
   -- (3rd: not to be counted on, 4th: because he has only a few)
   if v then return v[1], v[2], v[3], v[4] end
 end
--- the nearest one of your side who sells it and has enough of it (a few in stock, or somebody who only comes with an event: only when there is
--- nobody else; a reputation the item needs is for the caller to say): npc, spot, seconds
-function PG.Seller(item, n)
+-- everybody of your side who sells it: with enough of it, and those with only a few (no = { [npc] = true }: without these)
+function PG.Sellers(item, n, no)
   local lots, few = {}, {}
   for _, npc in ipairs(D:Sellers(item)) do
     local r = D.db.npc[npc]
-    if r and mine(npc) and reachable(npc) and not HIDDEN[npc] and not tostring(r[2] or ""):find("Quartermaster", 1, true) then
+    if r and not (no and no[npc]) and mine(npc) and reachable(npc) and not HIDDEN[npc] and not tostring(r[2] or ""):find("Quartermaster", 1, true) then
       local lim = D.db.vlim and D.db.vlim[npc] and D.db.vlim[npc][item]
       local has = type(lim) == "table" and tonumber(lim[1]) or nil
       local t = (lim and (has or 1) < (n or 1) or Q.Events and Q.Events.Away(npc)) and few or lots
-      t[#t + 1] = "c" .. npc
+      t[#t + 1] = npc
     end
   end
+  return lots, few
+end
+-- the nearest one of your side who sells it and has enough of it (a few in stock, or somebody who only comes with an event: only when there is
+-- nobody else; a reputation the item needs is for the caller to say): npc, spot, seconds
+function PG.Seller(item, n)
+  local lots, few = PG.Sellers(item, n)
+  for _, l in ipairs({ lots, few }) do for i, npc in ipairs(l) do l[i] = "c" .. npc end end
   local P = Q.Planner
   local function pick(l) return P.NearestOf(l, D.Open) end
   local p, k, t = pick(lots)
@@ -193,12 +204,43 @@ local function known(spell)
   return false
 end
 PG.Known = known
--- the skill you can learn a recipe at (ForeverDB still has Classic's number for some WoW Forever moved: later than the
--- recipe turns yellow can't be right - Bolt of Runecloth 250, yellow at 210)
+-- what a trainer said it takes: one you visited (Record.lua) or somebody else did (ForeverDB), by the recipe's name
+local seenAt = {}
+local function live(spell, r)
+  local v = seenAt[spell]
+  if v == nil then
+    v = false
+    local own = type(_G.QuesticusCollect) == "table" and type(_G.QuesticusCollect.trn) == "table" and _G.QuesticusCollect.trn or {}
+    local name, prof = PG.RecipeName(spell, r), NAME[r.s]
+    for k = 1, prof and name and 2 or 0 do
+      for _, e in pairs(k == 1 and own or D.db.trn or {}) do
+        local l = type(e) == "table" and (type(e.s) == "table" and e.s or k == 2 and e) or nil
+        local x = l and l[name]
+        if type(x) == "table" and (x[3] == prof or x[3] == L[prof]) and (tonumber(x[4]) or 0) > 0 then v = math.max(v or 0, tonumber(x[4])) end
+      end
+      if v then break end
+    end
+    v = v or LIVE[spell] or false
+    seenAt[spell] = v
+  end
+  return v or nil
+end
+-- one the game gives you with the profession itself ("acquire method" 1)
+local function given(r, spell)
+  for _, a in ipairs(spell and D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and a[5] == 1 then return true end end
+  return false
+end
+-- the skill you can learn a recipe at: never earlier than it's true (ticket T-0042: Heavy Leather from 120 on, its trainer wants 125).
+-- ForeverDB still has Classic's number for many: WoW Forever teaches Tailoring and Leatherworking some 25 points earlier (20 to 30 on every list
+-- seen, so 20 is what counts on), and nothing later than it turns yellow. New recipes nobody has a number for: when they turn yellow
 -- (the client's own minimum and the recipe item's count when there are any)
 local function at(r, spell)
   local l, y = r.l or 1, r.y or 0
-  if l > y then l = spell and LEARN[spell] or math.max(1, y - 5) end
+  local said = spell and live(spell, r)
+  if said then return said end
+  if (r.s == 165 or r.s == 197) and r.t and l >= 65 and spell and spell < 400000 then l = l - 20 end
+  if y > 0 and l > y then l = y end
+  if l <= 1 and y > 10 and not r.t and not r.i and not given(r, spell) then l = y end
   for _, a in ipairs(spell and D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and type(a[2]) == "number" then l = math.max(l, a[2]) end end
   if spell and not known(spell) and not r.t then
     local need
@@ -208,6 +250,8 @@ local function at(r, spell)
   return l
 end
 function PG.SkillAt(spell, r) return at(r, spell) end
+-- (a trainer's list was just read: what it says counts from now on)
+Q:On("TRAINER_CLOSED", function() wipe(seenAt); PG.route = nil end)
 -- the average number of skill points a craft gives (orange always; what published WoW Forever craft counts come to)
 local function chance(r, s)
   if s < (r.y or 0) then return 1 elseif s < (r.g or 0) then return 0.75 elseif s < (r.r or 0) then return 0.45 end
@@ -276,10 +320,7 @@ function PG.Learn(spell, r)
     local rec = D:Item(it)
     if c and not (rec and (rec[13] or 0) > 0 and (rec[14] or 0) > 0) then return "vendor", it, c, npc, lim end
   end
-  -- (no trainer, no recipe: what the game gives you with the profession itself - "acquire method" 1)
-  if not r.t and not r.i then
-    for _, a in ipairs(D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and a[5] == 1 then return "known" end end
-  end
+  if not r.t and not r.i and given(r, spell) then return "known" end
 end
 local bySkill
 -- every recipe of a profession you could use: { spell, r, how, item, cost, name, crafts, parts }
@@ -610,13 +651,12 @@ end
 -- key: what it's for (a step, the whole list): asked twice for the same thing nothing is added again, for another step the
 -- numbers add up
 local bought = {}
-function PG.Buy(item, n, key)
-  local c, npc = PG.Vendor(item)
-  local _, how = PG.Price(item)
-  if c and npc and (how == "vendor" or key == "recipe") then
-    local who, bp = PG.Seller(item, n)
-    npc = who or npc
-    if bp and Q.GearGuide and Q.GearGuide.WayTo(bp, L("%s: buy %d %s", D:Name("c" .. npc), n, D:Name("i" .. item))) then return "vendor", npc end
+-- (from a vendor: on the buying trip, BuyTrip.lua; only = instead of what is on it. 2nd: him, 3rd: the arrow goes)
+function PG.Buy(item, n, key, only)
+  local BT = Q.BuyTrip
+  if n > 0 and BT.Can(item, n, key) then
+    local npc, led = BT.Add(item, n, key, only)
+    return "vendor", npc, led
   end
   local E = _G.EyeKneed
   if E and E.Shop and E.Shop.Add and n > 0 then
@@ -731,6 +771,8 @@ local function line(kind, name, sub, val, icon, indent)
   r:ClearAllPoints(); r:SetPoint("TOPLEFT", indent, -y); r:SetPoint("TOPRIGHT", 0, -y)
   r.buy:Hide(); r.farm:Hide()
   r.buy.label:SetText(L["Buy"]); r.buy:SetWidth(58)
+  r.farm.label:SetText(L["Farm"]); r.farm:SetWidth(58)
+  r.buy:ClearAllPoints(); r.buy:SetPoint("RIGHT", r.farm, "LEFT", -4, 0)
   r.name:ClearAllPoints(); r.sub:ClearAllPoints(); r.val:ClearAllPoints(); r.icon:ClearAllPoints()
   r.icon:SetShown(icon ~= nil)
   local left = 8
@@ -799,6 +841,41 @@ local function say(what, item, n)
   elseif what == "shop" then Q:Print(L("%s x%d is on EyeKneed's shopping list.", name, n))
   elseif what == nil then Q:Print(L("%s: EyeKneed isn't loaded - it keeps the shopping list and the farm routes.", name)) end
 end
+-- the buttons of something to buy: from a vendor as the buying trip has it (the second one stands where "Farm" would), else the auction house list
+local function trade(r, item, n, key, first)
+  local bs = Q.BuyTrip.Buttons(item, n, key, first)
+  if not bs then
+    r.buy:Show()
+    r.buy.label:SetText(L["Auction list"])
+    r.buy.tip = "Puts what you still need on EyeKneed's shopping list for the auction house"
+    r.buy:SetScript("OnClick", function() say(PG.Buy(item, n, key), item, n) end)
+    bs = {}
+  end
+  local spare = not r.farm:IsShown()
+  -- (no room for both: on the trip it's "Remove" that counts)
+  if not spare and bs[1] and bs[1].kind == "on" then bs = { bs[2] } end
+  for i, b in ipairs({ r.buy, spare and r.farm or nil }) do
+    local e = bs[i]
+    if e then
+      b:Show(); b.label:SetText(e[1]); b.tip = e[3]
+      b:SetScript("OnClick", e[2])
+    end
+  end
+  local w = 6
+  for _, b in ipairs({ r.farm, r.buy }) do
+    if b:IsShown() then
+      local tw = b.label:GetStringWidth()
+      b:SetWidth(math.max(58, (not Q.Secret(tw) and tw or 50) + 14))
+      w = w + b:GetWidth() + 4
+    end
+  end
+  -- (one button alone: at the edge)
+  r.buy:ClearAllPoints()
+  if r.farm:IsShown() then r.buy:SetPoint("RIGHT", r.farm, "LEFT", -4, 0) else r.buy:SetPoint("RIGHT", -6, 0) end
+  w = math.max(128, w)
+  r.val:ClearAllPoints(); r.val:SetPoint("RIGHT", -w - 4, 0)
+  r.name:SetPoint("RIGHT", r, "RIGHT", -w - 72, 0)
+end
 local function matRow(m, indent, line0, key)
   local item, need = m[1], m[2]
   local have = PG.Have(item)
@@ -812,15 +889,14 @@ local function matRow(m, indent, line0, key)
   r.tip = { how == "vendor" and L("Sold by %s", D:Name("c" .. (PG.Seller(item) or 0))) or how == "auction" and L["Price: the auction house, as last seen"]
     or L["Price: a guess - no auction price seen yet"], m.made and L["You make these yourself with the same profession."] or nil }
   local farm = missing > 0 and PG.FarmFor(item, missing, line0)
-  r.buy:SetShown(missing > 0); r.farm:SetShown(farm ~= nil and farm ~= false)
-  r.buy.tip = how == "vendor" and "The arrow leads you to the nearest vendor who has it" or "Puts what you still need on EyeKneed's shopping list for the auction house"
+  r.farm:SetShown(farm ~= nil and farm ~= false)
   r.farm.tip = "Puts what you still need on EyeKneed's farm list, with a route"
-  r.buy:SetScript("OnClick", function() say(PG.Buy(item, missing, key), item, missing) end)
   r.farm:SetScript("OnClick", function()
     local ok
     for _, e in ipairs(farm or {}) do ok = PG.Farm(e[1], e[2]) or ok end
     if ok then if _G.EyeKneed.Farm.Open then pcall(_G.EyeKneed.Farm.Open) end else say(nil, item, missing) end
   end)
+  if missing > 0 then trade(r, item, missing, key) end
   return missing
 end
 -- (the big window's page: the same buttons)
@@ -829,14 +905,14 @@ function PG.BuyTip(item)
   local _, how = PG.Price(item)
   return how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
 end
-function PG.BuyMat(item, n, key)
+function PG.BuyMat(item, n, key, only)
   local HB = Q.Hub
   local before = HB and HB.ListNow and HB.ListNow()
-  local what, npc = PG.Buy(item, n, key)
+  local what, _, led = PG.Buy(item, n, key, only)
   say(what, item, n)
   if not (HB and HB.ShowList) then return end
   -- (seen, not only said in the chat: the list opens beside the window with what's new on top)
-  if what == "vendor" then HB.Say(L("The arrow leads you to %s: buy %d %s", npc and D:Name("c" .. npc) or "?", n, D:Name("i" .. item)))
+  if what == "vendor" then local t = led and Q.BuyTrip.Where(); if t then HB.Say(t) end
   elseif what == "shop" or what == "had" then HB.ShowList(before, item) end
 end
 function PG.FarmMat(item, n, line0)
@@ -887,8 +963,7 @@ local function stepRow(line0, i, st)
       local b = line("mat", D:Name("i" .. st.item), nil, coin(st.cost or 0), iconOf(st.item), 24)
       b.item = st.item
       if HIDDEN[st.npc] then line("text", Q.Color(T.HEX.accent, L[HIDDEN[st.npc]]), nil, nil, nil, 24) end
-      b.buy:Show(); b.buy.tip = "The arrow leads you to the nearest vendor who has it"
-      b.buy:SetScript("OnClick", function() say(PG.Buy(st.item, 1, "recipe"), st.item, 1) end)
+      trade(b, st.item, 1, "recipe")
     end
     for _, m in ipairs(PG.Mats(line0, st)) do matRow(m, 24, line0, st.spell .. ":" .. st.to) end
   end
@@ -911,8 +986,7 @@ function PG.Tools(line0, skill)
         local r = line("mat", D:Name("i" .. t[1]) .. (t[2] > skill and Q.Color(T.HEX.dim, "  " .. L("from skill %d", t[2])) or ""), nil, c and coin(c) or "", iconOf(t[1]))
         r.item = t[1]
         if c and npc then
-          r.buy:Show(); r.buy.tip = "The arrow leads you to the nearest vendor who has it"
-          r.buy:SetScript("OnClick", function() say(PG.Buy(t[1], 1, "recipe"), t[1], 1) end)
+          trade(r, t[1], 1, "recipe")
         else
           r.tip = { L["Made by a crafter - ask one, or make it yourself."] }
           for _, spell in ipairs(recipes(line0)) do

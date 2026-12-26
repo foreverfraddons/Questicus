@@ -48,6 +48,7 @@ GearLevel.lua
 ProfGuide.lua
 GearSuffix.lua
 ProfCraft.lua
+BuyTrip.lua
 Farm.lua
 Today.lua
 RunData.lua
@@ -72,6 +73,7 @@ Way.lua
 LFG.lua
 Options.lua
 Kit.lua
+VendorHelp.lua
 RunWindow.lua
 RunOut.lua
 Hub.lua

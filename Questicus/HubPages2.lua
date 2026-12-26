@@ -348,6 +348,19 @@ end })
 -- ------------------------------------------------------------------ Professions
 local PROF_ICON = { [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
   [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [356] = "Trade_Fishing", [129] = "Spell_Holy_SealOfSacrifice" }
+-- a button of the buying trip (BuyTrip.lua), as Kit draws it
+local function tripLook(b) return { tip = b[3], sel = b.kind == "strong", good = b.kind == "on", dim = b.kind == "off" } end
+-- buttons one after the other, a new line where one doesn't fit any more; returns where the last line starts, and its free x
+local function flow(c, x, y, w, list)
+  local bx = x
+  for _, b in ipairs(list) do
+    local bw = c:Button(0, -200, 0, 20, b[1], nil)
+    if bx > x and bx + bw > x + w then bx, y = x, y + 24 end
+    c:Button(bx, y, min(bw, w), 20, b[1], b[2], b.look)
+    bx = bx + min(bw, w) + 6
+  end
+  return y, bx
+end
 local function matLine(c, x, y, w, m, line0, key, o)
   local item, need = m[1], m[2]
   local have = PG.Have(item)
@@ -358,7 +371,7 @@ local function matLine(c, x, y, w, m, line0, key, o)
   local make = miss > 0 and PG.MatCraft(line0, item, miss, o.have) or nil
   if make and make.kind == "short" then make = nil end
   local h = miss > 0 and (make and 82 or 58) or 36
-  c:Card(x, y, w, h, { flat = not (o.lit or o.sel), sel = o.lit or o.sel, item = item, fn = o.fn, tip = function() local t = PG.MatTip(m); if o.tip then t[#t + 1] = o.tip end; return t end })
+  local card = c:Card(x, y, w, h, { flat = not (o.lit or o.sel), sel = o.lit or o.sel, item = item, fn = o.fn, tip = function() local t = PG.MatTip(m); if o.tip then t[#t + 1] = o.tip end; return t end })
   c:Icon(x + 8, y + 5, 26, icon, q)
   c:Text(x + 44, y + 4, w - 128, nm, 12, "text")
   c:Text(x + w - 8, y + 4, 82, L("%d of %d", min(have, need), need), 12, miss == 0 and "good" or "text", { right = true })
@@ -373,16 +386,23 @@ local function matLine(c, x, y, w, m, line0, key, o)
       end, { sel = make.kind == "craft" or make.kind == "part" or make.kind == "run" or make.kind == "train", dim = make.kind == "busy", tip = PG.CraftTip(make, line0, true) })
       by = by + 24
     end
-    -- (on EyeKneed's list already, all you still need: says so; a click shows it there)
+    -- (the first line leaves room for the price at its end)
+    local list, wide = {}, w - 16 - (make and 0 or 62)
     local onList = HB.OnList(item)
-    if onList and onList >= miss then
+    local trip = Q.BuyTrip.Find(item) ~= nil
+    -- (on EyeKneed's list already, all you still need: says so; a click shows it there)
+    if not trip and onList and onList >= miss then
       c:Icon(bx + 2, by + 3, 14, "Interface\\RaidFrame\\ReadyCheck-Ready")
-      bx = bx + 20
-      bx = bx + c:Button(bx, by, 0, 20, L["On the list"], function() HB.ShowList({ [item] = true }) end, { sel = true, tip = L["Click: EyeKneed's shopping list"] }) + 6
+      bx, wide = bx + 20, wide - 20
+      list[1] = { L["On the list"], function() HB.ShowList({ [item] = true }) end, look = { sel = true, tip = L["Click: EyeKneed's shopping list"] } }
     else
-      bx = bx + c:Button(bx, by, 0, 20, L["Buy"], function() PG.BuyMat(item, miss, key); HB.Soon() end, { tip = PG.BuyTip(item) }) + 6
+      local bs = Q.BuyTrip.Buttons(item, miss, key)
+      for i, b in ipairs(bs or {}) do list[i] = { b[1], function() b[2](); HB.Soon() end, look = tripLook(b) } end
+      if not bs then list[1] = { L["Auction list"], function() PG.BuyMat(item, miss, key); HB.Soon() end, look = { tip = PG.BuyTip(item) } } end
     end
-    if PG.FarmFor(item, miss, line0) then c:Button(bx, by, 0, 20, L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] }) end
+    if PG.FarmFor(item, miss, line0) then list[#list + 1] = { L["Farm route"], function() PG.FarmMat(item, miss, line0); HB.Soon() end, look = { tip = L["Puts what you still need on EyeKneed's farm list, with a route"] } } end
+    local last = flow(c, bx, by, wide, list)
+    if last > by then h = h + last - by; card:SetHeight(h) end
   end
   return h + 4
 end
@@ -418,9 +438,46 @@ function HB.WheelNow(m, w, y, row, line0, skill, cap, mine, rt, have)
   local learn = PG.LearnText(s)
   if make and learn then text(learn, 12, "accent")
   elseif make and make.of then text(L("needs %s first", PG.RecipeName(make.spell, D.db.recipe[make.spell])), 12, "accent") end
+  local bs = make and make.kind == "recipe" and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"])
+  if bs and #bs > 1 then
+    local list = {}
+    for k, b in ipairs(bs) do list[k] = { b[1], function() b[2](); HB.Soon() end, b[3] } end
+    return row(y + 3, list)
+  end
   if make then return row(y + 3, { { PG.CraftText(make), click, PG.CraftTip(make, line0) } }) end
   if learn then text(learn, 12, "accent") end
   return y
+end
+-- the buying trip, on top of the right column: its stops in order, what each costs, the whole of it and your money; returns its height
+local function tripBox(r, rw)
+  local BT = Q.BuyTrip
+  if not (r and BT.Active() and #BT.stops > 0) then return 0 end
+  r:Text(12, 11, rw - 100, L["Buying trip"], 13, "accent")
+  r:Button(rw - 8, 7, 0, 20, L["Cancel"], function() BT.Cancel(); HB.Soon() end, { right = true, dim = true, tip = L["Ends the trip: nothing on it is bought"] })
+  local y = 34
+  for i, s in ipairs(BT.stops) do
+    local top, what = y, {}
+    for k, e in ipairs(s.items) do what[k] = e.n .. " " .. D:Name("i" .. e.item) end
+    local place = BT.Place(s.p)
+    r:Text(12, y + 4, 16, tostring(i), 13, s.wait and "dim" or "accent")
+    local _, h1 = r:Text(28, y + 4, rw - 106, (s.npc and D:Name("c" .. s.npc) or "?") .. (place and ", " .. place or ""), 12, s.wait and "dim" or "text", { wrap = true })
+    r:Text(rw - 12, y + 4, 66, BT.Money(s.cost), 12, s.wait and "dim" or "text", { right = true })
+    local _, h2 = r:Text(28, y + 7 + h1, rw - 40, table.concat(what, ", "), 12, "dim", { wrap = true })
+    y = y + 7 + h1 + h2 + 5
+    if s.wait then local _, h3 = r:Text(28, y - 2, rw - 40, L["Sold out for now"], 12, "accent", { wrap = true }); y = y + h3 + 3 end
+    r:Card(4, top, rw - 8, y - top, { flat = true, tip = { s.wait and L["Look there again later, or take it off the trip."] or L["Click: lead me there"] },
+      fn = not s.wait and function() BT.Lead(s); HB.Soon() end or nil })
+  end
+  local all, purse = BT.Total(), BT.Purse()
+  local ok = purse >= all
+  y = y + 4
+  r:Text(12, y, rw - 100, L["Total"], 12, "text"); r:Text(rw - 12, y, 90, BT.Money(all), 12, "gold", { right = true })
+  y = y + 18
+  local _, h = r:Text(12, y, rw - 100, ok and L["Enough, left after"] or L["Not enough, missing"], 12, ok and "good" or "bad", { wrap = true })
+  r:Text(rw - 12, y, 90, BT.Money(math.abs(purse - all)), 12, ok and "good" or "bad", { right = true })
+  y = y + h + 10
+  r:Card(0, 0, rw, y, { under = true })
+  return y + 10
 end
 HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = 190, head = 40,
   right = function() return not PG.IsGather(PG.line) and 236 or nil end, enter = function(line0)
@@ -502,7 +559,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   end
   if skill >= 300 then
     c:Text(mx, my, mw, L["300 - you're done with this one."], 13, "good")
-    return my + 24, yy, 1
+    return my + 24, yy, max(1, tripBox(r0, rw))
   end
   if gather then
     for _, s in ipairs(PG.GatherSteps(line0, skill)) do
@@ -545,14 +602,23 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     local mats = {}
     for k, m in ipairs(PG.Mats(line0, s)) do if k <= 4 then mats[k] = floor(m[2] / max(1, s.crafts) + 0.99) .. " " .. D:Name("i" .. m[1]) end end
     local h = learn and 72 or 58
+    -- (its recipe from a vendor: two buttons once a buying trip runs, on a line of their own)
+    local bs = make and make.kind == "recipe" and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"]) or nil
+    if bs and #bs > 1 then h = h + 28 else bs = nil end
     local lit
     if st.mat then lit = PG.Uses(line0, s, st.mat); if lit then st.usedAt = st.usedAt or my end else lit = pick == i or not pick and i == 1 end
-    c:Card(mx, my, mw, h, { sel = lit, fn = choose(i, s), tip = { PG.RecipeName(s.spell, s.r), L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r), pick == i and L["Click: back to everything you need"] or L["Click: what it takes, on top of the list on the right"] } })
+    local card = c:Card(mx, my, mw, h, { sel = lit, fn = choose(i, s), tip = { PG.RecipeName(s.spell, s.r), L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r), pick == i and L["Click: back to everything you need"] or L["Click: what it takes, on top of the list on the right"] } })
     c:Icon(mx + 10, my + 10, 36, PG.IconOf(s.r.m), true)
     c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
     c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
     local bw = 0
-    if make then
+    if bs then
+      local list = {}
+      for k, b in ipairs(bs) do list[k] = { b[1], function() b[2](); HB.Soon() end, look = tripLook(b) } end
+      local last = flow(c, mx + 58, my + (learn and 74 or 60), mw - 66, list)
+      local more = last - my - (learn and 74 or 60)
+      if more > 0 then h = h + more; card:SetHeight(h) end
+    elseif make then
       bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), click, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run" or (make.kind == "train" or make.kind == "recipe") and s.from <= skill, tip = PG.CraftTip(make, line0) }) + 8
     end
     c:Text(mx + 58, my + 24, mw - 68 - bw, L("%d to %d", s.from, s.to), 12, "text")
@@ -569,11 +635,12 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to), 12, "dim", { wrap = true }); my = my + h + 8
   end
   -- everything it takes, in the order you use it; the step you picked on top
-  local ry = 0
+  local box = tripBox(r0, rw)
+  local ry = box
   local shop = #rt.steps > 0 and PG.Shopping(line0, rt.steps) or {}
   if #shop > 0 then
-    r0:Text(12, 11, rw - 24, L["Everything you need"], 13, "accent")
-    ry = 33
+    r0:Text(12, box + 11, rw - 24, L["Everything you need"], 13, "accent")
+    ry = box + 33
     local function mat(m, key, lit)
       ry = ry + matLine(r0, 3, ry, rw - 6, m, line0, key, { have = have, lit = lit, sel = st.mat == m[1], tip = L["Click: shows the steps that use it"], fn = function()
         st.mat = st.mat ~= m[1] and m[1] or nil
@@ -595,7 +662,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
       mat(m, "all")
     end
     ry = ry + 5
-    r0:Card(0, 0, rw, ry, { under = true })
+    r0:Card(0, box, rw, ry - box, { under = true })
   end
   return my, yy, ry
 end })

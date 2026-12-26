@@ -292,7 +292,7 @@ function K:Button(x, y, w, h, text, fn, o)
   local f, a = T.c.bg2, T.c.accent
   if o.sel then b.bg:SetVertexColor(f[1] + a[1] * 0.14, f[2] + a[2] * 0.12, f[3] + a[3] * 0.1, 1) else b.bg:SetVertexColor(f[1] * 0.85, f[2] * 0.85, f[3] * 0.85, 1) end
   b:Edge()
-  local k = o.dim and T.c.dim or T.c.gold
+  local k = o.dim and T.c.dim or o.good and T.c.good or T.c.gold
   b.label:SetTextColor(k[1], k[2], k[3], 1)
   return w, b
 end
