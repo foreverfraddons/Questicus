@@ -1437,7 +1437,7 @@ local function build()
     end
     -- (at the level 60 menu only the width is yours to set: its height would become the route list's)
     g.w = math.floor(frame:GetWidth() + 0.5)
-    if not GD.menuH then g.h = math.floor((Q.Hub and Q.Hub.Snap(frame:GetHeight()) or frame:GetHeight()) + 0.5) end
+    if not GD.menuH then g.h = math.floor(frame:GetHeight() + 0.5) end
     local at = T.PlaceOf(frame)
     if at then g.at = at else T.PlaceAt(frame, g.at) end
     frame.ccOwnSpot = true
@@ -1457,6 +1457,8 @@ local function build()
   frame:HookScript("OnSizeChanged", function(self, w)
     if self.sizing == true and Q.RunWindow and Q.RunWindow.shown then Q.Throttle("runsizing", 0.03, function() if self.sizing == true then Q.RunWindow.Draw() end end)
     elseif self.sizing == true then GD:Layout() end
+    -- (its icon bar is as long as it is)
+    if Q.Hub and (Q.Hub.Bar() == "beside" or Q.Hub.Bar() == "hover") then Q.Hub.Rail() end
     Q.Throttle("guideHeader", 0.1, function() GD:Refresh() end)
   end)
 

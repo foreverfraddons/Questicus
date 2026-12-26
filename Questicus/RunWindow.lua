@@ -42,7 +42,7 @@ function RW.Width(size) size = size or RW.Size(); local w = RW.Cfg()[size .. "W"
 function RW.Resized(w, h)
   local g, size = RW.Cfg(), RW.Size()
   g[size .. "W"] = floor(max(LEAST[size], min(800, w)) + 0.5)
-  if size ~= "small" then g[size .. "H"] = floor(max(200, Q.Hub and Q.Hub.Snap(h) or h) + 0.5) end
+  if size ~= "small" then g[size .. "H"] = floor(max(200, h) + 0.5) end
   RW.top = 0
 end
 function RW.ResetSize() local g, size = RW.Cfg(), RW.Size(); g[size .. "W"], g[size .. "H"] = nil, nil; RW.top = 0; RW.Draw() end

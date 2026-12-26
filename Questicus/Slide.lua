@@ -274,7 +274,7 @@ function SL.Docked() return cfg().dock ~= false end
 local function home() return guide() or chip() end
 local function outer(h, side)
   local r = Q.Hub.rail
-  if h == guide() and r and r:IsVisible() and Q.Hub.Bar() == "beside" and Q.Hub.RailSide() == side then return r end
+  if h == guide() and r and r:IsVisible() and Q.Hub.RailStands() and Q.Hub.RailSide() == side then return r end
   return h
 end
 -- its place on that side: { l, t, w, h, side }, and how much of the window has no room there

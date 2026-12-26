@@ -15,6 +15,7 @@ local D = Q.Data
 local HB = {}
 Q.Hub = HB
 local floor, max, min = math.floor, math.max, math.min
+local ceil = math.ceil
 
 HB.W, HB.H = 976, 612
 HB.NAV = 142
@@ -389,7 +390,7 @@ function HB.Bar()
 end
 -- which side of the guide it is on: yours to set (Options > Look), it never changes by itself (user 2026-12-23: "the side bar with the icons
 -- keeps switching sides automatically when I'm just trying to put it on the edge of the screen"). Never chosen: where it is now
-local SIDE_W = 40                                      -- (its width with the gap to the guide)
+local SIDE_W = 40                                      -- (about its width with the gap to the guide)
 function HB.RailSide()
   local v = HB.Cfg().side
   if v ~= "left" and v ~= "right" then
@@ -416,7 +417,7 @@ local function railButton(i)
     s.icon:SetAlpha(1)
     if s.icon.SetDesaturation then s.icon:SetDesaturation(0) end
     if HB.Cfg().names == false then return end
-    GameTooltip:SetOwner(s, HB.Bar() == "beside" and (HB.RailSide() == "left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT") or "ANCHOR_BOTTOM")
+    GameTooltip:SetOwner(s, HB.RailStands() and (HB.RailSide() == "left" and "ANCHOR_LEFT" or "ANCHOR_RIGHT") or "ANCHOR_BOTTOM")
     GameTooltip:AddLine(HB.Title(HB.BY[s.key]), 1, 1, 1)
     GameTooltip:Show()
   end)
@@ -433,20 +434,31 @@ local function railButton(i)
 end
 -- (the icons always open the big window's page, whatever the guides' own commands do)
 function HB.Flip2(key) Q.Slide.NotePage(key); if HB.Shown(key) then HB.Hide() else HB.Show(key) end end
--- a height you drag the guide to, close to where the side bar ends: exactly that (user 2026-12-23: "I'm trying to make it line up with the
--- bottom of the side menu")
-function HB.Snap(h)
-  local r = rail and rail:IsShown() and HB.Bar() == "beside" and rail:GetHeight()
-  return type(r) == "number" and not Q.Secret(r) and math.abs(h - r) <= 14 and r or h
+-- The icons over a room of long x whatever they need: as few lines as they fit in at 15 px or more, as big as fits (to 32), spread evenly
+-- (user 2026-12-26: "Lock the size of the side bar in with the route planner so they always match in length"). -> size, how many in a line,
+-- lines, the step along the line
+local PAD = 5
+local function spread(n, long)
+  long = max(16, long - 2 * PAD)
+  for lines = 1, n do
+    local per = ceil(n / lines)
+    local step = long / per
+    if step >= 18 or per == 1 then return max(14, min(32, floor(step - 3))), per, lines, step end
+  end
+  return 14, 1, n, long
 end
+-- the bar stands at the guide's side. (The boss window as one line is too low for that: then it lies under it, as wide as that is)
+function HB.RailStands() return HB.Bar() == "beside" and not (Q.RunWindow and Q.RunWindow.Small()) end
 function HB.Rail()
   local g = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   if not g then return end
-  local mode = HB.Bar()
+  local mode, stands = HB.Bar(), HB.RailStands()
   -- (guide and bar stay on the screen together: the bar can stand right at its edge)
   if g.SetClampRectInsets then
-    local s = mode == "beside" and HB.RailSide() or nil
-    g:SetClampRectInsets(s == "left" and -SIDE_W or 0, s == "right" and SIDE_W or 0, 0, 0)
+    local s = stands and HB.RailSide() or nil
+    local size, _, lines = spread(#HB.List(), g:GetHeight() or 334)
+    local w = lines * (size + PAD) + PAD + 4
+    g:SetClampRectInsets(s == "left" and -w or 0, s == "right" and w or 0, 0, 0)
   end
   -- (the boss window as one line has no room for it)
   if mode == "off" or mode == "inside" and Q.RunWindow and Q.RunWindow.Small() then if rail then rail:Hide() end Q.Slide.Follow() return end
@@ -474,35 +486,41 @@ function HB.Rail()
     end)
   end
   local list = HB.List()
-  local gw = g:GetWidth() or 330
-  local s, gap, pad = 26, 5, 5
-  if mode == "inside" then gap, pad = 3, 0; s = max(14, min(24, floor((gw - 16) / #list - gap)))
-  elseif mode == "hover" then gap, pad = 4, 4; s = max(14, min(24, floor((gw - 8) / #list - gap))) end
+  local gw, gh = g:GetWidth() or 330, g:GetHeight() or 334
+  -- (inside: one line of its own, in the middle; else as long as the guide)
+  local along = mode ~= "inside" and (stands and gh or gw) or nil
+  local s, per, lines, step
+  if along then s, per, lines, step = spread(#list, along)
+  else s = max(14, min(24, floor((gw - 16) / #list - 3))) end
   for i, p in ipairs(list) do
     local b = rail.b[i] or railButton(i)
     b.key = p.key
     b:SetSize(s, s)
     T.Pic(b.icon, p.icon, s)
     b:ClearAllPoints()
-    if mode == "beside" then b:SetPoint("TOPLEFT", pad, -pad - (i - 1) * (s + gap)) else b:SetPoint("LEFT", pad + (i - 1) * (s + gap), 0) end
+    if along then
+      local line, at = floor((i - 1) / per), (i - 1) % per
+      local a, c = floor(PAD + (at + 0.5) * step - s / 2 + 0.5), PAD + line * (s + PAD)
+      if stands then b:SetPoint("TOPLEFT", c, -a) else b:SetPoint("TOPLEFT", a, -c) end
+    else b:SetPoint("LEFT", (i - 1) * (s + 3), 0) end
     b:Paint()
     b:Show()
   end
   for i = #list + 1, #rail.b do rail.b[i]:Hide() end
-  local long = #list * (s + gap) - gap + 2 * pad
+  local wide = along and lines * (s + PAD) + PAD
   rail:ClearAllPoints()
   rail:SetFrameLevel((g:GetFrameLevel() or 1) + (mode == "inside" and Q.RunWindow and Q.RunWindow.shown and 40 or 5))
-  if mode == "beside" then
-    rail:SetSize(s + 2 * pad, long)
+  if stands then
+    rail:SetSize(wide, gh)
     if HB.RailSide() == "right" then rail:SetPoint("TOPLEFT", g, "TOPRIGHT", 4, 0)
     else rail:SetPoint("TOPRIGHT", g, "TOPLEFT", -4, 0) end
   -- (in the middle: what the round icon size leaves over is the same on both sides - user 2026-12-24 "center the buttons in the frame")
-  elseif mode == "inside" then rail:SetSize(long, 28); rail:SetPoint("TOP", g, "TOP", 0, -30)
+  elseif mode == "inside" then rail:SetSize(#list * (s + 3) - 3, 28); rail:SetPoint("TOP", g, "TOP", 0, -30)
   else
-    rail:SetSize(long, s + 2 * pad)
+    rail:SetSize(gw, wide)
     -- (under the guide, above it where the screen ends)
     local b = g:GetBottom()
-    if type(b) == "number" and not Q.Secret(b) and b < s + 2 * pad + 5 then rail:SetPoint("BOTTOM", g, "TOP", 0, 3)
+    if type(b) == "number" and not Q.Secret(b) and b < wide + 5 then rail:SetPoint("BOTTOM", g, "TOP", 0, 3)
     else rail:SetPoint("TOP", g, "BOTTOM", 0, -3) end
   end
   -- (in the guide: only the icons, the window itself is the panel)

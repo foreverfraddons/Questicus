@@ -16,6 +16,7 @@ Q.Changelog = {
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
     changed = {
+      "The icon bar beside the guide is always exactly as long as the guide, and the one that comes up on mouse-over exactly as wide. The icons spread over it and grow and shrink with it, also while you drag the guide's corner.",
       "Pause and Stop clear EverArrow too: the arrow goes and nothing leads by itself, also not the quest the game tracks. It waits until you pick something: click a quest, put a pin on the map, type /way or start a route in EyeKneed.",
     },
     fixed = {
