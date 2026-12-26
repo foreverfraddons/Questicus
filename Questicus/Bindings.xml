@@ -2,6 +2,7 @@
 	<Binding name="CLICK QuesticusQuestItem:LeftButton" header="QUESTICUS" category="ADDONS">
 	</Binding>
 	<Binding name="QUESTICUS_TUCK" category="ADDONS">Questicus_Tuck()</Binding>
+	<Binding name="QUESTICUS_MODE" category="ADDONS">Questicus_Mode()</Binding>
 	<!-- >>> Questicus Maps bindings (tools/sync_maps.py) >>> -->
 	<Binding name="QUESTICUSMAP_FIND" category="Questicus Maps">QuesticusMap_Binding("find")</Binding>
 	<Binding name="QUESTICUSMAP_SEARCH" category="Questicus Maps">QuesticusMap_Binding("search")</Binding>

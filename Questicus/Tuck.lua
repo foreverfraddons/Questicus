@@ -115,6 +115,7 @@ function TK.Menu(anchor)
   local out = { { L["Bring the guide back"], nil, function() Q:ShowGuide() end } }
   if TK.InRun() then TK.RunItems(out)
   else
+    Q.Modes.Items(out)
     for _, s in ipairs(TK.STYLES) do
       out[#out + 1] = { L[s[2]], L[s[3]], function() TK.SetStyle(s[1]) end, sel = TK.Picked() == s[1] }
     end
@@ -166,8 +167,8 @@ end
 -- 1. a tab at any edge of the screen, or a round button anywhere: one piece with three looks (user 2026-12-26: "move this across the top and
 -- bottom aswell and pull it off the edge for a button mode I can put anywhere, vertical horizontal and button mode should all have distinct
 -- looks" ... "Moving it to each edge automatically snaps to the edge and uses its corresponding look")
-local EW, EH = 42, 104                   -- standing, at the left or right
-local LW, LH = 236, 38                   -- lying, at the top or bottom
+local EW, EH = 42, 118                   -- standing, at the left or right
+local LW, LH = 290, 38                   -- lying, at the top or bottom
 local RD, DOTS = 52, 30                  -- the button; the farm (or your level) as a ring round it
 local OUT = 5                            -- the rounded corners on the screen's side are past it
 local SIDES = { left = "v", right = "v", top = "h", bottom = "h" }
@@ -195,6 +196,13 @@ function TK.EdgeAt(x, y, now, s)
   if d[best] > reach then return nil end
   return best
 end
+-- the mode on a tucked guide: its name, or its first letters; gold while something runs just for now
+local function modeOn(fs, short)
+  local name, now = Q.Modes.Label()
+  fs:SetText(short and Q.Modes.Short(name) or name)
+  local c = now and T.c.gold or T.c.dim
+  fs:SetTextColor(c[1], c[2], c[3])
+end
 local function piece()
   local b = CreateFrame("Button", "QuesticusTuckEdge", UIParent)
   b:SetSize(EW, EH)
@@ -214,6 +222,7 @@ local function piece()
   v.text = T.Text(v, 11, T.c.accent); v.text:SetJustifyH("CENTER"); v.text:SetWordWrap(true)
   if v.text.SetMaxLines then v.text:SetMaxLines(3) end
   v.arrow = chevron(v, "right", 11)
+  v.mode = T.Text(v, 11, T.c.dim); v.mode:SetJustifyH("CENTER"); v.mode:SetPoint("BOTTOM", v.arrow, "TOP", 0, 4); v.mode:SetWordWrap(false)
   -- lying: the picture, the step, the distance; the farm (or your level) as a line at its inner side
   local h = card()
   T.RFill(h, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.96 }, 6)
@@ -221,6 +230,7 @@ local function piece()
   h.icon = h:CreateTexture(nil, "ARTWORK"); h.icon:SetSize(20, 20)
   h.arrow = chevron(h, "down", 10)
   h.dist = T.Text(h, 12, T.c.accent); h.dist:SetWordWrap(false)
+  h.mode = T.Text(h, 11, T.c.dim); h.mode:SetWordWrap(false); h.mode:SetPoint("RIGHT", h.dist, "LEFT", -8, 0)
   h.text = T.Text(h, 12, T.c.text); h.text:SetWordWrap(false)
   h.rest = h:CreateTexture(nil, "ARTWORK", nil, 1); h.rest:SetTexture(WHITE); h.rest:SetSize(LW - 16, 2); h.rest:SetVertexColor(T.c.line[1], T.c.line[2], T.c.line[3], 1); T.Skin(h.rest, T.c.line)
   h.part = h:CreateTexture(nil, "ARTWORK", nil, 2); h.part:SetTexture(WHITE); h.part:SetHeight(2); h.part:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3], 1); T.Skin(h.part, T.c.accent)
@@ -270,7 +280,7 @@ local function piece()
         h.icon:ClearAllPoints(); h.icon:SetPoint("LEFT", 10, y)
         h.arrow:ClearAllPoints(); h.arrow:SetPoint("RIGHT", -10, y); h.arrow:Turn(side == "top" and "down" or "up")
         h.dist:ClearAllPoints(); h.dist:SetPoint("RIGHT", -28, y)
-        h.text:ClearAllPoints(); h.text:SetPoint("LEFT", 37, y); h.text:SetPoint("RIGHT", h.dist, "LEFT", -8, 0)
+        h.text:ClearAllPoints(); h.text:SetPoint("LEFT", 37, y); h.text:SetPoint("RIGHT", h.mode, "LEFT", -8, 0)
         h.rest:ClearAllPoints(); h.rest:SetPoint(side == "top" and "BOTTOM" or "TOP", 0, side == "top" and 2 or -2)
       else
         local right = side == "right"
@@ -359,18 +369,22 @@ local function piece()
     if self.face == "v" then
       T.Pic(v.icon, n.icon, nil, true)
       v.text:SetText(far)
+      modeOn(v.mode, true)
     elseif self.face == "h" then
       T.Pic(h.icon, n.icon, nil, true)
-      h.text:SetText(n.text); h.dist:SetText(n.dist or "")
+      h.text:SetText(n.text); h.dist:SetText(n.dist or ""); modeOn(h.mode)
       h.rest:SetShown(part ~= nil); h.part:SetShown(part ~= nil and part > 0.004)
       h.part:SetWidth(max(1, (LW - 16) * (part or 0)))
     elseif self.face == "r" then
       T.Pic(r.icon, n.icon, nil, true)
       r.text:SetText(far)
       local lit = floor((part or 0) * DOTS + 0.5)
+      local now = Q.Modes.Now() ~= nil
       for i, d in ipairs(r.dots) do
-        local c = i <= lit and T.c.accent or T.c.line
-        d:SetVertexColor(c[1], c[2], c[3], 1)
+        -- (gold: something runs just for now)
+        local c = now and T.c.gold or i <= lit and T.c.accent or T.c.line
+        local k = now and i > lit and 0.5 or 1
+        d:SetVertexColor(c[1] * k, c[2] * k, c[3] * k, 1)
       end
     end
   end
@@ -390,7 +404,8 @@ local function line()
   b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(18, 18); b.icon:SetPoint("LEFT", 9, 0)
   b.arrow = chevron(b, "down", 10); b.arrow:SetPoint("RIGHT", -9, 0)
   b.dist = T.Text(b, 12, T.c.accent); b.dist:SetPoint("RIGHT", -26, 0)
-  b.text = T.Text(b, 12, T.c.text); b.text:SetPoint("LEFT", 34, 0); b.text:SetPoint("RIGHT", b.dist, "LEFT", -8, 0); b.text:SetWordWrap(false)
+  b.mode = T.Text(b, 11, T.c.dim); b.mode:SetPoint("RIGHT", b.dist, "LEFT", -8, 0); b.mode:SetWordWrap(false)
+  b.text = T.Text(b, 12, T.c.text); b.text:SetPoint("LEFT", 34, 0); b.text:SetPoint("RIGHT", b.mode, "LEFT", -8, 0); b.text:SetWordWrap(false)
   wire(b)
   function b:Place()
     self:SetWidth(max(220, min(460, Q.db.guide.w or 330)))
@@ -419,6 +434,7 @@ local function line()
     T.Pic(self.icon, n.icon, nil, true)
     self.text:SetText(n.text)
     self.dist:SetText(n.dist or "")
+    modeOn(self.mode, (self:GetWidth() or 330) < 300)
   end
   b:HookScript("OnHide", function(s) if s.moving then s:Stop() end end)
   return b

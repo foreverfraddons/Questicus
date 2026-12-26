@@ -628,7 +628,7 @@ local function build()
   check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
     function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
   check(p, "Unguided: only my current quests", function() return Q.prefs.unguided == true end,
-    function(v) Q.prefs.unguided = v; Q:Send("QC_PREFS_CHANGED") end, "The route only finishes and hands in the quests you already have - it never suggests new ones to pick up.")
+    function(v) Q.Modes.Mine(v, nil, true) end, "The route only finishes and hands in the quests you already have - it never suggests new ones to pick up.")
   for _, it in ipairs({
       { "explore", "Explore the whole zone along the way", "Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)." },
       { "books", "Library books", "Picks up library books in each zone and hands them in for the rewards." },

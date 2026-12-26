@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "What you do just for now, a dungeon, a farm, secrets, an event, a friend's route or a pause, lies on top of your mode. The first line of the guide names it and has the way back. It lasts over a log-out, and the next day the guide asks whether you're still on it.",
+      "Modes: the button beside Questicus' name says how your route picks quests: Fast, Steady, Everything or My quests, and up to five modes of your own. One click swaps, and Undo stays there for a minute. Every mode keeps the changes you make to it, on the new Mode page of the big window. Your settings stay as they were. There's a key for it too, and /qc mode.",
       "The guide tucked away can stand on every edge of the screen now. At the sides it's the standing tab, at the top and bottom it lies flat and shows the step and how far it is. Pull it off the edge and it turns into the round button you can put anywhere; bring it near an edge and it snaps on.",
       "The big window slides out of the button you click and is attached to the guide: it moves along with it. Drag it away and the link between them snaps; put it back beside the guide and they join again. A window you moved keeps its place and still comes out of its button and goes back into it. The guide slides too when you tuck it away or bring it back. Options > Look turns it off.",
       "Buying trip: once you've clicked Buy, the other Buy buttons become \"Buy this too\" and \"Only this\". The profession page lists your stops, what each one costs and the total. Questicus keeps the stops few and close together, and the arrow goes from one vendor to the next.",

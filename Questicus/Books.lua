@@ -285,7 +285,7 @@ local function provider(st, lv, add, travel)
         local t = task("book:" .. b.quest, function()
           return { book = true, icon = "loot", quests = {},
             text = L("Pick up the library book %s", "|cffffd100" .. name .. "|r"), short = L("Pick up %s", name),
-            why = { L["Completionist: a library book - donate it to your faction's librarian; 10, 20, 25 and 35 books earn rewards"] } }
+            why = { L["A library book: donate it to your faction's librarian. 10, 20, 25 and 35 books earn rewards"] } }
         end)
         t.apply = function(sim) local c = copy(state(sim)); c.carry[b.quest] = b; sim.books = c end
         add(t, p, travel(st.pos, p, lv) + 15, (QS.RewardXP(b.quest, lv) or 0) + QS.QuestXP(lv, lv) * 0.6)

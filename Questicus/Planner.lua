@@ -1720,9 +1720,9 @@ function P.ExploreTargets(map)
   exploreCache[map] = out
   return out
 end
-Q:Command("explore", "completionist: map exploration in the route on / off", function()
+Q:Command("explore", "map exploration in the route on / off", function()
   Q.char.noExplore = not Q.char.noExplore or nil
-  Q:Print(L["map exploration in completionist routes: "] .. (Q.char.noExplore and "off" or "on"))
+  Q:Print(L["map exploration in your route: "] .. (Q.char.noExplore and "off" or "on"))
   wipe(exploreCache); P:Build()
 end)
 Q:On("MAP_EXPLORATION_UPDATED", function() wipe(exploreCache); P:Replan(1) end)
@@ -2503,8 +2503,8 @@ local function reasons(a, alt, st)
   elseif a.type == "buy" then
     why[#why + 1] = L("%s against what you wear, on the way", Q.Gear.Points(a.gain))
   elseif a.type == "explore" then
-    why[#why + 1] = a.onTheWay and L["Completionist: right on your way to the next step - uncovering it now saves walking back for it"]
-      or L["Completionist: an area of the map you haven't explored yet - exploration XP and the zone's Explorer achievement"]
+    why[#why + 1] = a.onTheWay and L["Right on your way to the next step: uncovering it now saves walking back for it"]
+      or L["An area of the map you haven't explored yet: exploration XP and the zone's Explorer achievement"]
   elseif a.type == "task" then
     for _, w in ipairs(a.task.why or {}) do why[#why + 1] = w end
   elseif a.type == "fp" then
@@ -2900,9 +2900,8 @@ Q:Command("pause", "pause the route / go on: while paused Questicus and EverArro
   P.SetPaused(not P.Paused())
 end)
 Q:Command("unguided", "unguided mode on / off: only your current quests, no pick-ups", function()
-  Q.prefs.unguided = not (Q.prefs.unguided == true)
-  Q:Print(Q.prefs.unguided and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
-  Q:Send("QC_PREFS_CHANGED")
+  -- (the mode My quests on / off - Modes.lua)
+  Q.Modes.Mine(Q.prefs.unguided ~= true, nil, true)
 end)
 
 -- a dungeon's run is one step: hand-ins and pick-ups at NPCs inside that dungeon (Maur Grimtotem's body in

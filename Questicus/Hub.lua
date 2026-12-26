@@ -491,7 +491,7 @@ function HB.Rail()
   local along = mode ~= "inside" and (stands and gh or gw) or nil
   local s, per, lines, step
   if along then s, per, lines, step = spread(#list, along)
-  else s = max(14, min(24, floor((gw - 16) / #list - 3))) end
+  else s = max(12, min(24, floor((gw - 16) / #list - 3))) end
   for i, p in ipairs(list) do
     local b = rail.b[i] or railButton(i)
     b.key = p.key

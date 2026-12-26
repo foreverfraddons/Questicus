@@ -704,7 +704,7 @@ HB.Page({ key = "secrets", title = "Secrets", icon = ICONS .. "INV_Misc_Book_11"
   if xm and xm ~= "all" then tabs[1] = { L["Leave secrets mode"], function() S.Mode(nil); HB.Soon() end } end
   tabs[#tabs + 1] = { xm == "all" and L["Leave secrets mode"] or L["Route all secrets"], function() S.Mode(xm ~= "all" and "all" or nil); HB.Soon() end, xm == "all" }
   c:Tabs(w, 0, tabs)
-  local y = c:Head(L["Secrets"], xm and L("Secrets mode: %s", S.ModeName(xm)) or L["Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that."], w)
+  local y = c:Head(L["Secrets"], xm and L("Secrets mode: %s", S.ModeName(xm)) or L["Secrets stay out of your route unless your mode has them. Pick one, or all of them, and the route does only that."], w)
   local cw = floor((w - 8) / 2)
   for _, g in ipairs(S.GROUPS) do
     local list = {}

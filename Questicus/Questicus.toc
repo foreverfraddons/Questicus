@@ -51,6 +51,7 @@ ProfCraft.lua
 BuyTrip.lua
 Farm.lua
 Today.lua
+Modes.lua
 RunData.lua
 Library.lua
 Run.lua
@@ -95,6 +96,7 @@ HubList.lua
 Attune.lua
 ClassNeeds.lua
 HubPages3.lua
+HubMode.lua
 Complete.lua
 Layout.lua
 Ellesmere.lua

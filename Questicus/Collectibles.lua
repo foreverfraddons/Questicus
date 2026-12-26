@@ -211,7 +211,7 @@ local function provider(st, lv, add, travel)
             t = { key = k, icon = "buy", quests = {}, pet = p.item,
               text = L("Buy %s from %s (a companion)", "|cffffd100" .. name .. "|r", "|cffffffff" .. who .. "|r"),
               short = L("Buy %s", name),
-              why = { L["Completionist: a companion for your collection, sold right on your way"] } }
+              why = { L["A companion for your collection, sold right on your way"] } }
             tasks[k] = t
           end
           add(t, best, travel(st.pos, best, lv) + 12, QS.QuestXP(lv, lv) * 0.5)

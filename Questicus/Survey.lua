@@ -7,26 +7,6 @@ local SV = {}
 Q.Survey = SV
 
 local W, H = 660, 470
-local PRESETS = {
-  speed = { escort = false, cooking = false, levelRange = 3, gray = false, breadcrumbs = "useful", allInZone = false, repeatable = false, rep = false,
-    elite = "some", dungeons = false, gear = "onway", xp = 3, gold = 1,
-    collectibles = false },
-  balanced = { levelRange = 2, gray = false, breadcrumbs = "useful", allInZone = false, repeatable = false, rep = false,
-    elite = "solo", dungeons = false, gear = "route", xp = 3, gold = 2,
-    collectibles = false },
-  complete = { levelRange = 2, gray = true, breadcrumbs = "all", allInZone = true, repeatable = true, rep = true,
-    elite = "some", dungeons = true, gear = "route", xp = 2, gold = 2,
-    collectibles = true, profQuests = true, seasonal = true, pvp = true },
-}
--- every preset sets every key any of them sets: picking another style used to keep the last one's extras
--- (Speedrun -> Balanced left escorts and cooking off; Completionist -> Balanced left PvP, profession and
--- holiday quests on). Unset = the default (escort / cooking on, profession / holiday / PvP quests off).
-local DEFAULT_OF = { escort = true, cooking = true, profQuests = false, seasonal = false, pvp = false }
-for _, pre in pairs(PRESETS) do
-  for k, v in pairs(DEFAULT_OF) do if pre[k] == nil then pre[k] = v end end
-end
-SV.PRESETS = PRESETS
-
 local function pr() return Q.prefs end
 local function getter(k) return function() return pr()[k] end end
 local function setter(k) return function(v) pr()[k] = v end end
@@ -99,23 +79,20 @@ local function pageStyle(p)
   header(p, L["Welcome to Questicus"], L["A few quick questions so the route fits how you like to play. You can change any of this later."])
   local cards = {}
   local opts = {
-    { "speed", "Interface\\Icons\\Ability_Rogue_Sprint", "Speedrun",
-      "Fastest way to max level. Only the quests worth the walk." },
-    { "balanced", "Interface\\Icons\\INV_Misc_Map_01", "Balanced",
-      "Efficient levelling that keeps your gear and gold up as you go." },
-    { "complete", "Interface\\Icons\\INV_Misc_Book_09", "Completionist",
-      "Every quest you can do: breadcrumbs, chains, reputation, dungeons." },
-    { "custom", "Interface\\Icons\\Trade_Engineering", "Custom",
-      "Start from Balanced and set every option yourself on the next pages." },
+    { "fast", "Interface\\Icons\\Ability_Rogue_Sprint" },
+    { "steady", "Interface\\Icons\\INV_Misc_Map_01" },
+    { "all", "Interface\\Icons\\INV_Misc_Book_09" },
+    { "mine", "Interface\\Icons\\INV_Scroll_03" },
   }
-  local function refresh() for _, c in ipairs(cards) do c:SetSelected(pr().style == c.value) end end
+  -- (the modes - Modes.lua)
+  local MO = Q.Modes
+  local function refresh() for _, c in ipairs(cards) do c:SetSelected(MO.Cur() == c.value) end end
   for i, o in ipairs(opts) do
-    local c = T.Card(p, 296, 92, o[2], o[3], o[4])
+    local c = T.Card(p, 296, 92, o[2], MO.Name(o[1]), MO.Text(o[1]))
     c:SetPoint("TOPLEFT", 24 + ((i - 1) % 2) * 316, -90 - math.floor((i - 1) / 2) * 104)
     c.value = o[1]
     c:SetScript("OnClick", function()
-      pr().style = o[1]
-      for k, v in pairs(PRESETS[o[1]] or PRESETS.balanced) do pr()[k] = v end
+      MO.Pick(o[1], true)
       refresh()
       for _, pg in ipairs(pages) do if pg.Refresh then pg:Refresh() end end
     end)
@@ -156,7 +133,7 @@ local function pageRoute(p)
   w[8] = T.Check(p, L["Quest the zone I'm in first"], function() return pr().stayInZone ~= false end, setter("stayInZone"),
     L["The quests of the zone you're in come before moving on to the next one."])
   w[8]:SetPoint("TOPLEFT", 24, -374); w[8]:SetWidth(300)
-  w[9] = T.Check(p, L["Unguided: only my current quests"], getter("unguided"), setter("unguided"),
+  w[9] = T.Check(p, L["Unguided: only my current quests"], getter("unguided"), function(v) Q.Modes.Mine(v, true) end,
     L["The route only finishes and hands in the quests you already have - it never suggests new ones to pick up."])
   w[9]:SetPoint("TOPLEFT", 330, -374); w[9]:SetWidth(300)
   function p:Refresh() for _, x in ipairs(w) do x:Refresh() end end
@@ -164,7 +141,7 @@ end
 
 local EXTRAS = { explore = true, books = true, secrets = true, companions = true }
 local function pageComplete(p)
-  header(p, L["Completionist"], L["What to include beyond the main levelling route."])
+  header(p, L["Which quests"], L["What to include beyond the main levelling route."])
   label(p, L["Breadcrumb quests (the ones that send you to a new place)"], 24, -84)
   local w = {}
   w[1] = T.Segments(p, { { "skip", "Skip" }, { "useful", "When useful", "Take them when the route goes there anyway." },
@@ -431,11 +408,10 @@ local function pageDone(p)
   txt:SetSpacing(4)
   function p:Refresh()
     local o = pr()
-    local styles = { speed = "Speedrun", balanced = "Balanced", complete = "Completionist", custom = "Custom" }
     local elite = ({ solo = "solo only", some = "easy elites", group = "group quests" })[o.elite]
     local gear = ({ route = "route to upgrades", onway = "upgrades on the way", off = "off" })[o.gear]
     local lines = {
-      L("Style: %s", Q.Color(T.HEX.gold, L[styles[o.style] or o.style])),
+      L("Mode: %s", Q.Color(T.HEX.gold, Q.Modes.Name())),
       ((o.levelBelow or 0) > 0 and L("Quests up to +%d levels, down to -%d, %s", o.levelRange, o.levelBelow, L[elite or ""])
         or L("Quests up to +%d levels, %s", o.levelRange, L[elite or ""])),
       L("Breadcrumbs: %s", o.breadcrumbs == "skip" and L["skip"] or o.breadcrumbs == "all" and L["all"] or L["useful"]) .. (o.gray and L[", gray quests too"] or "") .. (o.allInZone and L[", finish zones"] or ""),

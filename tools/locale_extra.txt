@@ -1,11 +1,4 @@
 # phrases that live in data tables and are shown through a translating label (tools/locales.py)
-Speedrun
-Fastest way to max level. Only the quests worth the walk.
-Balanced
-Efficient levelling that keeps your gear and gold up as you go.
-Every quest you can do: breadcrumbs, chains, reputation, dungeons.
-Custom
-Start from Balanced and set every option yourself on the next pages.
 Gray (low level) quests too
 Finish a zone's quests before moving on
 Repeatable quests and reputation turn-ins
@@ -615,7 +608,7 @@ Route all secrets
 Secret
 Secrets mode is on for this one - click to leave it
 Secrets mode: %s
-Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that.
+Secrets stay out of your route unless your mode has them. Pick one, or all of them, and the route does only that.
 Shaman
 Toys, pets and mounts
 Warlock
@@ -1055,3 +1048,29 @@ This item starts the quest. How often it turns up isn't known.
 The quest can't be taken without it.
 The quest needs this reputation first.
 No hearthstone
+Fast
+Steady
+Everything
+My quests
+The quickest way up. Only quests that are worth the walk.
+Good speed, while your gear and gold keep up.
+Every quest, book and secret, zone by zone.
+Only what you pick up yourself. Questicus helps you finish it.
+Slow quests
+Only quick ones
+Only quests that are worth the walk.
+Leave out the slowest
+Take them all
+Detour for an upgrade
+Picked up on the way
+Never suggested
+Next mode
+Pick them up on the way, do them with a group.
+Run a dungeon
+Farm or grind
+Hunt for secrets
+Seasonal event
+Follow a friend
+My own route
+Undo
+how your route picks quests: /qc mode fast, steady, everything, my quests or one of your own; next = the next one

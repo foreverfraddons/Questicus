@@ -578,7 +578,7 @@ function menuItems(index)
     add(L["Skip for now"], L["Leave this area for later"], function()
       P.later["explore" .. s.area.key] = true; GD.focus = 1; P:Build()
     end)
-    add(L["No exploring in routes"], L["Completionist without the map exploration (/qc explore to turn back on)"], function()
+    add(L["No exploring in routes"], L["Your route without the map exploration (/qc explore to turn back on)"], function()
       Q.char.noExplore = true; GD.focus = 1; P:Build()
     end)
   elseif s.type == "fp" then
@@ -1137,7 +1137,7 @@ local function build()
     if frame.menu == nil or type(frame.menu) == "function" then frame.menu = false end
     local tw = frame.title:GetStringWidth()
     tw = type(tw) == "number" and not Q.Secret(tw) and tw or 90
-    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 21 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
+    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + (frame.menu and frame.mode:GetWidth() + 6 or 56) + 21 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
     local under = 30 + (Q.Hub and Q.Hub.BarH() or 0)
     GD.iconRow = row or nil
     local key = table.concat(sig) .. (row and ":" .. under or "")
@@ -1158,8 +1158,32 @@ local function build()
   -- between the title and the buttons: when the window is narrow it shortens (never runs over the title)
   -- Menu: every mode, the windows and the settings (Today.lua) - user 2026-12-22: "add menu button at the top next to the
   -- questicus name, that provides all the modes and different tasks ... and also the settings"
+  -- (between them the mode you play - Modes.lua)
+  frame.mode = T.Button(frame.bar, "", 50, 18)
+  frame.mode:SetPoint("LEFT", frame.title, "RIGHT", 6, 0)
+  frame.mode:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
+  frame.mode:SetScript("OnClick", function(self) GameTooltip:Hide(); Q.Modes.Menu(self) end)
+  function GD.ModeButton()
+    local b = frame.mode
+    local name, now = Q.Modes.Label()
+    b.tip = (now and now.text .. "\n" .. L("%s waits underneath. One button brings it back.", Q.Modes.Name()) or L("Mode: %s.", name) .. " " .. Q.Modes.Text())
+      .. "\n" .. L["Click: swap modes"]
+    b:SetText(name)
+    GD.Snug(b, 40)
+    -- (no room for the name: its first letters)
+    local tw = frame.title:GetStringWidth()
+    tw = type(tw) == "number" and not Q.Secret(tw) and tw or 75
+    local w = frame.sizing == true and frame:GetWidth() or Q.db.guide.w or WIDTH
+    if 10 + tw + 6 + b:GetWidth() + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 46 + 24 > w then b:SetText(Q.Modes.Short(name)); GD.Snug(b, 26) end
+    b.now = now ~= nil
+    b:Light()
+  end
+  -- (gold edge: something just for now lies on it)
+  function frame.mode:Light() T.SetBorderColor(self, unpack(self.now and T.c.gold or T.c.accent)); self.label:SetTextColor(unpack(T.c.text)) end
+  frame.mode.now = false
+  frame.mode:HookScript("OnLeave", function(s) s:Light() end)
   frame.menu = T.Button(frame.bar, "Menu", 50, 18)
-  frame.menu:SetPoint("LEFT", frame.title, "RIGHT", 6, 0)
+  frame.menu:SetPoint("LEFT", frame.mode, "RIGHT", 6, 0)
   frame.menu:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.menu.tip = "Everything Questicus can do, and the settings."
   frame.menu:SetScript("OnClick", function(self) GameTooltip:Hide(); if Q.Today then Q.Today.Dropdown(self) end end)
@@ -1200,21 +1224,30 @@ local function build()
   cur:SetPoint("RIGHT", -8, 0)
   -- dungeon mode: which dungeon, and the way out of it
   -- (a part of the step box, over it: where the step is drawn the bar is too - user 2026-12-24, its room was left empty)
+  -- (also what else runs just for now, and the way back after a swap - Modes.lua)
   local mb = CreateFrame("Frame", nil, cur)
   mb:SetHeight(24)
-  T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
+  mb.bg = T.RFill(mb, { 0.55, 0.3, 0.85, 0.2 })
   T.Border(mb, { 0.75, 0.45, 1, 0.9 })
   mb.icon = mb:CreateTexture(nil, "ARTWORK"); mb.icon:SetSize(14, 14); mb.icon:SetPoint("LEFT", 7, 0); T.Pic(mb.icon, Q.MEDIA .. "i_dungeon", 14)
   mb.leave = T.Button(mb, "Leave dungeon mode", 120, 18)
   mb.leave:SetPoint("RIGHT", -3, 0)
+  mb.yes = T.Button(mb, "Yes", 40, 18)
+  mb.yes:SetPoint("RIGHT", mb.leave, "LEFT", -4, 0)
+  mb.yes:SetScript("OnClick", function() GameTooltip:Hide(); Q.Modes.StillYes() end)
+  mb.yes:Hide()
+  mb.look = false
   mb:EnableMouse(true)
   mb:SetScript("OnEnter", function(s)
     GameTooltip:SetOwner(s, "ANCHOR_TOP")
-    GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. (Q.Dungeons.ModeName() or ""), 0.75, 0.55, 1)
+    local b = s.look
+    if not b then return end
+    if b.kind == "dungeon" then GameTooltip:AddLine(L["Dungeon mode"] .. ": " .. b.text, 0.75, 0.55, 1) else GameTooltip:AddLine(b.text, 1, 0.82, 0, true) end
+    if b.kind ~= "undo" then GameTooltip:AddLine(L("%s waits underneath. One button brings it back.", Q.Modes.Name()), 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
   end)
   mb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  mb.leave:SetScript("OnClick", function() Q.Dungeons.LeaveMode() end)
+  mb.leave:SetScript("OnClick", function() GameTooltip:Hide(); if mb.look then mb.look.fn() end end)
   mb.name = T.Text(mb, 12, T.c.text); mb.name:SetPoint("LEFT", mb.icon, "RIGHT", 6, 0); mb.name:SetPoint("RIGHT", mb.leave, "LEFT", -8, 0)
   mb.name:SetJustifyH("LEFT"); mb.name:SetWordWrap(false)
   mb:Hide()
@@ -1602,18 +1635,44 @@ function GD.Snug(b, least)
 end
 -- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
 -- route until you choose something. true = the menu is drawn, nothing else to draw
--- dungeon mode's bar: the whole name goes first; the button says it all where there's room, else just "Leave"
+-- what the line over the step says: { kind, text, leave = the button, long = where there's room, fn, still = asks first }; nil: no line
+function GD.ModeLine()
+  local MO = Q.Modes
+  local n = MO.Now()
+  if n then
+    local still = MO.Still() ~= nil
+    if n.strip and not still then return nil end          -- (a farm has a strip of its own)
+    local back = L("Back to %s", MO.Name())
+    return { kind = n.key, text = still and L("Still on it? %s", n.text) or n.text, leave = still and "Back" or n.leave,
+      long = still and back or n.key == "dungeon" and "Leave dungeon mode" or n.key ~= "pause" and back or nil, tip = back, fn = MO.Back, still = still }
+  end
+  if MO.UndoShown() then return { kind = "undo", text = L("Now %s. Your route is new.", MO.Name()), leave = "Undo", tip = L("Back to %s", MO.Name(MO.undo.from)), fn = MO.Undo } end
+end
+local PURPLE, SAND = { 0.75, 0.45, 1, 0.9 }, { 0.79, 0.62, 0.28, 0.9 }
+local KINDS = { dungeon = Q.MEDIA .. "i_dungeon", pause = "Interface\\Icons\\Spell_Nature_TimeStop", follow = "Interface\\Icons\\Ability_Hunter_MarkedForDeath", grind = Q.MEDIA .. "p_farm",
+  farm = Q.MEDIA .. "p_farm", secrets = "Interface\\Icons\\INV_Misc_Book_11", event = "Interface\\Icons\\INV_Misc_Gift_01", undo = Q.MEDIA .. "i_questicus" }
+-- the whole name goes first; the button says it all where there's room, else just "Leave"
 function GD.ModeBar()
   local b = frame.modebar
-  if not b:IsShown() then return end
+  local o = b.look
+  if not b:IsShown() or not o then return end
+  local c = o.kind == "dungeon" and PURPLE or SAND
+  b.bg:SetVertexColor(c[1] * 0.73, c[2] * 0.67, c[3] * 0.85, 0.2)
+  T.SetBorderColor(b, c[1], c[2], c[3], c[4])
+  T.Pic(b.icon, KINDS[o.kind], 14)
+  b.name:SetText(o.text)
+  b.yes:SetShown(o.still == true)
+  GD.Snug(b.yes, 34)
+  b.name:SetPoint("RIGHT", o.still and b.yes or b.leave, "LEFT", -8, 0)
+  local more = o.still and b.yes:GetWidth() + 4 or 0
   local measure = b.name.GetUnboundedStringWidth or b.name.GetStringWidth
   local tw = measure and measure(b.name)
   tw = type(tw) == "number" and not Q.Secret(tw) and tw or 120
-  b.leave:SetText("Leave dungeon mode")
-  b.leave.tip = "Back to your normal route"
-  GD.Snug(b.leave, 60)
-  if 27 + tw + 8 + b.leave:GetWidth() + 3 > (frame:GetWidth() or WIDTH) - 16 then
-    b.leave:SetText("Leave"); b.leave.tip = "Leave dungeon mode"
+  b.leave.tip = o.tip
+  b.leave:SetText(o.long or o.leave)
+  GD.Snug(b.leave, 44)
+  if o.long and 27 + tw + 8 + more + b.leave:GetWidth() + 3 > (frame:GetWidth() or WIDTH) - 16 then
+    b.leave:SetText(o.leave)
     GD.Snug(b.leave, 44)
   end
 end
@@ -1666,7 +1725,9 @@ function GD.Endgame(w)
   local s = not on and Q.Farm and Q.Farm.Strip() or nil
   frame.strip:SetShown(s ~= nil)
   -- dungeon mode's bar: above both
-  local dm = not on and Q.Dungeons and Q.Dungeons.ModeName() or nil
+  local line = not on and GD.ModeLine() or nil
+  frame.modebar.look = line or false
+  local dm = line and line.kind .. line.text or nil
   GD.barFor = dm
   if GD.barGone ~= dm then GD.barGone = nil end
   if GD.barGone then dm = nil end
@@ -1674,7 +1735,6 @@ function GD.Endgame(w)
   local y = 34 + barH()
   if dm then
     frame.modebar:SetPoint("TOPLEFT", frame, "TOPLEFT", 8, -y); frame.modebar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -8, -y)
-    frame.modebar.name:SetText(dm)
     GD.ModeBar()
     y = y + 30
   end
@@ -1710,26 +1770,13 @@ function GD:Refresh()
     local ps = P.prevStep
     frame.prev.text:SetText(ps and (Q.Color(T.HEX.good, L["Last step: "]) .. GD.StepText(ps, true)) or "")
   end
-  -- (dungeon mode: its bar has the name)
-  local dm = Q.char.dmode and not Q.Dungeons.ModeName() and D:Dungeon(Q.char.dmode)
-  local em = not Q.char.dmode and Q.char.emode and Q.Events and Q.Events.Name(Q.char.emode)
-  local xm = not Q.char.dmode and not em and Q.char.xmode and Q.Secrets and Q.Secrets.ModeName(Q.char.xmode)
-  -- (a narrow window: just "Secrets", the name would run under the buttons)
-  if xm and (frame:GetWidth() or WIDTH) < 360 then xm = L["Secrets"] end
-  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus") .. (dm and Q.Color(T.HEX.dim, " - " .. dm[1] .. (Q.char.dwing and (" - " .. Q.char.dwing) or "")) or "")
-    .. (em and Q.Color("7fdc5a", " - " .. em) or "") .. (xm and Q.Color("c08cff", " - " .. xm) or "") .. (Q.Grind and Q.Grind.On() and (frame:GetWidth() or WIDTH) >= 300 and Q.Color("ff9a5a", " - " .. L["Grind"]) or ""))
+  -- (what runs is on the button beside the name and in the line over the step)
+  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
+  GD.ModeButton()
   if GD.PortalSpin then GD.PortalSpin() end
   if GD.SecretsTint then GD.SecretsTint() end
   if GD.GrindTint then GD.GrindTint() end
   if GD.GearButton then GD.GearButton() end
-  -- (no room for the mode's name between the Menu button and the icons: just "Questicus")
-  local tw, icons = frame.title:GetStringWidth() or 0, 0
-  for _, e in ipairs(GD.ICONS) do if not GD.iconRow and frame[e[1]] and frame[e[1]]:IsShown() then icons = icons + 1 end end
-  if dm or em or xm or (Q.Grind and Q.Grind.On()) then
-    if not Q.Secret(tw) and tw + 10 + 6 + (frame.menu:GetWidth() or 50) + (icons + 1) * 21 + 35 > (frame:GetWidth() or WIDTH) then
-      frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
-    end
-  end
   if frame.pause then
     -- (says what a click does: "Pause" while the route runs, "Go on" while paused; sized to its label)
     local on = P.Paused()

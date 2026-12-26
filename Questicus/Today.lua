@@ -43,17 +43,17 @@ local function rebuild()
   if P.ModeChanged then P:ModeChanged() end
   if Q.Guide then Q.Guide:Refresh() end
 end
--- back to the menu: whatever runs ends
-function TD.Menu()
+-- back to the menu: whatever runs ends. later: the caller has the route made anew
+function TD.Menu(later)
   local c = Q.char
   local dm = c.dmode
-  if c.gmode and Q.Grind then Q.Grind.Stop() end
+  if c.gmode and Q.Grind then Q.Grind.Stop(nil, later) end
   c.today, c.todayDate, c.focus, c.emode, c.xmode, c.paused, c.farm = nil, nil, nil, nil, nil, nil, nil
-  if dm then P:DungeonMode(nil) end
+  if dm and later then c.dmode, c.dwing = nil, nil; Q:Send("QC_DMODE_CHANGED") elseif dm then P:DungeonMode(nil) end
   if Q.RunGuide then Q.RunGuide.Quit() end
   wipe(P.prefer)
   Q:Send("QC_XMODE_CHANGED", nil)
-  rebuild()
+  if not later then rebuild() end
   if Q.Tracker and Q.Tracker.Refresh then Q.Tracker:Refresh() end
 end
 local function day() return date and date("%Y-%m-%d") or "" end
@@ -70,7 +70,7 @@ function TD.Stop()
   rebuild()
 end
 -- "Your log" was on: the whole route again
-local function wholeRoute() if Q.char.logOnly then Q.char.logOnly, Q.prefs.unguided = nil, false end end
+local function wholeRoute() if Q.char.logOnly then Q.char.logOnly = nil; Q.Modes.Mine(false, true) end end
 -- below 60: the normal route, whatever ran before
 function TD.Normal() wholeRoute(); TD.Menu() end
 function TD.Quests()
@@ -83,16 +83,12 @@ end
 function TD.LogOnly() return Q.prefs ~= nil and not P.Paused() and Q.prefs.unguided == true and not busy() and (Q.char.today == "quests" or not TD.Level() and not asked()) end
 function TD.YourLog(on)
   if P.Syncing() then return end
-  Q.prefs.unguided = on and true or false
-  -- (switched on by this button: "Do quests" ends it)
+  -- (the mode My quests on / off - Modes.lua. Switched on by this button: "Do quests" ends it)
+  local was = Q.Modes.Cur()
+  if on then TD.Menu(true) end
+  Q.Modes.Mine(on)
+  if on and Q.Modes.Cur() == was then rebuild() end
   Q.char.logOnly = on and true or nil
-  if on then
-    TD.Menu()
-    Q.char.today, Q.char.todayDate = "quests", day()
-  end
-  Q:Print(on and L["unguided: the route only follows the quests you have"] or L["guided: the route picks up new quests again"])
-  Q:Send("QC_PREFS_CHANGED")
-  if Q.Guide then Q.Guide:Refresh() end
 end
 
 local function best()

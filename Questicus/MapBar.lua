@@ -219,7 +219,7 @@ function MB.Paint()
   local W = fold and 58 or bar.r - bar.l
   bar:SetSize(W, H)
   bar.fold.t:Turn(fold and "right" or "left")
-  local parts = { bar.icon, bar.text, bar.dist, bar.skip, bar.pause, bar.steps }
+  local parts = { bar.icon, bar.text, bar.dist, bar.skip, bar.pause, bar.steps, bar.mode }
   if fold then
     for _, f in ipairs(parts) do f:Hide() end
     for _, b in ipairs(bar.pages) do b:Hide() end
@@ -234,21 +234,30 @@ function MB.Paint()
   bar.pause:SetText(on and "Go on" or "Pause")
   bar.steps:SetText(L("%d steps", #steps))
   local dw = n.dist and wide(bar.dist, 150) or 0
-  local show = { skip = TK.CanSkip(n.step), pause = on or not (Q.Today and Q.Today.On()), steps = #steps > 1 }
+  local show = { skip = TK.CanSkip(n.step), pause = on or not (Q.Today and Q.Today.On()), steps = #steps > 1, mode = true }
   local w = { skip = fit(bar.skip, 46), pause = fit(bar.pause, 54), steps = fit(bar.steps, 60) + 14 }
+  local mname, now = Q.Modes.Label()
+  local function modeText(s) bar.mode:SetText(s); w.mode = fit(bar.mode, 30) end
+  modeText(mname)
+  bar.mode.now = now ~= nil; bar.mode:Light()
   bar.steps:SetWidth(w.steps)
   -- (from the right: the fold arrow; from the left: the Questicus button and the step's icon)
   local room = W - 26 - 66 - (dw > 0 and dw + 10 or 0)
-  for _, k in ipairs({ "skip", "pause", "steps" }) do if show[k] then room = room - w[k] - 6 end end
+  for _, k in ipairs({ "skip", "pause", "steps", "mode" }) do if show[k] then room = room - w[k] - 6 end end
+  if room < 100 then room = room + w.mode; modeText(Q.Modes.Short(mname)); room = room - w.mode end
   -- (a narrow map: the name of the step comes before Pause and the distance)
   if room < 100 and show.pause and not on then show.pause = false; room = room + w.pause + 6 end
   if room < 100 and dw > 0 then room = room + dw + 10; dw = 0 end
   local tw = wide(bar.text, max(40, room - 6))
+  -- (the buttons of the pages before a long name of the mode or the step)
+  local want = #HB.List() * (ICON + GAP) + 14
+  if tw + want > room then room = room + w.mode; modeText(Q.Modes.Short(mname)); room = room - w.mode end
+  if tw + want > room then tw = min(tw, max(170, room - want)) end
   bar.text:SetWidth(tw)
   local x = 66 + tw + 10
   bar.dist:SetShown(dw > 0)
   if dw > 0 then bar.dist:ClearAllPoints(); bar.dist:SetPoint("LEFT", x, 0); bar.dist:SetWidth(dw); x = x + dw + 10 end
-  for _, k in ipairs({ "skip", "pause", "steps" }) do
+  for _, k in ipairs({ "skip", "pause", "steps", "mode" }) do
     local b = bar[k]
     b:SetShown(show[k] and true or false)
     if show[k] then b:ClearAllPoints(); b:SetPoint("LEFT", x, 0); x = x + w[k] + 6 end
@@ -256,7 +265,9 @@ function MB.Paint()
   bar.steps.t:Turn(MB.Cfg().list and "down" or "up")
   -- the big window's pages: as many as there's room for
   local pages = HB.List()
-  local most = max(0, floor((W - 26 - x - 4) / (ICON + GAP)))
+  -- (a little smaller when they don't all fit)
+  local size = max(16, min(ICON, floor((W - 26 - x - 4) / #pages) - GAP))
+  local most = max(0, floor((W - 26 - x - 4) / (size + GAP)))
   for i, p in ipairs(pages) do
     local b = bar.pages[i]
     if not b then
@@ -272,9 +283,10 @@ function MB.Paint()
       bar.pages[i] = b
     end
     b.key = p.key
-    T.Pic(b.icon, p.icon, ICON)
+    b:SetSize(size, size)
+    T.Pic(b.icon, p.icon, size)
     b:SetShown(i <= most)
-    if i <= most then b:ClearAllPoints(); b:SetPoint("RIGHT", -26 - (min(most, #pages) - i) * (ICON + GAP), 0) end
+    if i <= most then b:ClearAllPoints(); b:SetPoint("RIGHT", -26 - (min(most, #pages) - i) * (size + GAP), 0) end
   end
   for i = #pages + 1, #bar.pages do bar.pages[i]:Hide() end
   paintList()
@@ -312,6 +324,12 @@ local function build()
   bar.skip:SetScript("OnClick", function() GD.SkipStep(); MB.Soon() end)
   bar.pause = T.Button(bar, "Pause", 54, 22)
   bar.pause:SetScript("OnClick", function() P.SetPaused(not P.Paused()); MB.Soon() end)
+  bar.mode = T.Button(bar, "", 60, 22)
+  bar.mode.now = false
+  bar.mode.tip = "Click: swap modes"
+  function bar.mode:Light() T.SetBorderColor(self, unpack(self.now and T.c.gold or T.c.accent)) end
+  bar.mode:HookScript("OnLeave", function(s) s:Light() end)
+  bar.mode:SetScript("OnClick", function(s) GameTooltip:Hide(); Q.Modes.Menu(s) end)
   bar.steps = T.Button(bar, "", 70, 22)
   bar.steps.label:ClearAllPoints(); bar.steps.label:SetPoint("LEFT", 9, 0)
   bar.steps.t = TK.Chevron(bar.steps, "up", 9); bar.steps.t:SetPoint("RIGHT", -7, 0)

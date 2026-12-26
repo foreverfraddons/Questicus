@@ -964,7 +964,7 @@ function S.Refresh()
   win.all:SetText(Q.char.xmode == "all" and L["Leave secrets mode"] or L["Route all secrets"])
   win.off:SetShown(on and Q.char.xmode ~= "all")
   win.note:SetText(on and L("Secrets mode: %s", S.ModeName(Q.char.xmode))
-    or L["Secrets stay out of your route (Completionist aside). Pick one, or all of them, and the route does only that."])
+    or L["Secrets stay out of your route unless your mode has them. Pick one, or all of them, and the route does only that."])
 end
 -- what the mouse says about a secret in the big window: its reward, its steps (done ones ticked)
 function S.TipLines(e, why, tip)
