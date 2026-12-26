@@ -2960,4 +2960,10 @@ QuesticusLocales.zhCN = {
   ["Opens %s, so Questicus sees which recipes you have."] = "打开%s，让 Questicus 看到你有哪些配方。",
   ["%s: learn %s"] = "%s：学习%s",
   ["The recipe is in your bags: use it to learn it."] = "配方在你的背包里：使用它来学会。",
+  ["No hearthstone"] = "不用炉石",
+  ["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] = "留着以后用：30 分钟内按不用炉石的最快路线走。选项 > 任务可以彻底关闭。",
+  ["Hearthstone off. Next: %s"] = "炉石已关闭。下一步：%s",
+  ["Without the hearthstone for 30 minutes. Next: %s"] = "30 分钟内不使用炉石。下一步：%s",
+  ["No flights in the route for the next 10 minutes."] = "接下来 10 分钟路线中不使用飞行。",
+  ["Flying from %s to %s would be quicker, but that flight path hasn't been seen on this character. If you have it, open the flight map in %s once and the route uses it."] = "从%s飞到%s会更快，但还没有在这个角色上看到这条飞行路线。如果你已经有了，在%s打开一次飞行地图，路线就会使用它。",
 }

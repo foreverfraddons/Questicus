@@ -1876,6 +1876,7 @@ local function failed(id) local e = QS.log[id]; return e ~= nil and e.failed == 
 -- hearths: the next step is hearthed to, from there as well as from here. On foot: P.HANDIN_WALK, when the next step is that far off at
 -- least - not when you'll be back in that town anyway, for a quest still to do. A "turnin" action or nil
 P.HANDIN_FAR, P.HANDIN_FLY, P.HANDIN_WALK = 400, 120, 60        -- (coming back for it by ship is a good 900)
+P.HANDIN_CITY = 600           -- to another continent, in the city you stand in (within 700 yd: the Undercity's Magic Quarter and back up is 430 on foot)
 local function handInFirst(st, a, first, hearths)
   local F = Q.Flight
   if not (a.point and st.pos) or a.type == "turnin" and a.point.i == st.pos.i and D.Dist(st.pos, a.point) <= 60 or xmodeOn() or st.inDungeon
@@ -1916,7 +1917,8 @@ local function handInFirst(st, a, first, hearths)
           cost = there + travel(p, a.point, lv) - direct
         end
         local on = first and P.stickKey == "turnin:" .. id
-        if cost <= most * (on and 1.5 or 1) and (on or not bt or cost < bt or cost == bt and id < best.id)
+        local lim = far and D.Dist(st.pos, p) <= 700 and P.HANDIN_CITY or most
+        if cost <= lim * (on and 1.5 or 1) and (on or not bt or cost < bt or cost == bt and id < best.id)
           and (not walk or there <= most and not backLater(p, id)) then
           best, bt = { type = "turnin", id = id, point = p, t = there, back = 0, score = 0 }, cost
           if on then break end
@@ -3132,8 +3134,7 @@ function P:Build()
   local lastLevel = st.level
   -- the hearthstone: once per route, when it's ready by then and gets you to the step faster
   local F = Q.Flight
-  local hs = Q.prefs.hearth ~= false and F and F.Hearth and not (F.noHearthUntil and (GetTime and GetTime() or 0) < F.noHearthUntil)
-    and F:Hearth()
+  local hs = F and F.Hearth and not F.HearthOff() and F:Hearth() or nil
   local hsReady = hs and F:HearthCooldown()
   local elapsed = 0
   -- pinned steps (a party member's quest by your route: "Help <name>: ..."): they come in the moment

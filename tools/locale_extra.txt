@@ -1054,3 +1054,4 @@ The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris
 This item starts the quest. How often it turns up isn't known.
 The quest can't be taken without it.
 The quest needs this reputation first.
+No hearthstone

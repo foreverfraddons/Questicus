@@ -151,7 +151,7 @@ local function pageRoute(p)
   w[4]:SetPoint("TOPLEFT", 24, -284)
   w[5] = T.Check(p, L["Dungeon quests (pick them up on the way, do them with a group)"], getter("dungeons"), setter("dungeons"))
   w[5]:SetPoint("TOPLEFT", 24, -326); w[5]:SetWidth(560)
-  w[6] = T.Check(p, L["Use my hearthstone in routes"], getter("hearth"), setter("hearth"))
+  w[6] = T.Check(p, L["Use my hearthstone in routes"], function() return not Q.Flight.HearthOff() end, function(v) Q.Flight.SetHearth(v) end)
   w[6]:SetPoint("TOPLEFT", 24, -350)
   w[8] = T.Check(p, L["Quest the zone I'm in first"], function() return pr().stayInZone ~= false end, setter("stayInZone"),
     L["The quests of the zone you're in come before moving on to the next one."])

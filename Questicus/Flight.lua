@@ -83,7 +83,8 @@ end
 
 -- ------------------------------------------------------------------ what you know
 local function known() Q.char.taxi = Q.char.taxi or {}; return Q.char.taxi end
-function F:Known(id) return Q.char and known()[id] == true end
+-- (F.assume: as if you had them all, for F.Better)
+function F:Known(id) return F.assume == true or Q.char and known()[id] == true end
 function F:SetKnown(id)
   if not id or known()[id] then return end
   known()[id] = true
@@ -91,6 +92,14 @@ function F:SetKnown(id)
   F.version = F.version + 1
   F.cache = {}
 end
+-- what EverArrow has seen on this character's flight maps (it may have been here before Questicus; it takes ours the same way)
+function F.FromEverArrow()
+  local c = rawget(_G, "EverArrowChar")
+  if not (Q.char and type(c) == "table" and c.taxiV == 2 and type(c.taxi) == "table") then return end
+  load()
+  for id, on in pairs(c.taxi) do if on == true and byId[id] then F:SetKnown(id) end end
+end
+Q:On("QC_READY", function() pcall(F.FromEverArrow) end)
 -- EverArrow keeps who was seen where, and who found nobody (its Sightings.lua): one character that found nobody takes no
 -- flight master out - several have to, and nobody may ever have seen him there (user 2026-12-23: "should not be removed
 -- unless it has been marked missing by multiple characters")
@@ -229,6 +238,21 @@ function F:Leg(a, b, speed, eager)
     end
   end
   if best and best.t < walk - (eager and 5 or 30) then return best end
+end
+
+-- a flight that would be a good minute quicker than your way from a to b, only not seen on this character's flight maps: { from, to, t }
+function F.Better(a, b, speed)
+  if not (a and b) or a.i ~= b.i then return nil end
+  a, b = { i = a.i, x = a.x, y = a.y }, { i = b.i, x = b.x, y = b.y }
+  local have = F:Leg(a, b, speed)
+  local cache = F.cache
+  a, b = { i = a.i, x = a.x, y = a.y }, { i = b.i, x = b.x, y = b.y }     -- (new points: the nearest masters are kept on them)
+  F.assume, F.cache = true, {}
+  local ok, all = pcall(F.Leg, F, a, b, speed)
+  F.assume, F.cache = nil, cache
+  if not (ok and all) or F:Known(all.from.id) and F:Known(all.to.id) then return nil end
+  if all.t > (have and have.t or all.walk) - 60 then return nil end
+  return all
 end
 
 -- ------------------------------------------------------------------ boats and zeppelins
@@ -675,6 +699,51 @@ function F:HearthCooldown()
   if not start or start == 0 or not dur then return 0 end
   return math.max(0, start + dur - (GetTime and GetTime() or 0))
 end
+-- Is it left out of the route? "off" (the switch), "now" ("No hearthstone" on its step, for half an hour - kept over a /reload), nil.
+-- One switch and one half hour with EverArrow, whose own ways hearth too: said there, it counts here (user 2026-12-25:
+-- "Add option to turn off hearthstone in routing ... then guide them the quickiest way possible without the hearthstone")
+F.NOT_NOW = 1800
+local function eaHearth()
+  local e = rawget(_G, "EverArrow")
+  return type(e) == "table" and type(rawget(e, "HearthOff")) == "function" and e or nil
+end
+local function clockNow() return time and time() or 0 end
+function F.HearthOff()
+  local t = Q.char and tonumber(Q.char.noHearth)
+  if t and t > clockNow() and t <= clockNow() + F.NOT_NOW then return "now" end
+  if Q.prefs.hearth == false then return "off" end
+  local e = eaHearth()
+  if e then local ok, w = pcall(e.HearthOff, e); if ok then return w end end
+  return nil
+end
+local telling
+local function tell(name, on)
+  local e = eaHearth()
+  if not e then return end
+  telling = true
+  pcall(e[name], e, on)
+  telling = nil
+end
+function F.SetHearth(on)
+  Q.prefs.hearth = on and true or false
+  if on and Q.char then Q.char.noHearth = nil end
+  tell("SetHearth", Q.prefs.hearth)
+end
+function F.HearthNotNow()
+  if Q.char then Q.char.noHearth = clockNow() + F.NOT_NOW end
+  tell("HearthNotNow")
+end
+-- said in EverArrow (its step card, its settings): the route is worked out again
+Q:On("QC_READY", function()
+  local e = eaHearth()
+  if not e or F.hearthHooked or type(rawget(e, "RegisterCallback")) ~= "function" then return end
+  F.hearthHooked = true
+  pcall(e.RegisterCallback, e, "HEARTH", function(what)
+    if what == "on" and Q.char then Q.char.noHearth = nil end
+    if telling or not Q.Planner then return end
+    Q.After(0, function() Q.Planner:BuildAsync() end)
+  end)
+end)
 -- the time a hearth takes: the cast and the loading screen
 F.HEARTH_T = 25
 local function setHearth(p)

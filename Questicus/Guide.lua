@@ -563,14 +563,8 @@ function menuItems(index)
       end
     end
   elseif s.type == "hearth" then
-    add(L["Don't hearth this time"], L["Leave the hearthstone out of the route for 30 minutes"], function()
-      Q.Flight.noHearthUntil = (GetTime and GetTime() or 0) + 1800
-      GD.focus = 1; P:Build()
-    end)
-    add(L["Never hearth in routes"], L["Turn the hearthstone off in the route (Options to turn back on)"], function()
-      Q.prefs.hearth = false
-      GD.focus = 1; P:Build()
-    end)
+    add(L["Don't hearth this time"], L["Leave the hearthstone out of the route for 30 minutes"], function() GD.NoHearth() end)
+    add(L["Never hearth in routes"], L["Turn the hearthstone off in the route (Options to turn back on)"], function() GD.NoHearth(true) end)
   elseif s.type == "fly" then
     add(L["Don't fly this time"], L["Run instead for the next 10 minutes"], function()
       Q.Flight.noFlyUntil = (GetTime and GetTime() or 0) + 600
@@ -757,15 +751,49 @@ end
 function GD.SkipTip(s)
   if s.run then return s.task.done and L["This is done: go on with the next step"] or L["Leave it out of this run"] end
   if s.task and s.task.grind then return L["On to the next mobs of the loop"] end
-  if s.type == "hearth" then return L["Leave the hearthstone out of the route for 30 minutes"] end
+  if s.type == "hearth" then return L["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] end
   if s.type == "fly" then return L["Run instead for the next 10 minutes"] end
   if s.task or s.type == "explore" or s.type == "fp" or s.type == "buy" then return L["Leave this for later"] end
   return L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]
+end
+-- what the button says
+function GD.SkipLabel(s)
+  if not s then return "Skip" end
+  if s.type == "hearth" then return "No hearthstone" end
+  return s.run and s.task and s.task.done and "Done" or "Skip"
+end
+-- the hearthstone stays in the bag: the quickest way without it, right away (for half an hour, or `never`)
+function GD.NoHearth(never)
+  local F = Q.Flight
+  if never then F.SetHearth(false) else F.HearthNotNow() end
+  GD.skipAt = GetTime and GetTime() or 0
+  GD.focus = 1
+  P:Build()
+  -- (what is next now, and the flight that would be quicker if it only were known)
+  local s = P.steps[1]
+  if not s or P.Idle() then return end
+  Q:Print(never and L("Hearthstone off. Next: %s", GD.StepText(s)) or L("Without the hearthstone for 30 minutes. Next: %s", GD.StepText(s)))
+  local to
+  for _, x in ipairs(P.steps) do
+    if x.type == "fly" or x.type == "boat" then break end
+    if x.point and x.type ~= "fp" and x.type ~= "explore" then to = x.point; break end
+  end
+  local here = D:PlayerPos()
+  local b = here and to and Q.prefs.flights ~= false and F.Better(here, to, P.Speed(Q.player.level))
+  if b then
+    local function short(n) return n.name:match("^(.-),") or n.name end
+    Q:Print(L("Flying from %s to %s would be quicker, but that flight path hasn't been seen on this character. If you have it, open the flight map in %s once and the route uses it.",
+      short(b.from), short(b.to), short(b.from)))
+  end
 end
 -- Skip on the step you're on (the guide's button and the big window's)
 function GD.SkipStep()
   local s = P.steps[GD.focus]
   if not GD.CanSkip(s) then return end
+  -- (a second click of the same hurry: right after "No hearthstone" the button is the next step's Skip: a flight, a quest)
+  local t = GetTime and GetTime() or 0
+  if GD.skipAt and t - GD.skipAt < 1.5 then return end
+  if s.type == "hearth" then GD.NoHearth() return end
   if s and s.run and Q.RunGuide then Q.RunGuide.Next(s); return end
   if s and s.task and s.task.grind and Q.Grind then Q.Grind.Next(); return end
   if s and s.task and s.task.farm then Q.Farm.Skip(s.task.key); GD.focus = 1; P:Build(); GD:Refresh(); return end
@@ -777,9 +805,9 @@ function GD.SkipStep()
     P:SkipQuest(s.quests[1])
   elseif s then
     -- (the way there, or something that isn't a quest: as "Skip for now" in its menu)
-    local t = GetTime and GetTime() or 0
-    if s.type == "hearth" then Q.Flight.noHearthUntil = t + 1800
-    elseif s.type == "fly" then Q.Flight.noFlyUntil = t + 600
+    if s.type == "fly" then
+      Q.Flight.noFlyUntil = t + 600
+      Q:Print(L["No flights in the route for the next 10 minutes."])
     elseif s.type == "explore" then P.later["explore" .. s.area.key] = true
     elseif s.type == "fp" then P.later["fp" .. s.node.id] = true
     elseif s.item then P.later["buy" .. s.item] = true
@@ -1920,7 +1948,7 @@ function GD:Refresh()
     cur.upItem = up and up.item or (s.type == "buy" and s.item) or nil
     if not up and cur.upItem then cur.up:SetText(L["Why it's an upgrade"]) end
     cur.upBtn:SetShown(cur.upItem ~= nil)
-    cur.skip:SetText(s.run and s.task.done and L["Done"] or L["Skip"])
+    cur.skip:SetText(GD.SkipLabel(s)); GD.Snug(cur.skip, 46)
     cur.skip.tip = GD.SkipTip(s)
     cur.skip:SetShown(GD.CanSkip(s)); cur.map:Show()
   end
@@ -1930,9 +1958,16 @@ function GD:Refresh()
     ((cur.up:GetText() or "") ~= "" and 16 or 0))
   cur:SetHeight(h + 18)
   cur.map:SetPoint("BOTTOMRIGHT", -6, 5)
+  cur.skip:ClearAllPoints()
   cur.skip:SetPoint("RIGHT", cur.map, "LEFT", -4, 0)
   local fs = steps[GD.focus]
   cur.hs:SetShown(fs ~= nil and fs.type == "hearth")
+  -- (its own two buttons: a hearth is done where you stand, there's nothing to show on the map)
+  if fs and fs.type == "hearth" then
+    GD.Snug(cur.hs, 90)
+    cur.map:Hide()
+    cur.skip:ClearAllPoints(); cur.skip:SetPoint("BOTTOMRIGHT", -6, 5)
+  end
   cur.hs:ClearAllPoints()
   cur.hs:SetPoint("RIGHT", cur.skip, "LEFT", -4, 0)
   local runStep = steps[GD.focus] and GD.DungeonOf(steps[GD.focus])

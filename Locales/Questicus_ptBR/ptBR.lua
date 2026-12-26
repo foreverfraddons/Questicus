@@ -2960,4 +2960,10 @@ QuesticusLocales.ptBR = {
   ["Opens %s, so Questicus sees which recipes you have."] = "Abre %s para que o Questicus veja quais receitas você tem.",
   ["%s: learn %s"] = "%s: aprender %s",
   ["The recipe is in your bags: use it to learn it."] = "A receita está nas suas bolsas: use-a para aprendê-la.",
+  ["No hearthstone"] = "Sem pedra",
+  ["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] = "Guarde-a para depois: o caminho mais rápido sem a sua Pedra de Regresso, por 30 minutos. Opções > Missões a desativa de vez.",
+  ["Hearthstone off. Next: %s"] = "Pedra de Regresso desativada. A seguir: %s",
+  ["Without the hearthstone for 30 minutes. Next: %s"] = "Sem a Pedra de Regresso por 30 minutos. A seguir: %s",
+  ["No flights in the route for the next 10 minutes."] = "Sem voos na rota pelos próximos 10 minutos.",
+  ["Flying from %s to %s would be quicker, but that flight path hasn't been seen on this character. If you have it, open the flight map in %s once and the route uses it."] = "Voar de %s para %s seria mais rápido, mas essa rota de voo ainda não foi vista neste personagem. Se você a tem, abra o mapa de voo em %s uma vez e a rota vai usá-la.",
 }

@@ -85,7 +85,7 @@ function TK.Dist()
   return L("%d yd", floor(d)), d
 end
 -- Skip on a step, as the guide's own button has it
-function TK.SkipLabel(s) return s and s.run and s.task and s.task.done and "Done" or "Skip" end
+function TK.SkipLabel(s) return Q.Guide.SkipLabel(s) end
 function TK.CanSkip(s) return Q.Guide.CanSkip(s) end
 -- the ring of the round button: the farm that runs, else your level; nil = nothing to show
 function TK.Part()
@@ -376,10 +376,11 @@ function TK.PaintPeek()
   peek.dist:ClearAllPoints(); peek.dist:SetPoint("TOPLEFT", 44, -y)
   y = y + (n.dist and 18 or 2)
   peek.skip:SetText(TK.SkipLabel(n.step))
+  local hearth = n.step and n.step.type == "hearth"
   local x = 44
-  for _, b in ipairs({ { peek.skip, TK.CanSkip(n.step) }, { peek.map, n.step }, { peek.open, true } }) do
+  for _, b in ipairs({ { peek.skip, TK.CanSkip(n.step) }, { peek.map, n.step and not hearth }, { peek.open, true } }) do
     b[1]:SetShown(b[2] and true or false)
-    if b[2] then b[1]:ClearAllPoints(); b[1]:SetPoint("TOPLEFT", x, -y - 2); x = x + 64 end
+    if b[2] then GD.Snug(b[1], 58); b[1]:ClearAllPoints(); b[1]:SetPoint("TOPLEFT", x, -y - 2); x = x + (b[1]:GetWidth() or 58) + 6 end
   end
   y = y + 32
   for i, r in ipairs(peek.rows) do

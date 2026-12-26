@@ -2960,4 +2960,10 @@ QuesticusLocales.koKR = {
   ["Opens %s, so Questicus sees which recipes you have."] = "%s 창을 열어 Questicus가 보유한 제조법을 확인하게 합니다.",
   ["%s: learn %s"] = "%s: %s 배우기",
   ["The recipe is in your bags: use it to learn it."] = "제조법이 가방에 있습니다: 사용해서 배우세요.",
+  ["No hearthstone"] = "귀환석 없이",
+  ["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] = "나중을 위해 아껴 두기: 30분 동안 귀환석 없이 가장 빠른 길로 안내합니다. 설정 > 퀘스트에서 완전히 끌 수 있습니다.",
+  ["Hearthstone off. Next: %s"] = "귀환석 사용 안 함. 다음: %s",
+  ["Without the hearthstone for 30 minutes. Next: %s"] = "30분 동안 귀환석 없이. 다음: %s",
+  ["No flights in the route for the next 10 minutes."] = "앞으로 10분 동안 경로에 비행이 없습니다.",
+  ["Flying from %s to %s would be quicker, but that flight path hasn't been seen on this character. If you have it, open the flight map in %s once and the route uses it."] = "%s에서 %s(으)로 비행하면 더 빠르지만, 이 캐릭터에서 그 비행 경로가 아직 확인되지 않았습니다. 이미 있다면 %s에서 비행 지도를 한 번 열어 주세요. 그러면 경로에 사용됩니다.",
 }

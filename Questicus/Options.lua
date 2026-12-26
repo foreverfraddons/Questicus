@@ -612,8 +612,8 @@ local function build()
   group(p, "Travel")
   check(p, "Use flight paths in the route", function() return Q.prefs.flights ~= false end,
     function(v) Q.prefs.flights = v; Q.Planner:Build() end, "Flies when it beats running, with the flight masters you know. Unknown ones nearby become a step.")
-  check(p, "Use my hearthstone in the route", function() return Q.prefs.hearth ~= false end,
-    function(v) Q.prefs.hearth = v; Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
+  check(p, "Use my hearthstone in the route", function() return not Q.Flight.HearthOff() end,
+    function(v) Q.Flight.SetHearth(v); Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
   group(p, "Route")
   check(p, "At level 60, ask what I want to do", function() return Q.prefs.todayMenu ~= false end,
     function(v) Q.prefs.todayMenu = v; Q:Send("QC_PREFS_CHANGED") end, "The guide shows a menu instead of a route until you choose: gear up, farm, a dungeon, quests, professions or secrets.")

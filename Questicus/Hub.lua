@@ -120,6 +120,8 @@ local function drawFoot()
   local idle = Q.Today and Q.Today.On()
   local paused = P.Paused()
   foot.skip:SetShown(not paused and Q.Guide.CanSkip(s))
+  foot.skip:SetText(Q.Guide.SkipLabel(s))
+  if s then foot.skip.tip = Q.Guide.SkipTip(s) end
   foot.pause:SetText(paused and "Go on" or "Pause")
   foot.pause:SetShown(paused or s ~= nil)
   local x = HB.W - 12

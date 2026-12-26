@@ -2960,4 +2960,10 @@ QuesticusLocales.ruRU = {
   ["Opens %s, so Questicus sees which recipes you have."] = "Открывает «%s», чтобы Questicus увидел, какие рецепты у вас есть.",
   ["%s: learn %s"] = "%s: изучить «%s»",
   ["The recipe is in your bags: use it to learn it."] = "Рецепт у вас в сумках: используйте его, чтобы изучить.",
+  ["No hearthstone"] = "Без камня",
+  ["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] = "Оставить на потом: самый быстрый путь без камня возвращения на 30 минут. Настройки > Задания отключает его совсем.",
+  ["Hearthstone off. Next: %s"] = "Камень возвращения отключён. Далее: %s",
+  ["Without the hearthstone for 30 minutes. Next: %s"] = "30 минут без камня возвращения. Далее: %s",
+  ["No flights in the route for the next 10 minutes."] = "Следующие 10 минут без перелётов в маршруте.",
+  ["Flying from %s to %s would be quicker, but that flight path hasn't been seen on this character. If you have it, open the flight map in %s once and the route uses it."] = "Перелёт из «%s» в «%s» был бы быстрее, но у этого персонажа такой путь ещё не замечен. Если он у вас есть, откройте один раз карту полётов в «%s», и маршрут будет его использовать.",
 }
