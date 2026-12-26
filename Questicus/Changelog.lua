@@ -26,6 +26,7 @@ Q.Changelog = {
       "Pause and Stop clear EverArrow too: the arrow goes and nothing leads by itself, also not the quest the game tracks. It waits until you pick something: click a quest, put a pin on the map, type /way or start a route in EyeKneed.",
     },
     fixed = {
+      "The arrow on the way to a quest you still have to pick up: it says who you're going to and to accept the quest. Before, it already listed what the quest would ask for.",
       "Profession guides: a recipe is only suggested once your skill is high enough to learn it. Heavy Leather was listed from 120, but its trainer wants 125. The skill levels of every recipe were checked, using trainers' own lists where we have them. Many Tailoring and Leatherworking recipes can now be suggested earlier.",
       "Skipping a hearthstone step could leave you walking the whole way even though you had the flight path. The route takes the flight now, and when a flight would be quicker but Questicus hasn't seen it on your character, it tells you which one.",
       "Two steps of your route at the same spot, like a hand-in and the next quest from the same NPC: the map and minimap show one icon, the first step's, and pointing at it tells you about both. On the map it has both numbers. Before, the later step's ! covered the ?.",

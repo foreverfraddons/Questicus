@@ -152,6 +152,15 @@ function A.CampWait(s)
   return { text = L["Type /sit next to the campfire and stay seated for a minute"] }
 end
 
+-- a quest to pick up: how to get there and that you take it. What it will ask for comes with the step after (user 2026-12-26, "Accept The Mindless
+-- Ones" with its kills under it: "the how should say Follow the arrow to Shadow Priest Sarvis and the objective underneath should be Accept the Quest")
+-- (tip: a portal or a dungeon's door on the way says how instead; EverArrow's bar has room for two lines)
+local function acceptLines(s, tip)
+  local out = {}
+  if s.npc and s.npc ~= "?" and not s.startItem and not tip then out[1] = L["How: "] .. L("Follow the arrow to %s", s.npc) end
+  out[#out + 1] = L["Accept the quest"]
+  return out
+end
 -- the step, for EverArrow to show: what to do, its quests, their objectives, why it's on the route
 local function stepData(s, title)
   local GD = Q.Guide
@@ -166,10 +175,10 @@ local function stepData(s, title)
   data.titles = s.titles or (s.title and { s.title }) or nil
   data.npc = s.npc ~= "?" and s.npc or nil
   local lines = {}
-  if GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
-  local port = GD.PortTip and GD.PortTip(s, GD.focus)
+  local port, inside = GD.PortTip and GD.PortTip(s, GD.focus), GD.InsideTip and GD.InsideTip(s)
+  if s.type == "accept" and not s.run then lines = acceptLines(s, port or inside)
+  elseif GD.ObjectiveLines then for _, l in ipairs(GD.ObjectiveLines(s)) do lines[#lines + 1] = plain(l) end end
   if port then table.insert(lines, 1, port) end
-  local inside = GD.InsideTip and GD.InsideTip(s)
   if inside then table.insert(lines, 1, inside) end
   data.objectives = lines
   local why = {}
