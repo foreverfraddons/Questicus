@@ -101,9 +101,62 @@ function PU:Layout()
   end
 end
 
+-- ------------------------------------------------------------------ no doubles
+-- The game writes each step forward at the top of the screen too ("Roiling Winds destroyed: 1/6", in yellow). While the cards say it, those lines
+-- stay away (user 2026-12-26: "hide any other objective popup so there isn't doubles ... I am also seeing the games objective pop up"). By the
+-- game's own switch for a kind of message (UIErrorsFrame:SetMessageTypeEnabled), which also mutes its sound. The switch is never turned back in a
+-- session (the game's own code would go on with our entry): with the cards off, Questicus writes the line itself, as the game does.
+local LINES = { "ERR_QUEST_ADD_KILL_SII", "ERR_QUEST_ADD_ITEM_SII", "ERR_QUEST_ADD_FOUND_SII", "ERR_QUEST_ADD_PLAYER_KILL_SII",
+  "ERR_QUEST_OBJECTIVE_COMPLETE_S", "ERR_QUEST_UNKNOWN_COMPLETE" }
+local hushed = {}              -- [kind of message] = true: switched off here
+local kinds                    -- those lines' numbers
+-- (do the cards show at all right now?)
+function PU.Works() return (cfg().on and Q.char and Q.char.surveyDone ~= nil and not (Q.CollectOnly and Q.CollectOnly())) and true or false end
+local function readKinds()
+  kinds = {}
+  if not GetGameMessageInfo then return end
+  local want = {}
+  for _, n in ipairs(LINES) do want[n] = true end
+  for k = 1, 8191 do
+    local ok, name = pcall(GetGameMessageInfo, k)
+    if not (ok and name) then break end
+    if want[name] then kinds[#kinds + 1] = k end
+  end
+end
+local function shown(f, k) local ok, on = pcall(f.ShouldDisplayMessageType, f, k, "\0"); return ok and on and true or false end
+function PU.Hush()
+  local f = UIErrorsFrame
+  if not PU.Works() or not (f and f.SetMessageTypeEnabled and f.ShouldDisplayMessageType) then return end
+  if not kinds then readKinds() end
+  for _, k in ipairs(kinds) do
+    -- (hidden already, by you or another addon: not ours)
+    if not hushed[k] and shown(f, k) and pcall(f.SetMessageTypeEnabled, f, k, false) then hushed[k] = true end
+  end
+end
+-- the game's line, written by us
+local function write(kind, msg)
+  local f = UIErrorsFrame
+  -- (switched on again by someone: the game wrote it)
+  if shown(f, kind) then hushed[kind] = nil return end
+  if f.GetMessagesSuppressed then local ok, off = pcall(f.GetMessagesSuppressed, f); if ok and off then return end end
+  local c = YELLOW_FONT_COLOR or { r = 1, g = 0.82, b = 0 }
+  pcall(f.AddMessage, f, msg, c.r, c.g, c.b, 1, kind)
+  local ok, _, sound = pcall(GetGameMessageInfo, kind)
+  if ok and sound and PlaySound then pcall(PlaySound, sound) end
+end
+local lastCard = -100          -- (GetTime of the newest card)
+Q:On("UI_INFO_MESSAGE", function(kind, msg)
+  if Q.Secret(kind) or not hushed[kind] then return end
+  if not PU.Works() then write(kind, msg) return end
+  -- (no card came for it - a quest taken and moved in the same moment, one that hands itself in: the line after all)
+  local at = GetTime and GetTime() or 0
+  Q.After(1.5, function() if lastCard < at - 1 then write(kind, msg) end end)
+end)
+
 -- show a card: { title, text, icon, have, need, done, complete }
 function PU:Show(o)
-  if not (cfg().on and Q.char and Q.char.surveyDone ~= nil) or (Q.CollectOnly and Q.CollectOnly()) then return end
+  if not PU.Works() then return end
+  lastCard = GetTime and GetTime() or 0
   if not anchor then buildAnchor() end
   -- the same quest + text again: update that card instead of stacking a new one
   local card
@@ -159,6 +212,7 @@ local function parseCount(text)
 end
 
 function PU:Check()
+  PU.Hush()
   local now = GetTime and GetTime() or 0
   for id, e in pairs(QS.log) do
     local s = snapshot[id]
