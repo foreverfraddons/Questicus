@@ -286,52 +286,13 @@ local function repPage(c, w, y, st, s0, lw)
   return ry, yy
 end
 
--- ------------------------------------------------------------------ Farming: mobs (grind mode)
-local function mobsPage(c, w, y)
-  local set0, g = GR.Set(), GR.On()
-  local loot = set0.goal == "loot" or (Q.player.level or 1) >= 60
-  GR.Fresh()
-  local x = 0
-  if (Q.player.level or 1) < 60 then x = x + c:Button(x, y, 0, 24, loot and L["Goal: loot"] or L["Goal: XP"], function() set0.goal = loot and "xp" or "loot"; GR.Search(); HB.Refresh() end,
-    { tip = L["XP: the most XP an hour. Loot: the most coin an hour - gold, what vendors pay for the drops, skins if you skin."] }) + 6 end
-  local NEXT = { avoid = "few", few = "any", any = "avoid" }
-  local WORD = { avoid = L["Casters: avoid"], few = L["Casters: a few"], any = L["Casters: any"] }
-  x = x + c:Button(x, y, 0, 24, WORD[set0.casters] or WORD.avoid, function() set0.casters = NEXT[set0.casters] or "few"; GR.Search(); HB.Refresh() end,
-    { tip = L["How many casters a place may have: avoid them, a few, or don't care."] }) + 6
-  if g then c:Button(x, y, 0, 24, L["Stop grinding"], function() GR.Stop(); HB.Refresh() end, { sel = true }) end
-  y = y + 32
-  local note
-  local list = GR.list or {}
-  if GR.finding then note = L["Looking for the best places..."]
-  elseif #list == 0 then note = L["No good place found for your level with these settings."]
-  elseif g then note = L("Grinding: %s", GR.MobNames(g)) .. (GR.Rate() and ("  -  " .. GR.Rate()) or "")
-  else note = L["Mobs of your level, packed close together, best place first. Click one and the arrow leads you round it."] end
-  local _, h = c:Text(0, y, w, note, 12, "dim", { wrap = true })
-  y = y + h + 10
-  for i, s in ipairs(list) do
-    local on = GR.Same(g, s)
-    local names = {}
-    for k = 1, min(3, #s.mobs) do names[k] = D:Name("c" .. s.mobs[k][1]) end
-    c:Card(0, y, w, 46, { sel = on, fn = function() if on then GR.Stop() else GR.Start(s) end HB.Soon() end, tip = function()
-      local t = { GR.ZoneOf(s), L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)) }
-      if s.danger > 0 then t[#t + 1] = L("Careful: %d elites, much higher mobs or enemy guards close by", s.danger) end
-      t[#t + 1] = on and L["You're grinding here - click to stop"] or L["Click: grind here"]
-      return t
-    end })
-    c:Text(12, y + 15, 20, tostring(i), 12, "dim")
-    c:Text(36, y + 8, w - 200, table.concat(names, ", "), 13, "gold")
-    c:Text(36, y + 26, w - 200, GR.ZoneOf(s) .. "  -  " .. (s.lo == s.hi and L("Level %s", s.lo) or L("Level %d-%d", s.lo, s.hi)) .. "  -  " .. L("%d%% casters", floor(s.casters * 100 + 0.5)) .. "  -  "
-      .. (s.go >= 1200 and L["far away"] or L("%d min away", max(1, floor(s.go / 60 + 0.5)))), 12, "dim")
-    c:Text(w - 14, y + 14, 150, loot and L("%s/h", GR.Coin(s.cph)) or L("%s XP/h", GR.Num(s.xph)), 14, "accent", { right = true })
-    y = y + 52
-  end
-  return y
-end
-local function clearFarm(st, t) return function() st.tab, st.pick = t, nil; HB.canvasTop(); HB.Refresh() end end
+-- ------------------------------------------------------------------ Farming (its mobs: HubFarm.lua)
+local function clearFarm(st, t) return function() st.tab, st.pick, st.view = t, nil, nil; HB.canvasTop(); HB.Refresh() end end
 HB.Page({ key = "farm", title = "Farming", icon = Q.MEDIA .. "p_farm", enter = function(which)
   if which == "rep" then which = nil end
   if which then HB.St("farm").tab = which end
-end, draw = function(c, w)
+  HB.St("farm").view = nil
+end, draw = function(c, w, h)
   local st = HB.St("farm")
   local lv = Q.player.level or 1
   local tab = st.tab or lv >= 55 and "reals" or "mobs"
@@ -342,7 +303,7 @@ end, draw = function(c, w)
   c:Tabs(w, 0, tabs)
   c:Text(0, 2, 300, L["Farming"], 18, "accent")
   if tab == "reals" and lv >= 55 then return realsPage(c, w, 38, st) end
-  return mobsPage(c, w, 38)
+  return HB.MobsPage(c, w, 38, st, h)
 end })
 
 -- ------------------------------------------------------------------ Professions

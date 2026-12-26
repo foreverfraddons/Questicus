@@ -872,7 +872,6 @@ Class farms
 Skip runs
 Unusual ways
 Fits me
-Best now
 Posts
 Crafting
 Auction house
@@ -1326,3 +1325,24 @@ All of them
 New quests
 Quest the zone I'm in first
 The quests of the zone you're in come before moving on to the next one.
+Beast
+Humanoid
+Undead
+Demon
+Giant
+Dragonkin
+Mechanical
+Casts from afar
+Shoots from afar
+Heals
+A few
+XP or gold
+Left XP, right gold.
+How far
+Places further away drop out.
+Casters
+How many of them may cast.
+Your time
+What it adds up to in that time.
+Save for something
+Overview

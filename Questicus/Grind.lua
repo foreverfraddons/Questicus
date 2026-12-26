@@ -51,6 +51,13 @@ function GR.Set()
   if s.goal == nil then s.goal = "xp" end              -- xp | loot
   return s
 end
+-- XP or gold: 0 = only XP, 100 = only gold (the "Tune routes" page; without it the goal says it)
+function GR.Mix()
+  if (Q.player.level or 1) >= 60 then return 100 end
+  local s = GR.Set()
+  local m = tonumber(s.mix)
+  return m and math.max(0, math.min(100, m)) or s.goal == "loot" and 100 or 0
+end
 
 -- ------------------------------------------------------------------ what a mob is worth
 -- the level below which a mob gives no XP (classic's table)
@@ -125,33 +132,68 @@ local function classify(id, n, lv)
 end
 
 -- coin a kill gives: the coin it carries + what a vendor pays for what it drops (what ForeverDB knows of) + its skin
-local lootOf
+-- partOf: the same in three parts { coin, what a vendor pays, what the auction house pays on top (prices you saw, less its 5%) }
+-- dropsOf: { item, chance per 10000, item, chance ... } of each mob
+local lootOf, partOf, dropsOf
+local newPart, newDrops         -- (a search fills its own; they count from when its places do)
+local coinUnit = 1                -- (an ordinary mob's coin: to weigh gold against XP)
+function GR.Part(id) return partOf and partOf[id] end
+function GR.Drops(id) return dropsOf and dropsOf[id] or {} end
 local function buildLoot(cands)
-  lootOf = {}
+  lootOf, newPart, newDrops = {}, {}, {}
   local db = D.db
   for id in pairs(cands) do
     local g = db.gold and db.gold[id]
     lootOf[id] = type(g) == "table" and tonumber(g[1]) or 0
+    newPart[id] = { lootOf[id], 0, 0 }
   end
   local function sell(item)
     local p = db.iprice and db.iprice[item]
     return type(p) == "table" and tonumber(p[2]) or 0
   end
+  local function add(id, item, chance, v, more)
+    local f = math.min(1, (chance or 0) / 10000)
+    local p, d = newPart[id], newDrops[id]
+    lootOf[id] = lootOf[id] + v * f
+    p[2], p[3] = p[2] + v * f, p[3] + more * f
+    if not d then d = {}; newDrops[id] = d end
+    d[#d + 1], d[#d + 2] = item, chance or 0
+  end
+  -- (more: what the auction house pays over the vendor)
+  local function more(item, v)
+    local PG = Q.ProfGuide
+    if not PG then return 0 end
+    local a, how = PG.Price(item)
+    return how == "auction" and math.max(0, a * 0.95 - v) or 0
+  end
   for item, t in pairs(db.drop or {}) do
     GR.tick()
-    local v = sell(item)
-    if v > 0 and type(t) == "table" then
-      for i = 1, #t - 1, 2 do if cands[t[i]] then lootOf[t[i]] = lootOf[t[i]] + v * math.min(1, (t[i + 1] or 0) / 10000) end end
+    if type(t) == "table" then
+      local v, m
+      for i = 1, #t - 1, 2 do
+        if cands[t[i]] then
+          if not v then v = sell(item); m = more(item, v) end
+          add(t[i], item, t[i + 1], v, m)
+        end
+      end
     end
   end
   local skins = Q.Quests and Q.Quests.Skills and Q.Quests.Skills()
   if skins and skins[393] then
     for item, t in pairs(db.skin or {}) do
       GR.tick()
-      local v = sell(item)
-      if v > 0 then for i = 1, #t - 1, 2 do if cands[t[i]] then lootOf[t[i]] = lootOf[t[i]] + v * math.min(1, (t[i + 1] or 0) / 10000) end end end
+      local v, m
+      for i = 1, #t - 1, 2 do
+        if cands[t[i]] then
+          if not v then v = sell(item); m = more(item, v) end
+          add(t[i], item, t[i + 1], v, m)
+        end
+      end
     end
   end
+  local sum, n = 0, 0
+  for _, v in pairs(lootOf) do if v > 0 then sum, n = sum + v, n + 1 end end
+  coinUnit = n > 0 and math.max(1, sum / n) or 1
 end
 
 -- ------------------------------------------------------------------ finding the places
@@ -199,7 +241,7 @@ local function key(x, y) return floor(x / CELL) * 100000 + floor(y / CELL) end
 local COUNTS = { avoid = { caster = 0.15, ranged = 0.6, healer = 0.5 }, few = { caster = 0.6, ranged = 0.85, healer = 0.8 }, any = {} }
 
 -- what the spawns around (x, y) give: { x, y, r, n, stops, xph, cph, casters (share), mobs = { {id, n}... }, lo, hi } or nil
-local function measure(grid, cx, cy, r, lv, goal, count)
+local function measure(grid, cx, cy, r, lv, mix, count)
   local pts, taken, danger = {}, {}, 0
   local reach = math.ceil(r / CELL)
   local gx, gy = floor(cx / CELL), floor(cy / CELL)
@@ -266,16 +308,53 @@ local function measure(grid, cx, cy, r, lv, goal, count)
   local rest = math.max(4, (Q.Learn and Q.Learn:Gap() or 14) - 5)
   local round = math.max(ttk + n * rest + len / RUN * 1.25, 330)
   local good = (want / n) * (1 - math.min(0.7, danger / n))
-  return { x = cx, y = cy, r = r, n = n, stops = stops, xph = xp / round * 3600, cph = coin / round * 3600, casters = casters / n,
-    danger = danger, by = by, lo = lo, hi = hi, len = len, score = (goal == "loot" and coin or xp) / round * 3600 * good }
+  -- (vx, vc: how good it is for XP and for gold, against an ordinary mob)
+  local vx, vc = xp / round * 3600 * good / (lv * 5 + 45), coin / round * 3600 * good / coinUnit
+  return { round = round, vx = vx, vc = vc, x = cx, y = cy, r = r, n = n, stops = stops, xph = xp / round * 3600, cph = coin / round * 3600, casters = casters / n,
+    danger = danger, by = by, lo = lo, hi = hi, len = len, score = (1 - mix) * vx + mix * vc }
 end
 
+-- the pool in the order your settings give it: too far away last, then those with too many casters. Returns the first `most` that fit
+function GR.Pick(most)
+  local s0, m = GR.Set(), GR.Mix() / 100
+  local far = tonumber(s0.far)
+  for _, s in ipairs(GR.pool or {}) do
+    s.score = (1 - m) * s.vx + m * s.vc
+    -- (the way there comes off the first hour)
+    s.rank = s.score * (1 - math.min(0.75, s.go / 3600))
+    -- (casters to be avoided: a place with more than a few comes after every other, however rich it is)
+    s.many = s0.casters == "avoid" and s.casters > 0.2
+    s.out = far ~= nil and s.go > far * 60 + 30
+  end
+  table.sort(GR.pool or {}, function(a, b)
+    if a.out ~= b.out then return not a.out end
+    if a.many ~= b.many then return not a.many end
+    if a.rank ~= b.rank then return a.rank > b.rank end
+    if a.x ~= b.x then return a.x < b.x end
+    return a.y < b.y
+  end)
+  local out = {}
+  for _, s in ipairs(GR.pool or {}) do if not s.out and #out < (most or 12) then out[#out + 1] = s end end
+  return out
+end
+-- a setting of the search: the places you have are put in order at once, the search itself follows when you let go
+local tuned = 0
+function GR.Tune(k, v)
+  local s = GR.Set()
+  s[k] = v
+  if k == "goal" then s.mix = nil elseif k == "mix" then s.goal = (v or 0) >= 50 and "loot" or "xp" end
+  if GR.pool then GR.list = GR.Pick() end
+  tuned = tuned + 1
+  local mine = tuned
+  Q.After(0.8, function() if tuned == mine then GR.Search() end end)
+  GR.Refresh()
+end
 -- the places for you, best first (up to `most`): Find() works at once, FindAsync(fn) in slices
 function GR.Find(most)
   local db = D.db
   if not (db and db.npc and db.spw) then return {} end
   local set0, lv = GR.Set(), Q.player.level
-  local goal = lv >= 60 and "loot" or set0.goal
+  local mix = GR.Mix() / 100
   local count = COUNTS[set0.casters] or COUNTS.avoid
   if not quests then
     local list = {}                   -- (kept once it's whole: a new search can cut this one short)
@@ -363,7 +442,7 @@ function GR.Find(most)
         used[#used + 1] = { cx, cy }
         local best
         for _, r in ipairs({ 80, 120, 170 }) do
-          local m = measure(g, cx, cy, r, lv, goal, count)
+          local m = measure(g, cx, cy, r, lv, mix, count)
           if m and (not best or m.score > best.score) then best = m end
           pause()
         end
@@ -376,26 +455,24 @@ function GR.Find(most)
             go = ok and tonumber(sec) or sqrt((here.x - cx) ^ 2 + (here.y - cy) ^ 2) / RUN
           end
           best.go = go
-          best.rank = best.score * (1 - math.min(0.75, go / 3600))
-          -- (casters to be avoided: a place with more than a few comes after every other, however rich it is)
-          best.many = set0.casters == "avoid" and best.casters > 0.2
           out[#out + 1] = best
         end
       end
     end
   end
-  table.sort(out, function(a, b)
-    if a.many ~= b.many then return not a.many end
-    return a.rank > b.rank
-  end)
-  for i = #out, (most or 12) + 1, -1 do out[i] = nil end
+  GR.pool, partOf, dropsOf = out, newPart, newDrops
+  GR.Pick()
+  for i = #out, math.max(most or 12, 40) + 1, -1 do out[i] = nil end
   for _, s in ipairs(out) do
-    s.mobs = {}
-    for id, n in pairs(s.by) do s.mobs[#s.mobs + 1] = { id, n } end
+    s.mobs, s.pay = {}, { 0, 0, 0 }
+    for id, n in pairs(s.by) do
+      s.mobs[#s.mobs + 1] = { id, n }
+      for k = 1, 3 do s.pay[k] = s.pay[k] + n * (partOf[id] and partOf[id][k] or 0) / s.round * 3600 end
+    end
     table.sort(s.mobs, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
     s.by = nil
   end
-  return out
+  return GR.Pick(most)
 end
 local driver = Q.Worker()
 GR.driver = driver
@@ -695,7 +772,7 @@ function GR.Refresh()
   local set0 = GR.Set()
   local list = GR.list or {}
   local g = GR.On()
-  local loot = set0.goal == "loot" or Q.player.level >= 60
+  local loot = GR.Mix() >= 50
   for i = 1, ROWS do
     local r, s = row(i), list[i]
     r.s = s
@@ -749,7 +826,7 @@ function GR.Show()
     win.goal.tip = "XP: the most XP an hour. Loot: the most coin an hour - gold, what vendors pay for the drops, skins if you skin."
     win.goal:SetScript("OnClick", function()
       local s = GR.Set()
-      s.goal = s.goal == "loot" and "xp" or "loot"
+      s.goal, s.mix = s.goal == "loot" and "xp" or "loot", nil
       GR.Search()
     end)
     win.casters = T.Button(win, "Casters: avoid", 130, 22)

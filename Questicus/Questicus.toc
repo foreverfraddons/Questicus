@@ -93,8 +93,10 @@ HubGear.lua
 HubSearch.lua
 ProfWheel.lua
 HubPages2.lua
+HubFarm.lua
 Feed.lua
 HubNews.lua
+HubGold.lua
 HubList.lua
 Attune.lua
 ClassNeeds.lua

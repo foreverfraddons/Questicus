@@ -118,7 +118,7 @@ local function day(d)
   if date and d == date("%Y-%m-%d") then return L["Today"] end
   return L(MONTHS[tonumber(m)] or "%d", tonumber(dd))
 end
-local function english(c, y, w) if not D.ENGLISH or (Q.Lang and Q.Lang() ~= "enUS") then c:Text(0, y, w, L["These posts are in English."], 12, "dim"); return y + 20 end return y end
+local function english(c, y, w, x) if not D.ENGLISH or (Q.Lang and Q.Lang() ~= "enUS") then c:Text(x or 0, y, w, L["These posts are in English."], 12, "dim"); return y + 20 end return y end
 
 -- ------------------------------------------------------------------ on the Today page
 function HB.BlueStrip(c, y, w)
@@ -306,66 +306,6 @@ local function postsTab(c, w, y, st)
   for _, e in ipairs(l) do yy = postRow(c, 0, yy, 262, e, e == cur, function() st.id = e.id; HB.canvasTop(); HB.Refresh() end) end
   return max(yy, post(c, 274, y, w - 274, cur))
 end
--- Best now: posts with a number that fit you, and the places Questicus works out itself, best first
-local function bestTab(c, w, y, st)
-  local l = {}
-  for _, e in ipairs(NW.Feed().eco) do
-    if farmable(e) and (st.every or fits(e)) then l[#l + 1] = { e = e, key = e.id, g = (e.gold[1] + e.gold[2]) / 2, title = e.title, sub = L["Players report"] .. ", " .. L[ECO_NAME[e.kind] or "Unusual way"] } end
-  end
-  GR.Fresh()
-  for _, s in ipairs(GR.list or {}) do
-    if #l < 40 then
-      local names = {}
-      for k = 1, min(2, #s.mobs) do names[k] = D:Name("c" .. s.mobs[k][1]) end
-      l[#l + 1] = { s = s, key = "g" .. s.i .. ":" .. floor(s.x) .. ":" .. floor(s.y), g = s.cph / 10000, title = table.concat(names, ", "), sub = GR.ZoneOf(s) .. ", " .. L["worked out, at vendor prices"] }
-    end
-  end
-  table.sort(l, function(a, b) if a.g ~= b.g then return a.g > b.g end return a.key < b.key end)
-  local bw = c:Button(0, y, 0, 22, L["Fits me"], function() st.every = nil; HB.Refresh() end, { sel = not st.every })
-  c:Button(bw + 5, y, 0, 22, L["All classes"], function() st.every = true; HB.Refresh() end, { sel = st.every })
-  y = english(c, y + 32, w)
-  if #l == 0 then c:Text(0, y, w, GR.finding and L["Looking for the best places..."] or L["Nothing here right now."], 13, "dim"); return y + 24 end
-  local cur = l[1]
-  for _, r in ipairs(l) do if r.key == st.best then cur = r end end
-  local lw, yy = 330, y
-  for i = 1, min(#l, 14) do
-    local r = l[i]
-    c:Card(0, yy, lw, 46, { sel = r == cur, fn = function() st.best = r.key; HB.canvasTop(); HB.Refresh() end, tip = { r.title } })
-    c:Icon(8, yy + 8, 30, ICONS .. (r.e and ECO_ICON[r.e.kind] or "INV_Sword_04"), true)
-    c:Text(48, yy + 8, lw - 154, r.title, 12, "gold")
-    c:Text(48, yy + 25, lw - 154, r.sub, 12, "dim")
-    c:Text(lw - 10, yy + 8, 100, r.e and goldText(r.e.gold) or GR.Coin(r.s.cph), 14, "text", { right = true })
-    c:Text(lw - 10, yy + 26, 100, r.e and L["gold/h"] or L["an hour"], 12, "dim", { right = true })
-    yy = yy + 50
-  end
-  local x, dw = lw + 12, w - lw - 12
-  local by
-  if cur.e then by = post(c, x, y, dw, cur.e)
-  else
-    local s, g = cur.s, GR.On()
-    local on = GR.Same(g, s)
-    by = y + 14
-    c:Icon(x + 14, by, 36, ICONS .. "INV_Sword_04", true)
-    c:Text(x + 62, by + 1, dw - 76, cur.title, 16, "gold")
-    c:Text(x + 62, by + 21, dw - 76, GR.ZoneOf(s) .. ", " .. (s.lo == s.hi and L("Level %s", s.lo) or L("Level %d-%d", s.lo, s.hi)), 12, "dim"); by = by + 52
-    by = by + bullet(c, x + 16, by, dw - 32, L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)))
-    by = by + bullet(c, x + 16, by, dw - 32, L("About %s an hour, killing at your usual speed", GR.Coin(s.cph)))
-    by = by + bullet(c, x + 16, by, dw - 32, L["Coins and what a vendor pays. Cloth, elements and greens can bring more in the auction house."])
-    if s.danger > 0 then by = by + bullet(c, x + 16, by, dw - 32, L("Careful: %d elites, much higher mobs or enemy guards close by", s.danger), ORANGE) end
-    c:Button(x + 14, by + 4, 0, 26, on and L["Stop grinding"] or L["Start: lead me"], function() if on then GR.Stop() else GR.Start(s) end HB.Soon() end, { sel = on }); by = by + 38
-    c:Card(x, y, dw, by - y + 6, { under = true }); by = by + 10
-  end
-  -- what was closed lately
-  local closed
-  for _, e in ipairs(NW.Feed().eco) do if e.state == "closed" and not closed then closed = e end end
-  yy = max(yy, by) + 4
-  if closed then
-    c:Card(0, yy, w, 40, { fn = function() st.tab, st.kind, st.id = "posts", "nerf", closed.id; HB.canvasTop(); HB.Refresh() end })
-    c:Text(14, yy + 13, w - 28, Q.Color("ff6152", L("Closed %s:", day(closed.date))) .. " " .. closed.title, 12, "text")
-    yy = yy + 46
-  end
-  return yy
-end
 -- Crafting: what you can make, sold in the auction house, less its materials
 -- how many one craft makes, as the game says (at least)
 local yields = {}
@@ -440,6 +380,13 @@ local function note(item, price)
   while #l > 1 and l[2][1] < d - 30 do table.remove(l, 1) end
   return l
 end
+-- how a price moved in the last week, in percent; nil: seen only once
+function NW.Change(item, price)
+  local l = type(hist()[item]) == "table" and hist()[item] or {}
+  local first
+  for _, e in ipairs(l) do if not first or e[1] <= today() - 7 then first = e end end          -- (what it was a week ago)
+  return first and first[2] > 0 and first[1] < today() and (price / first[2] - 1) * 100 or nil
+end
 local function setWatch(item, on)
   local h, l = HB.Cfg(), {}
   for _, id in ipairs(NW.Watch()) do if id ~= item then l[#l + 1] = id end end
@@ -464,6 +411,17 @@ local function bags()
   end
   return out
 end
+-- what in them is worth more in the auction house: { { id, n, p, gain }, ... } most first, and all of it together
+function NW.BagGain()
+  local l, sum = {}, 0
+  for _, e in ipairs(bags()) do
+    local p, how = PG.Price(e.id)
+    local sell = D.db.iprice and D.db.iprice[e.id] and tonumber(D.db.iprice[e.id][2]) or 0
+    if how == "auction" and p * 0.95 > sell * 1.2 then e.gain = (p * 0.95 - sell) * e.n; e.p = p; l[#l + 1] = e; sum = sum + e.gain end
+  end
+  table.sort(l, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
+  return l, sum
+end
 local function marketTab(c, w, y)
   local lw = w - 292
   c:Card(0, y, lw, 28, { fill = "bg" })
@@ -480,10 +438,9 @@ local function marketTab(c, w, y)
     c:Text(40, yy + 10, lw - 330, nm, 12, q)
     c:Text(lw - 190, yy + 10, 90, how == "auction" and PG.Coin(p) or "-", 12, "text", { right = true })
     -- the line of its prices, and the change since the oldest one of the last week
-    local first, lo, hi = nil, nil, nil
+    local lo, hi = nil, nil
     for k, e in ipairs(l) do
       if k > #l - 10 then lo, hi = min(lo or e[2], e[2]), max(hi or e[2], e[2]) end
-      if not first or e[1] <= today() - 7 then first = e end          -- (what it was a week ago)
     end
     if #l > 1 then
       local px, py
@@ -495,7 +452,7 @@ local function marketTab(c, w, y)
         px, py = a, b
       end
     end
-    local ch = first and how == "auction" and first[2] > 0 and first[1] < today() and (p / first[2] - 1) * 100
+    local ch = how == "auction" and NW.Change(id, p)
     c:Text(lw - 60, yy + 10, 60, ch and ("%+.0f%%"):format(ch) or "", 12, ch and ch >= 0 and GREEN or RED, { right = true })
     c:Button(lw - 6, yy + 6, 24, 22, "x", function() setWatch(id, false); HB.Refresh() end, { right = true, tip = L["Stop watching it"], dim = true })
     yy = yy + 38
@@ -505,13 +462,7 @@ local function marketTab(c, w, y)
   yy = yy + h + 14
   -- your bags
   local x, rw = w - 280, 280
-  local l, sum = {}, 0
-  for _, e in ipairs(bags()) do
-    local p, how = PG.Price(e.id)
-    local sell = D.db.iprice and D.db.iprice[e.id] and tonumber(D.db.iprice[e.id][2]) or 0
-    if how == "auction" and p * 0.95 > sell * 1.2 then e.gain = (p * 0.95 - sell) * e.n; e.p = p; l[#l + 1] = e; sum = sum + e.gain end
-  end
-  table.sort(l, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
+  local l, sum = NW.BagGain()
   local n = min(10, #l)
   local by = y + 12
   c:Text(x + 12, by, rw - 24, L["In your bags"], 13, "accent"); by = by + 22
@@ -529,16 +480,17 @@ local function marketTab(c, w, y)
   c:Card(x, y, rw, by - y + 8, { under = true })
   return max(yy, by + 14)
 end
-local ETABS = { { "best", "Best now" }, { "posts", "Posts" }, { "craft", "Crafting" }, { "market", "Auction house" } }
-HB.Page({ key = "eco", order = 6.5, title = "Economy", icon = ICONS .. "INV_Misc_Coin_02", enter = function() PG.Forget() end, draw = function(c, w)
+-- (for the first two tabs: HubGold.lua)
+NW.Eco = { fits = fits, farmable = farmable, english = english, note = note, goldText = goldText, crafts = crafts, day = day, icon = function(e) return ECO_ICON[e.kind] or "INV_Misc_Coin_02" end }
+local ETABS = { { "all", "Overview" }, { "save", "Save for something" }, { "posts", "Posts" }, { "craft", "Crafting" }, { "market", "Auction house" } }
+HB.Page({ key = "eco", order = 6.5, title = "Economics", icon = ICONS .. "INV_Misc_Coin_02", enter = function() PG.Forget() end, draw = function(c, w)
   local st = HB.St("eco")
-  local tab = st.tab or "best"
+  local tab = st.tab or "all"
   local tabs = {}
   for i, t in ipairs(ETABS) do tabs[i] = { L[t[2]], function() PG.Forget(); st.tab, st.id = t[1], nil; HB.canvasTop(); HB.Refresh() end, tab == t[1] } end
   c:Tabs(w, 0, tabs)
-  local y = c:Head(L["Economy"], (tab == "market" or tab == "craft") and L["Prices: your own auction house."] or L("Ways to make gold. Posts up to %s.", day(NW.Feed().date)), w)
+  local y = c:Head(L["Economics"], tab == "save" and L["Pick a goal and what you want to do for it."] or (tab == "market" or tab == "craft") and L["Prices: your own auction house."] or L("Ways to make gold. Posts up to %s.", day(NW.Feed().date)), w)
   if tab == "posts" then return postsTab(c, w, y, st) elseif tab == "craft" then return craftTab(c, w, y) elseif tab == "market" then return marketTab(c, w, y) end
-  return bestTab(c, w, y, st)
+  if tab == "save" then return HB.GoldSave(c, w, y, st) end
+  return HB.GoldOverview(c, w, y, st)
 end })
--- (you scanned: the new prices)
-Q:On("AUCTION_HOUSE_CLOSED", function() Q.After(1, function() if HB.Shown("eco") then PG.Forget(); HB.Soon() end end) end)

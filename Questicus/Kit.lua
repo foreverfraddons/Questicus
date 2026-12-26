@@ -222,8 +222,8 @@ function K:Card(x, y, w, h, o)
     f.hl = T.Glow(f, 0.06, nil, 1)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:SetScript("OnClick", click)
-    f:SetScript("OnEnter", tipOn)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f:SetScript("OnEnter", function(s) tipOn(s); if s.o and s.o.over then s.o.over() end end)
+    f:SetScript("OnLeave", function(s) GameTooltip:Hide(); if s.o and s.o.out then s.o.out() end end)
     return f
   end)
   b.o = o
@@ -238,7 +238,7 @@ function K:Card(x, y, w, h, o)
   if o.sel then b.edge:SetVertexColor(a[1], a[2], a[3], 1)
   elseif o.flat then b.edge:SetVertexColor(0, 0, 0, 0)
   else local k = o.line and col(o.line) or l; b.edge:SetVertexColor(k[1], k[2], k[3], o.line and 0.9 or T.EdgeAlpha(0.8)) end
-  local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil or o.item ~= nil
+  local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil or o.item ~= nil or o.over ~= nil
   b:EnableMouse(on)
   b.hl:SetShown(on)
   return b
@@ -363,6 +363,57 @@ function K:Input(x, y, w, h, text, fn, o)
   b:SetSize(w, h)
   if b.typing ~= true then b.was = text or ""; b:SetText(b.was); b.hint:SetShown(b.was == "") end
   return b
+end
+-- a slider from lo to hi in whole steps: get() / set(v). It stays the same frame from paint to paint, so it can be dragged while the page is drawn anew
+function K:Range(x, y, w, lo, hi, get, set)
+  local f = self:Take("range", function(c)
+    local r
+    r = T.Slider(c.body, 0, 1, 1, function() return r and r.o and r.o.get() or 0 end, function(v) if r and r.o then r.o.set(v) end end, function() return "" end, 100)
+    return r
+  end)
+  -- (new ends move the button: not a choice of yours)
+  f.o = false
+  f:SetFrameLevel(self.lv + 12); f.slider:SetFrameLevel(self.lv + 13)
+  f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  f:SetSize(w, 20); f.slider:SetSize(w, 16)
+  f.slider:SetMinMaxValues(lo, hi)
+  f.o = { get = get, set = set }
+  f.Refresh()
+  return f
+end
+-- a creature in full, turning slowly. Until the game has sent its model there is only what lies under it. NOTHING but SetCreature before the
+-- model is really there (Bosses.lua, BT.Still: touching an empty model took the game down, and a pcall doesn't help). So every creature has a
+-- frame of its own: a late "loaded" can only mean this one, and it is turned only while the game says which file it shows
+local function modelThere(m)
+  if not m.GetModelFileID then return false end
+  local ok, file = pcall(m.GetModelFileID, m)
+  return ok and not Q.Secret(file) and type(file) == "number" and file > 0
+end
+function K:Model(x, y, w, h, nid)
+  local f = self:Take("model" .. nid, function(c)
+    local m = CreateFrame("PlayerModel", nil, c.body)
+    m:EnableMouse(false)
+    m.nid, m.there, m.turn = false, false, 0
+    pcall(m.SetScript, m, "OnModelLoaded", function(s) Q.After(0, function() if s:IsVisible() and modelThere(s) then s.there = true end end) end)
+    -- (hidden before its model came: asked for again)
+    m:SetScript("OnShow", function(s)
+      if not s.nid or s.there and modelThere(s) then return end
+      s.there = false
+      pcall(s.SetCreature, s, s.nid)
+    end)
+    m:SetScript("OnUpdate", function(s, el)
+      if not s.there or not s.SetFacing then return end
+      if not modelThere(s) then s.there = false return end
+      s.turn = (s.turn + el * 0.5) % 6.2832
+      s:SetFacing(s.turn)
+    end)
+    return m
+  end)
+  f:SetFrameLevel(self.lv + 9)
+  f:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
+  f:SetSize(w, h)
+  if not f.nid then f.nid = nid; if f:IsVisible() then pcall(f.SetCreature, f, nid) end end
+  return f
 end
 -- a creature's face, round; b = { nid, icon, display, name }; o = { dead, ring = colour, back = colour behind it, mark = colour of a dot at its foot,
 -- lock = that dot is a lock, fn, right, tip }

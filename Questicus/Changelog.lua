@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Farming: the best places stand on the zone's map with their loops, beside XP, time to your next level and silver an hour. More info shows every mob of a place in 3D with its level, its spells and what it drops. Tune routes has sliders for XP or gold, distance, casters and your time, and the places line up as you drag.",
       "A new character starts like your others, fresh, or as a bank alt: there Questicus is completely off until you type /qc and turn it on. New players get a short introduction and pick the look once for all their characters.",
       "Setup as you play: instead of a long survey Questicus asks one short question when you first meet something, like a flight master, a dungeon or a choice of rewards. Nothing changes until you click, every answer has an Undo, and it never asks in a fight or a dungeon. The new Setup page (/qc setup) shows every answer and changes it. If you already use Questicus your settings stay, and you decide whether it asks at all.",
       "What you do just for now, a dungeon, a farm, secrets, an event, a friend's route or a pause, lies on top of your mode. The first line of the guide names it and has the way back. It lasts over a log-out, and the next day the guide asks whether you're still on it.",
@@ -20,7 +21,7 @@ Q.Changelog = {
       "Profession guide: a step whose recipe you haven't learned has a \"Find trainer\" button. The arrow leads you to the nearest trainer who teaches it, and once you've learned it the Craft button is there. The same for parts you can't make yet, like bolts. A recipe a vendor sells has a button to buy it.",
     },
     changed = {
-      "Economy: a place that brings less than a gold an hour shows it in silver and copper instead of 0.",
+      "Economics (was Economy): the first page shows your gold day by day, what your bags hold for the auction house, prices that moved and the best ways to make gold now, also below a gold an hour. \"Save for something\": pick a goal such as your next class skills, riding or an amount of your own, click what you want to do for it, and see how long it takes.",
       "Objective pop-ups: the game's own yellow line at the top of the screen (\"Wolf slain: 3/8\") stays away while Questicus shows its card, so you see each step once. With the pop-ups off, the game's lines are back.",
       "The icon bar beside the guide is always exactly as long as the guide, and the one that comes up on mouse-over exactly as wide. The icons spread over it and grow and shrink with it, also while you drag the guide's corner.",
       "Pause and Stop clear EverArrow too: the arrow goes and nothing leads by itself, also not the quest the game tracks. It waits until you pick something: click a quest, put a pin on the map, type /way or start a route in EyeKneed.",

@@ -139,7 +139,8 @@ function K:Line(x1, y1, x2, y2, color, alpha, thick, soft)
     l:SetThickness((thick or 2) * (soft == "band" and 1.4 or 2))
     l:SetStartPoint("TOPLEFT", self.body, x1, -y1)
     l:SetEndPoint("TOPLEFT", self.body, x2, -y2)
-    return
+    l:SetAlpha(1)
+    return l
   end
   local l = self:Take("line", function(c) return c.ink:CreateLine(nil, "ARTWORK", nil, 2) end)
   local k = T.c[color] or color
@@ -147,11 +148,15 @@ function K:Line(x1, y1, x2, y2, color, alpha, thick, soft)
   l:SetThickness(thick or 2)
   l:SetStartPoint("TOPLEFT", self.body, x1, -y1)
   l:SetEndPoint("TOPLEFT", self.body, x2, -y2)
+  l:SetAlpha(1)
+  return l
 end
+HB.MapTiles, HB.OnMap = mapTiles, onMap
 local function mapName(m)
   local i = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
   return i and i.name or nil
 end
+HB.MapName = mapName
 -- an entry of the step's own menu by its (translated) name
 local function menuFn(index, name)
   for _, e in ipairs(GD.MenuItems(index)) do if e[1] == L[name] then return e[3], e[2] end end
