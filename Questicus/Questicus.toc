@@ -104,6 +104,8 @@ HubPages3.lua
 HubMode.lua
 HubSetup.lua
 Complete.lua
+Endgame.lua
+HubEnd.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua

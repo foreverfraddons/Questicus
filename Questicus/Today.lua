@@ -103,6 +103,7 @@ local function inLog()
   return L("%d quests in your log, and the ones you haven't done yet", n)
 end
 TD.CHOICES = {
+  { key = "end", least = 55, title = "Your endgame plan", icon = "Interface\\Icons\\INV_Misc_Note_02", sub = function() return Q.End.Line() end, fn = function() Q.Hub.Show("end") end },
   { key = "gear", title = "Gear up", icon = "Interface\\Icons\\INV_Chest_Plate16", sub = best, fn = function() Q.GearGuide.Page("plan"); Q.GearGuide.Show() end },
   { key = "grind", title = "Farm or grind", icon = Q.MEDIA .. "p_farm", sub = "Mobs for gold, cloth and skins: the best loops",
     fn = function() Q.Grind.Show() end },

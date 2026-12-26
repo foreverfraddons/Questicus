@@ -290,7 +290,9 @@ function MO.Back()
   if Q.Guide then Q.Guide:Refresh() end
 end
 -- what the button says, and on a narrow guide
-function MO.Label() local n = MO.Now(); return n and n.name or MO.Name(), n end
+-- (at 60 with goals picked there is no levelling left to name: the endgame plan)
+function MO.Endgame() return (Q.player and Q.player.level or 1) >= 60 and Q.End ~= nil and Q.End.On() end
+function MO.Label() local n = MO.Now(); return n and n.name or MO.Endgame() and L["Endgame"] or MO.Name(), n end
 function MO.Short(s)
   local out, n = "", 0
   for ch in tostring(s):gmatch("[%z\1-\127\194-\244][\128-\191]*") do

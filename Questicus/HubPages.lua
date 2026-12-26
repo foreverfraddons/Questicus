@@ -29,7 +29,7 @@ HB.Page({ key = "today", title = "Today", icon = ICONS .. "INV_Misc_PocketWatch_
   local cw, ch, n = floor((w - 8) / 2), 68, 0
   local ch0 = Q.char
   for _, e in ipairs(TD.CHOICES) do
-    if not (e.key == "reals" and lv < 55) then
+    if lv >= (e.least or 0) then
       local busy = ch0.gmode or ch0.dmode or ch0.xmode or ch0.farm
       local on = e.key == "grind" and ch0.gmode or e.key == "dungeon" and ch0.dmode or e.key == "secrets" and ch0.xmode or ch0.farm and ch0.farm.kind == e.key
         or e.key == "quests" and not busy and (ch0.today == "quests" or lv < 60 and #(P.steps or {}) > 0)

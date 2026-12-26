@@ -325,6 +325,36 @@ on("BAG_UPDATE_DELAYED", function()
   if not A.Open("books") or Q.Books.Wanted() then return end
   Q.Throttle("askbooks", 5, function() if here() and A.Open("books") and Q.Books.AnyCarried() then A.Moment("books") end end)
 end)
+-- your class set's bracers, your first Real: once your bags have settled
+on("BAG_UPDATE_DELAYED", function()
+  if level() < 55 or not (A.Open("set2") or A.Open("reals")) then return end
+  Q.Throttle("askend", 6, function()
+    if not here() then return end
+    local q = Q.End.Set2()
+    local it = level() >= 58 and A.Open("set2") and q and not QS.done[q[1]] and not QS.log[q[1]] and Q.End.Bracers()
+    if it and Q.GearGuide.Have(it) then return A.Moment("set2") end
+    if A.Open("reals") and not Q.End.Has("reals") and Q.Farm.Have() > 0 then A.Moment("reals") end
+  end)
+end)
+-- a quartermaster with something for your spec
+on("MERCHANT_SHOW", function()
+  local f = frame("MerchantFrame")
+  if not f or level() < 55 or not A.Open("quarter") or not G.SpecPicked() then return end
+  local guid = UnitGUID and UnitGUID("npc")
+  local id = type(guid) == "string" and not Q.Secret(guid) and tonumber(guid:match("%-(%d+)%-%x+$"))
+  if not id then return end
+  for _, b in ipairs(Q.Farm.RepList()) do
+    if b.top > 0 and Q.Farm.ToGo(b.fac, b.need) > 0 then
+      for _, n in ipairs((D.db.repnpc and D.db.repnpc[b.fac] or {}).q or {}) do if n == id then SU.fac, SU.stand = b.fac, b.need; return A.Moment("quarter", f) end end
+    end
+  end
+end, 1)
+-- a new piece without an enchant
+on("PLAYER_EQUIPMENT_CHANGED", function(inv)
+  if level() < 60 or type(inv) ~= "number" or Q.Secret(inv) then return end
+  if Q.prefs.enchHint == true then Q.End.TellEnchant(inv)
+  elseif A.Open("enchant") and Q.End.Enchant(inv) then A.Moment("enchant") end
+end, 3)
 -- a secret you can do, close by
 local function secrets()
   if not A.Open("secrets") or Q.WantExtra("secrets") then return end
@@ -353,12 +383,24 @@ local function zone()
   end
   if near > 0 then A.Moment("zone") end
 end
+-- you stand before a raid
+local function before(area)
+  local me = D:PlayerPos()
+  if not me then return false end
+  for _, p in ipairs(D:Entrance(area) or {}) do if p.i == me.i and (D.Dist(me, p) or 1e9) < 120 then return true end end
+  return false
+end
 -- what isn't tied to a window: looked at now and then, never in a fight
 function A.Look()
   if not here() or A.Busy() then return end
   if A.Open("holiday") and not Q.prefs.seasonal and not Q.char.emode then
     if SU.Event() then return A.Moment("holiday") end
   end
+  -- (the endgame)
+  if level() >= 60 then
+    if A.Open("end60") and #Q.End.List() == 0 then return A.Moment("end60") end
+    if A.Open("raid") and not Q.GearGuide.Have(16309) and before(2159) then return A.Moment("raid") end
+  elseif level() >= 55 and A.Open("keys55") and not Q.End.Has("keys") then return A.Moment("keys55") end
   if A.Open("gather") and Q.Gather and Q.Gather.Can() and not Q.Gather.On() then
     local have = QS.Skills()
     if have and (have[182] or have[186]) then return A.Moment("gather") end
@@ -379,6 +421,11 @@ clock:SetScript("OnUpdate", function(_, el)
 end)
 on("PLAYER_ENTERING_WORLD", function()
   if Q.RunGuide.inst and A.Open("run") then A.Moment("run") end
+  -- (your second day at 60)
+  if level() >= 60 then
+    local d = date and date("%Y-%m-%d") or ""
+    if Q.char.sixty == nil then Q.char.sixty = d elseif Q.char.sixty ~= d and A.Open("daily") then A.Moment("daily") end
+  end
   A.Badge()
 end, 4)
 if WorldMapFrame and WorldMapFrame.HookScript then

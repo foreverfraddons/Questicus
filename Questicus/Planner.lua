@@ -1030,7 +1030,7 @@ local function questMeta(id)
     if p.dungeon then m.dungeon = p.dungeon; break end
   end
   if m.dungeon then
-    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id])) then return end
+    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id]) or (P.goalSet and P.goalSet[id])) then return end
     local d = D:Dungeon(m.dungeon)
     m.dungeonName = d and d[1] or L["a dungeon"]
     -- Scarlet Monastery / Dire Maul: the wing it's done in (one wing: its name; dungeon mode for a wing: that one)
@@ -1122,6 +1122,8 @@ local function leaderQ(id) return P.sync and P.sync.quests and P.sync.quests[id]
 -- quest you added yourself, no setting (escorts, dungeon quests, elites, zones off, dungeon / event mode) keeps
 -- it off the route
 local function focusQ(id) return P.focusSet and P.focusSet[id] or false end
+-- one your endgame goals need (Endgame.lua, P.goalSet): no setting keeps it off the route either, but it doesn't come before everything else
+local function goalQ(id) return P.goalSet and P.goalSet[id] or false end
 -- secrets mode is on for this build (following a leader: the leader's route, no secrets mode)
 local function xmodeOn() return Q.char ~= nil and Q.char.xmode ~= nil and P.dset ~= nil and not P.Syncing() end
 P.FocusQuest = focusQ
@@ -1129,7 +1131,7 @@ P.LeaderQuest = leaderQ
 
 function P.Excluded(id)
   if P.dset and P.dset[id] then return end          -- dungeon mode: its quests and their chains
-  if focusQ(id) then return end                      -- the quest you focused (and its chain)
+  if focusQ(id) or goalQ(id) then return end         -- the quest you focused (and its chain), your endgame goals
   if leaderQ(id) then return end                    -- the party leader's route
   if Q.char.forced and Q.char.forced[id] then return end   -- you added it yourself
   local pr = Q.prefs
@@ -1181,6 +1183,7 @@ function rawValue(id, level)
     if ok and up then v = v + math.min(1, up.pct / 25) * QS.QuestXP(level, level) * (pr.gear == "route" and 1.5 or 0.6) end
   end
   if pr.rep and info.rep then v = v + xp * 0.5 end
+  if goalQ(id) then v = v + QS.QuestXP(level, level) end          -- (your endgame goals: worth a quest more)
   -- completionist: every quest is worth doing, whatever it gives (the walk decides the order)
   if pr.style == "complete" then v = math.max(v, QS.QuestXP(level, level) * 1.2) + QS.QuestXP(level, level) * 0.6 end
   if info.class then v = v + xp * 1.5 end            -- class quests unlock spells / gear
@@ -1525,15 +1528,15 @@ end
 -- unguided mode or speed cut (a focus is your own pick)
 local function withFocus(list, st)
   local fs = P.focusSet
-  if not fs then return list end
+  if not fs and not P.goalSet then return list end
   local have = {}
   for _, id in ipairs(list) do have[id] = true end
-  for id in ordered(fs) do
+  for _, set in ipairs({ fs or {}, P.goalSet or {} }) do for id in ordered(set) do
     if not have[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
       local m = questMeta(id)
-      if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id end
+      if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id; have[id] = true end
     end
-  end
+  end end
   return list
 end
 
@@ -3121,6 +3124,9 @@ function P:Build()
   if P.focusSet and not next(P.focusSet) then P.focusSet = nil end
   -- (looked up before it was your focus: a dungeon quest with dungeon quests off was left out then)
   for id in pairs(P.focusSet or {}) do if meta[id] == false then meta[id] = nil end end
+  -- (your endgame goals: on the normal route only)
+  P.goalSet = P.dset == nil and not P.Syncing() and not P.Unguided() and Q.End and Q.End.RouteSet() or nil
+  for id in pairs(P.goalSet or {}) do if meta[id] == false then meta[id] = nil end end
   -- (level 60, something picked from the endgame list: only that quest and what it needs)
   P.focusOnly = nil
   if P.dset == nil and Q.Today and Q.Today.OnlyFocus() then
@@ -3130,6 +3136,7 @@ function P:Build()
   elseif P.dset == nil and Q.Today and Q.Today.OnlyHelp() then
     P.focusOnly, P.dset, P.vendorUps = true, {}, nil       -- (a member's quest you agreed to help with: only that)
   end
+  if P.focusOnly then P.goalSet = nil end
   local cands = withFocus(P.Unguided() and {} or effCut(candidates(st), st), st)
   local lastLevel = st.level
   -- the hearthstone: once per route, when it's ready by then and gets you to the step faster

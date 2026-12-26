@@ -40,6 +40,7 @@ local function whatOf(e)
   local q = not e.item and e.goal and QS:Info(e.goal[AT.Side()])
   return n or e.free and L["No attunement"] or q and q.title or e.what
 end
+HB.PlaceOf, HB.WhatOf = placeOf, whatOf
 -- (a boss or an item: the game's own name for it)
 local function stepTitle(t)
   if t.boss then return D:Name("c" .. t.boss) or t.title end
@@ -307,6 +308,7 @@ local function jump(st, key, hot)
 end
 
 -- ------------------------------------------------------------------ Attunements
+HB.GoQuest, HB.LeadHand = goQuest, leadHand
 HB.Page({ key = "attune", order = 5.5, title = "Attunements", icon = ICONS .. "INV_Misc_Key_13", split = 268, head = 52, enter = function(key)
   local st = HB.St("attune")
   if type(key) == "string" and AT.ByKey(key) then st.pick = key end

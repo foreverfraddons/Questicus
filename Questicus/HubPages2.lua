@@ -309,6 +309,7 @@ end })
 -- ------------------------------------------------------------------ Professions
 local PROF_ICON = { [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
   [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [393] = "INV_Misc_Pelt_Wolf_01", [356] = "Trade_Fishing", [129] = "Spell_Holy_SealOfSacrifice" }
+HB.PROF_ICON = PROF_ICON
 -- a button of the buying trip (BuyTrip.lua), as Kit draws it
 local function tripLook(b) return { tip = b[3], sel = b.kind == "strong", good = b.kind == "on", dim = b.kind == "off" } end
 -- buttons one after the other, a new line where one doesn't fit any more; returns where the last line starts, and its free x

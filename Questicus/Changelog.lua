@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     added = {
+      "Endgame, a new page from level 55 on: pick what you want to work on, first pick first. Attunements and keys, Dungeon Set 2, gear for raids, Reals, reputation, gold and professions, raids, or everything. \"Your plan\" shows what is left of each, \"Today\" puts the run that serves most of your goals on top. Before 60 the quests for your keys and Dungeon Set 2 join your route.",
       "Farming: the best places stand on the zone's map with their loops, beside XP, time to your next level and silver an hour. More info shows every mob of a place in 3D with its level, its spells and what it drops. Tune routes has sliders for XP or gold, distance, casters and your time, and the places line up as you drag.",
       "A new character starts like your others, fresh, or as a bank alt: there Questicus is completely off until you type /qc and turn it on. New players get a short introduction and pick the look once for all their characters.",
       "Setup as you play: instead of a long survey Questicus asks one short question when you first meet something, like a flight master, a dungeon or a choice of rewards. Nothing changes until you click, every answer has an Undo, and it never asks in a fight or a dungeon. The new Setup page (/qc setup) shows every answer and changes it. If you already use Questicus your settings stay, and you decide whether it asks at all.",
