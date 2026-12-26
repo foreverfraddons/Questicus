@@ -432,7 +432,7 @@ local function railButton(i)
   return b
 end
 -- (the icons always open the big window's page, whatever the guides' own commands do)
-function HB.Flip2(key) if HB.Shown(key) then HB.Hide() else HB.Show(key) end end
+function HB.Flip2(key) Q.Slide.NotePage(key); if HB.Shown(key) then HB.Hide() else HB.Show(key) end end
 -- a height you drag the guide to, close to where the side bar ends: exactly that (user 2026-12-23: "I'm trying to make it line up with the
 -- bottom of the side menu")
 function HB.Snap(h)

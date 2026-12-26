@@ -11,7 +11,8 @@ local T = Q.T
 local SL = {}
 Q.Slide = SL
 local max, min, abs = math.max, math.min, math.abs
-local GAP = 12                           -- between the guide and the window attached to it: the link is seen there
+local GAP = 12                           -- between the guide and the window attached to it
+local FAINT = 0.02                       -- a window that waits for its panel: never 0 (see settle)
 local REACH_X, REACH_Y = 45, 60          -- so far you can pull it before the link breaks
 local OUT, BACK, FADE = 0.24, 0.2, 0.1   -- seconds
 
@@ -74,7 +75,7 @@ local function ghost(key)
   T.Border(g, T.c.accent, 6)
   g.icon = g:CreateTexture(nil, "ARTWORK")
   g:Hide()
-  g.on, g.shows, g.at = false, false, false
+  g.on, g.shows, g.at, g.settled, g.landed = false, false, false, false, false
   ghosts[key] = g
   return g
 end
@@ -87,6 +88,25 @@ local function lay(g, r)
   g.icon:SetSize(s, s)
   g.icon:ClearAllPoints(); g.icon:SetPoint("CENTER")
 end
+-- A window that was hidden, shown and see-through came back without its name and the Menu button, and its icons took no click, until it was
+-- moved (user 2026-12-26). So it is moved: a pixel aside while the panel still covers it, and back with the next picture - every place in it
+-- is worked out anew.
+local function settle(key, f)
+  local p, to, tp, x, y = f:GetPoint()
+  x, y = num(x), num(y)
+  if not p or Q.Secret(p) or not x or not y or f:GetPoint(2) or f.dragging == true or f.moving == true then return end
+  to = to or UIParent
+  f:SetPoint(p, to, tp, x + 1, y)
+  local waited = false
+  run("settle" .. key, function()
+    if not waited then waited = true return true end
+    local p2, _, _, x2, y2 = f:GetPoint()
+    x2, y2 = num(x2), num(y2)
+    -- (moved by somebody meanwhile: that did it)
+    if p2 == p and x2 and y2 and abs(x2 - x - 1) < 0.01 and abs(y2 - y) < 0.01 then f:SetPoint(p, to, tp, x, y) end
+    return false
+  end)
+end
 -- stops a flight: the window it brought is seen
 function SL.Land(key)
   local g = ghosts[key]
@@ -94,7 +114,13 @@ function SL.Land(key)
   g.on = false
   g:Hide()
   jobs["fly" .. key] = nil
-  if g.shows then g.shows:SetAlpha(1); g.shows = false end
+  local w = g.shows
+  if w then
+    g.shows = false
+    w:SetAlpha(1)
+    if not g.settled and w:IsShown() then settle(key, w) end
+    if g.landed then local fn = g.landed; g.landed = false; fn() end
+  end
 end
 -- from a place to a place (or a function: a place that moves); shows = the frame that stands there then (nil: the panel vanishes into it). One that is still under way turns round
 local function fly(key, from, to, icon, shows, dur)
@@ -102,14 +128,14 @@ local function fly(key, from, to, icon, shows, dur)
   local g = ghost(key)
   if g.on then from = g.at end
   SL.Land(key)
-  g.on, g.shows = true, shows or false
+  g.on, g.shows, g.settled = true, shows or false, false
   T.Pic(g.icon, icon or (Q.MEDIA .. "i_questicus"), 32, true)
   -- (a click on the way must not land on a window you can't see yet)
   g:EnableMouse(shows ~= nil and not dur)
   g:SetAlpha(1)
   lay(g, from)
   g:Show()
-  if shows then shows:SetAlpha(0) end
+  if shows then shows:SetAlpha(FAINT) end
   local t = 0
   dur = dur or shows and OUT or BACK
   run("fly" .. key, function(el)
@@ -121,8 +147,10 @@ local function fly(key, from, to, icon, shows, dur)
     lay(g, { l = mix(from.l, to.l, e), t = mix(from.t, to.t, e), w = mix(from.w, to.w, e), h = mix(from.h, to.h, e) })
     if not shows then g:SetAlpha(1 - 0.6 * p); if p < 1 then return true end
     elseif t < dur + FADE then
-      local f = max(0, (t - dur) / FADE)
-      g:SetAlpha(1 - f); shows:SetAlpha(f)
+      -- (the panel lies over all of it now)
+      if t >= dur and not g.settled then g.settled = true; settle(key, shows) end
+      local f = max(FAINT, (t - dur) / FADE)
+      g:SetAlpha(1 - max(0, f - FAINT)); shows:SetAlpha(min(1, f))
       return true
     end
     SL.Land(key)
@@ -133,7 +161,7 @@ end
 SL.Fly = fly
 function SL.Broke(key)
   local g = key:match("^fly(.+)")
-  if g then SL.Land(g) elseif key == "drag" then SL.drag = nil elseif key == "glide" then SL.Place(Q.Hub.Frame()) end
+  if g then SL.Land(g) elseif key == "drag" then SL.drag = nil elseif key == "join" or key == "snap" or key == "flash" then SL.Unlink() elseif key == "glide" then SL.Place(Q.Hub.Frame()) end
 end
 
 -- ------------------------------------------------------------------ the guide: away and back
@@ -157,8 +185,51 @@ end
 function SL.Untucked(from)
   local g = guide()
   -- (the small thing is seen again next time)
-  if g then fly("guide", from, rect(g), Q.MEDIA .. "icon", g) end
+  if g and fly("guide", from, rect(g), Q.MEDIA .. "icon", g) then ghosts.guide.landed = function() SL.Landed(true) end end
   SL.Follow(true)
+end
+
+-- what is where, for the next time somebody says a button is gone or dead (QuesticusDB.uiDebug, never shown)
+local function spot(f)
+  local q = f and rect(f)
+  return q and ("%.0f %.0f %.0fx%.0f"):format(q.l, q.t, q.w, q.h) .. (f:IsVisible() and "" or " hidden") or "nowhere"
+end
+-- its places set again, the same ones
+local function again(f)
+  if not f or not f.GetPoint or f:GetPoint(2) then return end
+  local p, to, tp, x, y = f:GetPoint()
+  if not p or Q.Secret(p) or not to or not num(x) or not num(y) then return end
+  f:ClearAllPoints(); f:SetPoint(p, to, tp, x, y)
+end
+local function valid(f) if f and f.IsRectValid then return f:IsRectValid() and true or false end end
+-- a window has landed: the name, the Menu button and the icons of the guide are set again, seen and ready for a click
+function SL.Landed(back)
+  local g = guide()
+  if not g then return end
+  local r = Q.Hub.rail
+  local b = r and r.b and r.b[1]
+  -- (asked before anything looks at them: looking works them out)
+  local was = back and { valid(g.title), valid(g.menu), valid(b), n = 3 }
+  again(g.title); again(g.menu)
+  Q.Hub.Rail()
+  if back then Q.After(0.5, function() SL.NoteGuide(was) end) end
+end
+function SL.NoteGuide(was)
+  local g = guide()
+  if not g then return end
+  Q.db.uiDebug = Q.db.uiDebug or {}
+  local r = Q.Hub.rail
+  Q.db.uiDebug.guideBack = { t = time and time() or 0, guide = spot(g), title = spot(g.title), menu = spot(g.menu), page = spot(r and r.b and r.b[1]), was = was, name = g.title and num(g.title:GetStringWidth()), alpha = num(g:GetAlpha()) }
+end
+function SL.NotePage(key)
+  local win = Q.Hub.Frame()
+  Q.db.uiDebug = Q.db.uiDebug or {}
+  local l = Q.db.uiDebug.pages
+  if type(l) ~= "table" then l = {}; Q.db.uiDebug.pages = l end
+  l[#l + 1] = { t = time and time() or 0, key = key, open = win and win:IsShown() or false, win = spot(win), alpha = win and num(win:GetAlpha()), panel = ghosts.hub and ghosts.hub.on or false }
+  while #l > 12 do table.remove(l, 1) end
+  local e = l[#l]
+  Q.After(0.7, function() local win = Q.Hub.Frame(); e.open2, e.win2, e.alpha2 = win and win:IsShown() or false, spot(win), win and num(win:GetAlpha()) end)
 end
 
 -- ------------------------------------------------------------------ the big window: out of its button, and back into it
@@ -176,7 +247,7 @@ function SL.Button(key)
 end
 function SL.Opened(win, key)
   local p = Q.Hub.BY[key]
-  fly("hub", SL.Button(key), rect(win), p and p.icon, win)
+  if fly("hub", SL.Button(key), rect(win), p and p.icon, win) then ghosts.hub.landed = SL.Landed end
 end
 function SL.Closed(win, key)
   local at = rect(win)
@@ -255,12 +326,32 @@ function SL.Spot(win)
   local k, _, sh = size(win), screen()
   return { "TOPLEFT", at.l / k, (at.t - sh) / k }
 end
--- fixed to the guide: it goes along when the guide is moved
+-- Held by the guide: it goes along when that is moved. It never hangs on the guide's own frame (nor anything of it on the guide): a frame that
+-- does lost its place in the client when it was dragged, and what hangs on the guide is worked out with it each time.
+local held
+local function follow()
+  local win, h = Q.Hub.Frame(), SL.home
+  if not h or not win or not win:IsShown() then held:Hide() return end
+  if SL.drag or jobs.glide or jobs.settlehub or jobs.settleguide or not h:IsVisible() then return end
+  local k = num(h:GetEffectiveScale())
+  local l, t = num(h:GetLeft()), num(h:GetTop())
+  if not (k and l and t) then return end
+  l, t = l * k, t * k
+  if abs(l - held.l) < 0.2 and abs(t - held.t) < 0.2 then return end
+  held.l, held.t = l, t
+  local u = num(UIParent:GetEffectiveScale()) or 1
+  put(win, l / u + held.dx, t / u + held.dy)
+end
 local function fix(win, h, s)
-  local H, k = rect(h), size(win)
-  win:ClearAllPoints()
-  -- (a frame that hangs on the window itself can't hold it: never a window without a place)
-  if not pcall(win.SetPoint, win, "TOPLEFT", h, "TOPLEFT", (s.l - H.l) / k, (s.t - H.t) / k) then put(win, s.l, s.t) end
+  local H = rect(h)
+  local u = num(UIParent:GetEffectiveScale()) or 1
+  put(win, s.l, s.t)
+  if not held then
+    held = CreateFrame("Frame", nil, UIParent)
+    held:SetScript("OnUpdate", follow)
+  end
+  held.l, held.t, held.dx, held.dy = H.l * u, H.t * u, s.l - H.l, s.t - H.t
+  held:Show()
   local other = SL.side ~= s.side
   SL.side, SL.home, SL.waits = s.side, h, nil
   -- (the shopping list stands on the far side)
@@ -276,16 +367,17 @@ function SL.Place(win)
   SL.WireGuide()
   local h = SL.Docked() and home()
   local s = h and choose(win, h)
-  if s then fix(win, h, s); SL.Link(win) else free(win, cfg().at); SL.Unlink() end
+  SL.Unlink()
+  if s then fix(win, h, s) else free(win, cfg().at) end
 end
 -- on, but nowhere on the screen (it lost its place): back beside the guide, or in the middle
 function SL.Guard(win)
   if not win:IsShown() or not win.GetRect or win:GetRect() ~= nil then return end
   SL.drag, jobs.drag, jobs.glide = nil, nil, nil
   SL.Place(win)
-  if win:GetRect() == nil then free(win); SL.Unlink() end
+  if win:GetRect() == nil then free(win) end
 end
--- what held it is gone from the screen (another small thing stands for the guide now, or none): no link to nothing
+-- what held it is gone from the screen (another small thing stands for the guide now, or none)
 function SL.Check()
   local h = SL.home
   if not UIParent:IsVisible() then return end
@@ -297,7 +389,7 @@ function SL.Check()
     if SL.waits then SL.Moved() return end
     local s = sides(c)[2] and not UP[SL.side] and slot(win, c, SL.side) or choose(win, c)
     local at = rect(win)
-    if s and at and (abs(at.l - s.l) > 1 or abs(at.t - s.t) > 1 or UP[s.side]) then fix(win, c, s); SL.Link(win) end
+    if s and at and (abs(at.l - s.l) > 1 or abs(at.t - s.t) > 1) then fix(win, c, s) end
     return
   end
   if not h or h:IsVisible() then return end
@@ -308,8 +400,6 @@ function SL.Check()
 end
 if UIParent and UIParent.HookScript then UIParent:HookScript("OnShow", function() Q.After(0.1, function()
   SL.Check(); SL.Follow()
-  local win = Q.Hub.Frame()
-  if win and win:IsShown() and SL.home and not SL.drag and not jobs.glide then SL.Link(win) end
 end) end) end
 -- the guide moved, grew, came back: along with it; anew = the side may change
 function SL.Follow(anew)
@@ -321,9 +411,9 @@ function SL.Follow(anew)
   local s = not anew and SL.side and slot(win, h, SL.side) or choose(win, h)
   local at = rect(win)
   if not s or not at then return end
-  if SL.home == h and SL.side == s.side and abs(at.l - s.l) < 1 and abs(at.t - s.t) < 1 then SL.Link(win) return end
+  if SL.home == h and SL.side == s.side and abs(at.l - s.l) < 1 and abs(at.t - s.t) < 1 then return end
   -- (a new place after you let go of the guide: it slides there)
-  if anew and not quiet() and (abs(at.l - s.l) > 4 or abs(at.t - s.t) > 4) then SL.Glide(win, h, s) else fix(win, h, s); SL.Link(win) end
+  if anew and not quiet() and (abs(at.l - s.l) > 4 or abs(at.t - s.t) > 4) then SL.Glide(win, h, s) else fix(win, h, s) end
 end
 -- the small thing that stands for the guide is in your hand: the window waits where it is ...
 function SL.Let()
@@ -344,18 +434,19 @@ function SL.Moved()
   local h = chip()
   local s, at = h and choose(win, h), rect(win)
   if not s or not at then return end
-  if abs(at.l - s.l) > 4 or abs(at.t - s.t) > 4 then SL.Glide(win, h, s) else fix(win, h, s); SL.Link(win) end
+  if abs(at.l - s.l) > 4 or abs(at.t - s.t) > 4 then SL.Glide(win, h, s) else fix(win, h, s) end
 end
 function SL.Glide(win, h, s, done)
   local from = rect(win)
   local function there()
     fix(win, h, s)
-    if done then done() else SL.Link(win) end
+    if done then done() end
   end
   if quiet() or not from then there() return end
   -- (still flying out: it lands where it was going to be put)
   SL.Land("hub")
-  SL.Unlink()
+  -- (a link that just joined goes on)
+  if not jobs.join then SL.Unlink() end
   local t = 0
   run("glide", function(el)
     t = t + el
@@ -368,7 +459,8 @@ function SL.Glide(win, h, s, done)
   end)
 end
 
--- ------------------------------------------------------------------ the link between them
+-- ------------------------------------------------------------------ the link between them: only seen as it breaks and as it joins (user
+-- 2026-12-26: "I just want an animation to appear when its broken/reanchored")
 local link
 local ROWS = { 40, 62 }                  -- so far under the top
 local function lines(parent, n)
@@ -380,7 +472,7 @@ end
 local function build(win)
   link = CreateFrame("Frame", nil, win)
   link:SetFrameLevel((win:GetFrameLevel() or 1) + 40)
-  link:SetAllPoints(win)
+  link:SetSize(1, 1); link:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
   link:EnableMouse(false)
   link.row, link.mid = {}, false
   for i = 1, #ROWS do
@@ -395,18 +487,11 @@ local function build(win)
   link.flash = link:CreateTexture(nil, "OVERLAY")
   link.flash:SetTexture(Q.MEDIA .. "glow")
   link.flash:Hide()
-  -- where it will be put when you let go
-  link.hint = CreateFrame("Frame", nil, UIParent)
-  link.hint:SetFrameStrata("LOW")
-  link.hint:EnableMouse(false)
-  link.hint.fill = T.RFill(link.hint, { 1, 1, 1, 0.06 }, 8)
-  T.Border(link.hint, T.c.accent, 8, 2)
-  link.hint:Hide()
   link:Hide()
 end
 function SL.Unlink()
   jobs.join, jobs.snap = nil, nil
-  if link then link:Hide(); link.hint:Hide(); link.flash:Hide() end
+  if link then link:Hide(); link.flash:Hide() end
 end
 -- the two ends of a row, in the screen's units: at the guide, at the window; nil: there is no gap to bridge
 local function ends(win, h, side, down)
@@ -441,6 +526,11 @@ local function paint(win, h, side, p, pull, alpha)
     local r = link.row[i]
     local from, to, gap = ends(win, h, side, down)
     local on = from ~= nil and gap > 3
+    -- (also when it is pulled over the guide and there is no gap to draw in: the flash is where they meet)
+    if i == 1 and from then
+      local off = (ROWS[2] - ROWS[1]) / 2
+      link.mid = { (from[1] + to[1]) / 2 + (UP[side] and off or 0), (from[2] + to[2]) / 2 - (UP[side] and 0 or off) }
+    end
     if on then
       any = true
       local m1 = { mix(from[1], to[1], p / 2), mix(from[2], to[2], p / 2) }
@@ -452,34 +542,10 @@ local function paint(win, h, side, p, pull, alpha)
         d:ClearAllPoints(); d:SetPoint("CENTER", UIParent, "BOTTOMLEFT", e[1] / size(link), e[2] / size(link))
         d:SetVertexColor(c[1], c[2], c[3], alpha); d:Show()
       end
-      local off = (ROWS[2] - ROWS[1]) / 2
-      if i == 1 then link.mid = { (from[1] + to[1]) / 2 + (UP[side] and off or 0), (from[2] + to[2]) / 2 - (UP[side] and 0 or off) } end
     else for _, l in ipairs({ r.a, r.b, r.da, r.db, r.knob[1], r.knob[2] }) do l:Hide() end end
   end
   link:SetShown(any == true)
   return any == true
-end
--- joined, at rest: fixed to both frames, so it goes along when the guide is dragged
-function SL.Link(win)
-  local h, side = SL.home, SL.side
-  if not (h and side and h:IsVisible()) or jobs.join then return end
-  jobs.snap = nil
-  if not paint(win, h, side, 1, 0, 1) then return end
-  link.hint:Hide(); link.flash:Hide()
-  -- (under or over a tab: that one only moves in your hand, and the link is drawn anew then)
-  if UP[side] then return end
-  local n = outer(h, side)
-  local H, N = rect(h), rect(n)
-  local k = side == "right" and { "TOPRIGHT", "TOPLEFT" } or { "TOPLEFT", "TOPRIGHT" }
-  for i, down in ipairs(ROWS) do
-    local r = link.row[i]
-    local y1, y2 = (H.t - min(down, max(8, H.h - 10)) - N.t) / size(link), -down / size(link)
-    -- (one line is enough now)
-    r.b:Hide(); r.db:Hide()
-    for _, l in ipairs({ r.a, r.da }) do l:SetStartPoint(k[1], n, 0, y1); l:SetEndPoint(k[2], win, 0, y2) end
-    r.knob[1]:ClearAllPoints(); r.knob[1]:SetPoint("CENTER", n, k[1], 0, y1)
-    r.knob[2]:ClearAllPoints(); r.knob[2]:SetPoint("CENTER", win, k[2], 0, y2)
-  end
 end
 local function flash(c, wide)
   if quiet() or not (link and link.mid) then return end
@@ -500,8 +566,8 @@ end
 -- it snaps: both halves spring back
 local function snap(win, h, side)
   jobs.join = nil
-  link.hint:Hide()
-  if quiet() then link:Hide() return end
+  if quiet() then SL.Unlink() return end
+  paint(win, h, side, 0.8, 1, 1)
   flash(T.c.bad, 90)
   local t = 0
   run("snap", function(el)
@@ -514,19 +580,20 @@ local function snap(win, h, side)
     return true
   end)
 end
--- it joins: both halves reach for each other
-local function join(win, h, side, after)
+-- it joins: both halves reach for each other, a flash, and it fades away
+local function join(win, h, side)
   jobs.snap = nil
-  if quiet() then if after then after() end return end
-  local t = 0
+  if quiet() then return end
+  local t, met = 0, false
   run("join", function(el)
     t = t + el
-    local p = min(1, t / 0.16)
-    paint(win, h, side, ease(p), 0, 1)
-    if p < 1 then return true end
-    jobs.join = nil
-    if after then after() end
-    flash(T.c.good, 70)
+    local p = min(1, t / 0.18)
+    local a = t < 0.34 and 1 or max(0, 1 - (t - 0.34) / 0.26)
+    paint(win, h, side, ease(p), 0, a)
+    if link then link:Show() end
+    if p >= 1 and not met then met = true; flash(T.c.good, 70) end
+    if a > 0 then return true end
+    SL.Unlink()
     return false
   end)
 end
@@ -562,15 +629,7 @@ local function effects(win, d)
   elseif not d.on and far < 0.8 then
     d.on, d.loose, d.side, d.h = true, false, s.side, h
     join(win, h, s.side)
-  elseif d.on then
-    d.side, d.h = s.side, h
-    if not jobs.join then paint(win, h, s.side, 1, min(1, far), 1) end
-  end
-  if link then
-    local hint = link.hint
-    hint:SetShown(d.on and far > 0.12)
-    if d.on then hint:ClearAllPoints(); hint:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", s.l, s.t); hint:SetSize(s.w, s.h) end
-  end
+  elseif d.on then d.side, d.h = s.side, h end
 end
 local function mouse()
   local k = num(UIParent:GetEffectiveScale()) or 1
@@ -607,7 +666,8 @@ local function drop(win, late)
     cfg().dock = nil
     if not UP[s.side] then cfg().dockSide = s.side end
     local was = d.on
-    SL.Glide(win, h, s, function() if was then SL.Link(win); if link and link:IsShown() then flash(T.c.good, 70) end else join(win, h, s.side, function() SL.Link(win) end) end end)
+    -- (joined while it was in your hand: you saw it then)
+    SL.Glide(win, h, s, function() if not was then join(win, h, s.side) end end)
   else
     local to = rect(win)
     local moved = to and max(abs(to.l - d.from.l) / REACH_X, abs(to.t - d.from.t) / REACH_Y) or 1
@@ -617,7 +677,7 @@ local function drop(win, late)
       if not d.loose or h then cfg().dock = false end
     end
     SL.side, SL.home = nil, nil
-    if d.on and link then snap(win, d.h, d.side) elseif not jobs.snap then SL.Unlink() end
+    if d.on and d.h then snap(win, d.h, d.side) elseif not jobs.snap then SL.Unlink() end
   end
   -- (the switch in the options says it)
   Q.Hub.Soon()
