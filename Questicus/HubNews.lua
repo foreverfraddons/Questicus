@@ -361,7 +361,7 @@ local function craftTab(c, w, y)
   end
   return y
 end
--- Auction house: the things you watch, the price now and how it moved; what your bags hold worth more there
+-- The things you watch, how their price moved, and what your bags hold worth more in the auction house (shown by HubGold.lua and HubMarket.lua)
 NW.WATCH = { 7080, 7082, 7076, 12363, 13463, 13468, 14047, 8170, 15417, 12360 }
 local function hist()
   local h = HB.Cfg()
@@ -423,75 +423,18 @@ function NW.BagGain()
   table.sort(l, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.id < b.id end)
   return l, sum
 end
-local function marketTab(c, w, y)
-  local lw = w - 292
-  c:Card(0, y, lw, 28, { fill = "bg" })
-  c:Text(12, y + 8, 200, L["Item"], 12, "dim"); c:Text(lw - 190, y + 8, 90, L["Price"], 12, "dim", { right = true }); c:Text(lw - 100, y + 8, 80, L["Change"], 12, "dim", { right = true })
-  local yy, any = y + 32, false
-  for _, id in ipairs(NW.Watch()) do
-    local nm, icon, q, there = K.ItemLook(id)
-    if not there then HB.loading = true end
-    local p, how = PG.Price(id)
-    local l = how == "auction" and note(id, p) or type(hist()[id]) == "table" and hist()[id] or {}
-    if how == "auction" then any = true end
-    c:Card(0, yy, lw, 34, { item = id })
-    c:Icon(8, yy + 6, 22, icon, q)
-    c:Text(40, yy + 10, lw - 330, nm, 12, q)
-    c:Text(lw - 190, yy + 10, 90, how == "auction" and PG.Coin(p) or "-", 12, "text", { right = true })
-    -- the line of its prices, and the change since the oldest one of the last week
-    local lo, hi = nil, nil
-    for k, e in ipairs(l) do
-      if k > #l - 10 then lo, hi = min(lo or e[2], e[2]), max(hi or e[2], e[2]) end
-    end
-    if #l > 1 then
-      local px, py
-      local n = min(#l, 10)
-      for k = 1, n do
-        local e = l[#l - n + k]
-        local a, b = lw - 180 + (k - 1) * 40 / max(1, n - 1), yy + 25 - ((hi and lo and hi > lo) and max(0, min(1, (e[2] - lo) / (hi - lo))) or 0.5) * 16
-        if px then c:Line(px, py, a, b, l[#l][2] >= l[#l - n + 1][2] and GREEN or RED, 1, 1.5, "thin") end
-        px, py = a, b
-      end
-    end
-    local ch = how == "auction" and NW.Change(id, p)
-    c:Text(lw - 60, yy + 10, 60, ch and ("%+.0f%%"):format(ch) or "", 12, ch and ch >= 0 and GREEN or RED, { right = true })
-    c:Button(lw - 6, yy + 6, 24, 22, "x", function() setWatch(id, false); HB.Refresh() end, { right = true, tip = L["Stop watching it"], dim = true })
-    yy = yy + 38
-  end
-  local _, h = c:Text(0, yy + 4, lw, any and L["Your own auction house, as you last saw it (EyeKneed or Auctionator). The change is over the last week."]
-    or L["No prices yet: scan the auction house with EyeKneed or Auctionator."], 12, "dim", { wrap = true })
-  yy = yy + h + 14
-  -- your bags
-  local x, rw = w - 280, 280
-  local l, sum = NW.BagGain()
-  local n = min(10, #l)
-  local by = y + 12
-  c:Text(x + 12, by, rw - 24, L["In your bags"], 13, "accent"); by = by + 22
-  local _, bh = c:Text(x + 12, by, rw - 24, #l > 0 and L("Worth %s more in the auction house than at a vendor.", PG.Coin(sum)) or L["Nothing in them is worth more in the auction house, as far as you've seen prices."], 12, "dim", { wrap = true })
-  by = by + bh + 8
-  for i = 1, n do
-    local e = l[i]
-    local nm, icon, q = K.ItemLook(e.id)
-    c:Card(x + 5, by, rw - 10, 30, { flat = true, item = e.id, fn = function() setWatch(e.id, true); HB.Refresh() end, tip = { L["Click: watch its price"] } })
-    c:Icon(x + 12, by + 5, 20, icon, q)
-    c:Text(x + 40, by + 9, rw - 130, (e.n > 1 and e.n .. "x " or "") .. nm, 12, q)
-    c:Text(x + rw - 12, by + 9, 80, "+" .. PG.Coin(e.gain), 12, GREEN, { right = true })
-    by = by + 32
-  end
-  c:Card(x, y, rw, by - y + 8, { under = true })
-  return max(yy, by + 14)
-end
+NW.SetWatch = setWatch
 -- (for the first two tabs: HubGold.lua)
 NW.Eco = { fits = fits, farmable = farmable, english = english, note = note, goldText = goldText, crafts = crafts, day = day, icon = function(e) return ECO_ICON[e.kind] or "INV_Misc_Coin_02" end }
-local ETABS = { { "all", "Overview" }, { "save", "Save for something" }, { "posts", "Posts" }, { "craft", "Crafting" }, { "market", "Auction house" } }
+local ETABS = { { "all", "Overview" }, { "save", "Save for something" }, { "posts", "Posts" }, { "craft", "Crafting" }, { "market", "Auction house" }, { "desk", "Trading desk" } }
 HB.Page({ key = "eco", order = 6.5, title = "Economics", icon = ICONS .. "INV_Misc_Coin_02", enter = function() PG.Forget() end, draw = function(c, w)
   local st = HB.St("eco")
   local tab = st.tab or "all"
   local tabs = {}
   for i, t in ipairs(ETABS) do tabs[i] = { L[t[2]], function() PG.Forget(); st.tab, st.id, st.book = t[1], nil, nil; HB.canvasTop(); HB.Refresh() end, tab == t[1] } end
   c:Tabs(w, 0, tabs)
-  local y = c:Head(L["Economics"], tab == "save" and L["Pick a goal and what you want to do for it."] or (tab == "market" or tab == "craft") and L["Prices: your own auction house."] or L("Ways to make gold. Posts up to %s.", day(NW.Feed().date)), w)
-  if tab == "posts" then return postsTab(c, w, y, st) elseif tab == "craft" then return craftTab(c, w, y) elseif tab == "market" then return marketTab(c, w, y) end
+  local y = c:Head(L["Economics"], tab == "save" and L["Pick a goal and what you want to do for it."] or (tab == "market" or tab == "craft") and L["Prices: your own auction house."] or tab == "desk" and L["What to do with your gold today, and the way to do it."] or L("Ways to make gold. Posts up to %s.", day(NW.Feed().date)), w)
+  if tab == "posts" then return postsTab(c, w, y, st) elseif tab == "craft" then return craftTab(c, w, y) elseif tab == "market" then return Q.MarketPage.Draw(c, w, y, st) elseif tab == "desk" then return Q.DeskPage.Draw(c, w, y, st) end
   if tab == "save" then return HB.GoldSave(c, w, y, st) end
   return HB.GoldOverview(c, w, y, st)
 end })

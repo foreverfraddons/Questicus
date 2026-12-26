@@ -81,7 +81,7 @@ function E.Ways()
   local b = bagGain()
   if #b[1] > 0 then
     once[1] = { key = "bags", kind = "sell", icon = ICONS .. "INV_Misc_Bag_08", title = L["Sell what is in your bags"], sub = #b[1] == 1 and L["1 thing worth more than a vendor pays"] or L("%d things worth more than a vendor pays", #b[1]),
-      text = L["In the auction house. This is what it brings more than a vendor."], coin = 0, vendor = 0, auction = b[2], once = true, word = L["Show my list"], go = function() HB.St("eco").tab = "market"; HB.canvasTop() end }
+      text = L["In the auction house. This is what it brings more than a vendor."], coin = 0, vendor = 0, auction = b[2], once = true, word = L["Show my list"], go = function() local st = HB.St("eco"); st.tab, st.mview, st.moff = "market", "bags", 0; HB.canvasTop() end }
   end
   local q = logMoney()
   if q[1] > 0 then
@@ -200,11 +200,11 @@ function HB.GoldOverview(c, w, y, st)
   local rows = {}
   for i, e in ipairs(b[1]) do rows[i] = { e.id, e.n, "+" .. PG.Coin(e.gain) } end
   lineTile(c, tw + 12, y, tw, H, L["In your bags"], #rows > 0 and L("%s more", PG.Coin(b[2])) or "", #rows > 0 and L["Sell these in the auction house, not to a vendor."] or L["Nothing in them is worth more in the auction house, as far as you've seen prices."], rows,
-    function() st.tab = "market"; HB.canvasTop(); HB.Refresh() end)
+    function() st.tab, st.mview, st.moff = "market", "bags", 0; HB.canvasTop(); HB.Refresh() end)
   rows = {}
   for i, m in ipairs(moves()) do local ch = m[3]; rows[i] = { m[1], 1, ch and ("%+.0f%%"):format(ch) or "", PG.Coin(m[2]), ch and ch < 0 and RED or GREEN } end
   lineTile(c, 2 * (tw + 12), y, w - 2 * (tw + 12), H, L["Prices that moved"], #rows > 0 and L["this week"] or "", #rows > 0 and L["From your own auction house scans."] or L["No prices yet: scan the auction house with EyeKneed or Auctionator."], rows,
-    function() st.tab = "market"; HB.canvasTop(); HB.Refresh() end)
+    function() st.tab, st.mview, st.moff = "market", "watch", 0; HB.canvasTop(); HB.Refresh() end)
   y = y + H + 14
   -- the best ways, and the one you clicked
   local rw = 250

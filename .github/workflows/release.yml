@@ -123,6 +123,21 @@ jobs:
           git tag -f "${{ steps.ver.outputs.tag }}"
           git ls-files Questicus/Media/Textures | wc -l
 
+      # The auction house pages' prices (Questicus/MarketData.lua), fresh from forever-db's economy history. Not there or
+      # not sound: the snapshot of the repository stays. Like the map art, this commit is never pushed.
+      - name: Newest auction house prices
+        if: steps.check.outputs.go == 'true'
+        run: |
+          cp Questicus/MarketData.lua /tmp/MarketData.lua
+          if python3 tools/market.py build && python3 tools/market.py check && luac5.1 -p Questicus/MarketData.lua; then
+            git add -f Questicus/MarketData.lua
+            git commit -qm "Auction house prices - packaging only" || true
+            git tag -f "${{ steps.ver.outputs.tag }}"
+          else
+            echo "::warning::No new auction house prices - the ones in the repository are used."
+            cp /tmp/MarketData.lua Questicus/MarketData.lua
+          fi
+
       # EverArrow ships inside Questicus' download (Questicus.toc requires it): the newest EverArrow from its
       # repository's main branch, every Questicus release (an addon of its own: Interface\AddOns\EverArrow).
       - name: Add EverArrow

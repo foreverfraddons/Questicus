@@ -19,6 +19,7 @@ jobs:
           bad=0
           python3 tools/changelog.py check || bad=1
           python3 tools/feed.py check || bad=1
+          python3 tools/market.py check || bad=1
           while IFS= read -r -d '' f; do luac5.1 -p "$f" || bad=1; done < <(find Questicus -name '*.lua' -print0)
           exit $bad
 

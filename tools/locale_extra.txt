@@ -1474,3 +1474,24 @@ Something else
 Trade
 7 days
 30 days
+Sell now
+Good price to sell
+Leave it, too many on sale
+Still falling, wait
+Steady, sell any day
+Nothing to do
+To do
+Rising
+Falling
+Steady
+Moves a bit
+Wild
+Biggest
+Watched
+Buy low, sell later
+Buy out and relist
+Leave alone
+Buy
+Sell
+Buy out
+Seen some days ago

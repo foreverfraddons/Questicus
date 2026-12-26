@@ -112,6 +112,7 @@ function LE.Add(kind, v, what, name)
     local side = v > 0 and d.i or d.o
     side[kind] = (tonumber(side[kind]) or 0) + math.abs(v)
   end
+  if kind == "ah" and what == "Sold" and v > 0 then Q:Send("QC_AH_SOLD", name, v, LE.sale and LE.sale[1], LE.sale and LE.sale[2]) end      -- (the trading desk's: Desk.lua)
   local log, t = e.log, clock()
   -- (coin after coin in one place, thing after thing at one vendor: one line)
   for k = #log, math.max(1, #log - 3), -1 do
@@ -170,6 +171,7 @@ local function sort(v, ctx, t)
     if m then
       if m[1] == "own" then return nil end
       if m[1] == "quest" then return "quest", nil, m[4] end
+      LE.sale = m[9]
       return m[3], m[6] or "Mail", m[4]
     end
     if ctx.trade then return "other", "Trade", ctx.who end
@@ -228,6 +230,7 @@ local function book(x)
   if v ~= 0 then
     local kind, what, name = sort(v, ctx, x[3])
     if kind then LE.Add(kind, v, what, name) end
+    LE.sale = nil
   end
 end
 -- each change a second after it came: what it was is often said a moment later (the quest handed in, the mail opened)
@@ -302,8 +305,11 @@ local function mail(i)
   local _, _, sender, subj, v = GetInboxHeaderInfo(i)
   sender, subj, v = plain(sender), plain(subj), tonumber(plain(v))
   if not v or v <= 0 then return end
-  local kind, item
-  if GetInboxInvoiceInfo then kind, item = GetInboxInvoiceInfo(i); kind, item = plain(kind), plain(item) end
+  local kind, item, sale
+  if GetInboxInvoiceInfo then
+    local a, b, _, _, _, dep, _, _, _, _, cnt = GetInboxInvoiceInfo(i)
+    kind, item, sale = plain(a), plain(b), { tonumber(plain(cnt)), tonumber(plain(dep)) }        -- (how many, and the deposit that came back)
+  end
   local m
   if kind == "seller" or kind == "seller_temp_invoice" then m = { "take", v, "ah", item, nil, "Sold" }
   else
@@ -318,7 +324,7 @@ local function mail(i)
   m[5] = now()
   -- (asked for twice before the game answered: still one)
   for _, x in ipairs(marks) do if x[7] == i and x[2] == v and x[8] == came and now() - x[5] < 2 then return end end
-  m[7], m[8] = i, came
+  m[7], m[8], m[9] = i, came, sale
   marks[#marks + 1] = m
 end
 hook(nil, "TakeInboxMoney", mail); hook(nil, "AutoLootMailItem", mail)

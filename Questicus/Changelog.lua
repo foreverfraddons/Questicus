@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    added = {
+      "Economics, \"Trading desk\" (new): what to sell now, what is worth buying, what to leave alone, each with a plan and how often it really paid off. EverArrow leads you to the auction house and to the mailbox. A window at the auction house looks up the offers, works out how many and what they cost, and waits for your click: nothing is bought or put up without it. Your trades are followed until they're sold.",
+      "Economics, \"Auction house\": your auction house like a stock market. Rising, falling, steady and wild goods, each price day by day with its usual price, the highest and lowest seen, and a likely range for the next days, counted from what really happened in similar cases. Watched things and your bags are still there.",
+    } },
   { v = "0.9.055",
     added = {
       "Your gold, on the Economics page: all your characters together, a bar for each day, and the mouse over it says who made how much. Click it for the full breakdown: where the money came from, where it went, every entry with its time, for one character or all of them, over a day, a week or 30 days.",
