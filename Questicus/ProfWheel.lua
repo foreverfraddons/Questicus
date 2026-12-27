@@ -66,12 +66,13 @@ local function leadTo(keys, tip) return nearest(keys) and { L["Lead me there"], 
 function PW.Lead(keys) return function() local p, k = nearest(keys); if p then GG.WayTo(p, D:Name(k)) end end end
 local function pct(v) v = v * 100; return v >= 1 and ("%d%%"):format(floor(v + 0.5)) or L["under 1%"] end
 -- the recipe of a craft: its words, its buttons { text, fn, tip }
-local function getRecipe(spell, r)
+local function recipeOf(spell, r)
   local how, item, cost = PG.Learn(spell, r)
   if how == "known" then return L["You know it."], {}, true end
   if how == "trainer" then
     return L["Learn it from a trainer."], { leadTo(PG.TrainerKeys(r)) }
   end
+  if PG.InBags(item or 0) > 0 then return L["The recipe is in your bags: use it to learn it."], {} end
   -- (the recipe that is the easiest to come by: sold to everybody, sold to friends, dropped)
   local best
   for _, it in ipairs(r.i or {}) do
@@ -133,6 +134,16 @@ local function getRecipe(spell, r)
     return text, b
   end
   return L["Questicus doesn't know yet where its recipe comes from."], {}
+end
+-- (for sale in the auction house, too: that is said as well, and "Buy the recipe" is the one from there)
+local function getRecipe(spell, r)
+  local how, item, cost = PG.Learn(spell, r)
+  local text, list, known = recipeOf(spell, r)
+  if how ~= "auction" or PG.InBags(item) > 0 then return text, list, known end
+  local out, put = {}, { PG.Listed(item) and L["On the list"] or L["Buy the recipe"], function() PG.BuyRecipe(item, spell); HB.Soon() end, PG.RecipeTip(item) }
+  for _, b in ipairs(list) do out[#out + 1] = b[1] == L["Buy the recipe"] and put or b; if out[#out] == put then put = nil end end
+  if put then out[#out + 1] = put end
+  return text .. " " .. L("In the auction house for about %s.", PG.Coin(cost)), out
 end
 local function craftMark(line, spell)
   local r = D.db.recipe and D.db.recipe[spell]

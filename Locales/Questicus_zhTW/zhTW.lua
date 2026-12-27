@@ -3888,4 +3888,10 @@ QuesticusLocales.zhTW = {
   ["On top of the %d on your buying trip."] = "在採購行程中的 %d 個之外另加。",
   ["What it takes is on top of the list on the right"] = "所需材料在右側列表頂部",
   ["You need %d."] = "你需要 %d 個。",
+  ["recipe: auction house, about %s"] = "配方：拍賣行，約%s",
+  ["Last seen there: %s"] = "最後一次在那裡看到：%s",
+  ["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."] = "現在還不會付款：它會加入EyeKneed的拍賣行購物清單。",
+  ["In the auction house for about %s, last seen %s."] = "拍賣行裡約%s，最後一次看到：%s。",
+  ["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."] = "用 EyeKneed 或 Auctionator 掃描拍賣行：那裡出售的配方也會算進來。",
+  ["In the auction house for about %s."] = "拍賣行裡約%s。",
 }

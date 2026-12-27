@@ -3888,4 +3888,10 @@ QuesticusLocales.deDE = {
   ["On top of the %d on your buying trip."] = "Zusätzlich zu den %d auf deiner Einkaufstour.",
   ["What it takes is on top of the list on the right"] = "Was er braucht, steht rechts oben in der Liste",
   ["You need %d."] = "Du brauchst %d.",
+  ["recipe: auction house, about %s"] = "Rezept: Auktionshaus, etwa %s",
+  ["Last seen there: %s"] = "Zuletzt dort gesehen: %s",
+  ["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."] = "Noch wird nichts bezahlt: Es kommt auf EyeKneeds Einkaufsliste fürs Auktionshaus.",
+  ["In the auction house for about %s, last seen %s."] = "Im Auktionshaus für etwa %s, zuletzt gesehen %s.",
+  ["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."] = "Lies das Auktionshaus mit EyeKneed oder Auctionator ein: Rezepte, die dort verkauft werden, zählen auch.",
+  ["In the auction house for about %s."] = "Im Auktionshaus für etwa %s.",
 }

@@ -3888,4 +3888,10 @@ QuesticusLocales.ruRU = {
   ["On top of the %d on your buying trip."] = "В дополнение к %d в вашей поездке за покупками.",
   ["What it takes is on top of the list on the right"] = "Что для него нужно, стоит вверху списка справа",
   ["You need %d."] = "Вам нужно %d.",
+  ["recipe: auction house, about %s"] = "рецепт: аукцион, около %s",
+  ["Last seen there: %s"] = "Последний раз был там: %s",
+  ["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."] = "Пока ничего не оплачивается: рецепт попадёт в список покупок EyeKneed для аукциона.",
+  ["In the auction house for about %s, last seen %s."] = "На аукционе примерно за %s, последний раз замечен: %s.",
+  ["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."] = "Просканируйте аукцион с помощью EyeKneed или Auctionator: рецепты, которые там продаются, тоже учитываются.",
+  ["In the auction house for about %s."] = "На аукционе примерно за %s.",
 }

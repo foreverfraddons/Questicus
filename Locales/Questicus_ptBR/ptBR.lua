@@ -3888,4 +3888,10 @@ QuesticusLocales.ptBR = {
   ["On top of the %d on your buying trip."] = "Além dos %d da sua viagem de compras.",
   ["What it takes is on top of the list on the right"] = "O que é preciso está no topo da lista à direita",
   ["You need %d."] = "Você precisa de %d.",
+  ["recipe: auction house, about %s"] = "receita: casa de leilões, cerca de %s",
+  ["Last seen there: %s"] = "Vista lá pela última vez: %s",
+  ["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."] = "Nada é pago ainda: vai para a lista de compras do EyeKneed para a casa de leilões.",
+  ["In the auction house for about %s, last seen %s."] = "Na casa de leilões por cerca de %s, vista pela última vez: %s.",
+  ["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."] = "Escaneie a casa de leilões com EyeKneed ou Auctionator: as receitas à venda lá também contam.",
+  ["In the auction house for about %s."] = "Na casa de leilões por cerca de %s.",
 }

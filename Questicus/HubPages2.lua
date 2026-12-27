@@ -400,7 +400,7 @@ function HB.WheelNow(m, w, y, row, line0, skill, cap, mine, rt, have)
   local learn = PG.LearnText(s)
   if make and learn then text(learn, 12, "accent")
   elseif make and make.of then text(L("needs %s first", PG.RecipeName(make.spell, D.db.recipe[make.spell])), 12, "accent") end
-  local bs = make and make.kind == "recipe" and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"])
+  local bs = make and make.kind == "recipe" and not make.auction and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"])
   if bs and #bs > 1 then
     local list = {}
     for k, b in ipairs(bs) do list[k] = { b[1], function() b[2](); HB.Soon() end, b[3] } end
@@ -568,7 +568,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     for k, m in ipairs(PG.Mats(line0, s)) do if k <= 4 then mats[k] = floor(m[2] / max(1, s.crafts) + 0.99) .. " " .. D:Name("i" .. m[1]) end end
     local h = learn and 72 or 58
     -- (its recipe from a vendor: two buttons once a buying trip runs, on a line of their own)
-    local bs = make and make.kind == "recipe" and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"]) or nil
+    local bs = make and make.kind == "recipe" and not make.auction and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"]) or nil
     if bs and #bs > 1 then h = h + 28 else bs = nil end
     local lit = st.mat and PG.Uses(line0, s, st.mat)
     if lit then st.usedAt = st.usedAt or my end
@@ -598,7 +598,8 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     my = my + h + 10
   end
   if rt.to < 300 then
-    local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to), 12, "dim", { wrap = true }); my = my + h + 8
+    local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to)
+      .. (PG.Scanned() and "" or " " .. L["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."]), 12, "dim", { wrap = true }); my = my + h + 8
   end
   -- everything it takes, in the order you use it; the step you picked on top
   local box = tripBox(r0, rw)

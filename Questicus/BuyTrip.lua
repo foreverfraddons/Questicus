@@ -281,6 +281,7 @@ end
 BT.Changed = changed
 -- a vendor sells it, and it's him the guide would send you to (recipes: always)
 function BT.Can(item, n, key)
+  if key == "auction" then return false end        -- (a recipe that is bought in the auction house)
   local c, npc = PG.Vendor(item)
   if not (c and npc) then return false end
   if key ~= "recipe" then local _, how = PG.Price(item); if how ~= "vendor" then return false end end

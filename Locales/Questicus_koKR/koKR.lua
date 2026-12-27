@@ -3888,4 +3888,10 @@ QuesticusLocales.koKR = {
   ["On top of the %d on your buying trip."] = "구입 여정의 %d개에 더해집니다.",
   ["What it takes is on top of the list on the right"] = "필요한 재료는 오른쪽 목록 맨 위에 있습니다",
   ["You need %d."] = "%d개가 필요합니다.",
+  ["recipe: auction house, about %s"] = "제조법: 경매장, 약 %s",
+  ["Last seen there: %s"] = "마지막으로 확인: %s",
+  ["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."] = "아직 돈을 내지 않습니다. EyeKneed의 경매장 구매 목록에 올라갑니다.",
+  ["In the auction house for about %s, last seen %s."] = "경매장에서 약 %s, 마지막 확인: %s.",
+  ["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."] = "EyeKneed나 Auctionator로 경매장을 검색하세요. 거기서 파는 제조법도 함께 계산합니다.",
+  ["In the auction house for about %s."] = "경매장에서 약 %s.",
 }

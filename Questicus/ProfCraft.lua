@@ -88,12 +88,15 @@ local function learnState(spell, line, of)
   local r = D.db.recipe and D.db.recipe[spell]
   if not r or PG.Known(spell) then return nil end
   local how, item = PG.Learn(spell, r)
-  if how ~= "known" and how ~= "trainer" and how ~= "vendor" then return nil end
+  if how ~= "known" and how ~= "trainer" and how ~= "vendor" and how ~= "auction" then return nil end
   -- (nobody is sent off to learn what he has: until this character's window was open once Questicus can't tell)
   if (how == "known" or not PG.HasRead(line)) and api() and openLine() ~= line then return { kind = "open", n = 1, spell = spell, line = line, read = true } end
   if how == "trainer" then return { kind = "train", spell = spell, line = line, of = of, at = PG.SkillAt(spell, r) } end
   -- (bought already: the step says to use it)
-  if how == "vendor" and bags(item) > 0 then return nil end
+  if (how == "vendor" or how == "auction") and bags(item) > 0 then return nil end
+  if how == "auction" then
+    return { kind = "recipe", spell = spell, line = line, of = of, item = item, auction = true, on = PG.Listed(item) or nil }
+  end
   if how == "vendor" then return { kind = "recipe", spell = spell, line = line, of = of, item = item } end
 end
 PG.LearnState = learnState
@@ -163,7 +166,7 @@ function PG.CraftText(s)
   if s.kind == "open" or s.kind == "enchant" then return L["Open"] end
   if s.kind == "part" then return L("Make %d parts", s.n) end
   if s.kind == "train" then return L["Find trainer"] end
-  if s.kind == "recipe" then return L["Buy the recipe"] end
+  if s.kind == "recipe" then return s.on and L["On the list"] or L["Buy the recipe"] end
   if s.kind == "short" then return L["Craft"] end
   return L("Craft %d", s.n)
 end
@@ -175,6 +178,7 @@ function PG.CraftTip(s, line0, mat)
     if s.at and type(have) == "number" and s.at > have then t = t .. " " .. L("As far as Questicus knows that takes skill %d.", s.at) end
     return t
   end
+  if s.kind == "recipe" and s.auction then return s.on and L["Click: EyeKneed's shopping list"] or PG.RecipeTip(s.item) end
   if s.kind == "recipe" then
     -- (the click goes to its vendor, whatever the auction house has)
     local _, _, cost, npc, lim = PG.Learn(s.spell, D.db.recipe[s.spell])
@@ -214,6 +218,7 @@ function PG.Craft(s, again)
     look()
     return
   end
+  if s.kind == "recipe" and s.auction then PG.BuyRecipe(s.item, s.spell); look() return end
   if s.kind == "recipe" then PG.BuyMat(s.item, 1, "recipe"); look() return end
   if InCombatLockdown and InCombatLockdown() then say(L["Not in combat."]) return end
   if again then

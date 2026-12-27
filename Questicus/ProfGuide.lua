@@ -47,7 +47,17 @@ local LIVE = {
   [3760] = 125, [3780] = 125, [3818] = 125, [9065] = 45, [9193] = 125, [9194] = 125, [2386] = 40, [2395] = 40, [2399] = 60, [2401] = 70,
   [3813] = 125, [3839] = 100, [3842] = 45, [3843] = 60, [3845] = 55, [3848] = 85, [3850] = 85, [3852] = 105, [3855] = 100, [3859] = 125,
   [3866] = 85, [6690] = 110, [8467] = 85, [8758] = 115, [8760] = 120, [12046] = 50, [1257426] = 150, [1257427] = 150, [1257428] = 150,
-  [1257429] = 150, [1257430] = 150, [1257431] = 150 }
+  [1257429] = 150, [1257430] = 150, [1257431] = 150,
+  -- (Blacksmithing, and Alchemy's Elixir of Lesser Fortitude: Warcraft Wiki's WoW Forever lists, read 2026-12-27; three published ways use them as early.
+  -- The client's own table has higher ones for nine of them. For the two sharpening stones those are above grey, so they can't be right; the other
+  -- seven follow the wiki, Rough Bronze Leggings and Patterned Bronze Bracers also the published ways. A trainer you visit has the last word)
+  [2661] = 30, [2662] = 15, [2664] = 65, [2665] = 40, [2666] = 45, [2668] = 80, [2670] = 80, [2672] = 95, [2674] = 100, [2675] = 120,
+  [2739] = 25, [2740] = 85, [2741] = 90, [2742] = 95, [3292] = 70, [3293] = 30, [3294] = 45, [3296] = 105, [3323] = 35, [3324] = 35,
+  [3328] = 85, [3331] = 105, [3333] = 110, [3491] = 80, [3501] = 140, [3502] = 145, [3506] = 130, [3508] = 155, [6517] = 85, [7223] = 160,
+  [7408] = 40, [7817] = 70, [7818] = 75, [8880] = 25, [9916] = 175, [9926] = 180, [9928] = 180, [9931] = 185, [9935] = 190, [9954] = 200,
+  [9959] = 205, [9961] = 205, [9968] = 210, [9974] = 220, [9983] = 25, [9985] = 100, [9986] = 105, [9987] = 110, [9993] = 185, [10001] = 205,
+  [14379] = 125, [14380] = 175, [15972] = 155, [16639] = 225, [16640] = 225, [16641] = 225,
+  [3450] = 165 }
 local USELESS = { [3117] = true }
 local COOLDOWN = { [18560] = true, [19566] = true }
 local function side() local f = Q.player.faction; return (f == "H" or f == "Horde") and "H" or "A" end
@@ -157,6 +167,35 @@ function PG.LastScan()
   return at, key
 end
 function PG.When(t) return date and date("%Y-%m-%d %H:%M", t) or tostring(t) end
+-- is it for sale there: copper, when it was seen last (nil: not known). Only what stood there in the last week: a pattern that is a step of your
+-- guide has to be one you can really buy (nor for more than PG.DEAR: somebody's fancy price is no step either, see PG.Learn)
+PG.FRESH, PG.DEAR = 7 * 86400, 250 * 10000
+local function clock() return GetServerTime and GetServerTime() or time and time() or 0 end
+function PG.OnSale(item)
+  local at, key = PG.LastScan()
+  local now = clock()
+  if at and now - at <= PG.FRESH then
+    local h = _G.EyeKneedCollect.ah[key]
+    local s = type(h.items) == "table" and h.items[item]
+    local m = type(s) == "table" and tonumber(s.min)
+    if m and m > 0 then return m, tonumber(s.t) or at end
+    return nil
+  end
+  local A = _G.Auctionator and _G.Auctionator.API and _G.Auctionator.API.v1
+  if A and A.GetAuctionPriceByItemID and A.GetAuctionAgeByItemID then
+    local ok, p = pcall(A.GetAuctionPriceByItemID, "Questicus", item)
+    local ok2, days = pcall(A.GetAuctionAgeByItemID, "Questicus", item)
+    if ok and ok2 and type(p) == "number" and p > 0 and type(days) == "number" and days * 86400 <= PG.FRESH then return p, now - days * 86400 end
+  end
+end
+-- did anybody read it in the last week?
+function PG.Scanned()
+  local at = PG.LastScan()
+  if at and clock() - at <= PG.FRESH then return true end
+  -- (Auctionator is there before it has read anything: does it know what linen, wool, copper or light leather cost?)
+  for _, it in ipairs({ 2589, 2592, 2770, 2318 }) do if PG.OnSale(it) then return true end end
+  return false
+end
 -- (a fresh scan: every price is looked up again)
 Q:On("QC_READY", function()
   local function fresh()
@@ -345,20 +384,34 @@ function PG.LearnText(st)
     if PG.InBags(st.item) > 0 then return L["The recipe is in your bags: use it to learn it."] end
     return L("recipe: %s", PG.VendorText(st))
   end
+  if st.how == "auction" then
+    if PG.InBags(st.item) > 0 then return L["The recipe is in your bags: use it to learn it."] end
+    return L("recipe: auction house, about %s", PG.Coin(PG.OnSale(st.item) or st.cost or 0))
+  end
   if st.how ~= "trainer" then return nil end
   local who = PG.TrainerText(st.spell)
   return who and L("learn it from %s", who) or L["learn it from a trainer"]
 end
--- how you'd learn it: "known", "trainer", "vendor" (+ recipe item, its price) or nil
+-- a recipe item you could learn from: none that needs a standing with someone first (that is no step of a guide)
+local function free(it) local rec = D:Item(it); return not (rec and (rec[13] or 0) > 0 and (rec[14] or 0) > 0) end
+-- (one in your bags: once you have that standing)
+local function usable(it) local rec = D:Item(it); return free(it) or Q.Farm ~= nil and Q.Farm.ToGo ~= nil and Q.Farm.ToGo(rec[13], rec[14]) <= 0 end
+-- how you'd learn it: "known", "trainer", "vendor" (+ recipe item, its price), "auction" (the same: somebody sells it there, or it's in your
+-- bags already - for nothing then) or nil
 function PG.Learn(spell, r)
   if known(spell) then return "known" end
   if r.t and teachers(r) then return "trainer" end
   for _, it in ipairs(r.i or {}) do
     local c, npc, _, lim = PG.Vendor(it)
-    -- (one that needs a standing with someone first is no step of a guide)
-    local rec = D:Item(it)
-    if c and not (rec and (rec[13] or 0) > 0 and (rec[14] or 0) > 0) then return "vendor", it, c, npc, lim end
+    if c and free(it) then return "vendor", it, c, npc, lim end
   end
+  -- (user 2026-12-27, on the comparison with other guides: patterns from the auction house as steps)
+  local low, one
+  for _, it in ipairs(not r.t and r.i or {}) do
+    local p = PG.InBags(it) > 0 and usable(it) and 0 or free(it) and PG.OnSale(it) or nil
+    if p and p <= PG.DEAR and (not low or p < low) then low, one = p, it end
+  end
+  if one then return "auction", one, low end
   if not r.t and not r.i and given(r, spell) then return "known" end
 end
 local bySkill
@@ -382,7 +435,11 @@ local function maker(line, item)
     for _, spell in ipairs(recipes(line)) do
       local r = D.db.recipe[spell]
       -- (leather isn't made of scraps when it comes off the animal)
-      if r.m and not m[r.m] and not (D.db.skin and D.db.skin[r.m]) and PG.Learn(spell, r) and (r.r or 0) > 0 then m[r.m] = spell end
+      if r.m and not m[r.m] and not (D.db.skin and D.db.skin[r.m]) and (r.r or 0) > 0 then
+        -- (nor are parts planned with a pattern nobody has yet)
+        local how = PG.Learn(spell, r)
+        if how and how ~= "auction" then m[r.m] = spell end
+      end
     end
     makes[line] = m
   end
@@ -428,44 +485,63 @@ end
 -- the way from skill `from` to `to`: method "fast" (fewest crafts) or "cheap" (least money). A step = one recipe for a
 -- stretch of skill; changing recipe costs a little (a trainer) or more (a vendor trip and the recipe's price), so the
 -- way isn't a new recipe every two points. { { spell, r, from, to, crafts, how, item, cost, npc }, ... }, money
-function PG.Route(line, from, to, method)
-  local list = {}
+-- (field(): every recipe that could be used on the way, worked out once; way(): the best way with them. skip: true = without the auction
+-- house's recipes, or { [spell] = true }: without these)
+local function field(line, from, to, method)
+  local list, act = {}, {}
   for _, spell in ipairs(recipes(line)) do
     local r = D.db.recipe[spell]
     if r.y and r.r and not COOLDOWN[spell] and not USELESS[spell] and type(r.re) == "table" and next(r.re) and common(r) and r.r > from and at(r, spell) < to then
       local how, item, cost, npc, lim = PG.Learn(spell, r)
       local nm = how and PG.RecipeName(spell, r) or ""
       if how and not nm:find("^Transmute") and not (line == 171 and nm:find(" Bar$")) then
-        local sw = how == "vendor" and (method == "fast" and 9 + (lim and 6 or 0) + (HIDDEN[npc] and 20 or 0) or (cost + 2500 + (HIDDEN[npc] and 50000 or 0))) or how == "trainer" and (method == "fast" and 3 or 200) or 0
-        list[#list + 1] = { spell = spell, r = r, how = how, item = item, cost = cost, npc = npc, switch = sw, at = at(r, spell) }
+        local sw = how == "auction" and (method == "fast" and 9 + cost / 2e4 or cost + 2500) or how == "vendor" and (method == "fast" and 9 + (lim and 6 or 0) + (HIDDEN[npc] and 20 or 0) or (cost + 2500 + (HIDDEN[npc] and 50000 or 0))) or how == "trainer" and (method == "fast" and 3 or 200) or 0
+        list[#list + 1] = { spell = spell, r = r, how = how, item = item, cost = cost, npc = npc, switch = sw, at = at(r, spell), v = {}, u = {} }
       end
     end
   end
-  -- best[k] = the least it takes to be at this skill having just used recipe k
-  local best, back = {}, {}
-  for k = 1, #list do best[k] = list[k].switch end
-  local start = true
+  -- (for each skill point: who can be used there and gives something)
   for s = from, to - 1 do
-    local low, lowK = math.huge, nil
-    if not start then for k = 1, #list do if best[k] < low then low, lowK = best[k], k end end end
-    local nb, bk, any = {}, {}, false
+    local a = {}
     for k, e in ipairs(list) do
-      nb[k] = math.huge
       if e.at <= s and s < e.r.r then
-        local cost, crafts, gain, mats = unit(line, e.r, s, 0)
+        local u = { unit(line, e.r, s, 0) }
+        local cost, crafts, gain, mats = u[1], u[2], u[3], u[4]
         if gain > 0 then
-          local v = (method == "fast" and (crafts + mats * 0.04 + cost / 2e5) or (cost + crafts * 2)) / gain
-          local stay, change = best[k], low + e.switch
-          if start or stay <= change then nb[k], bk[k] = stay + v, k else nb[k], bk[k] = change + v, lowK end
-          if nb[k] < math.huge then any = true end
+          e.u[s], a[#a + 1] = u, k
+          e.v[s] = (method == "fast" and (crafts + mats * 0.04 + cost / 2e5) or (cost + crafts * 2)) / gain
         end
       end
     end
+    act[s] = a
+  end
+  return { list = list, act = act }
+end
+local function way(f, from, to, skip)
+  local list, act, huge = f.list, f.act, math.huge
+  -- best[k] = the least it takes to be at this skill having just used recipe k; back[s][k] = the one before, when it was another
+  local best, back, off = {}, {}, {}
+  for k, e in ipairs(list) do off[k] = e.how == "auction" and (skip == true or skip[e.spell] == true); best[k] = off[k] and huge or e.switch end
+  local start = true
+  for s = from, to - 1 do
+    local low, lowK = huge, nil
+    if not start then for _, k in ipairs(act[s - 1]) do if best[k] < low then low, lowK = best[k], k end end end
+    local bk, any = nil, false
+    for _, k in ipairs(act[s]) do
+      if not off[k] then
+        local e = list[k]
+        local v, change = e.v[s], low + e.switch
+        -- (only somebody who gave a point just before is "still" used)
+        local stay = (start or e.v[s - 1]) and best[k] or huge
+        if start or stay <= change then best[k] = stay + v else best[k], bk = change + v, bk or {}; bk[k] = lowK end
+        any = true
+      end
+    end
     if not any then to = s; break end      -- (nothing gives skill from here with recipes you can get)
-    best, back[s], start = nb, bk, false
+    back[s], start = bk, false
   end
   local k, low = nil, math.huge
-  for i = 1, #list do if best[i] < low then k, low = i, best[i] end end
+  for _, i in ipairs(act[to - 1] or {}) do if best[i] < low then k, low = i, best[i] end end
   local pick = {}
   for s = to - 1, from, -1 do
     pick[s] = k
@@ -475,7 +551,8 @@ function PG.Route(line, from, to, method)
   for s = from, to - 1 do
     local e = list[pick[s]]
     if not e then break end
-    local cost, crafts, gain, _, gs = unit(line, e.r, s, 0)
+    local u = e.u[s]
+    local cost, crafts, gain, gs = u[1], u[2], u[3], u[5]
     all, guess = all + crafts / gain, guess + gs / gain
     local last = steps[#steps]
     if not last or last.spell ~= e.spell then
@@ -486,11 +563,55 @@ function PG.Route(line, from, to, method)
     last.n = last.n + 1 / gain
     money = money + cost / gain
   end
+  local paid = {}
   for _, st in ipairs(steps) do
     st.crafts = math.max(1, math.ceil(st.n - 0.01))
-    if st.how == "vendor" then money = money + (st.cost or 0) end
+    -- (a recipe is bought once, also when the way comes back to it)
+    if (st.how == "vendor" or st.how == "auction") and not paid[st.spell] then money = money + (st.cost or 0) end
+    paid[st.spell] = true
   end
-  return steps, money, to, math.ceil(all), money > 0 and guess / money or 0
+  return { steps, money, to, math.ceil(all), money > 0 and guess / money or 0, exact = all }
+end
+-- what a way takes, as the method counts, and how many recipes it buys in the auction house
+local function counts(w, method) return method == "fast" and w.exact + w[2] / 2e5 or w[2] end
+local function buys(w)
+  local n, had = 0, {}
+  for _, st in ipairs(w[1]) do if st.how == "auction" and (st.cost or 0) > 0 and not had[st.spell] then had[st.spell] = true; n = n + 1 end end
+  return n
+end
+-- does way a really gain something over way b? It gets further, or - by what the method counts - it saves enough to be worth a trip
+local function gains(a, b, method)
+  if a[3] ~= b[3] then return a[3] > b[3] end
+  local x, y = counts(a, method), counts(b, method)
+  return x + (method == "fast" and 3 or math.max(500, y * 0.01)) < y
+end
+-- (recipes from the auction house are in it when they gain something, each of them for itself)
+function PG.Route(line, from, to, method)
+  local f = field(line, from, to, method)
+  local plain = way(f, from, to, true)
+  local there = false
+  for _, e in ipairs(f.list) do if e.how == "auction" then there = true; break end end
+  if not there then return plain[1], plain[2], plain[3], plain[4], plain[5] end
+  local best, skip = way(f, from, to, {}), {}
+  local seen, more = {}, true
+  while more do
+    more = false
+    for _, st in ipairs(best[1]) do
+      if st.how == "auction" and (st.cost or 0) > 0 and not seen[st.spell] then
+        seen[st.spell], more = true, true
+        local no = { [st.spell] = true }
+        for k in pairs(skip) do no[k] = true end
+        local less = way(f, from, to, no)
+        -- (without it another recipe may take its place: then only when that one is no worse)
+        if not gains(best, less, method) and (less[3] > best[3] or buys(less) < buys(best) or counts(less, method) <= counts(best, method)) then best, skip = less, no; break end
+      end
+    end
+  end
+  if not gains(best, plain, method) then
+    -- (one that costs nothing - it's in your bags - may stay)
+    if buys(best) > 0 or best[3] < plain[3] or best[2] > plain[2] then best = plain end
+  end
+  return best[1], best[2], best[3], best[4], best[5]
 end
 
 -- what a step takes: { { item, n, made = the recipe when you make it yourself }, ... }: its reagents; with `raw` the parts
@@ -941,9 +1062,9 @@ local function matRow(m, indent, line0, key)
 end
 -- (the big window's page: the same buttons)
 PG.Coin, PG.IconOf = coin, iconOf
-function PG.BuyTip(item)
+function PG.BuyTip(item, ah)
   local _, how = PG.Price(item)
-  return how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
+  return not ah and how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
 end
 function PG.BuyMat(item, n, key, only, sure)
   local HB = Q.Hub
@@ -959,6 +1080,35 @@ function PG.BuyMat(item, n, key, only, sure)
   -- (seen, not only said in the chat: the list opens beside the window with what's new on top)
   if what == "vendor" then local t = led and Q.BuyTrip.Where(); if t then HB.Say(t) end
   elseif what == "shop" or what == "had" then HB.ShowList(before, item) end
+end
+-- a recipe from the auction house: the question first, then it's on EyeKneed's list - or there it is already
+-- is it on that list - or bought and ticked off there, and still in the mail?
+function PG.Listed(item)
+  if Q.Hub and Q.Hub.OnList and (Q.Hub.OnList(item) or 0) >= 1 then return true end
+  local E = _G.EyeKneed
+  local ok, e = pcall(E and E.Shop and E.Shop.Find or function() end, item)
+  return ok and type(e) == "table" and (tonumber(e.got) or 0) >= (tonumber(e.want) or 1)
+end
+function PG.BuyRecipe(item, spell)
+  local HB = Q.Hub
+  if PG.Listed(item) then if HB and HB.ShowList then HB.ShowList({ [item] = true }) end return end
+  local E = _G.EyeKneed
+  local function go()
+    -- (it came, or you learned it, while the question stood there)
+    if known(spell) or PG.InBags(item) > 0 or PG.Listed(item) then if HB and HB.Soon then HB.Soon() end return end
+    PG.BuyMat(item, 1, "auction", nil, true)
+    if HB and HB.Soon then HB.Soon() end
+  end
+  if not (E and E.Shop and E.Shop.Add) then go() return end
+  local p, t = PG.OnSale(item)
+  -- (nobody sells it any more: the way is worked out anew)
+  if not p then PG.Forget(); if HB and HB.Soon then HB.Soon() end return end
+  Q.BuyTrip.Sure({ item = item, n = 1, cost = p, why = L("For %s", PG.RecipeName(spell, D.db.recipe[spell])), note = t and L("Last seen there: %s", PG.When(t)) or nil,
+    where = L["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."], yes = go })
+end
+function PG.RecipeTip(item)
+  local p, t = PG.OnSale(item)
+  return (p and L("In the auction house for about %s, last seen %s.", PG.Coin(p), PG.When(t)) .. " " or "") .. PG.BuyTip(item, true)
 end
 function PG.FarmMat(item, n, line0)
   local ok
@@ -976,9 +1126,22 @@ function PG.GoRank(npc, quest, ready)
   local bp = Q.Planner.NearestPoint(npc and D:Points("c" .. npc))
   if bp and Q.GearGuide then Q.GearGuide.WayTo(bp, D:Name("c" .. npc)) end
 end
+-- the profession's recipes you carry, unread (one you got or used up makes another way)
+local carry = {}
+local function carried(line0)
+  local now = GetTime and GetTime() or 0
+  if carry.line == line0 and now - carry.t < 1 then return carry.s end
+  local s = {}
+  for _, spell in ipairs(recipes(line0)) do
+    local r = D.db.recipe[spell]
+    for _, it in ipairs(not r.t and r.i or {}) do if PG.InBags(it) > 0 then s[#s + 1] = it end end
+  end
+  carry.line, carry.t, carry.s = line0, now, table.concat(s, ",")
+  return carry.s
+end
 -- the way to 300 from this skill, worked out once for a skill and a method
 function PG.RouteNow(line0, skill)
-  local key = line0 .. ":" .. skill .. ":" .. PG.Method()
+  local key = line0 .. ":" .. skill .. ":" .. PG.Method() .. ":" .. carried(line0) .. (PG.Scanned() and ":s" or "")
   if not (PG.route and PG.route.key == key) then
     local steps, money, to, all, guess = PG.Route(line0, skill, 300, PG.Method())
     PG.route = { key = key, steps = steps, money = money, to = to, all = all, guess = guess }
@@ -1009,6 +1172,13 @@ local function stepRow(line0, i, st)
       b.item = st.item
       if HIDDEN[st.npc] then line("text", Q.Color(T.HEX.accent, L[HIDDEN[st.npc]]), nil, nil, nil, 24) end
       trade(b, st.item, 1, "recipe")
+    end
+    if st.how == "auction" and learn and PG.InBags(st.item) < 1 then
+      local b = line("mat", D:Name("i" .. st.item), nil, coin(PG.OnSale(st.item) or st.cost or 0), iconOf(st.item), 24)
+      b.item = st.item
+      b.buy:Show(); b.buy.label:SetText(L["Buy the recipe"]); b.buy:SetWidth(120)
+      b.buy.tip = PG.RecipeTip(st.item)
+      b.buy:SetScript("OnClick", function() PG.BuyRecipe(st.item, st.spell) end)
     end
     for _, m in ipairs(PG.Mats(line0, st)) do matRow(m, 24, line0, st.spell .. ":" .. st.to) end
   end
