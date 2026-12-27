@@ -13,6 +13,8 @@ Q.Changelog = {
       "A dungeon in your guide looks like every other step now: no purple banner hanging over the edge, no glow. The picture and the name are violet, one line says how many bosses and quests, and Show lists the quests with how far each is. The mouse over it tells what's left. Escort quests lose their green banner too: the text says what to do.",
     },
     fixed = {
+      "The secret quest CLUCK! leads to the chickens of Westfall now, not to any chicken in the world. Farmer Saldean's Special Chicken Feed comes first, he stands right next to them.",
+      "Pets you have already learned are left out: Questicus asks your pet collection now, not only your bags. No more trips to a vendor, a quest or a secret for a companion you have.",
       "The tucked-away guide (tab, line or round button) lies on top of everything now, its quick look and menu too. At the top edge it could hide behind EllesmereUI's data bar.",
       "The mode button, Menu and the name in the guide's title bar could vanish while you used other parts of Questicus. They now have fixed places and are set again after a click there.",
       "Dungeons page: in City of Dalaran and other new dungeons you had already been in, the bosses' loot stood under \"Other mobs in there\". Every boss has his own beside him again, also in the boss window.",

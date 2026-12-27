@@ -312,7 +312,8 @@ on("MERCHANT_SHOW", function()
     if type(link) == "string" and not Q.Secret(link) then
       local class, sub
       if C_Item and C_Item.GetItemInfoInstant then local ok, _, _, _, _, _, c, s = pcall(C_Item.GetItemInfoInstant, link); if ok then class, sub = c, s end end
-      if class == 15 and sub == 2 and A.Open("pets") then return A.Moment("pets", f) end
+      local id = tonumber(link:match("item:(%d+)"))
+      if class == 15 and sub == 2 and A.Open("pets") and not (id and Q.Secrets.Owned(id)) then return A.Moment("pets", f) end
       if (class == 2 or class == 4) and A.Open("gear") then
         local ok, up = pcall(G.Upgrade, G, link)
         if ok and type(up) == "number" and up > 0 then return A.Moment("gear", f) end

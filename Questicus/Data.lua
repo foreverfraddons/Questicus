@@ -722,6 +722,16 @@ function D:SpotFound(key)
     if Q.Pins and Q.Pins.RefreshWorld then Q.Pins:RefreshWorld(true) end
   end)
 end
+-- everywhere in the world, but what it is for works on one map alone: the chickens of CLUCK! are those of Westfall, where the feed is sold
+-- (a box in world yards, no matter which zone the client says a spot at the border is in)
+D.ONLY = { c620 = { i = 0, x1 = -11600, x2 = -9600, y1 = 700, y2 = 2300 } }
+local function inBox(b, p) return p.i == b.i and p.x >= b.x1 and p.x <= b.x2 and p.y >= b.y1 and p.y <= b.y2 end
+function D:RightPlace(key)
+  local b = D.ONLY[key]
+  if not b then return true end
+  local me = D:PlayerPos()
+  return me ~= nil and inBox(b, me)
+end
 function D:Points(key)
   local c = pointCache[key]
   if c then return c end
@@ -799,6 +809,11 @@ function D:Points(key)
     local keep = {}
     for _, p in ipairs(c) do if not D:IsRemoved(key, p) then keep[#keep + 1] = p end end
     c = keep
+  end
+  if D.ONLY[key] then
+    local keep = {}
+    for _, p in ipairs(c) do if inBox(D.ONLY[key], p) then keep[#keep + 1] = p end end
+    if #keep > 0 then c = keep end
   end
   pointCache[key] = c
   return c

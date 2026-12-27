@@ -134,7 +134,7 @@ Questicus.SecretsList = {
       { t = "buy", npc = 4612, item = 278265, m = 1458, x = 55.5, y = 64.0, text = "Buy Nutritious Slime Sludge from Boyle (bridge toward the Apothecarium)" },
       { t = "emote", q = 97583, npc = 269452, m = 1458, x = 52.3, y = 58.4, text = "Find the Excitable Slime in the green canal (~52.3, 58.4, it moves). Stand on dry stone, target it and /dance until it dances back and offers WRIGGLE.; hand over the sludge" },
     } },
-  { key = "chicken", name = "Prairie Chicken", reward = "Prairie Chicken (CLUCK!); Ancona Chicken from Magus Tirth", group = "collect", route = "yes", faction = "Alliance", minLevel = 1, level = 5, secret = true, quests = { 3861 },
+  { key = "chicken", name = "Prairie Chicken", reward = "Prairie Chicken (CLUCK!); Ancona Chicken from Magus Tirth", group = "collect", route = "yes", faction = "Alliance", minLevel = 1, level = 5, secret = true, got = 11110, quests = { 3861 },
     steps = {
       { t = "buy", npc = 233, item = 11109, text = "Special Chicken Feed from Farmer Saldean, Westfall" },
       { t = "emote", q = 3861, npc = 620, m = 1436, text = "Target a Westfall chicken and /chicken repeatedly until it offers CLUCK!; hand in the feed" },

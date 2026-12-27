@@ -283,6 +283,8 @@ Q:On("NEW_TOY_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("NEW_MOUNT_ADDED", function() Q.Throttle("collectCheck", 1, check) end)
 Q:On("COMPANION_LEARNED", function() Q.Throttle("collectCheck", 1, check) end)
 for _, e in ipairs({ "LEARNED_SPELL_IN_TAB", "LEARNED_SPELL_IN_SKILL_LINE" }) do Q:On(e, function() Q.Throttle("collectCheck", 1, check) end) end
+-- (the pet journal came late: what is in it was there before)
+function C.Again() if next(known) then C.Seed() end end
 function C.Seed()
   for _, k in ipairs({ "pets", "mounts", "toys" }) do
     for _, id in ipairs(C.List(k)) do known[id] = owned(id) end

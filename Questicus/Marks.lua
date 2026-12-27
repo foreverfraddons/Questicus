@@ -102,7 +102,7 @@ function M:Kind(unit)
   if Q.Grind and not dead and not P.Paused() and Q.Grind.IsMob(id) then return SKULL, L["Grind mode"] end
   if main[id] and not dead then return SKULL, main[id] .. L[" (current step)"] end
   if need[id] and not dead then return CROSS, need[id] end
-  if givers[id] and not (UnitCanAttack and UnitCanAttack("player", unit)) then return STAR, Q.GiverMarks.Line(givers[id]), givers[id], id end
+  if givers[id] and Q.Data:RightPlace("c" .. id) and not (UnitCanAttack and UnitCanAttack("player", unit)) then return STAR, Q.GiverMarks.Line(givers[id]), givers[id], id end
 end
 
 -- ------------------------------------------------------------------ nameplates

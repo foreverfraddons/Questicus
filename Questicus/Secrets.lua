@@ -18,8 +18,8 @@ S.CHAINS = {
   sleepingbag = { name = "Cozy Sleeping Bag", quests = { 79007, 79008, 79192, 79980, 79974, 79975, 79976 } },
   torch = { name = "Night Watchman's Torch", quests = { 98372, 99267 }, level = 20 },
   dawnwaker = { name = "Dawn Waker", quests = { 93161, 97029 }, level = 20, needs = "torch" },
-  slime = { name = "Excitable Slime", quests = { 97583 }, level = 1 },
-  chicken = { name = "Prairie Chicken", quests = { 3861 }, level = 1 },
+  slime = { name = "Excitable Slime", quests = { 97583 }, level = 1, got = 275682 },
+  chicken = { name = "Prairie Chicken", quests = { 3861 }, level = 10, got = 11110 },
 }
 -- every secret for secrets mode (SecretsList.lua, from the research): key, name, reward, group, route (yes /
 -- partly / notes), faction, class, minLevel, got (the item you end up with), quests, steps, solved = false
@@ -70,11 +70,124 @@ function S.Wanted()
 end
 
 -- ------------------------------------------------------------------ what you own
-local TORCH = 280612
+local TORCH, FEED = 280612, 11109
 local function itemCount(it)
   local n = (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(it, true)) or (GetItemCount and GetItemCount(it, true)) or 0
   return n or 0
 end
+-- the companions you have learned (user 2026-12-27: "you need to check when guiding players to pets, if they already have them learned"). The game
+-- answers in several ways, and not each of them on every client: the journal's own list, how many of a kind you have, the old companion
+-- list, and the line "Already known" in the item's tooltip. An item is matched with its companion by ForeverDB (bpitem, bpet)
+local SPECIES = { [11110] = { 5004 } }       -- (the Chicken Egg isn't matched there)
+local byItem, journal, journalAt, knows, asked = nil, nil, 0, {}, {}
+local function now() return GetTime and GetTime() or 0 end
+local function num(v) return type(v) == "number" and not Q.Secret(v) and v or nil end
+local function speciesOf(it)
+  if not byItem then
+    local db = Q.Data and Q.Data.db
+    if not (db and db.bpitem) then return SPECIES[it] end
+    byItem = {}
+    -- (one item can stand for two kinds: the Baby Crocolisk)
+    for s, l in pairs(db.bpitem) do for _, i in ipairs(l) do byItem[i] = byItem[i] or {}; table.insert(byItem[i], s) end end
+    for i, s in pairs(SPECIES) do byItem[i] = byItem[i] or s end
+  end
+  return byItem[it]
+end
+local function readJournal()
+  local j, PJ = { s = {}, c = {}, p = {}, n = 0 }, C_PetJournal
+  local function add(species, creature, spell)
+    species, creature, spell = num(species), num(creature), num(spell)
+    if species then j.s[species] = true end
+    if creature then j.c[creature] = true end
+    if spell then j.p[spell] = true end
+    if species or creature or spell then j.n = j.n + 1 end
+  end
+  if PJ and PJ.GetOwnedPetIDs and PJ.GetPetInfoByPetID then
+    local ok, ids = pcall(PJ.GetOwnedPetIDs)
+    for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
+      local r = { pcall(PJ.GetPetInfoByPetID, id) }
+      if r[1] then add(r[2], r[12]) end
+    end
+  end
+  if type(GetNumCompanions) == "function" and type(GetCompanionInfo) == "function" then
+    local ok, n = pcall(GetNumCompanions, "CRITTER")
+    for i = 1, ok and num(n) or 0 do
+      local ok2, creature, _, spell = pcall(GetCompanionInfo, "CRITTER", i)
+      if ok2 then add(nil, creature, spell) end
+    end
+  end
+  return j
+end
+-- (nothing in it yet, right after login: asked again)
+local function theJournal()
+  if not journal or journal.n == 0 and now() - journalAt > 5 then journal, journalAt = readJournal(), now() end
+  return journal
+end
+local function collected(species)
+  local f = species and C_PetJournal and C_PetJournal.GetNumCollectedInfo
+  if not f then return false end
+  local ok, n = pcall(f, species)
+  return ok and (num(n) or 0) > 0
+end
+local KNOWN
+local function saysKnown(it)
+  local TI = C_TooltipInfo
+  if not (TI and TI.GetItemByID) then return false end
+  if KNOWN == nil then
+    -- ("Collected (1/3)", in the client's language)
+    local t = type(ITEM_PET_KNOWN) == "string" and ITEM_PET_KNOWN ~= "" and ITEM_PET_KNOWN
+    KNOWN = t and "^" .. t:gsub("%%%d?%$?d", "\1"):gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("\1", "(%%d+)") .. "$" or false
+  end
+  local ok, tip = pcall(TI.GetItemByID, it)
+  for _, l in ipairs(ok and type(tip) == "table" and type(tip.lines) == "table" and tip.lines or {}) do
+    local s = type(l) == "table" and l.leftText
+    if type(s) == "string" and not Q.Secret(s) then
+      if s == ITEM_SPELL_KNOWN then return true end
+      local n = KNOWN and tonumber((s:match(KNOWN)))
+      if n and n > 0 then return true end
+    end
+  end
+  return false
+end
+local function learned(it)
+  local db = Q.Data and Q.Data.db
+  local row = db and db.item and db.item[it]
+  local kinds = speciesOf(it)
+  -- (companions and mounts)
+  if not kinds and not (row and row[5] == 15 and (row[6] == 2 or row[6] == 5)) then return false end
+  for _, species in ipairs(kinds or {}) do
+    if collected(species) then return true end
+    local j, b = theJournal(), db and db.bpet and db.bpet[species]
+    if j.s[species] or b and (j.c[b[1]] or j.p[b[2]]) then return true end
+    if b and b[2] and (IsSpellKnown and IsSpellKnown(b[2]) or IsPlayerSpell and IsPlayerSpell(b[2])) then return true end
+  end
+  return saysKnown(it)
+end
+-- (a yes is kept until you lose one, a no for a while: a route asks for all of them many times)
+function S.Learned(it)
+  if knows[it] then return true end
+  if asked[it] and now() - asked[it] < 10 then return false end
+  if learned(it) then knows[it] = true return true end
+  asked[it] = now()
+  return false
+end
+local function forget() journal, knows, asked = nil, {}, {} end
+for _, e in ipairs({ "NEW_PET_ADDED", "NEW_MOUNT_ADDED", "COMPANION_LEARNED", "COMPANION_UNLEARNED", "PET_JOURNAL_PET_DELETED", "PET_JOURNAL_PET_REVOKED", "PET_JOURNAL_PET_RESTORED" }) do Q:On(e, forget) end
+-- (the list came, or changed: a route made before it knew them is worked out again)
+local had
+Q:On("PET_JOURNAL_LIST_UPDATE", function()
+  Q.Throttle("petlist", 1, function()
+    local n = readJournal().n
+    if n == had then return end
+    local first = (had or 0) == 0
+    had = n
+    forget()
+    -- (what was there all along is nothing new for your collection)
+    if first and Q.Collectibles then Q.Collectibles.Again() end
+    if Q.Planner and Q.Planner.steps then Q.Planner:Replan(1) end
+  end)
+end)
+
 -- in the bags or the bank, worn, a toy you learned or a companion you have
 function S.Owned(it)
   if itemCount(it) > 0 then return true end
@@ -93,6 +206,7 @@ function S.Owned(it)
       if ok2 and n and n > 0 then return true end
     end
   end
+  if S.Learned(it) then return true end
   -- a companion / mount item teaches a spell: known = owned
   local spell = C_Item and C_Item.GetItemSpell and select(2, pcall(C_Item.GetItemSpell, it))
   local sid = spell and select(3, pcall(C_Item.GetItemSpell, it))
@@ -127,6 +241,12 @@ function S.Gate(id, st)
     end
   end
   if ch.needs == "torch" and not S.HasTorch(st) then return false end
+  if not (st and st.log and st.log[id]) and not (Q.Quests.log and Q.Quests.log[id]) then
+    -- (the companion it is for: you have it already)
+    if ch.got and S.Owned(ch.got) then return false end
+    -- (the feed first: he stands next to the chickens)
+    if id == 3861 and itemCount(FEED) == 0 and not Q.char.xmode and (Q.player.level or 1) >= 10 and (S.Wanted() or Q.char.forced and Q.char.forced[3861]) then return false end
+  end
   return true
 end
 
@@ -713,8 +833,13 @@ function S.Mode(key)
 end
 -- the step menu's "Done - next step" on a secret's step (the game can't tell: an emote, a tame, a talk)
 function S.MarkStep(task)
+  -- (something you only buy: without it there is nothing to note down, the step just waits until your next login)
+  if task and task.use then
+    if Q.Planner then Q.Planner.later["task" .. task.key] = true; Q.Planner:Replan(0.2) end
+    return
+  end
   -- (Completionist's old secret tasks: the thing they get you)
-  if task and not task.entry and task.item then
+  if task and not task.entry and task.item and not task.use then
     Q.char.secretGot = Q.char.secretGot or {}
     Q.char.secretGot[task.item] = true
     if Q.Planner then Q.Planner:Replan(0.2) end
@@ -783,15 +908,23 @@ local OLD = {
   { key = "gustjumper", item = 268109, map = 2521, x = 0.51, y = 0.72, work = 40, icon = "use",
     text = "Secret: /sing by the frogs (Zephras Isle) - a Musical Gustjumper joins you",
     why = "Hidden companion: use /sing next to the group of frogs; another frog appears and becomes your pet" },
+  -- (user 2026-12-27: "The secret quest cluck has to be done in westfall where the feed is sold")
+  { key = "chickenfeed", item = FEED, quest = 3861, use = true, npc = 233, work = 15, icon = "buy",
+    text = "Special Chicken Feed from Farmer Saldean, Westfall",
+    why = "Farmer Saldean sells the Special Chicken Feed for CLUCK! (the Prairie Chicken companion).",
+    gate = function(st) return me() == "Alliance" and lvl() >= 10 and not done(st, 3861) and not qLog(3861) and not (st and st.log and st.log[3861]) and not S.Owned(11110)
+      and not (Q.char.skipped and Q.char.skipped[3861]) and not (Q.char.blocked and Q.char.blocked[3861]) and not Q.Planner.OptedOut(3861) end },
 }
 S.TASKS = OLD
 local oldPts, oldTasks = {}, {}
+local fed                                -- was the feed in your bags when the route was worked out?
 local function oldPoint(t)
   local p = oldPts[t.key]
   if p == nil then
     local D = Q.Data
     local i, x, y
-    if D then i, x, y = D:WorldPos(t.map, t.x, t.y) end
+    if D and t.npc then local pt = D:Points("c" .. t.npc)[1]; if pt then i, x, y = pt.i, pt.x, pt.y end
+    elseif D then i, x, y = D:WorldPos(t.map, t.x, t.y) end
     p = i and x and { i = i, x = x, y = y, m = t.map, mx = t.x, my = t.y } or false
     oldPts[t.key] = p
   end
@@ -807,14 +940,18 @@ Q:On("QC_READY", function()
     local xm = Q.char.xmode
     if xm and P.Syncing and P.Syncing() then xm = nil end
     if not xm then
-      if not (Q.WantExtra and Q.WantExtra("secrets")) then return end
+      local on = Q.WantExtra and Q.WantExtra("secrets")
+      fed = itemCount(FEED) > 0
       for _, t in ipairs(OLD) do
-        if not S.Owned(t.item) and (not t.gate or t.gate(st)) then
+        -- (without the secrets: only for a quest you put on the route yourself. use: something that is used up counts only while you carry it)
+        local mine = on or t.quest and Q.char.forced and Q.char.forced[t.quest]
+        local got = t.use and itemCount(t.item) > 0 or not t.use and S.Owned(t.item)
+        if mine and not got and (not t.gate or t.gate(st)) then
           local pt = oldPoint(t)
           if pt and st.pos then
             local task = oldTasks[t.key]
             if not task then
-              task = { key = "secret:" .. t.key, secret = true, item = t.item, icon = t.icon,
+              task = { key = "secret:" .. t.key, secret = true, item = t.item, use = t.use, icon = t.icon,
                 text = "|cffffd100" .. L[t.text] .. "|r", short = L[t.text], why = { L[t.why] } }
               oldTasks[t.key] = task
             end
@@ -843,7 +980,7 @@ local function markNear()
   local here = Q.Data and Q.Data:PlayerPos()
   if not (here and s.point and Q.Data.Dist(here, s.point) < 60) then return end
   if s.task.entry then S.MarkStep(s.task)
-  elseif s.task.item then
+  elseif s.task.item and not s.task.use then
     Q.char.secretGot = Q.char.secretGot or {}
     Q.char.secretGot[s.task.item] = true
     P:Replan(0.5)
@@ -852,6 +989,15 @@ end
 Q:On("COMPANION_LEARNED", markNear)
 Q:On("NEW_PET_ADDED", markNear)
 Q:On("NEW_TOY_ADDED", function() if Q.Planner then Q.Planner:Replan(1) end end)
+-- the thing a step gets you is there; the feed was bought, used, sold: worked out again
+Q:On("BAG_UPDATE_DELAYED", function()
+  local P = Q.Planner
+  if not (P and P.steps and Q.char) then return end
+  local n, s = itemCount(FEED) > 0, P.steps[1]
+  if fed == nil then fed = n end
+  local got = s and s.type == "task" and s.task and s.task.secret and not s.task.entry and not s.task.use and s.task.item and S.Owned(s.task.item)
+  if n ~= fed or got then fed = n; P:Replan(0.5) end
+end)
 -- items arriving can finish a step: look again
 Q:On("BAG_UPDATE_DELAYED", function() ownedAt = 0 end)
 Q:On("BAG_UPDATE_DELAYED", function() if Q.char.xmode and Q.Planner then Q.Throttle("secretbags", 2, function() Q.Planner:Replan(0.5) end) end end)
