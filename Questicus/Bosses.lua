@@ -136,6 +136,44 @@ local function recorded(dname)
   local r = QuesticusCollect and QuesticusCollect.dboss and QuesticusCollect.dboss[dname]
   return r or {}
 end
+-- Which creature a boss of the list is. Two creatures can have one name, and a boss you fought may be written down by his name alone (then
+-- his loot stood under "Other mobs in there": a player's picture of City of Dalaran, 2026-12-26). ForeverDB's list of the dungeon itself knows best.
+-- (the game's list calls these otherwise than they are called in there: the only ones left over on both sides, the same encounter)
+local CALLED = {
+  [2959] = { ["mana elemental"] = 246016 },
+  [2999] = { ["the butcher"] = 250660 },
+  [3039] = { ["handler ashka"] = 259281, ["overseer mugg"] = 258968 },
+  [3065] = { ["infurnus"] = 261316 },
+}
+local inThere = {}                    -- [instance] = { [name] = creature }
+-- (by the dungeon's instance number; nil: its list doesn't know that name)
+function BT.CreatureIn(inst, name)
+  local db = inst and D.db and D.db.inst and D.db.inst[inst]
+  local k = name:lower()
+  if db then
+    local by = inThere[inst]
+    if not by then
+      by = {}
+      for _, b in ipairs(db.b or {}) do
+        for _, id in ipairs(b.n or {}) do
+          local n = D.db.npc[id]
+          n = n and n[1] and n[1]:lower()
+          if n and not by[n] then by[n] = id end
+        end
+      end
+      inThere[inst] = by
+    end
+    local also = CALLED[inst] and CALLED[inst][k]
+    return by[k] or also and D.db.npc[also] and also or nil
+  end
+end
+local function creature(e, name, nid)
+  local p = Q.Dungeons and Q.Dungeons.PlaceOf and Q.Dungeons.PlaceOf(e.area, e.name)
+  local id = BT.CreatureIn(p and p.id, name) or nid
+  if id then return id end
+  local ids = D:NPCByName(name)
+  return ids and ids[1]
+end
 local list
 -- the bosses of a dungeon: those the run guide knows, in walking order, then the others the game or the database has
 function BT:List(e)
@@ -206,17 +244,17 @@ function list(e)
     local real = {}
     for _, n in ipairs(names) do
       local b = byName[n:lower()]
-      if not b then
-        local ids = D:NPCByName(n)
-        b = { name = n, nid = ids and ids[1] }
-        local np = b.nid and D:NPC(b.nid)
-        b.lvl = np and (np[4] or np[3])
-      end
+      local had = b ~= nil
+      b = b or { name = n }
+      b.nid = creature(e, n, b.nid)
+      local np = b.nid and not had and D:NPC(b.nid)
+      b.lvl = b.lvl or np and (np[4] or np[3]) or nil
       real[#real + 1] = b
     end
     return real
   end
   -- no list: leave out friendly NPCs (quest givers, prisoners)
+  for _, b in ipairs(out) do b.nid = creature(e, b.name, b.nid) end
   local kept = {}
   for _, b in ipairs(out) do if not (b.nid and D:Faction(b.nid)) then kept[#kept + 1] = b end end
   return kept

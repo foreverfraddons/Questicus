@@ -150,6 +150,8 @@ end
 
 -- the guide's current step card: the button at its bottom left, for the step's quest
 local guideBtn
+-- the voice button in the step box, while it is there
+function SP.GuideButton() return guideBtn and guideBtn:IsShown() and guideBtn or nil end
 function SP.DressGuide()
   local f = Q.Guide and Q.Guide.Frame and Q.Guide.Frame()
   local cur = f and Q.Guide.Card and Q.Guide.Card()

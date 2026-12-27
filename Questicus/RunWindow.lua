@@ -569,6 +569,20 @@ local function stepRows(c, y, w, steps, most)
   if bosses > 0 then c:Text(12, y + 3, w - 24, bosses == 1 and L["and 1 more boss"] or L("and %d more bosses", bosses), 12, "dim"); y = y + 22 end
   return y
 end
+-- your quests that are nobody's in particular: done on the way, wherever you come across them
+local WAYS = 4
+local function wayRows(c, y, w)
+  local l = not board.ask and board.way or {}
+  for i = 1, min(#l > WAYS and WAYS - 1 or WAYS, #l) do
+    local q = l[i]
+    c:Card(5, y, w - 10, 22, { flat = true, tip = { RW.Title(q.qid), q.text, #q.list == 0 and L["No spot known in here yet: you'll come across this one on the way."] or nil } })
+    c:Icon(12, y + 4, 14, QUEST)
+    c:Text(34, y + 4, w - 46, Q.Color(T.HEX.gold, RW.Title(q.qid)) .. "  " .. q.text, 12, "text")
+    y = y + 23
+  end
+  if #l > WAYS then c:Text(34, y + 3, w - 46, L("and %d more", #l - WAYS + 1), 12, "dim"); y = y + 20 end
+  return y
+end
 -- a boss as a line of the large window
 local function bossRow(c, y, w, e)
   local s = 26
@@ -838,6 +852,7 @@ local function paint(c, w)
   if me and (not leave or RW.pick) then y = card(c, y, w, me)
   elseif (leave or not board.next) and not errand then y = over(c, y, w) end
   RW.over = leave ~= nil
+  if #(board.way or {}) > 0 then y = wayRows(c, y + 5, w) end
   -- (it's over: the lockbox, thanks, the way home - RunOut.lua)
   local out = Q.RunOut.Over(board)
   local outH = out and Q.RunOut.Height() or 0

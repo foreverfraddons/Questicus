@@ -185,6 +185,8 @@ local function npcOf(name, spec, inst)
   inst = inst or RG.inst
   local e = ea()
   for _, b in ipairs(e and type(e.DBOSSES) == "table" and e.DBOSSES[inst] or {}) do if b[1] == name and b[2] ~= 0 then return b[2] end end
+  local known = Q.Bosses and Q.Bosses.CreatureIn and Q.Bosses.CreatureIn(inst, name)
+  if known then return known end
   -- (the one of that name that stands in here)
   local ids = D:NPCByName(name) or {}
   for _, id in ipairs(ids) do for _, g in ipairs(D.db.spw and D.db.spw["c" .. id] or {}) do if g[1] == inst then return id end end end
@@ -356,6 +358,33 @@ local function declined(id)
   if kind == "secret" and not (S and S.Wanted and S.Wanted()) then return true end
   return S ~= nil and S.Hidden ~= nil and S.Hidden(id) and true or false
 end
+-- a quest of this very dungeon? (one with wings: only where it isn't another wing's to say - then nobody claims it)
+local function ofHere(id)
+  local a, e = area()
+  local x = D:QuestExtra(id)
+  local yes = a ~= nil and x ~= nil and x[11] == a
+  for _, q in ipairs(not yes and e and e.quests or {}) do if q == id then yes = true end end
+  return yes and not (#parts() > 1 and RG.inst and Q.Dungeons.WingNamesOfQuest(RG.inst, id) ~= nil)
+end
+-- is one of them known to stand outside, or one of the bosses in here? (then nothing of it is come across on the way)
+local bossIn                          -- { ["c1853"] = { [289] = true } }: the bosses of every dungeon
+local function elsewhere(keys)
+  if not bossIn and D.db.inst then
+    bossIn = {}
+    for inst, x in pairs(D.db.inst) do for _, b in ipairs(x.b or {}) do for _, n in ipairs(b.n or {}) do
+      local k = "c" .. n
+      bossIn[k] = bossIn[k] or {}; bossIn[k][inst] = true
+    end end end
+  end
+  for _, k in ipairs(keys) do
+    if bossIn and bossIn[k] and not bossIn[k][RG.inst] then return true end
+    for _, g in ipairs(D.db.spw and D.db.spw[k] or {}) do if g[1] ~= RG.inst then return true end end
+    for _, p in ipairs(parts()) do
+      for _, b in ipairs(p.stops) do if b.kind == "boss" and (b.nid and "c" .. b.nid == k or b.spec.k == k) then return true end end
+    end
+  end
+  return false
+end
 local questMemo
 -- -> work = { { id, li, text, keys, list = spots, trigger } }, hand = { { id, spot } }, take = { { id, spot } }
 local function quests()
@@ -376,13 +405,32 @@ local function quests()
         -- (looked at before you had it - a dungeon quest while dungeons aren't routed: it counts now)
         if not m and not RG.retried[id] then RG.retried[id] = true; P.ForgetMeta(id); m = P.Meta(id) end
         local open = m and m.lines and P.OpenLines(id, m, nil, true) or {}
+        -- (one of this dungeon's that nobody knows a place for is still yours to do: "Not guiding me through quests at all in ruins of
+        -- lordaeron", 2026-12-26 - said in the game's own words, `loose`)
+        local mine = ofHere(id)
+        local told = {}
+        if mine and m and m.lines then local _, by = P.MatchObjectives(id, m, e); told = by or told end
         for li, l in ipairs(m and m.lines or {}) do
           if open[li] then
             local w = { id = id, li = li, text = lineText(id, m, li), list = {}, inside = m.dungeon ~= nil }
             w.keys, w.chance = sources(l)
             for _, k in ipairs(w.keys) do for _, p in ipairs(spots(k)) do w.list[#w.list + 1] = p end end
             if l.kind == "explore" then for _, p in ipairs(D:TriggerPoints(id) or {}) do if p.i == RG.inst then w.list[#w.list + 1] = { x = p.x, y = p.y, key = l.key } end end end
-            if #w.keys > 0 or #w.list > 0 then work[#work + 1] = w end
+            -- (bought, or only ever had outside: not in here)
+            if mine and #w.list == 0 and l.kind ~= "buy" and not elsewhere(w.keys) then
+              local sold = l.kind == "explore" and #(D:TriggerPoints(id) or {}) > 0
+              for _, s in ipairs(#w.keys == 0 and l.kind == "loot" and l.key and D:ItemSources(tonumber(l.key:sub(2))) or {}) do sold = sold or s.vendor ~= nil and s.vendor ~= false end
+              w.loose = not sold or nil
+            end
+            if #w.keys > 0 or #w.list > 0 or w.loose then work[#work + 1] = w end
+          end
+        end
+        if mine then
+          -- (what the database has no line for)
+          for i, o in ipairs(e.objectives or {}) do
+            if not o.finished and not told[i] and type(o.text) == "string" and not Q.Secret(o.text) and o.text ~= "" then
+              work[#work + 1] = { id = id, li = 100 + i, text = o.text, list = {}, keys = {}, chance = {}, inside = true, loose = true }
+            end
           end
         end
       end
@@ -777,6 +825,8 @@ function RG.Left()
       else
         way[#way + 1] = { kind = "way", id = id, qid = w.id, text = w.text, line = text, list = others, inside = w.inside }
       end
+    elseif w.loose then
+      way[#way + 1] = { kind = "way", id = "q:" .. w.id .. ":" .. w.li, qid = w.id, text = w.text, line = text, list = {}, inside = true }
     end
   end
   -- (the focus: the quest, or what it still needs. P.focusSet is from the last route outside)
@@ -865,7 +915,7 @@ function RG.Left()
     for _, w in ipairs(way) do
       if w.inside and not s.skip[w.id] then
         local p = nearest(w.list, at)
-        insert(seq, { kind = "quest", id = w.id, qid = w.qid, text = w.text, x = p.x, y = p.y, key = p.key, many = true }, at)
+        insert(seq, { kind = "quest", id = w.id, qid = w.qid, text = w.text, x = p and p.x, y = p and p.y, key = p and p.key, many = p ~= nil or nil }, at)
       end
     end
     way = {}
@@ -956,6 +1006,7 @@ local function make(s, way, first)
     table.sort(more)
     for i, t in ipairs(more) do if i <= 5 then add(QMARK() .. t) end; ids[#ids + 1] = s.more[t] end
     if s.many then add(c(DIM, L["They stand all over the dungeon: this is the nearest one."])) end
+    if not s.x and first then add(c(DIM, L["No spot known in here yet: you'll come across this one on the way."])) end
   end
   for _, t in ipairs(s.how or {}) do add(c(DIM, t)) end
   local r = room(s.x, s.y)
@@ -1252,12 +1303,12 @@ end
 -- "skipped" (left out, or passed by) / "off" (nothing for you on him) / "missing" (his condition isn't met)
 function RG.Board()
   if not (RG.inst and Q.char and D:Ready()) then return nil end
-  local seq, _, part, _, dead, all = RG.Left()
+  local seq, way, part, _, dead, all = RG.Left()
   local notes, a = state(), (area())
   local at, far, nxt = {}, 0, nil
   for i, s in ipairs(seq) do if s.kind == "boss" then at[s] = i; nxt = nxt or s end end
   for _, b in ipairs(part.stops) do if b.kind == "boss" and b.dead and not b.spec.rare and not b.spec.free then far = max(far, b.order) end end
-  local out = { list = {}, seq = seq, part = part, dead = dead, all = all, ask = RG.Asking() }
+  local out = { list = {}, seq = seq, way = way, part = part, dead = dead, all = all, ask = RG.Asking() }
   for _, b in ipairs(part.stops) do
     if b.kind == "boss" then
       local chk = RG.Check(b.spec)

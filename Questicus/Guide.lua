@@ -25,6 +25,7 @@ local ICON = {
 }
 GD.ICON = ICON
 local gold, white, dim, good = T.HEX.gold, T.HEX.white, T.HEX.dim, T.HEX.good
+local VIOLET = "c08cff"                    -- a dungeon: its name
 local function c(hex, s) return "|cff" .. hex .. s .. "|r" end
 
 local frame, cur, rows = nil, nil, {}
@@ -98,7 +99,8 @@ local function stepIcon(s)
 end
 GD.StepIcon = function(s) return s and stepIcon(s) or nil end
 
-function GD.StepText(s, short)
+-- plain: a dungeon without how many of its quests are done
+function GD.StepText(s, short, plain)
   if s.type == "accept" and s.startItem then
     return L("Use %s to start %s", itemText(s.startItem), c(gold, s.title))
   elseif s.type == "accept" then
@@ -137,12 +139,13 @@ function GD.StepText(s, short)
     end
     -- a dungeon run: the dungeon is the step (the quests are listed under it)
     if s.dungeon and not short then
+      if plain then return L("Run %s", c(VIOLET, s.dungeon)) end
       local done = 0
       for _, id in ipairs(s.quests) do
         local e = QS.log[id]
         if (e and e.complete) or (QS.IsDone and QS:IsDone(id)) then done = done + 1 end
       end
-      return L("Run %s", c("c08cff", s.dungeon)) .. c(dim, "   " .. L("%d/%d quests done", done, #s.quests))
+      return L("Run %s", c(VIOLET, s.dungeon)) .. c(dim, "   " .. L("%d/%d quests done", done, #s.quests))
     end
     return L("Do %s", table.concat(t, ", ")) .. (s.dungeon and c(T.HEX.bad, " " .. L("in %s", s.dungeon)) or "")
   end
@@ -616,7 +619,7 @@ local function dungeonLines(s)
     local e = QS.log[id]
     local title = (s.titles and s.titles[k]) or (QS:Info(id) or {}).title or L("Quest %d", id)
     if k > 1 then out[#out + 1] = " " end
-    out[#out + 1] = c("c08cff", T.PicText(ICON.turnin, 12) .. " ") .. c(gold, title)
+    out[#out + 1] = c(VIOLET, T.PicText(ICON.turnin, 12) .. " ") .. c(gold, title)
     if e and e.complete then
       out[#out + 1] = "     " .. c(good, L["done - hand it in"])
     elseif e and e.objectives and #e.objectives > 0 then
@@ -1519,7 +1522,7 @@ local function build()
   -- questicus name, that provides all the modes and different tasks ... and also the settings"
   -- (between them the mode you play - Modes.lua)
   frame.mode = T.Button(frame.bar, "", 50, 18)
-  frame.mode:SetPoint("LEFT", frame.title, "RIGHT", 6, 0)
+  frame.mode:SetPoint("LEFT", frame.bar, "LEFT", 93, 0)
   frame.mode:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.mode:SetScript("OnClick", function(self) GameTooltip:Hide(); Q.Modes.Menu(self) end)
   function GD.ModeButton()
@@ -1527,22 +1530,38 @@ local function build()
     local name, now = Q.Modes.Label()
     b.tip = (now and now.text .. "\n" .. L("%s waits underneath. One button brings it back.", Q.Modes.Name()) or L("Mode: %s.", name) .. " " .. Q.Modes.Text())
       .. "\n" .. L["Click: swap modes"]
-    b:SetText(name)
-    GD.Snug(b, 40)
     -- (no room for the name: its first letters)
     local tw = frame.title:GetStringWidth()
-    tw = type(tw) == "number" and not Q.Secret(tw) and tw or 75
+    tw = type(tw) == "number" and not Q.Secret(tw) and tw > 0 and tw or 75
     local w = frame.sizing == true and frame:GetWidth() or Q.db.guide.w or WIDTH
-    if 10 + tw + 6 + b:GetWidth() + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + 46 + 24 > w then b:SetText(Q.Modes.Short(name)); GD.Snug(b, 26) end
+    local mw = frame.menu and frame.menu:GetWidth() or 50
+    -- (Refresh comes by all the time: nothing up here is touched while it stays the same, and the two buttons stand on the bar itself, never on
+    -- the name's text - "buttons in route planner title bar keep vanishing when interacting with other parts of the addon", 2026-12-26)
+    local sig = table.concat({ L[name], math.floor(tw + 0.5), math.floor(w + 0.5), math.floor(mw + 0.5), tostring(T.FONT) }, "|")
+    if b.sig ~= sig then
+      b.sig = sig
+      b:SetText(name)
+      GD.Snug(b, 40)
+      if 10 + tw + 6 + b:GetWidth() + 6 + mw + 6 + 46 + 24 > w then b:SetText(Q.Modes.Short(name)); GD.Snug(b, 26) end
+      GD.barX = 12 + math.floor(tw + 0.5) + 6
+      GD.PlaceBar()
+    end
     b.now = now ~= nil
     b:Light()
+  end
+  -- the name and its two buttons, each at its own place on the bar
+  function GD.PlaceBar()
+    local x = GD.barX or 93
+    frame.title:ClearAllPoints(); frame.title:SetPoint("LEFT", frame.bar, "LEFT", 12, 0)
+    frame.mode:ClearAllPoints(); frame.mode:SetPoint("LEFT", frame.bar, "LEFT", x, 0)
+    if frame.menu then frame.menu:ClearAllPoints(); frame.menu:SetPoint("LEFT", frame.bar, "LEFT", x + frame.mode:GetWidth() + 6, 0) end
   end
   -- (gold edge: something just for now lies on it)
   function frame.mode:Light() T.SetBorderColor(self, unpack(self.now and T.c.gold or T.c.accent)); self.label:SetTextColor(unpack(T.c.text)) end
   frame.mode.now = false
   frame.mode:HookScript("OnLeave", function(s) s:Light() end)
   frame.menu = T.Button(frame.bar, "Menu", 50, 18)
-  frame.menu:SetPoint("LEFT", frame.mode, "RIGHT", 6, 0)
+  frame.menu:SetPoint("LEFT", frame.bar, "LEFT", 149, 0)
   frame.menu:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.menu.tip = "Everything Questicus can do, and the settings."
   frame.menu:SetScript("OnClick", function(self) GameTooltip:Hide(); if Q.Today then Q.Today.Dropdown(self) end end)
@@ -1624,6 +1643,13 @@ local function build()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:AddLine(GD.StepText(s), 1, 1, 1, true)
     Q.Details:TooltipLines(GameTooltip, s)
+    -- (a dungeon: what is left of each quest)
+    if s.type == "complete" and GD.DungeonOf(s) then
+      for i, l in ipairs(GD.DungeonLines(s)) do
+        if i > 30 then GameTooltip:AddLine("...", 0.6, 0.6, 0.6) break end
+        GameTooltip:AddLine(l, 1, 1, 1, true)
+      end
+    end
     GameTooltip:AddLine(L["Click for all details"], 0.6, 0.6, 0.6)
     GameTooltip:Show()
   end)
@@ -1631,35 +1657,17 @@ local function build()
   cur.icon = cur:CreateTexture(nil, "ARTWORK")
   cur.icon:SetSize(28, 28)
   cur.icon:SetPoint("TOPLEFT", 8, -8)
-  -- dungeon run: a pulsing glow round the step and a banner, so it's obvious you're on it
-  cur.glow = cur:CreateTexture(nil, "BACKGROUND")
-  cur.glow:SetPoint("TOPLEFT", -14, 14); cur.glow:SetPoint("BOTTOMRIGHT", 14, -14)
-  cur.glow:SetTexture(Q.MEDIA .. "glow")
-  cur.glow:SetVertexColor(0.75, 0.45, 1, 0.8)
-  cur.glow:Hide()
-  cur.banner = CreateFrame("Frame", nil, cur)
-  cur.banner:SetHeight(16)
-  cur.banner:SetPoint("BOTTOM", cur, "TOP", 0, -8)      -- a tab sitting on the step's top edge, as wide as its text
-  cur.banner:SetFrameLevel(cur:GetFrameLevel() + 6)
-  T.RFill(cur.banner, { 0.42, 0.22, 0.62, 1 }, 5)
-  cur.banner.text = T.Text(cur.banner, 10, { 1, 0.92, 0.7, 1 }, "OUTLINE")
-  cur.banner.text:SetPoint("CENTER", 0, 0)
-  cur.banner:Hide()
-  -- an escort step: the same tab, green
-  cur.ebanner = CreateFrame("Frame", nil, cur)
-  cur.ebanner:SetHeight(16)
-  cur.ebanner:SetPoint("BOTTOM", cur, "TOP", 0, -8)
-  cur.ebanner:SetFrameLevel(cur:GetFrameLevel() + 6)
-  T.RFill(cur.ebanner, { 0.16, 0.48, 0.22, 1 }, 5)
-  cur.ebanner.text = T.Text(cur.ebanner, 10, { 0.9, 1, 0.85, 1 }, "OUTLINE")
-  cur.ebanner.text:SetPoint("CENTER", 0, 0)
-  cur.ebanner:Hide()
-  local pulse = 0
-  cur:HookScript("OnUpdate", function(_, el)
-    if not cur.glow:IsShown() then return end
-    pulse = pulse + el
-    cur.glow:SetAlpha(0.45 + 0.35 * math.abs(math.sin(pulse * 2)))
-  end)
+  -- a dungeon run looks like every other step (user 2026-12-26: "this looks sloppy lets design a couple ways to do this to fit in the new
+  -- looks of things" - "A"): only its picture and its name are violet. The picture on a tile of its own, as big as the others' icons
+  cur.tile = CreateFrame("Frame", nil, cur)
+  cur.tile:SetSize(28, 28)
+  cur.tile:SetPoint("TOPLEFT", 8, -8)
+  T.RFill(cur.tile, { 0.17, 0.137, 0.22, 1 }, 5)
+  cur.tile.icon = cur.tile:CreateTexture(nil, "ARTWORK")
+  cur.tile.icon:SetSize(20, 20); cur.tile.icon:SetPoint("CENTER")
+  T.Pic(cur.tile.icon, Q.MEDIA .. "i_dungeon", 20)
+  cur.tile.icon:SetVertexColor(0.8, 0.65, 1, 1)
+  cur.tile:Hide()
   cur.num = T.Text(cur, 9, T.c.dim)
   cur.num:SetPoint("TOP", cur.icon, "BOTTOM", 0, -2)
   cur.text = T.Text(cur, 13, T.c.text)
@@ -1671,6 +1679,10 @@ local function build()
   cur.obj:SetSpacing(2)
   cur.info = T.Text(cur, 11, T.c.accent)
   cur.info:SetPoint("TOPLEFT", cur.obj, "BOTTOMLEFT", 0, -4)
+  -- (a dungeon: how many bosses and quests, under where it is)
+  cur.sum = T.Text(cur, 11, T.c.dim)
+  cur.sum:SetWordWrap(false)
+  cur.sum:Hide()
   cur.up = T.Text(cur, 11, T.c.good)
   cur.up:SetPoint("TOPLEFT", cur.info, "BOTTOMLEFT", 0, -3)
   cur.up:SetPoint("RIGHT", -8, 0)
@@ -1723,14 +1735,29 @@ local function build()
   end)
   cur.more:SetScript("OnLeave", function() GameTooltip:Hide() end)
   cur.more:Hide()
-  -- a dungeon run folds away to one line; this opens / closes the quest list under it
-  cur.fold = T.Button(cur, L["Expand"], 64, 18)
-  cur.fold.tip = L["Show or hide the dungeon's quests and what's left of each"]
+  -- the quests of a dungeon run: open or closed, a word at the end of the line that counts them
+  cur.fold = CreateFrame("Button", nil, cur)
+  cur.fold:SetHeight(18)
+  cur.fold.label = T.Text(cur.fold, 11, T.c.gold)
+  cur.fold.label:SetPoint("RIGHT", 0, 0)
+  cur.fold:SetScript("OnEnter", function(s)
+    s.label:SetTextColor(T.c.text[1], T.c.text[2], T.c.text[3])
+    GameTooltip:SetOwner(s, "ANCHOR_TOP")
+    GameTooltip:SetText(L["Show or hide the dungeon's quests and what's left of each"], 1, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  cur.fold:SetScript("OnLeave", function(s) s.label:SetTextColor(T.c.gold[1], T.c.gold[2], T.c.gold[3]); GameTooltip:Hide() end)
   cur.fold:SetScript("OnClick", function()
+    GameTooltip:Hide()
     Q.db.guide.dunOpen = not Q.db.guide.dunOpen or nil
     GD:Refresh()
   end)
   cur.fold:Hide()
+  -- (each quest a line: its name, and how far it is at the right)
+  cur.rows = {}
+  cur.rest = T.Text(cur, 11, T.c.dim)
+  cur.rest:SetWordWrap(false)
+  cur.rest:Hide()
   -- (the map at the objective; EverArrow has already put its pin there)
   cur.map.tip = L["Open the map where this objective is"]
   cur.map:SetScript("OnClick", function() GD.ShowOnMap() end)
@@ -1992,6 +2019,134 @@ function GD.Snug(b, least)
   local tw = b.label and b.label.GetStringWidth and b.label:GetStringWidth()
   b:SetWidth(math.max(least, type(tw) == "number" and not Q.Secret(tw) and math.floor(tw + 12.5) or 0))
 end
+-- how many bosses the dungeon of a step has, and how many are dead in this run
+local function bossCount(s, area, name)
+  if s.run then return s.run.dead or 0, s.run.all or 0 end
+  local bt, done, total = Q.Bosses, 0, 0
+  if not (bt and Q.Dungeons) then return 0, 0 end
+  local dw = s.quests and s.quests[1] and (P.Meta(s.quests[1]) or {}).wing
+  for _, e in ipairs(Q.Dungeons:List()) do
+    -- (a wing: only that wing's bosses; a step in several wings: each of them)
+    if (e.area == area or e.name == name or Q.Dungeons.Title(e) == name) and (not dw or not e.wing or e.wing == dw) then
+      for _, b in ipairs(bt:List(e)) do total = total + 1; if bt:Killed(e.area, b.name) then done = done + 1 end end
+    end
+  end
+  return done, total
+end
+-- how far a quest of the dungeon is: "0/6", or how many of its things are done
+local function questLeft(id)
+  local e = QS.log[id]
+  if (e and e.complete) or (QS.IsDone and QS:IsDone(id)) then return c(good, L["done"]) end
+  local o = e and e.objectives or {}
+  if #o == 1 then
+    local txt = o[1].text
+    return type(txt) == "string" and not Q.Secret(txt) and txt:match("%d+/%d+") or ""
+  end
+  local n = 0
+  for _, x in ipairs(o) do if x.finished then n = n + 1 end end
+  return #o > 0 and n .. "/" .. #o or ""
+end
+GD.DUN_ROWS = 10                      -- that many quests at most (the box's tooltip and the details have all)
+-- the step box for a dungeon (s), or for any other step (nil): the violet tile, where it is right under the name, then bosses and quests with
+-- "Show" at the end of the line, then the quests. GD.dunTop = how far down that goes
+function GD.DungeonLook(s, area, name)
+  local on = s ~= nil
+  cur.tile:SetShown(on)
+  T.SetBorderColor(cur, T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.45)      -- (the look may have changed)
+  cur.icon:SetAlpha(on and 0 or 1)
+  cur.num:SetShown(not on)
+  local parts, quests = {}, {}
+  if on then
+    local done, total = bossCount(s, area, name)
+    if total > 0 then parts[1] = done > 0 and L("%d of %d bosses", done, total) or total == 1 and L["1 boss"] or L("%d bosses", total) end
+    quests = not s.run and s.quests or quests
+    local n, over = #quests, 0
+    for _, id in ipairs(quests) do
+      local e = QS.log[id]
+      if (e and e.complete) or (QS.IsDone and QS:IsDone(id)) then over = over + 1 end
+    end
+    if n > 0 then parts[#parts + 1] = over > 0 and L("%d of %d quests done", over, n) or n == 1 and L["1 quest"] or L("%d quests", n) end
+    -- (a step of the run itself with its own picture: that one)
+    local own = s.run and cur.art ~= Q.MEDIA .. "i_dungeon"
+    T.Pic(cur.tile.icon, own and cur.art or Q.MEDIA .. "i_dungeon", 20)
+    cur.tile.icon:SetVertexColor(own and 1 or 0.8, own and 1 or 0.65, 1, 1)
+  end
+  cur.sum:SetText(table.concat(parts, "    "))
+  cur.sum:SetShown(#parts > 0)
+  cur.fold:SetShown(#quests > 0)
+  cur.info:ClearAllPoints(); cur.obj:ClearAllPoints(); cur.up:ClearAllPoints()
+  GD.dunTop = nil
+  local shown = 0
+  if on then
+    cur.info:SetPoint("TOPLEFT", cur.text, "BOTTOMLEFT", 0, -2)
+    local y = 8 + math.max(28, (cur.text:GetStringHeight() or 14) + 2 + 13) + 7
+    if #parts > 0 then
+      cur.sum:ClearAllPoints()
+      cur.sum:SetPoint("TOPLEFT", 8, -y)
+      if #quests > 0 then
+        cur.fold.label:SetText(Q.db.guide.dunOpen and L["Hide"] or L["Show"])
+        local w = cur.fold.label:GetStringWidth()
+        cur.fold:SetWidth(math.max(34, type(w) == "number" and not Q.Secret(w) and math.floor(w + 6.5) or 0))
+        cur.fold:ClearAllPoints(); cur.fold:SetPoint("TOPRIGHT", -8, 3 - y)
+        cur.sum:SetPoint("RIGHT", cur.fold, "LEFT", -6, 0)
+      else
+        cur.sum:SetPoint("RIGHT", -8, 0)
+      end
+      y = y + 18
+    end
+    if Q.db.guide.dunOpen and #quests > 0 then
+      -- (one more than fits: that one's line says how many)
+      shown = #quests > GD.DUN_ROWS and GD.DUN_ROWS - 1 or #quests
+      for i = 1, shown do
+        local r = cur.rows[i]
+        if not r then
+          r = { mark = T.Text(cur, 11, T.c.gold), name = T.Text(cur, 11, T.c.text), left = T.Text(cur, 11, T.c.dim) }
+          r.mark:SetText("!"); r.name:SetWordWrap(false); r.left:SetWordWrap(false); r.left:SetJustifyH("RIGHT")
+          cur.rows[i] = r
+        end
+        local id = quests[i]
+        r.name:SetText((s.titles and s.titles[i]) or (QS:Info(id) or {}).title or L("Quest %d", id))
+        r.left:SetText(questLeft(id))
+        r.mark:ClearAllPoints(); r.mark:SetPoint("TOPLEFT", 11, -y)
+        r.left:ClearAllPoints(); r.left:SetPoint("TOPRIGHT", -8, -y)
+        r.name:ClearAllPoints(); r.name:SetPoint("TOPLEFT", 20, -y); r.name:SetPoint("RIGHT", r.left, "LEFT", -6, 0)
+        y = y + 16
+      end
+      if shown < #quests then
+        cur.rest:SetText(L("and %d more", #quests - shown))
+        cur.rest:ClearAllPoints(); cur.rest:SetPoint("TOPLEFT", 20, -y)
+        y = y + 16
+      end
+    end
+    cur.obj:SetPoint("TOPLEFT", 8, -y)
+    cur.up:SetPoint("TOPLEFT", cur.obj, "BOTTOMLEFT", 0, -3)
+    GD.dunTop = y
+  else
+    cur.obj:SetPoint("TOPLEFT", cur.text, "BOTTOMLEFT", 0, -4)
+    cur.info:SetPoint("TOPLEFT", cur.obj, "BOTTOMLEFT", 0, -4)
+    cur.up:SetPoint("TOPLEFT", cur.info, "BOTTOMLEFT", 0, -3)
+  end
+  cur.obj:SetPoint("RIGHT", -8, 0); cur.up:SetPoint("RIGHT", -8, 0)
+  for i, r in ipairs(cur.rows) do for _, f in pairs(r) do f:SetShown(i <= shown) end end
+  cur.rest:SetShown(shown > 0 and shown < #quests)
+end
+-- Group finder, Skip and Map of a dungeon step fill the row; every other step has them at the right, as wide as their words
+function GD.DungeonButtons()
+  local s = P.steps and P.steps[GD.focus]
+  local on = cur.lfg:IsShown() and s ~= nil and GD.DungeonOf(s) ~= nil
+  if not on then cur.map:SetWidth(46) return end
+  local w = frame:GetWidth()
+  if type(w) ~= "number" or Q.Secret(w) then return end
+  local row = { cur.map }
+  if cur.skip:IsShown() then row[2] = cur.skip end
+  row[#row + 1] = cur.lfg
+  local need = 4 * (#row - 1)
+  for i, b in ipairs(row) do GD.Snug(b, i == #row and 84 or 46); need = need + b:GetWidth() end
+  -- (the voice button of Spoken stands at the left)
+  local room = w - 16 - 12 - (Q.Spoken and Q.Spoken.GuideButton and Q.Spoken.GuideButton() and 22 or 0)
+  local more = math.max(0, math.floor((room - need) / #row))
+  for _, b in ipairs(row) do b:SetWidth(b:GetWidth() + more) end
+end
 -- level 60: the endgame percentage in the title bar instead of a level that's done, and the menu (Today.lua) in place of the
 -- route until you choose something. true = the menu is drawn, nothing else to draw
 -- what the line over the step says: { kind, text, leave = the button, long = where there's room, fn, still = asks first }; nil: no line
@@ -2133,7 +2288,8 @@ function GD:Refresh()
     frame.prev.text:SetText(ps and (Q.Color(T.HEX.good, L["Last step: "]) .. GD.StepText(ps, true)) or "")
   end
   -- (what runs is on the button beside the name and in the line over the step)
-  frame.title:SetText(Q.Color(T.HEX.accent, "Questicus"))
+  local name = Q.Color(T.HEX.accent, "Questicus")
+  if GD.nameIs ~= name then GD.nameIs = name; frame.title:SetText(name) end
   GD.ModeButton()
   if GD.PortalSpin then GD.PortalSpin() end
   if GD.SecretsTint then GD.SecretsTint() end
@@ -2186,6 +2342,7 @@ function GD:Refresh()
   if not s then
     T.Pic(cur.icon, ICON.explore, 28, true)
     cur.num:SetText("")
+    GD.DungeonLook(nil)
     if D.old then
       cur.text:SetText(L["ForeverDB needs an update."])
       cur.obj:SetText(L["This ForeverDB has no quest details yet. Update it on CurseForge."])
@@ -2216,11 +2373,11 @@ function GD:Refresh()
     cur.art, GD.iconFor = stepIcon(s), s
     T.Pic(cur.icon, cur.art, 28, true)
     cur.num:SetText(GD.focus == 1 and "NOW" or ("#" .. GD.focus))
-    cur.text:SetText(GD.StepText(s))
+    cur.text:SetText(GD.StepText(s, nil, true))
     local dArea, dName = GD.DungeonOf(s)
     local esc = not dArea and GD.EscortOf(s)
     local open = Q.db.guide.dunOpen
-    local lines = s.type == "complete" and (dArea and (open and dungeonLines(s) or {}) or objectiveLines(s)) or {}
+    local lines = s.type == "complete" and (dArea and {} or objectiveLines(s)) or {}
     -- (a farm's step: the bosses of the day, what a kill gives)
     for _, l in ipairs(s.type == "task" and s.task and s.task.lines or {}) do lines[#lines + 1] = l end
     -- a run step: the hand-ins / pick-ups at NPCs inside the dungeon (always shown - the run's own list
@@ -2244,50 +2401,12 @@ function GD:Refresh()
       for _, x in ipairs(post) do all[#all + 1] = x end
       lines = all
     end
-    -- (the DUNGEON label under the icon is wider than it: move the step text clear of it)
-    -- (the icon moves in so the label stays inside the box; the text stays where it was)
-    cur.icon:SetPoint("TOPLEFT", dArea and 18 or 8, -8)
-    cur.text:SetPoint("TOPLEFT", cur.icon, "TOPRIGHT", dArea and 12 or 8, 0)
-    cur.glow:SetShown(dArea ~= nil or esc ~= nil)
-    cur.banner:SetShown(dArea ~= nil)
-    cur.ebanner:SetShown(esc ~= nil)
+    GD.DungeonLook(dArea and s or nil, dArea, dName)
     if esc then
-      -- an escort: green, and it asks before it starts (Auto.lua)
-      cur.glow:SetVertexColor(0.35, 0.95, 0.45, 0.8)
-      cur.icon:SetVertexColor(1, 1, 1, 1)
-      cur.num:SetText(c("5cff6a", L["ESCORT"]))
-      T.SetBorderColor(cur, 0.35, 0.9, 0.45, 1)
-      local info = QS:Info(esc)
-      cur.ebanner.text:SetText(L("ESCORT QUEST - %s", ((info and info.title) or L["escort"]):upper()))
-      cur.ebanner:SetWidth(math.min((cur.ebanner.text:GetStringWidth() or 200) + 24, math.max(120, (cur:GetWidth() or 300) - 12)))
+      -- an escort: it says so in green, and asks before it starts (Auto.lua)
       lines[#lines + 1] = c("5cff6a", "  " .. L["Escort: "]) .. c(dim, s.type == "accept"
         and L["it starts when you accept it - be ready to follow and keep them alive. Questicus asks first."]
         or L["stay close and keep them alive until they're safe."])
-    elseif dArea then
-      cur.glow:SetVertexColor(0.75, 0.45, 1, 0.8)
-      cur.icon:SetVertexColor(0.85, 0.65, 1, 1)
-      cur.num:SetText(s.run and c("c08cff", GD.focus == 1 and L["NOW"] or "#" .. GD.focus) or c("c08cff", L["DUNGEON"]))
-      T.SetBorderColor(cur, 0.75, 0.45, 1, 1)
-      local bt, done, total = Q.Bosses, 0, 0
-      if s.run then done, total = s.run.dead, s.run.all
-      elseif bt and Q.Dungeons then
-        local dw = s.quests and s.quests[1] and (P.Meta(s.quests[1]) or {}).wing
-        for _, e in ipairs(Q.Dungeons:List()) do
-          -- (a wing: only that wing's bosses; a step in several wings: each of them)
-          if (e.area == dArea or e.name == dName or Q.Dungeons.Title(e) == dName) and (not dw or not e.wing or e.wing == dw) then
-            for _, b in ipairs(bt:List(e)) do total = total + 1; if bt:Killed(e.area, b.name) then done = done + 1 end end
-          end
-        end
-      end
-      cur.banner.text:SetText(L("DUNGEON RUN - %s", (dName or L["dungeon"]):upper()) .. (total > 0 and ("   " .. L("bosses %d/%d", done, total)) or ""))
-      cur.banner:SetWidth(math.min((cur.banner.text:GetStringWidth() or 200) + 24, math.max(120, (cur:GetWidth() or 300) - 12)))
-
-    else
-      cur.icon:SetVertexColor(1, 1, 1, 1)
-      T.SetBorderColor(cur, T.c.accent[1], T.c.accent[2], T.c.accent[3], 0.45)
-    end
-    if dArea and not s.run and Q.RunGuide and Q.prefs.runGuide ~= false then
-      lines[#lines + 1] = c(dim, "  " .. L["Inside, Questicus and EverArrow lead you step by step."])
     end
     if s.type == "boat" then
       lines[#lines + 1] = c(dim, "  " .. L("Board at %s - it lands at %s", c(white, (s.from and s.from.place and L[s.from.place]) or L["the docks"]) .. "|cff" .. dim,
@@ -2297,7 +2416,7 @@ function GD:Refresh()
     -- items you put together for a quest (qx 21): "Combine A + B -> C"
     for _, id in ipairs((s.type == "complete" and (open or not dArea)) and s.quests or {}) do
       local combine = Q.Bosses and Q.Bosses.CombineText and Q.Bosses.CombineText(id)
-      if combine then lines[#lines + 1] = (dArea and "     " .. c(dim, L["combine "]) or c(T.HEX.gold, "  " .. L["Combine: "])) .. combine end
+      if combine then lines[#lines + 1] = c(T.HEX.gold, "  " .. L["Combine: "]) .. combine end
     end
     -- hand-checked tip for where you are going (ForeverDB fixes.json), e.g. "stands in the murloc hut"
     local tp = GD:Target()
@@ -2370,6 +2489,12 @@ function GD:Refresh()
   if not GD.foldKey then GD.foldH = nil end
   local h = 14 + math.max(28, (cur.text:GetStringHeight() or 14) + (GD.foldH or cur.obj:GetStringHeight() or 0) + 22 +
     ((cur.up:GetText() or "") ~= "" and 16 or 0))
+  -- (a dungeon: the arrow of a long text has a line of its own over the buttons, they fill the row)
+  if GD.dunTop then
+    local ot = cur.obj:GetText() or ""
+    h = GD.dunTop + (ot ~= "" and (GD.foldH or cur.obj:GetStringHeight() or 0) + 4 or 0) + ((cur.up:GetText() or "") ~= "" and 16 or 0) + (cur.more:IsShown() and 14 or 0) + 10
+  end
+  cur.more:ClearAllPoints(); cur.more:SetPoint("BOTTOM", 0, GD.dunTop and 24 or 6)
   cur:SetHeight(h + 18)
   cur.map:SetPoint("BOTTOMRIGHT", -6, 5)
   cur.skip:ClearAllPoints()
@@ -2387,11 +2512,8 @@ function GD:Refresh()
   local runStep = steps[GD.focus] and GD.DungeonOf(steps[GD.focus])
   cur.lfg:SetShown(runStep ~= nil and Q.LFG ~= nil and not fs.run)
   cur.lfg:ClearAllPoints()
-  cur.lfg:SetPoint("RIGHT", cur.skip, "LEFT", -4, 0)
-  cur.fold:SetShown(runStep ~= nil and not fs.run)
-  cur.fold:SetText(Q.db.guide.dunOpen and L["Collapse"] or L["Expand"])
-  cur.fold:ClearAllPoints()
-  cur.fold:SetPoint("RIGHT", cur.lfg:IsShown() and cur.lfg or cur.skip, "LEFT", -4, 0)
+  cur.lfg:SetPoint("RIGHT", cur.skip:IsShown() and cur.skip or cur.map, "LEFT", -4, 0)
+  GD.DungeonButtons()
   if Q.Spoken then Q.Spoken.DressGuide() end
   -- the route list: every step after the current one when the window was sized by hand (it
   -- scrolls), otherwise the next few (More) and the window grows to fit
@@ -2537,6 +2659,7 @@ function GD:Layout()
     end
   end
   GD.ModeBar()                          -- (its button's label goes by the width)
+  GD.DungeonButtons()
   frame.scroll:SetShown(not noList())
   -- the list's area: what the window has left under the step box (at least one row)
   local room = (frame:GetHeight() or 0) - ((GD.top or 34) + (cur:GetHeight() or 60) + 20) - 30

@@ -194,13 +194,6 @@ local function spot(f)
   local q = f and rect(f)
   return q and ("%.0f %.0f %.0fx%.0f"):format(q.l, q.t, q.w, q.h) .. (f:IsVisible() and "" or " hidden") or "nowhere"
 end
--- its places set again, the same ones
-local function again(f)
-  if not f or not f.GetPoint or f:GetPoint(2) then return end
-  local p, to, tp, x, y = f:GetPoint()
-  if not p or Q.Secret(p) or not to or not num(x) or not num(y) then return end
-  f:ClearAllPoints(); f:SetPoint(p, to, tp, x, y)
-end
 local function valid(f) if f and f.IsRectValid then return f:IsRectValid() and true or false end end
 -- a window has landed: the name, the Menu button and the icons of the guide are set again, seen and ready for a click
 function SL.Landed(back)
@@ -210,10 +203,62 @@ function SL.Landed(back)
   local b = r and r.b and r.b[1]
   -- (asked before anything looks at them: looking works them out)
   local was = back and { valid(g.title), valid(g.menu), valid(b), n = 3 }
-  again(g.title); again(g.menu)
+  if Q.Guide.PlaceBar then Q.Guide.PlaceBar() end
   Q.Hub.Rail()
+  SL.Heal()
   if back then Q.After(0.5, function() SL.NoteGuide(was) end) end
 end
+-- The client can lose the name and the buttons of the guide's title bar while something else of Questicus is used; moving the window brings
+-- them back. So the bar is moved: a pixel, and back with the next picture. Not under the mouse
+function SL.Heal()
+  Q.Throttle("titlebar", 0.15, function()
+    local g = guide()
+    local bar = g and g.bar
+    if not bar or not bar:IsVisible() or bar:IsMouseOver() then return end
+    bar:SetPoint("TOPLEFT", g, "TOPLEFT", 1, 0); bar:SetPoint("TOPRIGHT", g, "TOPRIGHT", 1, 0)
+    local waited = false
+    run("titlebar", function()
+      if not waited then waited = true return true end
+      bar:SetPoint("TOPLEFT", g, "TOPLEFT", 0, 0); bar:SetPoint("TOPRIGHT", g, "TOPRIGHT", 0, 0)
+      return false
+    end)
+  end)
+end
+-- is the mouse on a window of Questicus? (each has its name; what's in it hangs on it)
+local function onOurs()
+  local ok, l = pcall(GetMouseFoci or function() return nil end)
+  local f = ok and type(l) == "table" and l[1] or nil
+  for _ = 1, 20 do
+    if type(f) ~= "table" or not f.GetParent or f.IsForbidden and f:IsForbidden() then return false end
+    local n = f.GetName and f:GetName()
+    if type(n) == "string" and not Q.Secret(n) and n:find("^Questicus") then return true end
+    f = f:GetParent()
+  end
+  return false
+end
+-- (a click in any of them)
+Q:On("GLOBAL_MOUSE_UP", function()
+  if not guide() then return end
+  local win, r = Q.Hub.Frame(), Q.Hub.rail
+  if win and win:IsVisible() and win:IsMouseOver() or r and r:IsVisible() and r:IsMouseOver() or onOurs() then SL.Heal() end
+end)
+Q:On("QC_LOOK", function() SL.Heal() end)
+Q:On("QC_MODE_CHANGED", function() SL.Heal() end)
+-- how it stands when you leave or /reload: do that while a button is gone and this says what it was
+Q:On("PLAYER_LOGOUT", function()
+  local g = guide()
+  if not g or not g.bar then return end
+  local o = { t = time and time() or 0, scale = num(g:GetEffectiveScale()) }
+  for _, k in ipairs({ "bar", "title", "mode", "menu", "close", "lvl" }) do
+    local f = g[k]
+    if f then
+      local ok = valid(f)
+      o[k] = ("valid=%s %s lv=%s a=%s"):format(tostring(ok), spot(f), tostring(f.GetFrameLevel and num(f:GetFrameLevel())), tostring(f.GetEffectiveAlpha and num(f:GetEffectiveAlpha())))
+    end
+  end
+  Q.db.uiDebug = Q.db.uiDebug or {}
+  Q.db.uiDebug.bar = o
+end)
 function SL.NoteGuide(was)
   local g = guide()
   if not g then return end
