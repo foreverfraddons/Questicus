@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.057",
     changed = {
       "Professions: recipes that are for sale in the auction house can be steps of your way to 300 now, when they really save crafts or gold. The step names the price, \"Buy the recipe\" asks first and puts it on EyeKneed's shopping list. A recipe you already carry counts too. Tailoring no longer stops at 280 when the right ones are for sale.",
       "Professions: the step you picked has a colour of its own and stays picked when you click it again. Buy on a step gets exactly what that step still needs and says how many, instead of adding it to what another step or the whole way needs.",
