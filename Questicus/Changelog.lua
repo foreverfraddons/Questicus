@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.056",
     fixed = {
       "Profession guides: with the newest ForeverDB some Leatherworking and Tailoring recipes came too early, Heavy Leather from 105 for example. It's 125 again, and no recipe is suggested before you can learn it.",
       "Gearing guide: hunters are no longer told to get thrown weapons. Their shots need a bow, gun or crossbow, so only those are suggested.",
