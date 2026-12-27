@@ -13,6 +13,7 @@ Q.Changelog = {
       "A dungeon in your guide looks like every other step now: no purple banner hanging over the edge, no glow. The picture and the name are violet, one line says how many bosses and quests, and Show lists the quests with how far each is. The mouse over it tells what's left. Escort quests lose their green banner too: the text says what to do.",
     },
     fixed = {
+      "Professions: the same material stands on the right twice, for the picked step and for the whole way. A click marks only the line you click, and the step's line brings your buying trip down to what that step needs. Every Buy button says how many. So 12 Rune Thread don't turn into 86 at the vendor by accident.",
       "The secret quest CLUCK! leads to the chickens of Westfall now, not to any chicken in the world. Farmer Saldean's Special Chicken Feed comes first, he stands right next to them.",
       "Pets you have already learned are left out: Questicus asks your pet collection now, not only your bags. No more trips to a vendor, a quest or a secret for a companion you have.",
       "The tucked-away guide (tab, line or round button) lies on top of everything now, its quick look and menu too. At the top edge it could hide behind EllesmereUI's data bar.",

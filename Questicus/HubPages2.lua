@@ -333,7 +333,7 @@ local function matLine(c, x, y, w, m, line0, key, o)
   local make = miss > 0 and PG.MatCraft(line0, item, miss, o.have) or nil
   if make and make.kind == "short" then make = nil end
   local h = miss > 0 and (make and 82 or 58) or 36
-  local card = c:Card(x, y, w, h, { flat = not (o.lit or o.sel), sel = o.lit or o.sel, item = item, fn = o.fn, tip = function() local t = PG.MatTip(m); if o.tip then t[#t + 1] = o.tip end; return t end })
+  local card = c:Card(x, y, w, h, { flat = not (o.lit or o.sel), sel = o.lit, on = o.sel, item = item, fn = o.fn, tip = function() local t = PG.MatTip(m); if o.tip then t[#t + 1] = o.tip end; return t end })
   c:Icon(x + 8, y + 5, 26, icon, q)
   c:Text(x + 44, y + 4, w - 128, nm, 12, "text")
   c:Text(x + w - 8, y + 4, 82, L("%d of %d", min(have, need), need), 12, miss == 0 and "good" or "text", { right = true })
@@ -474,7 +474,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   if st.others or not cur then for _, p in ipairs(rest) do all[#all + 1] = p end end
   for _, p in ipairs(all) do
     s0:Card(0, yy, lw, 44, { sel = p[1] == line0, fn = function()
-      PG.line, st.pick, st.mat, st.mark = p[1], nil, nil, nil
+      PG.line, st.pick, st.mat, st.row, st.mark = p[1], nil, nil, nil, nil
       HB.canvasTop(); if HB.Right() then HB.Right().scroll:SetVerticalScroll(0) end
       HB.Refresh()
     end })
@@ -556,7 +556,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     return function()
       -- (a second click leaves it picked)
       st.pick = s.spell .. ":" .. s.to
-      st.mat = nil
+      st.mat, st.row = nil, nil
       rightTop(); HB.Refresh()
     end
   end
@@ -608,8 +608,17 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     r0:Text(12, box + 11, rw - 24, L["Everything you need"], 13, "accent")
     ry = box + 33
     local function mat(m, key, lit)
-      ry = ry + matLine(r0, 3, ry, rw - 6, m, line0, key, { have = have, lit = lit, sel = st.mat == m[1], tip = L["Click: shows the steps that use it"], fn = function()
-        st.mat = st.mat ~= m[1] and m[1] or nil
+      -- (the same thing stands here for the step and for the whole way: each line is one of its own - user 2026-12-27: "When I click the stack of 12
+      -- rune thread it should not select the stack of 86, it causes the interaction at the vendor to buy the 86 by accident")
+      local row = key .. "/" .. m[1]
+      ry = ry + matLine(r0, 3, ry, rw - 6, m, line0, key, { have = have, lit = lit, sel = st.row == row, tip = not lit and L["Click: shows the steps that use it"] or nil, fn = function()
+        -- (the whole way's number is on the buying trip: what this step needs is what you get, however often you click)
+        local miss = max(0, m[2] - PG.Have(m[1]))
+        local was = lit and Q.BuyTrip.Lower(m[1], miss, key)
+        if was then HB.Say(L("On your buying trip: %d. This makes it %d.", was, miss)) end
+        local on = was ~= nil and was ~= false or st.row ~= row
+        st.row = on and row or nil
+        st.mat = on and not lit and m[1] or nil
         HB.Refresh()
         -- (the first of them in sight)
         if st.mat and st.usedAt then HB.ScrollTo(st.usedAt - 8) end

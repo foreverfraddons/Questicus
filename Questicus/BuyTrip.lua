@@ -332,6 +332,15 @@ local function onIt(e, key, n)
   for k, x in pairs(e.keys) do if k ~= key and k ~= way and x.n > 0 then return false end end
   return true
 end
+-- what comes on the trip for it (what you carry may be another need's already), what others keep on it, and is there any other
+local function share(e, k, n)
+  if not e or isStep(k) then return n, 0, false end
+  local stay, has, other = 0, 0, false
+  for x, o in pairs(e.keys) do
+    if x == k or k:find("^all:") and wayOf(x) == k then has = has + (o.has or 0) else stay, other = stay + o.n, true end
+  end
+  return other and max(0, n + PG.Have(e.item) - has) or n, stay, other
+end
 local function sum(e) local n = 0; for _, w in pairs(e.keys) do n = n + w.n end return n end
 -- n: how many you're short of now; key: what for (a step, "all" = the whole way, "recipe"); only: this instead of what is on it.
 -- A step's is all of that thing there is on it then; the whole way's holds its steps', other needs come on top. Returns the vendor and whether the arrow goes there
@@ -369,6 +378,22 @@ function BT.Add(item, n, key, only)
   local who
   for _, s in ipairs(BT.stops) do for _, x in ipairs(s.items) do if x == e then who = s.npc end end end
   return who, ok
+end
+-- the whole way's is on it, and nothing else needs that thing: only what one step takes of it stays (a click to look, no way is set, whoever
+-- was sold out stays so). Never more than there was. Returns how many there were, nil: left alone
+function BT.Lower(item, n, key)
+  local e = BT.Find(item)
+  local k, w = reason(key)
+  local way = isStep(k) and wayOf(k)
+  if not e or not way or n < 1 or e.n <= n or not e.keys[way] then return nil end
+  for x, o in pairs(e.keys) do if x ~= way and o.n > 0 then return nil end end
+  if not BT.Can(item, n, key) then return nil end
+  local was, have = e.n, PG.Have(item)
+  w.n, w.has = n, have
+  e.keys, e.first, e.back = { [k] = w }, k, nil
+  e.n, e.need = n, n + have
+  changed()
+  return was
 end
 function BT.Remove(item)
   local _, i = BT.Find(item)
@@ -421,13 +446,14 @@ function BT.Buttons(item, n, key, first)
     end, L["Click: lead me there"], kind = "on" },
       { L["Remove"], function() BT.Remove(item) end, L["Takes it off your buying trip"], kind = "off" } }
   end
-  -- (another number of it is on the trip)
-  if e and isStep(k) then
+  -- (another number of it is on the trip, and this takes its place)
+  local add, _, other = share(e, k, n)
+  if e and (isStep(k) or k:find("^all:") and not other) then
     return { { L("Buy %d", n), function() PG.BuyMat(item, n, key) end, L("On your buying trip: %d. This makes it %d.", e.n, n), kind = "strong" },
       { L["Remove"], function() BT.Remove(item) end, L["Takes it off your buying trip"], kind = "off" } }
   end
   if BT.Active() then
-    return { { isStep(k) and L("Buy %d", n) or L["Buy this too"], function() PG.BuyMat(item, n, key) end, L["Adds it to your buying trip"], kind = "strong" },
+    return { { k == "recipe" and L["Buy this too"] or L("Buy %d", add), function() PG.BuyMat(item, n, key) end, L["Adds it to your buying trip"], kind = "strong" },
       { L["Only this"], function() PG.BuyMat(item, n, key, true) end, L["Drops the rest of the trip and goes for this alone"], kind = "off" } }
   end
   return { { first or L("Buy %d", n), function() PG.BuyMat(item, n, key) end, L["The arrow leads you to the nearest vendor who has it"] } }
@@ -564,13 +590,10 @@ function BT.Ask(item, n, key, only, yes)
   if only and BT.Active() then note = L["Drops the rest of the trip and goes for this alone"]
   elseif e and isStep(k) and e.n ~= n then note = L("Instead of the %d on your buying trip.", e.n)
   elseif e and not isStep(k) and not covered(e, k, n) then
-    -- (what this one takes the place of doesn't count; what you carry for another need isn't for this one: the same sum as BT.Add's)
-    local stay, has, other = 0, 0, false
-    for x, o in pairs(e.keys) do
-      if x == k or k:find("^all:") and wayOf(x) == k then has = has + (o.has or 0) else stay, other = stay + o.n, true end
-    end
-    if other then add = max(0, n + PG.Have(item) - has) end
-    if stay > 0 then note = L("On top of the %d on your buying trip.", stay) end
+    -- (what this one takes the place of doesn't count)
+    local stay, other
+    add, stay, other = share(e, k, n)
+    if stay > 0 then note = L("On top of the %d on your buying trip.", stay) elseif not other and e.n > 0 and e.n ~= n then note = L("Instead of the %d on your buying trip.", e.n) end
   end
   -- (sold in lots: what you come home with is what is said)
   local v = npc and D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
