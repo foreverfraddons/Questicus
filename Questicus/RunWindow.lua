@@ -249,7 +249,8 @@ local pop
 local function popup(anchor, items)
   if not pop then
     pop = CreateFrame("Frame", "QuesticusRunMenu", UIParent)
-    pop:SetFrameStrata("DIALOG")
+    -- (also the menu of the tucked-away guide: over that)
+    pop:SetFrameStrata("FULLSCREEN_DIALOG"); pop:SetFrameLevel(120)
     pop:SetClampedToScreen(true)
     pop:EnableMouse(true)
     T.RFill(pop, { T.c.bg[1], T.c.bg[2], T.c.bg[3], 0.88 }, 6)

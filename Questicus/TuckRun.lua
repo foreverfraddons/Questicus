@@ -65,6 +65,7 @@ end
 local HW, HH, VW = 290, 46, 52
 local function mini()
   local b = CreateFrame("Button", "QuesticusTuckRun", UIParent)
+  b:SetFrameStrata(TK.LAYER)
   b:SetSize(HW, HH)
   b:SetMovable(true)
   b.run = true
@@ -166,6 +167,7 @@ end
 local SIZE, R = 70, 31
 local function round()
   local b = CreateFrame("Button", "QuesticusTuckRunRound", UIParent)
+  b:SetFrameStrata(TK.LAYER)
   b:SetSize(SIZE, SIZE)
   b:SetMovable(true)
   b:SetClampedToScreen(true)
@@ -239,7 +241,7 @@ function TK.RunPeek(a)
   if not peek then
     peek = CreateFrame("Frame", "QuesticusTuckRunPeek", UIParent)
     TK.runPeek = peek
-    peek:SetFrameStrata("HIGH")
+    peek:SetFrameStrata(TK.LAYER); peek:SetFrameLevel(60)
     peek:SetClampedToScreen(true)
     peek:EnableMouse(true)
     peek:SetSize(PW, 40)

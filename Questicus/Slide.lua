@@ -69,7 +69,9 @@ local function ghost(key)
   local g = ghosts[key]
   if g then return g end
   g = CreateFrame("Frame", nil, UIParent)
-  g:SetFrameStrata("HIGH")
+  -- (the guide's flies to and from the small thing that stands for it, which lies over everything)
+  g:SetFrameStrata(key == "guide" and "FULLSCREEN_DIALOG" or "HIGH")
+  if key == "guide" then g:SetFrameLevel(160) end
   local bg = T.RFill(g, T.c.bg, 6)
   T.Skin(bg, T.c.bg)
   T.Border(g, T.c.accent, 6)

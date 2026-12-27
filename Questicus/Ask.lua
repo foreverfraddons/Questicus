@@ -200,6 +200,10 @@ local function show(key, host)
   elseif g then ok = e.size == "C" and place(g) or under(g) or place(g) end
   if not ok then return false end
   card.key, card.host, card.game = key, host or false, host ~= nil
+  -- (beside the tucked-away guide: over its quick look, which stands in the same place)
+  local up = not host and g ~= nil and g == Q.Tuck.Chip()
+  card:SetFrameStrata(up and Q.Tuck.LAYER or "DIALOG")
+  if up then card:SetFrameLevel(100) end
   card:Show()
   if card.Raise then card:Raise() end
   last = now()

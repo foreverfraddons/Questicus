@@ -97,6 +97,9 @@ function TK.Part()
 end
 
 -- ------------------------------------------------------------------ the small things that stand for the guide
+-- they lie over everything but tooltips (user 2026-12-26: "Tucked in tabs should all sit ontop of everything, the top edge on currently hides
+-- behind ellesmeres databar"). Set right after the frame is made: what is put in it later takes its layer and levels from it
+TK.LAYER = "FULLSCREEN_DIALOG"
 local chips = {}
 local peek
 local function chevron(parent, dir, size)
@@ -129,7 +132,6 @@ local function wire(b)
   b.over, b.dragging, b.moving, b.side = false, false, false, false
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b:RegisterForDrag("LeftButton")
-  b:SetFrameStrata("MEDIUM")
   b:SetScript("OnClick", function(s, btn)
     if btn == "RightButton" then TK.Menu(s) else GameTooltip:Hide(); Q:ShowGuide() end
   end)
@@ -205,6 +207,7 @@ local function modeOn(fs, short)
 end
 local function piece()
   local b = CreateFrame("Button", "QuesticusTuckEdge", UIParent)
+  b:SetFrameStrata(TK.LAYER)
   b:SetSize(EW, EH)
   b.side, b.at, b.hang, b.face, b.hold = false, false, false, false, false
   local function card()
@@ -396,6 +399,7 @@ local function tab() local b = chips.edge or chips.round or piece(); chips.edge,
 -- 2. one line, where the guide stands (drag it: the guide moves with it)
 local function line()
   local b = CreateFrame("Button", "QuesticusTuckLine", UIParent)
+  b:SetFrameStrata(TK.LAYER)
   b:SetHeight(30)
   b:SetMovable(true)
   b:SetClampedToScreen(true)
@@ -447,7 +451,7 @@ TK.MAKE, TK.Wire, TK.GuideAt, TK.Screen = MAKE, wire, guideAt, screen
 local ROWS = 3
 local function makePeek()
   peek = CreateFrame("Frame", "QuesticusTuckPeek", UIParent)
-  peek:SetFrameStrata("HIGH")
+  peek:SetFrameStrata(TK.LAYER); peek:SetFrameLevel(60)
   peek:SetClampedToScreen(true)
   peek:EnableMouse(true)
   peek:SetWidth(300)

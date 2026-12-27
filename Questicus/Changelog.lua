@@ -11,6 +11,7 @@ Q.Changelog = {
       "A dungeon in your guide looks like every other step now: no purple banner hanging over the edge, no glow. The picture and the name are violet, one line says how many bosses and quests, and Show lists the quests with how far each is. The mouse over it tells what's left. Escort quests lose their green banner too: the text says what to do.",
     },
     fixed = {
+      "The tucked-away guide (tab, line or round button) lies on top of everything now, its quick look and menu too. At the top edge it could hide behind EllesmereUI's data bar.",
       "The mode button, Menu and the name in the guide's title bar could vanish while you used other parts of Questicus. They now have fixed places and are set again after a click there.",
       "Dungeons page: in City of Dalaran and other new dungeons you had already been in, the bosses' loot stood under \"Other mobs in there\". Every boss has his own beside him again, also in the boss window.",
       "In a dungeon, your quests that belong to no boss and no known place were left out. Now they're listed in the dungeon window with how far you are, Light's Justice and A Frightened Request in Ruins of Lordaeron for example, and once the bosses are dead they are your next steps.",
