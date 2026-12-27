@@ -1,171 +1,99 @@
--- Modes: how the route picks quests (user 2026-12-25: "a better mode selection, and an easy way to swap modes"; 2026-12-26: "Yes build it like this").
--- Fast, Steady, Everything, My quests, and modes of your own. A mode is a set of route settings: the one you play lives in Q.prefs, where the
--- planner has always read them; what you changed in the others waits in Q.char.modes.set. On top of a mode lies what you do "just for now":
--- a dungeon, a farm, secrets, an event, a friend's route, a pause. MO.Now() says what that is, MO.Back() ends it.
+-- How you play: Guide me (Questicus plans the route, by the profile you made) or My quests (only what you pick up yourself). User 2026-12-27: "Its just
+-- guided and unguided", "the fast steady and everything modes go completely ... the different modes were cause the addon to act wildly against
+-- itself". So there is one set of settings, Q.prefs, and nothing lies underneath it: which quests, in which order, what is done for you. The page:
+-- HubMode.lua. Under a name, for more characters: Profiles.lua. What runs just for now (a dungeon, a farm, an event) lies on top, as before.
 local Q = Questicus
 local L = Q.L
-local T, P, QS = Q.T, Q.Planner, Q.Quests
+local P, QS, T = Q.Planner, Q.Quests, Q.T
 local min = math.min
 local MO = {}
 Q.Modes = MO
 
--- what belongs to a mode. The first column of every mode has all of them
-MO.KEYS = { "style", "unguided", "levelRange", "levelBelow", "gray", "breadcrumbs", "allInZone", "stayInZone", "repeatable", "rep", "elite", "dungeons", "gear", "xp",
-  "gold", "collectibles", "escort", "cooking", "profQuests", "seasonal", "pvp", "explore", "books", "secrets", "companions", "classQuests", "forever", "legacy" }
-local function base(o, from)
-  local t = {}
-  for k, v in pairs(from) do t[k] = v end
-  for k, v in pairs(o) do t[k] = v end
-  return t
-end
-local STEADY = { style = "balanced", unguided = false, levelRange = 2, levelBelow = 0, gray = false, breadcrumbs = "useful", allInZone = false, stayInZone = true,
-  repeatable = false, rep = false, elite = "solo", dungeons = false, gear = "route", xp = 3, gold = 2, collectibles = false, escort = true, cooking = true,
-  profQuests = false, seasonal = false, pvp = false, explore = false, books = false, secrets = false, companions = false, classQuests = true, forever = true, legacy = true }
-MO.BASE = {
-  fast = base({ style = "speed", levelRange = 3, elite = "some", gear = "onway", gold = 1, escort = false, cooking = false }, STEADY),
-  steady = STEADY,
-  all = base({ style = "complete", gray = true, breadcrumbs = "all", allInZone = true, repeatable = true, rep = true, elite = "some", dungeons = true, xp = 2,
-    collectibles = true, profQuests = true, seasonal = true, pvp = true, explore = true, books = true, secrets = true, companions = true }, STEADY),
-  mine = base({ unguided = true }, STEADY),
-}
+-- the settings of the route
+MO.KEYS = { "style", "order", "levelRange", "levelBelow", "gray", "breadcrumbs", "repeatable", "rep", "elite", "dungeons", "gear", "collectibles", "escort",
+  "cooking", "profQuests", "seasonal", "pvp", "explore", "books", "secrets", "companions", "classQuests", "forever", "legacy" }
 MO.LIST = {
-  { "fast", "Fast", "The quickest way up. Only quests that are worth the walk." },
-  { "steady", "Steady", "Good speed, while your gear and gold keep up." },
-  { "all", "Everything", "Every quest, book and secret, zone by zone." },
+  { "guide", "Guide me", "Questicus plans your route, by the profile you made." },
   { "mine", "My quests", "Only what you pick up yourself. Questicus helps you finish it." },
 }
 local BY = {}
 for _, m in ipairs(MO.LIST) do BY[m[1]] = m end
-MO.OWN = 5                               -- so many of your own
 
--- ------------------------------------------------------------------ what is kept
--- Q.char.modes = { cur = key, last = the one before My quests, set = { [key] = { setting = value } }, own = { { key, name, from } }, no = counter }
-local EXTRA = { explore = true, books = true, secrets = true, companions = true }
--- a setting as it works: the ones nobody touched have no value of their own in the prefs
-local function live(k)
-  local p = Q.prefs
-  if EXTRA[k] then return Q.WantExtra(k) end
-  local v = p[k]
-  if v == nil then return STEADY[k] end
-  if k == "style" and v ~= "speed" and v ~= "complete" then return "balanced" end
-  return v
+-- ------------------------------------------------------------------ from before: Fast, Steady, Everything, modes of your own
+-- (what they were; only to read what a character had)
+local EXTRA = { "explore", "books", "secrets", "companions" }
+local WAS = { style = "balanced", levelRange = 2, levelBelow = 0, gray = false, breadcrumbs = "useful", allInZone = false, stayInZone = true, repeatable = false, rep = false,
+  elite = "solo", dungeons = false, gear = "route", collectibles = false, escort = true, cooking = true, profQuests = false, seasonal = false, pvp = false, explore = false,
+  books = false, secrets = false, companions = false, classQuests = true, forever = true, legacy = true }
+local function over(from, o) local t = {}; for k, v in pairs(from) do t[k] = v end for k, v in pairs(o) do t[k] = v end return t end
+local OLD = {
+  fast = over(WAS, { style = "speed", levelRange = 3, elite = "some", gear = "onway", escort = false, cooking = false }),
+  steady = WAS,
+  all = over(WAS, { style = "complete", gray = true, breadcrumbs = "all", allInZone = true, repeatable = true, rep = true, elite = "some", dungeons = true, collectibles = true,
+    profQuests = true, seasonal = true, pvp = true, explore = true, books = true, secrets = true, companions = true }),
+}
+local OLDNAME = { fast = "Fast", steady = "Steady", all = "Everything" }
+-- settings of an older version as they are kept now; the same table, changed. Each one works as it did
+function MO.Convert(p)
+  if p.allInZone == nil and p.stayInZone == nil and p.style ~= "custom" and p.xp == nil and p.gold == nil then return p end
+  local all = p.style == "complete"
+  for _, k in ipairs(EXTRA) do if p[k] == nil then p[k] = all end end
+  -- (Completionist took the grey ones along, and finished a zone first)
+  if all then p.gray = true end
+  p.order = (p.allInZone == true or all and p.stayInZone ~= false) and "zone" or "best"
+  if p.style ~= "speed" and not all then p.style = "balanced" end
+  p.allInZone, p.stayInZone, p.xp, p.gold = nil, nil, nil, nil
+  return p
 end
-local function cfg()
-  local c = Q.char
-  if type(c.modes) ~= "table" then
-    -- (the first time: the mode that is closest to what you have. None of your settings is touched)
-    local s = Q.prefs.style
-    local key = s == "speed" and "fast" or s == "complete" and "all" or "steady"
-    c.modes = { cur = key, last = key, set = {}, own = {}, no = 0 }
-    if s == "custom" then
-      c.modes.no = 1
-      c.modes.own[1] = { key = "own1", name = L["My mode"], from = "steady" }
-      c.modes.cur, c.modes.last = "own1", "own1"
+-- a character of an older version: its settings, and the modes it had changed or made: { { name, settings }, ... }. Each of those becomes a profile
+-- (Profiles.lua); nothing somebody set up is lost
+function MO.Settle(c, p)
+  local m, kept = c.modes, {}
+  if type(m) == "table" then
+    local set, own = type(m.set) == "table" and m.set or {}, {}
+    for _, o in ipairs(type(m.own) == "table" and m.own or {}) do if type(o) == "table" and o.key then own[o.key] = o end end
+    local function what(key)
+      local o = own[key]
+      return over(o and type(o.base) == "table" and over(WAS, o.base) or OLD[o and o.from or key] or WAS, type(set[key]) == "table" and set[key] or {})
     end
-    if Q.prefs.unguided == true then
-      -- (your log only: under it waits the mode as you had it)
-      local keep = {}
-      for _, k in ipairs(MO.KEYS) do keep[k] = live(k) end
-      keep.unguided = false
-      c.modes.set[c.modes.cur] = keep
-      c.modes.cur = "mine"
+    local cur = m.cur
+    -- (My quests: the settings beneath are those it goes back to. A mode of its own could be for the log alone too: that one is played as it is)
+    if cur == "mine" or p.unguided == true and not own[cur] then
+      cur = m.last ~= m.cur and (OLD[m.last] or own[m.last]) and m.last or "steady"
+      for k, v in pairs(what(cur)) do if k ~= "unguided" then p[k] = v end end
     end
+    for _, key in ipairs({ "fast", "steady", "all" }) do
+      local n = 0
+      -- (class quests and the two kinds of zones were switched off everywhere at once: a change of the mode's own only where it differs from now)
+      for k, v in pairs(type(set[key]) == "table" and set[key] or {}) do
+        local all = k == "classQuests" or k == "forever" or k == "legacy"
+        if v ~= OLD[key][k] and k ~= "xp" and k ~= "gold" and k ~= "unguided" and (not all or v ~= p[k]) then n = n + 1 end
+      end
+      if key ~= cur and n > 0 then kept[#kept + 1] = { L[OLDNAME[key]], MO.Convert(what(key)) } end
+    end
+    for _, o in ipairs(type(m.own) == "table" and m.own or {}) do if type(o) == "table" and o.key and o.key ~= cur then kept[#kept + 1] = { tostring(o.name or ""), MO.Convert(what(o.key)) } end end
+    c.modes = nil
+    for _, k in ipairs(kept) do k[2].unguided = nil end
   end
-  local m = c.modes
-  m.set, m.own, m.no = m.set or {}, m.own or {}, m.no or 0
-  -- (these three were one setting for every mode before: turned off, they start turned off in all of them)
-  if not m.three then
-    m.three = true
-    local keys = { "fast", "steady", "all", "mine" }
-    for _, o in ipairs(m.own) do keys[#keys + 1] = o.key end
-    for _, k in ipairs({ "classQuests", "forever", "legacy" }) do
-      if Q.prefs[k] == false then for _, key in ipairs(keys) do if key ~= m.cur then m.set[key] = m.set[key] or {}; if m.set[key][k] == nil then m.set[key][k] = false end end end end
-    end
-  end
-  return m
+  MO.Convert(p)
+  return kept
 end
-MO.Cfg = cfg
-local function own(key) for i, o in ipairs(cfg().own) do if o.key == key then return o, i end end end
-function MO.Known(key) return BY[key] ~= nil or own(key) ~= nil end
-function MO.Cur() local k = cfg().cur; return MO.Known(k) and k or "steady" end
-function MO.Name(key)
-  key = key or MO.Cur()
-  local o = own(key)
-  return o and o.name or L[(BY[key] or BY.steady)[2]]
-end
-function MO.Text(key)
-  key = key or MO.Cur()
-  local o = own(key)
-  return o and L("Your own, made from %s", MO.Name(o.from)) or L[(BY[key] or BY.steady)[3]]
-end
--- every mode there is, in order: keys
-function MO.All()
-  local out = {}
-  for i, m in ipairs(MO.LIST) do out[i] = m[1] end
-  for _, o in ipairs(cfg().own) do out[#out + 1] = o.key end
-  return out
-end
--- how a mode came: an own one, as it was made
-function MO.Base(key)
-  local o = own(key)
-  if not o then return MO.BASE[key] or STEADY end
-  local b = o.base
-  if type(b) == "table" then return b end
-  return MO.BASE[o.from] or STEADY
-end
--- (a setting that came with a later version isn't in an own mode made before)
-local function came(key, k) local v = MO.Base(key)[k]; if v == nil then v = STEADY[k] end return v end
--- a setting of a mode, and is it changed from how it came
-function MO.Get(key, k)
-  if key == MO.Cur() then return live(k) end
-  local s = cfg().set[key]
-  local v = s and s[k]
-  if v == nil then v = came(key, k) end
-  return v
-end
-function MO.Changed(key, k) return MO.Get(key, k) ~= came(key, k) end
-function MO.Changes(key)
-  local n = 0
-  for _, k in ipairs(MO.KEYS) do if MO.Changed(key, k) then n = n + 1 end end
-  return n
-end
-local function tell()
+
+-- ------------------------------------------------------------------ which one
+function MO.Known(key) return BY[key] ~= nil end
+function MO.Cur() return Q.prefs and Q.prefs.unguided == true and "mine" or "guide" end
+function MO.Name(key) return L[(BY[key or MO.Cur()] or BY.guide)[2]] end
+function MO.Text(key) return L[(BY[key or MO.Cur()] or BY.guide)[3]] end
+function MO.All() return { "guide", "mine" } end
+-- a setting was changed: the route is worked out anew
+function MO.Tell()
   QS.cache = {}
   Q:Send("QC_PREFS_CHANGED")
   Q:Send("QC_MODE_CHANGED")
   if Q.Guide then Q.Guide:Refresh() end
   if Q.Tuck then Q.Tuck.Soon() end
 end
-function MO.Set(key, k, v)
-  -- (your log only is what My quests is: that switch is for your own modes)
-  if k == "unguided" and BY[key] then return end
-  if key == MO.Cur() then
-    -- (the extras nobody touched go by the style: they stay as they work)
-    if k == "style" then for e in pairs(EXTRA) do Q.prefs[e] = live(e) end end
-    Q.prefs[k] = v
-    if k == "unguided" and not v then cfg().last = key end
-    tell()
-    return
-  end
-  local c = cfg()
-  c.set[key] = c.set[key] or {}
-  c.set[key][k] = v
-  Q:Send("QC_MODE_CHANGED")
-end
--- what you changed in the mode you play goes on its shelf
-local function store()
-  local c, key = cfg(), MO.Cur()
-  local s = {}
-  for _, k in ipairs(MO.KEYS) do local v = live(k); if v ~= came(key, k) then s[k] = v end end
-  c.set[key] = next(s) and s or nil
-end
-local function apply(key)
-  local c = cfg()
-  local s = c.set[key] or {}
-  for _, k in ipairs(MO.KEYS) do local v = s[k]; if v == nil then v = came(key, k) end Q.prefs[k] = v end
-  c.cur, c.set[key] = key, nil
-  if not Q.prefs.unguided then c.last = key end
-end
+function MO.Set(k, v) Q.prefs[k] = v; MO.Tell() end
 
 -- ------------------------------------------------------------------ swapping
 local function clock() return GetTime and GetTime() or 0 end
@@ -184,7 +112,7 @@ function MO.Pick(key, quiet, under)
   local asks = not quiet and not under and not stays and (c.today == "menu" or Q.Today.Level() and c.today ~= "quests")
   c.logOnly = nil
   if key == was and not asks and not went and (not now or stays) then return true end
-  if key ~= was then store(); apply(key) end
+  if key ~= was then Q.prefs.unguided = key == "mine" end
   if not quiet and not under and not stays then
     if now then Q.Today.Menu(true) end
     -- (at 60 the menu asks what to do today: a mode is the answer "quests")
@@ -195,7 +123,7 @@ function MO.Pick(key, quiet, under)
   if not quiet then
     Q:Print(L("Mode: %s.", MO.Name(key)) .. " " .. (stays and L("It waits underneath: %s goes on.", now.text) or MO.Text(key)))
   end
-  tell()
+  MO.Tell()
   return true
 end
 function MO.UndoShown()
@@ -222,54 +150,9 @@ end
 -- My quests on / off: "Your log" and /qc unguided
 -- under: what runs just for now goes on (a setting was changed)
 function MO.Mine(on, quiet, under)
-  if on then return Q.prefs.unguided == true and MO.Pick(MO.Cur(), quiet, under) or MO.Pick("mine", quiet, under) end
-  if Q.prefs.unguided ~= true then return end
-  local l = cfg().last
-  MO.Pick(l and l ~= MO.Cur() and MO.Known(l) and not MO.Get(l, "unguided") and l or "steady", quiet, under)
+  if on then return MO.Pick("mine", quiet, under) end
+  if Q.prefs.unguided == true then MO.Pick("guide", quiet, under) end
 end
-function MO.Reset(key)
-  local c = cfg()
-  c.set[key] = nil
-  if key == MO.Cur() then
-    for _, k in ipairs(MO.KEYS) do Q.prefs[k] = came(key, k) end
-    tell()
-  else Q:Send("QC_MODE_CHANGED") end
-end
--- a copy of a mode as it is now, under a name of yours; returns its key
-function MO.MakeOwn(from, name)
-  local c = cfg()
-  if #c.own >= MO.OWN then return nil end
-  c.no = c.no + 1
-  local o = { key = "own" .. c.no, name = MO.Free(name), from = own(from) and own(from).from or from, base = {} }
-  for _, k in ipairs(MO.KEYS) do o.base[k] = MO.Get(from, k) end
-  c.own[#c.own + 1] = o
-  Q:Send("QC_MODE_CHANGED")
-  return o.key
-end
--- a name nobody has yet
-function MO.Free(name, but)
-  name = type(name) == "string" and name:gsub("[|%c]", ""):match("^%s*(.-)%s*$") or ""
-  if name == "" then name = L["My mode"] end
-  local taken = {}
-  for _, k in ipairs(MO.All()) do if k ~= but then taken[MO.Name(k):lower()] = true end end
-  local n, out = 1, name
-  while taken[out:lower()] do n = n + 1; out = name .. " " .. n end
-  return out
-end
-function MO.Rename(key, name) local o = own(key); if o then o.name = MO.Free(name, key); Q:Send("QC_MODE_CHANGED") end end
-function MO.Drop(key)
-  local _, i = own(key)
-  if not i then return end
-  if MO.Cur() == key then MO.Pick(own(key).from, true) end
-  if MO.Cur() == key then return end
-  local c = cfg()
-  table.remove(c.own, i)
-  c.set[key] = nil
-  if c.last == key then c.last = MO.Cur() ~= "mine" and MO.Cur() or "steady" end
-  if MO.undo and MO.undo.from == key then MO.undo = nil end
-  tell()
-end
-function MO.IsOwn(key) return own(key) ~= nil end
 
 -- ------------------------------------------------------------------ just for now
 -- what lies on top of the mode: { key, name (short, for the button), text (the line in the guide), leave (what the button says when there is
@@ -324,7 +207,6 @@ local function stamp()
 end
 Q:On("QC_READY", function()
   if not Q.char.surveyDone then return end
-  cfg()
   Q.After(4, function()
     local n = MO.Now()
     -- (your leader's route and a run you stand in explain themselves)
@@ -340,25 +222,6 @@ for _, e in ipairs({ "QC_PREFS_CHANGED", "QC_XMODE_CHANGED", "QC_EMODE_CHANGED",
     local n = MO.Now()
     if (n and n.key or nil) ~= Q.char.nowKey then stamp() end
   end)
-end
-
--- ------------------------------------------------------------------ what a mode does, in words
--- { name, text } for each; compared with the one you play
-local function elites(v) return v == "group" and L["Group quests too"] or v == "some" and L["Easy ones too"] or L["What you can do alone"] end
-function MO.Rows(key)
-  local function g(k) return MO.Get(key, k) end
-  local ex = 0
-  for k in pairs(EXTRA) do if g(k) then ex = ex + 1 end end
-  local style = g("style")
-  return {
-    { L["Which quests"], g("unguided") and L["Those in your log"] or style == "speed" and L["Only what pays for the walk"] or style == "complete" and (g("allInZone") and L["All of them, zone by zone"] or L["All of them"]) or L["The slowest left out"] },
-    { L["Walking for gear"], g("gear") == "route" and L["Short detours for upgrades"] or g("gear") == "onway" and L["Only on the way"] or L["No"] },
-    { L["Elite quests"], elites(g("elite")) },
-    { L["Dungeon quests"], g("dungeons") and L["Planned in"] or L["When you ask"] },
-    { L["Books, secrets, pets, new places"], ex == 0 and L["Left out"] or ex == 4 and L["On your route"] or L["Some of them"] },
-    { L["Grey quests"], g("gray") and L["Done too"] or L["Left out"] },
-    { L["New quests"], g("unguided") and L["Never suggested"] or L["Picked up on the way"] },
-  }
 end
 
 -- ------------------------------------------------------------------ the menu behind the button
@@ -388,18 +251,14 @@ local function tip(self)
   local l = menu:GetLeft()
   local right = type(l) == "number" and not Q.Secret(l) and l * (menu:GetEffectiveScale() or 1) > (UIParent:GetWidth() or 1600) * (UIParent:GetEffectiveScale() or 1) / 2
   if right then GameTooltip:SetPoint("TOPRIGHT", self, "TOPLEFT", -10, 0) else GameTooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 10, 0) end
-  local a, g, t = T.c.accent, T.c.gold, T.c.text
+  local a = T.c.accent
   if self.mode then
     GameTooltip:AddLine(MO.Name(self.mode), a[1], a[2], a[3])
-    local cur, mine = MO.Cur(), MO.Rows(self.mode)
-    for i, r in ipairs(MO.Rows(cur)) do
-      local new = mine[i]
-      local c = new[2] ~= r[2] and g or t
-      GameTooltip:AddDoubleLine(new[1], new[2], 0.75, 0.75, 0.75, c[1], c[2], c[3])
-    end
-    local n = MO.Changes(self.mode)
-    if n > 0 then GameTooltip:AddLine(n == 1 and L["With 1 change of yours"] or L("With %d changes of yours", n), 0.7, 0.7, 0.7) end
-    GameTooltip:AddLine(self.mode == cur and L["This is the one you play."] or L("Gold: different from %s.", MO.Name(cur)), 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine(MO.Text(self.mode), 1, 1, 1, true)
+    if self.mode == MO.Cur() then GameTooltip:AddLine(L["This is the one you play."], 0.7, 0.7, 0.7, true) end
+  elseif self.prof then
+    GameTooltip:AddLine(self.name:GetText() or "", a[1], a[2], a[3])
+    GameTooltip:AddLine(self.prof == true and L["This character plays it."] or L["Click: this character plays it. What it has now stays in its own profile."], 1, 1, 1, true)
   else
     GameTooltip:AddLine(self.name:GetText() or "", a[1], a[2], a[3])
     GameTooltip:AddLine(self.sub:GetText() or "", 1, 1, 1, true)
@@ -414,7 +273,7 @@ local function row(i)
   T.Glow(b, 0.06, 5)
   b.name = T.Text(b, 13, T.c.text); b.name:SetPoint("TOPLEFT", 10, -5); b.name:SetPoint("RIGHT", -8, 0); b.name:SetWordWrap(false)
   b.sub = T.Text(b, 10, T.c.dim); b.sub:SetPoint("BOTTOMLEFT", 10, 5); b.sub:SetPoint("RIGHT", -8, 0); b.sub:SetWordWrap(false)
-  b.mode, b.fn = false, false
+  b.mode, b.prof, b.fn = false, false, false
   b:SetScript("OnClick", function(s) GameTooltip:Hide(); if s.fn then menu:Hide(); s.fn(menu.anchor) end end)
   b:SetScript("OnEnter", tip)
   b:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -428,6 +287,16 @@ local function look(b, on, can)
   local c = can and T.c.text or T.c.dim
   b.name:SetTextColor(c[1], c[2], c[3])
 end
+-- the profiles to pick from, the one you play first; none while there is only one. The page has all of them
+MO.SHOWN = 6
+function MO.Profiles()
+  local PF, out = Q.Profiles, {}
+  local cur = PF and PF.Cur()
+  if not cur or #PF.List() < 2 then return out end
+  out[1] = { p = cur, on = true, text = L["You play it"] }
+  for _, p in ipairs(PF.List()) do if p ~= cur and #out < MO.SHOWN then out[#out + 1] = { p = p, on = false, text = PF.UsedBy(p, 1) } end end
+  return out
+end
 function MO.Menu(anchor)
   if menu and menu:IsShown() and menu.anchor == anchor then menu:Hide() return end
   if not menu then
@@ -440,6 +309,7 @@ function MO.Menu(anchor)
     menu.rows, menu.anchor, menu.tune = {}, false, false
     menu.h1 = T.Text(menu, 11, T.c.dim); menu.h1:SetText(L["Mode"])
     menu.h2 = T.Text(menu, 11, T.c.dim); menu.h2:SetText(L["Just for now"])
+    menu.h3 = T.Text(menu, 11, T.c.dim); menu.h3:SetText(L["Profile"])
     local away = 0
     menu:SetScript("OnUpdate", function(s, el)
       if s:IsMouseOver() or s.anchor and s.anchor:IsMouseOver() then away = 0 return end
@@ -458,18 +328,35 @@ function MO.Menu(anchor)
   for _, k in ipairs(MO.All()) do
     n = n + 1
     local b = menu.rows[n] or row(n)
-    b.mode, b.fn = k, function() MO.Pick(k) end
+    b.mode, b.prof, b.fn = k, false, function() MO.Pick(k) end
     b.name:SetText(MO.Name(k)); b.sub:SetText(MO.Text(k))
     look(b, not now and k == cur, true)
     b:ClearAllPoints(); b:SetPoint("TOPLEFT", 8, -y); b:SetSize(W - 16, ROW - 4); b:Show()
     y = y + ROW
+  end
+  -- (whose settings: more than one to pick from)
+  local list = MO.Profiles()
+  menu.h3:SetShown(#list > 0)
+  if #list > 0 then
+    y = y + 6
+    menu.h3:ClearAllPoints(); menu.h3:SetPoint("TOPLEFT", 10, -y); y = y + 18
+    for i, p in ipairs(list) do
+      n = n + 1
+      local b = menu.rows[n] or row(n)
+      b.mode, b.prof, b.fn = false, p.on or p.p.id, not p.on and function() Q.Profiles.Use(p.p.id) end or false
+      b.name:SetText(p.p.name); b.sub:SetText(p.text)
+      look(b, p.on, true)
+      local left = i % 2 == 1
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", left and 8 or W / 2 + 2, -y); b:SetSize(W / 2 - 10, NOW - 2); b:Show()
+      if not left or i == #list then y = y + NOW + 2 end
+    end
   end
   y = y + 6
   menu.h2:ClearAllPoints(); menu.h2:SetPoint("TOPLEFT", 10, -y); y = y + 18
   for i, c in ipairs(MO.Choices()) do
     n = n + 1
     local b = menu.rows[n] or row(n)
-    b.mode, b.fn = false, c.can and c.fn or false
+    b.mode, b.prof, b.fn = false, false, c.can and c.fn or false
     b.name:SetText(c.name); b.sub:SetText(c.text)
     look(b, c.on, c.can)
     local left = i % 2 == 1
@@ -479,7 +366,7 @@ function MO.Menu(anchor)
   for i = n + 1, #menu.rows do menu.rows[i]:Hide() end
   local t = menu.tune
   if not t then
-    t = T.Button(menu, "Tune your modes", 120, 22); menu.tune = t
+    t = T.Button(menu, "Your guide", 120, 22); menu.tune = t
     t:SetScript("OnClick", function() GameTooltip:Hide(); menu:Hide(); if Q.Hub then Q.Hub.Show("mode") end end)
   end
   t:ClearAllPoints(); t:SetPoint("TOPLEFT", 8, -y - 4); t:SetWidth(W - 16)
@@ -497,6 +384,7 @@ function MO.Items(out)
   local cur, now = MO.Cur(), MO.Now()
   if now then out[#out + 1] = { L("Back to %s", MO.Name()), now.text, MO.Back } end
   for _, k in ipairs(MO.All()) do out[#out + 1] = { L("Mode: %s", MO.Name(k)), MO.Text(k), function() MO.Pick(k) end, sel = not now and k == cur } end
+  for _, p in ipairs(MO.Profiles()) do out[#out + 1] = { L("Profile: %s", p.p.name), p.text, function() if not p.on then Q.Profiles.Use(p.p.id) end end, sel = p.on } end
   return out
 end
 
@@ -510,16 +398,15 @@ function MO.Find(word)
   word = tostring(word or ""):lower():match("^%s*(.-)%s*$")
   if word == "" then return nil end
   local start
-  for _, k in ipairs(MO.All()) do
-    for _, n in ipairs({ k, MO.Name(k), BY[k] and BY[k][2] or MO.Name(k) }) do
-      n = n:lower()
-      if n == word then return k end
-      if n:sub(1, #word) == word then start = start or k end
+  for _, m in ipairs(MO.LIST) do
+    for _, n in ipairs({ m[1], L[m[2]]:lower(), m[2]:lower() }) do
+      if n == word then return m[1] end
+      if n:sub(1, #word) == word then start = start or m[1] end
     end
   end
   return start
 end
-Q:Command("mode", "how your route picks quests: /qc mode fast, steady, everything, my quests or one of your own; next = the next one", function(arg)
+Q:Command("mode", "/qc mode guide = Questicus plans your route, /qc mode my quests = only what you pick up yourself, /qc mode next = the other one", function(arg)
   if not Q.char.surveyDone then return end
   local w = type(arg) == "string" and arg:match("^%s*(.-)%s*$") or ""
   if w == "" then if Q.Hub then Q.Hub.Show("mode") end return end

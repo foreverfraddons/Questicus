@@ -1171,12 +1171,12 @@ function rawValue(id, level)
   if not m then return 0 end
   local pr, info = Q.prefs, m.info
   local xp = QS.RewardXP(id, level)
-  local v = xp * (0.5 + 0.25 * (pr.xp or 3)) + m.kills * 0.6
+  local v = xp * 1.25 + m.kills * 0.6
   local money = QS.RewardMoney(id)
   if money > 0 then
-    v = v + money / 10 * 0.25 * (pr.gold or 2)          -- real quest money (ForeverDB qrw)
+    v = v + money / 20                                 -- real quest money (ForeverDB qrw)
   else
-    v = v + xp * 0.15 * ((pr.gold or 2) - 1)           -- no money data: gold follows quest level
+    v = v + xp * 0.15                                  -- no money data: gold follows quest level
   end
   if pr.gear ~= "off" then
     local ok, up = pcall(G.QuestUpgrade, G, id)   -- gear advice must never stop the route
@@ -1184,7 +1184,7 @@ function rawValue(id, level)
   end
   if pr.rep and info.rep then v = v + xp * 0.5 end
   if goalQ(id) then v = v + QS.QuestXP(level, level) end          -- (your endgame goals: worth a quest more)
-  -- completionist: every quest is worth doing, whatever it gives (the walk decides the order)
+  -- the slowest quests too: every quest is worth doing, whatever it gives (the walk decides the order)
   if pr.style == "complete" then v = math.max(v, QS.QuestXP(level, level) * 1.2) + QS.QuestXP(level, level) * 0.6 end
   if info.class then v = v + xp * 1.5 end            -- class quests unlock spells / gear
   return v
@@ -1379,7 +1379,7 @@ function optedOut(id)
   local want = (kind == "escort" and pr.escort ~= false) or ((kind == "cooking" or kind == "recipe") and pr.cooking ~= false)
     or (kind == "pvp" and pr.pvp == true)
   if want then return false end
-  -- secret quest chains (easter eggs): only on a Completionist route
+  -- secret quest chains (easter eggs): only with their tile on the page Your guide
   if kind == "secret" then return not (Q.Secrets and Q.Secrets.Wanted()) end
   if kind == "pvp" or kind == "escort" then return true end   -- PvP / escort quests off: no exceptions
   -- (an escort you add yourself - tracker "+", a dungeon's "Get all quests" - still goes on the route)
@@ -1447,7 +1447,7 @@ end
 
 -- objectives the databases have no place for at all (no spawns, no drop sources with spawns, no map spots, not
 -- inside a dungeon): the route couldn't take you there after you pick it up (Season of Discovery's Nightmare
--- Incursion missions, crafting writs ...). Not picked up on its own - Completionist picks up everything, and
+-- Incursion missions, crafting writs ...). Not picked up on its own - with "The slowest quests" on it is, and
 -- one you add yourself (tracker) or already have still gets its last-in-line "Do" step.
 function P.Nowhere(m)
   if not m or m.obj or m.dungeon or #(m.lines or {}) == 0 then return false end
@@ -1490,7 +1490,7 @@ local function candidates(st, own)
   end
   -- every quest that still gives real XP (not just the last 6 levels: a level 38 quest is still
   -- worth it at 46 when it's right where you're questing anyway)
-  local lo = (pr.gray or pr.style == "complete") and 1 or (QS.GreyLevel(st.level) + 1)
+  local lo = pr.gray and 1 or (QS.GreyLevel(st.level) + 1)
   -- "no more than N levels below you" (survey); 0 / nil = anything that still gives XP
   -- the level window is your real level's (not the level the route expects you at later): the route
   -- is re-planned as you level, so a +2 setting never shows a quest more than 2 levels above you now
@@ -1540,7 +1540,24 @@ local function withFocus(list, st)
   return list
 end
 
--- efficiency cut: in speed mode only the better half of quests is worth a detour
+-- "Lowest level first" (user 2026-12-27: "add an option to do quest lowest to highest so green quests don't get left"): of the quests there are to
+-- take or to do, the lowest one first. Each level above it counts for a third, so one next door that is a level higher still comes before a trip
+-- across the zone. What is taken where you stand, handed in or bought goes as always
+P.LOWER, P.LOWEST = 0.35, 12
+function P.LowFirst() return Q.prefs.order == "low" and not P.dset and not P.Syncing() and not P.Unguided() end
+local function levelOf(a)
+  local low
+  for _, id in ipairs(a.bundle or { a.id }) do
+    local i = QS:Info(id)
+    if i and (not low or i.level < low) then low = i.level end
+  end
+  return low
+end
+P.LevelOf = levelOf
+-- green for you: at least three levels lower
+local function green(id) local i = QS:Info(id); return i ~= nil and i.level <= (Q.player.level or 1) - 3 end
+
+-- efficiency cut: without long quests only the better half of quests is worth a detour
 local function effCut(list, st)
   if P.dset or P.Syncing() then return list end
   local style = Q.prefs.style
@@ -1555,10 +1572,11 @@ local function effCut(list, st)
   table.sort(sorted)
   local cut = sorted[math.floor(#sorted * (style == "speed" and 0.45 or 0.15)) + 1] or 0
   local out, dropped = {}, {}
+  local low = P.LowFirst()
   for i, id in ipairs(list) do
     -- anything picked up right around you is always worth it (same hub, a few seconds)
     local near = st.pos and D.Dist(st.pos, D.Nearest(st.pos, questMeta(id).givers)) <= 350
-    if near or effs[i] >= cut or (Q.char.forced and Q.char.forced[id]) then out[#out + 1] = id else dropped[#dropped + 1] = id end
+    if near or effs[i] >= cut or (Q.char.forced and Q.char.forced[id]) or low and green(id) then out[#out + 1] = id else dropped[#dropped + 1] = id end
   end
   -- quests done together are nearly free: keep any whose objectives are where a kept quest (or one
   -- in your log) already takes you, and whose giver is on the way there
@@ -1934,9 +1952,12 @@ end
 local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
+  -- (lowest level first: every quest is looked at before the first one is chosen)
+  local waits = P.LowFirst() and {} or nil
   local function offer(a, score)
+    if waits and (a.type == "complete" and not a.unknown or a.type == "accept" and not a.here and not a.near) then waits[#waits + 1] = { a, score } return end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
-    -- finish the zone you're in first (survey "Finish a zone's quests before moving on" / completionist)
+    -- finish the zone you're in first (Order of your quests: "Zone by zone"; softer without it)
     if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
       local zm = P.MapOf(a.point)
       if zm and zm ~= P.zoneFocus then score = score * (P.zoneHold or 0.12) end
@@ -2202,9 +2223,9 @@ local function bestAction(st, cands)
       if back > 0 then score = score * t / (t + back) end
       if here then score = score * 4 end       -- same NPC / hub: take it now
       if t * speed(lv) < 200 then score = score * 1.6 end   -- right on the way: pick it up
-      if Q.prefs.allInZone and t < 120 then score = score * 1.5 end
+      if Q.prefs.order == "zone" and t < 120 then score = score * 1.5 end
       if inHere then score = score * 50 end
-      offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, overlap = overlap, back = back }, score)
+      offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, near = t * speed(lv) < 200, overlap = overlap, back = back }, score)
     end
   end
   -- flight paths of your faction you don't have yet, close by: worth the few seconds
@@ -2224,7 +2245,7 @@ local function bestAction(st, cands)
       break                                   -- one stage at a time, in order
     end
     -- dungeon mode: picking up flight paths on the way pays off for the next legs
-    -- completionist: uncover the map (exploration XP, the zone's Explorer achievement)
+    -- new places: uncover the map (exploration XP, the zone's Explorer achievement)
     if Q.WantExtra("explore") and not P.dset and not Q.char.noExplore and not P.Unguided() then
       for _, ar in ipairs(exploreNear(st)) do
         local key = "explore" .. ar.key
@@ -2270,6 +2291,13 @@ local function bestAction(st, cands)
           u.pct / 25 * QS.QuestXP(lv, lv) / t)
       end
     end
+  end
+  if waits then
+    local low
+    for _, w in ipairs(waits) do local l = levelOf(w[1]); w[3] = l; if l and (not low or l < low) then low = l end end
+    local all = waits
+    waits = nil
+    for _, w in ipairs(all) do offer(w[1], w[2] * P.LOWER ^ math.min(P.LOWEST, (w[3] or low or 0) - (low or 0))) end
   end
   return best, second
 end
@@ -2866,13 +2894,11 @@ end
 
 -- Unguided mode (Options > Questing, /qc unguided): the route only finishes and hands in the quests you
 -- already have - no pick-ups, explore steps, route tasks or vendor stops (dungeon mode keeps its own route)
--- the completionist extras (survey Completionist page, Options > Questing): exploring the whole zone,
--- library books, secrets, vendor companions. Unset = on for the Completionist style, off otherwise.
+-- what lies beside the way (Your guide): exploring the whole zone, library books, secrets, vendor companions
 function Q.WantExtra(key)
   local pr = Q.prefs
   if not pr then return false end
-  if pr[key] ~= nil then return pr[key] and true or false end
-  return pr.style == "complete"
+  return pr[key] == true
 end
 
 -- (the route paused - the guide's pause button, /qc pause: no route at all until you go on, whatever the mode -
@@ -3052,12 +3078,11 @@ function P:Build()
   K = Q.Learn and Q.Learn:TimeScale() or 1
   B = {}
   -- the zone to finish first
-  -- (finishing zones - survey / completionist - holds you there firmly; otherwise the zone you're in still
-  -- comes first, more softly: its quests before you move on, as long as it has some worth doing.
-  -- Options > Questing "Quest the zone I'm in first", on unless turned off)
+  -- ("Zone by zone" holds you there firmly; otherwise the zone you're in still comes first, more softly: its quests
+  -- before you move on, as long as it has some worth doing - going back and forth between two zones helps nobody)
   P.zoneFocus, P.zoneHold = nil, nil
-  local firm = Q.prefs.allInZone or Q.prefs.style == "complete" and Q.prefs.stayInZone ~= false
-  if (firm or Q.prefs.stayInZone ~= false) and not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Unguided() and not P.Syncing() then
+  local firm = Q.prefs.order == "zone"
+  if not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))

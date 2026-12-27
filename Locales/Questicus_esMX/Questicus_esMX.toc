@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - Español (México)
+## Group: TheCollective
 ## Notes: Questicus en español (México)
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

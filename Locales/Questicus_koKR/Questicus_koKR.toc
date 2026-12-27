@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - 한국어
+## Group: TheCollective
 ## Notes: Questicus 한국어
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

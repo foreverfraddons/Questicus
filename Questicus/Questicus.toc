@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: |cff3fd0c9Questicus|r
+## Group: TheCollective
 ## Notes: Step-by-step questing guide for WoW: Forever. Plans the fastest route through quests with waypoints, map pins, a quest tracker and gear upgrades along the way, and Questicus Maps: one seamless world map (built from OpenMap). Free for everyone.
 ## Author: Fatedfr
 ## Version: 0.9.057
@@ -81,6 +82,7 @@ Hub.lua
 Slide.lua
 Tuck.lua
 Setup.lua
+Profiles.lua
 Ask.lua
 First.lua
 StatPick.lua

@@ -1,6 +1,6 @@
 -- Setup as you play (user 2026-12-26: "I like the idea of setting up things as the player interacts with something that has a related
 -- feature", "Yes build it like this"). What Questicus can ask, what every answer sets, and which one holds now: read from the settings
--- themselves, so Options, the Mode page and this always say the same. When it asks: Ask.lua. The page: HubSetup.lua. The first login: First.lua.
+-- themselves, so Options, the page "Your guide" and this always say the same. When it asks: Ask.lua. The page: HubSetup.lua. The first login: First.lua.
 local Q = Questicus
 local L = Q.L
 local P, G, QS, T = Q.Planner, Q.Gear, Q.Quests, Q.T
@@ -9,10 +9,8 @@ local SU = {}
 Q.Setup = SU
 
 -- ------------------------------------------------------------------ where a setting lives
--- "P" the character's (a mode's own go through Modes.lua), "N" the pins, "G" the guide, "T" the tucked guide, "A" what tucks it, "H" the big window, "R" the dungeon window, "C" what the character is doing, "D" the account
+-- "P" the character's (the route's are on the page "Your guide"), "N" the pins, "G" the guide, "T" the tucked guide, "A" what tucks it, "H" the big window, "R" the dungeon window, "C" what the character is doing, "D" the account
 local function copy(t) if type(t) ~= "table" then return t end local o = {}; for k, v in pairs(t) do o[k] = copy(v) end return o end
-local INMODE = {}
-for _, k in ipairs(MO.KEYS) do INMODE[k] = true end
 local DEF = { flights = true, autoFly = false, gearTip = true, partySync = true, runGuide = true, bossTracker = true, objectives = true, others = false,
   gather = false, fight = false, locked = false, todayMenu = true, enchHint = false }
 local function box(w)
@@ -21,13 +19,11 @@ local function box(w)
   return Q.db
 end
 local function read(w, k)
-  if w == "P" and INMODE[k] then return MO.Get(MO.Cur(), k) end
   local v = box(w)[k]
   if v == nil then v = DEF[k] end
   return v
 end
 local function write(w, k, v)
-  -- (the mode you play lives in the prefs: it keeps the change)
   box(w)[k] = v
 end
 SU.Read = read
@@ -49,10 +45,9 @@ local function hasNot(k) return function() return Q.End.Has(k) == nil end end
 local function never() return false end
 -- (several goals picked: the one that counts most)
 local function firstGoal(k) return function() return Q.End.List()[1] == k end end
--- what a habit asks (Habits.lua): the mode you play, or another one
-local function mode(k, v) return function() MO.Set(MO.Cur(), k, v) end end
-local function modeIs(k, v) return function() return MO.Get(MO.Cur(), k) == v end end
-local function pick(m) return function() MO.Pick(m) end end
+-- what a habit asks (Habits.lua)
+local function mode(k, v) return function() MO.Set(k, v) end end
+local function modeIs(k, v) return function() return Q.prefs[k] == v end end
 local function playing(m) return function() return MO.Cur() == m end end
 local function repOn() return Q.char.farm ~= nil and Q.char.farm.kind == "rep" end
 -- the holiday that is on, with quests for you
@@ -81,7 +76,7 @@ SU.ITEMS = {
   { "repeats", "Quests", "Repeatable quests", "Your first repeatable quest", "L", 10, "Hand these in for reputation?", "You can repeat this one. I can route turn-ins like it.", {
     { "Yes", "When it is on the way", { "P", "repeatable", true }, { "P", "rep", true } }, { "No", "Never routed", { "P", "repeatable", false }, { "P", "rep", false } } } },
   { "holiday", "Quests", "Holiday quests", "A holiday begins", "C", 1, "A holiday is on. Want its quests?", "Its quests are only here for a few days.", {
-    { "Do the event now", "Just for now, then back to your mode", { "P", "seasonal", false }, on = function() return Q.char.emode ~= nil end, fn = function() local e = SU.Event(); if e then Q.Events.Mode(e) end end, when = function() return SU.Event() ~= nil end },
+    { "Do the event now", "Just for now, then back to your route", { "P", "seasonal", false }, on = function() return Q.char.emode ~= nil end, fn = function() local e = SU.Event(); if e then Q.Events.Mode(e) end end, when = function() return SU.Event() ~= nil end },
     { "Mix them in", "When they are on the way", { "P", "seasonal", true }, on = function() return not Q.char.emode and read("P", "seasonal") == true end, fn = noEvent },
     { "Leave them out", "The mode button still has them", { "P", "seasonal", false }, on = function() return not Q.char.emode and read("P", "seasonal") ~= true end, fn = noEvent } } },
   { "spec", "Gear", "Your spec", "Your first choice of rewards", "C", 1, "Which spec are you playing?", "You pick it, I don't guess. With it I can mark the best reward and find you upgrades.", function()
@@ -103,7 +98,7 @@ SU.ITEMS = {
     { "Every quest too", "Also those I would skip", { "N", "world", true }, { "N", "objectives", true }, { "N", "others", true } },
     { "Only the next steps", "A quiet map", { "N", "world", true }, { "N", "objectives", false }, { "N", "others", false } } } },
   { "zone", "Travel", "Zone by zone", "The last quests of a zone", "L", 10, "Finish this zone before moving on?", "Only a few quests are left here, and the next steps lead somewhere else.", {
-    { "Finish it first", "Zone by zone", { "P", "stayInZone", true } }, { "Best first", "Go where it pays", { "P", "stayInZone", false }, { "P", "allInZone", false } } } },
+    { "Finish it first", "Zone by zone", { "P", "order", "zone" } }, { "Best first", "Go where it pays", { "P", "order", "best" } } } },
   { "gather", "Around you", "Herbs and ore", "You can gather", "C", 3, "Gather along the way?", "You have a gathering skill. I can lead you past herbs and ore that lie close to your route.", {
     { "Yes", "Short bends only", on = function() return Q.Gather and Q.Gather.On() or false end, fn = gather(true) }, { "No", "Just quests", on = function() return not (Q.Gather and Q.Gather.On()) end, fn = gather(false) } } },
   { "prof", "Around you", "Profession guide", "You open a profession", "C", 5, "Want a plan from here to 300?", "Step by step, the fast way or the cheap way, with a shopping list for every step.", {
@@ -136,12 +131,12 @@ SU.ITEMS = {
   { "bar", "The guide", "The page icons", "You click your first page icon", "L", 1, "Where do you want these icons?", "They are the pages of the big window.", {
     { "In the guide", "A row under the title", on = function() return Q.Hub.Bar() == "inside" end, fn = bar("inside") }, { "Beside it", "A column as long as the guide", on = function() return Q.Hub.Bar() == "beside" end, fn = bar("beside") },
     { "On mouse-over", "Hidden until then", on = function() return Q.Hub.Bar() == "hover" end, fn = bar("hover") } } },
-  { "h_skip", "How you play", "Quests you skip", "You skip three quests on one day", "H", 4, "Leave out quests like these?", "You skipped three today. Fast keeps only the quests that are worth the walk.", {
-    { "Leave them out", "One change to the mode you play", on = function() return MO.Cur() ~= "fast" and MO.Get(MO.Cur(), "style") == "speed" end, fn = mode("style", "speed") },
-    { "Switch to Fast", "A whole new pace", on = playing("fast"), fn = pick("fast") }, { "No, just those three", "", on = function() return MO.Get(MO.Cur(), "style") ~= "speed" end, fn = function() end } } },
-  { "h_extra", "How you play", "Quests you take yourself", "You take three quests that aren't on your route", "H", 4, "You seem to want them all. Switch to Everything?", "It keeps every quest on the route and finishes a zone before moving on.", {
-    { "Switch to Everything", "Every quest, zone by zone", on = playing("all"), fn = pick("all") }, { "Only finish zones first", "One change to the mode you play", on = function() return MO.Cur() ~= "all" and MO.Get(MO.Cur(), "allInZone") == true end, fn = mode("allInZone", true) },
-    { "No", "What you take is on the route anyway", on = function() return MO.Cur() ~= "all" and MO.Get(MO.Cur(), "allInZone") ~= true end, fn = function() end } } },
+  { "h_skip", "How you play", "Quests you skip", "You skip three quests on one day", "H", 4, "Leave out quests like these?", "You skipped three today. Only quests that are worth the walk would stay on your route.", {
+    { "Leave them out", "Only quick quests from now on", on = modeIs("style", "speed"), fn = mode("style", "speed") },
+    { "No, just those three", "", on = function() return Q.prefs.style ~= "speed" end, fn = function() end } } },
+  { "h_extra", "How you play", "Quests you take yourself", "You take three quests that aren't on your route", "H", 4, "You seem to want them all. Take every quest along?", "The slowest quests come on your route too, not only those that pay for the time.", {
+    { "Yes, all of them", "The slowest too", on = modeIs("style", "complete"), fn = mode("style", "complete") },
+    { "No", "What you take is on the route anyway", on = function() return Q.prefs.style ~= "complete" end, fn = function() end } } },
   { "h_gear", "How you play", "Upgrades you skip", "You skip three upgrades on one day", "H", 5, "Stop walking to upgrades?", "I can still show them when they are on the way.", {
     { "Only on the way", "No extra walking", on = modeIs("gear", "onway"), fn = mode("gear", "onway") }, { "No gear at all", "I find my own", on = modeIs("gear", "off"), fn = mode("gear", "off") },
     { "Keep them", "I was in a hurry", on = modeIs("gear", "route"), fn = function() end } } },
@@ -149,8 +144,8 @@ SU.ITEMS = {
     { "Yes, My quests", "Only what you pick up yourself", on = playing("mine"), fn = function() MO.Mine(true) end }, { "No", "I didn't want those three", on = function() return MO.Cur() ~= "mine" end, fn = function() end } } },
   { "h_group", "How you play", "Group quests", "You finish three group quests with others", "H", 8, "Plan group quests while you're together?", "They leave the route again when the party ends.", {
     { "Yes, in this party", "Until it ends", when = function() return Q.Habits.Together() end, on = function() return Q.char.groupNow ~= nil end, fn = function() Q.Habits.PartyOn() end },
-    { "Always", "One change to the mode you play", on = function() return Q.char.groupNow == nil and MO.Get(MO.Cur(), "elite") == "group" end, fn = function() Q.char.groupNow = nil; MO.Set(MO.Cur(), "elite", "group") end },
-    { "No", "I pick them myself", on = function() return MO.Get(MO.Cur(), "elite") ~= "group" end, fn = function() end } } },
+    { "Always", "On your route from now on", on = function() return Q.char.groupNow == nil and Q.prefs.elite == "group" end, fn = function() Q.char.groupNow = nil; MO.Set("elite", "group") end },
+    { "No", "I pick them myself", on = function() return Q.prefs.elite ~= "group" end, fn = function() end } } },
   { "h_camp", "How you play", "Farming without a quest", "You fight in one place for ten minutes, for no quest", "H", 5, "Farming? I know a better place.", "More enemies of your level, close together, with few casters. The Farming page has them all.", {
     { "Take me there", "Just for now", page = function() Q.Hub.Show("farm") end, when = function() return Q.Habits.Better() ~= nil end, on = function() return Q.char.gmode ~= nil end, fn = function(live) local s = live and Q.Habits.Better(); if s then Q.Grind.Start(s) end end },
     { "I'm fine here", "", on = function() return Q.char.gmode == nil end, fn = function() end } } },
@@ -224,7 +219,7 @@ SU.UNDO = 10
 local function running1() local n = MO.Now(); return n and n.key .. ((n.key == "dungeon" or n.key == "secrets" or n.key == "event") and tostring(n.text) or "") or false end
 local KEEP = {
   spec = { { "P", "role" }, { "P", "statPrio" }, { "P", "statPrioBy" } }, bar = { { "H", "bar" }, { "H", "barWas" } }, run = { { "R", "size" } }, hearth = { { "P", "hearth" }, { "C", "noHearth" } },
-  h_skip = { { "P", "style" }, { "P", "explore" }, { "P", "books" }, { "P", "secrets" }, { "P", "companions" } }, h_extra = { { "P", "allInZone" } }, h_gear = { { "P", "gear" } }, h_group = { { "P", "elite" }, { "C", "groupNow" } },
+  h_skip = { { "P", "style" } }, h_extra = { { "P", "style" } }, h_gear = { { "P", "gear" } }, h_group = { { "P", "elite" }, { "C", "groupNow" } },
   -- (what starts to run ends what ran before, a pause too: all of it comes back)
   h_camp = { { "C", "dmode" }, { "C", "dwing" }, { "C", "xmode" }, { "C", "emode" }, { "C", "gmode" }, { "C", "paused" }, { "C", "farm" } },
   keys55 = { { "C", "goals" }, { "C", "goalOnly" } }, end60 = { { "C", "goals" }, { "C", "goalOnly" } }, set2 = { { "C", "goals" }, { "C", "focus" }, { "C", "farm" }, { "C", "skipped" } }, raid = { { "C", "skipped" }, { "C", "goals" }, { "C", "goalOnly" }, { "C", "focus" }, { "C", "farm" } },
@@ -275,39 +270,35 @@ end
 function SU.Again() Q.char.setup = nil; if Q.Ask then Q.Ask.Clear() end; Q:Send("QC_SETUP") end
 
 -- ------------------------------------------------------------------ one character like another
--- what belongs to the character: its spec, stats, weapons, professions
-local OWN = { role = true, spec = true, statPrio = true, statPrioBy = true, weapons = true, gather = true, profMethod = true }
+-- what belongs to the character: its spec, stats, weapons, professions, which herbs, which mobs, and Guide me or My quests
+local OWN = { role = true, spec = true, statPrio = true, statPrioBy = true, weapons = true, gatherSet = true, grind = true, profMethod = true, unguided = true }
 local OWNQ = { spec = true, gather = true, prof = true, keys55 = true, end60 = true, set2 = true, raid = true, reals = true, quarter = true, h_group = true, h_camp = true }
-local function who() return tostring(Q.player and Q.player.name) .. "-" .. tostring(GetRealmName and GetRealmName() or "") end
+-- what a profile keeps (Profiles.lua): how the route picks, what is done for you, and the answers
+function SU.Own(k) return OWN[k] == true end
+function SU.OwnQuestion(k) return OWNQ[k] == true end
 function SU.Pack()
   local p, s = {}, copy(SU.Cfg())
   for k, v in pairs(Q.prefs) do if not OWN[k] then p[k] = copy(v) end end
-  local modes = copy(MO.Cfg())
   -- ("in this party" is this character's party only)
   local g = Q.char.groupNow
-  if type(g) == "table" and g.mode then
-    if g.mode == MO.Cur() then p.elite = g.was elseif type(modes.set) == "table" and type(modes.set[g.mode]) == "table" then modes.set[g.mode].elite = g.was end
-  end
+  if type(g) == "table" and p.elite == "group" then p.elite = g.was or "solo" end
   for k in pairs(OWNQ) do s.ans[k], s.never[k], s.later[k] = nil, nil, nil end
   s.n = nil
-  return { prefs = p, modes = modes, setup = s, who = who() }
+  return { prefs = p, setup = s }
 end
--- the one to copy: the character you said, else the one you played last
-function SU.Like() local l = Q.db.like; return type(l) == "table" and type(l.prefs) == "table" and l or nil end
-function SU.SetLike(fixed) Q.db.like = SU.Pack(); Q.db.like.fixed = fixed or nil end
-function SU.TakeLike()
-  local l = SU.Like()
-  if not l then return false end
-  for k, v in pairs(l.prefs) do if not OWN[k] then Q.prefs[k] = copy(v) end end
-  Q.char.modes, Q.char.setup = copy(l.modes), copy(l.setup)
-  -- (written down by a version that didn't know yet these are the character's own)
-  for k in pairs(OWNQ) do for _, t in ipairs({ "ans", "never", "later" }) do if type(Q.char.setup) == "table" and type(Q.char.setup[t]) == "table" then Q.char.setup[t][k] = nil end end end
-  MO.undo = nil
-  return true
+-- the other way round: this character's settings are those now. Its spec, stats, professions and what it was asked about them stay
+function SU.Unpack(l)
+  local p, old = Q.prefs, copy(SU.Cfg())
+  for k in pairs(p) do if not OWN[k] and l.prefs[k] == nil then p[k] = nil end end
+  for k, v in pairs(l.prefs) do if not OWN[k] then p[k] = copy(v) end end
+  Q.FillPrefs(p)
+  Q.char.setup = copy(l.setup)
+  local c = SU.Cfg()
+  for _, t in ipairs({ "ans", "never", "later" }) do for k in pairs(OWNQ) do c[t][k] = old[t][k] end end
+  c.n = old.n
+  -- (that party goes on: it may ask again)
+  if Q.char.groupNow then c.ans.h_group = nil end
+  Q.char.groupNow, MO.undo, SU.undo, SU.swap = nil, nil, nil, nil
 end
-Q:On("PLAYER_LOGOUT", function()
-  if not (Q.char and Q.char.surveyDone and Q.prefs) or Q.char.bankAlt or Q.CollectOnly and Q.CollectOnly() then return end
-  local l = Q.db.like
-  -- (the one you said keeps up with that character)
-  if type(l) ~= "table" or not l.fixed then pcall(SU.SetLike) elseif l.who == who() then pcall(SU.SetLike, true) end
-end)
+SU.Show = show
+SU.Copy = copy

@@ -48,7 +48,7 @@ local STILL = {
   raid = function() return not Q.End.Has("keys") and not QS.done[6502] and not QS.done[6602] and not Q.GearGuide.Have(16309) end,
   reals = function() return not Q.End.Has("reals") and Q.Farm.Have() > 0 end,
   daily = function() return Q.prefs.todayMenu == nil end,
-  -- (how you play, Habits.lua: the mode was changed by hand meanwhile)
+  -- (how you play, Habits.lua: changed by hand meanwhile)
   h_skip = function() return not P.Unguided() and SU.Read("P", "style") ~= "speed" end,
   h_extra = function() return not P.Unguided() and SU.Read("P", "style") ~= "complete" end,
   h_gear = function() return SU.Read("P", "gear") == "route" end,
@@ -394,7 +394,7 @@ local function secrets()
 end
 -- the last quests of a zone: at most three steps here, the rest elsewhere
 local function zone()
-  if not A.Open("zone") or P.Unguided() or P.Idle() or SU.Read("P", "allInZone") then return end
+  if not A.Open("zone") or P.Unguided() or P.Idle() or SU.Read("P", "order") == "zone" then return end
   local me, near = D:PlayerPos(), 0
   if not me or #(P.steps or {}) < 8 then return end
   for _, s in ipairs(P.steps) do

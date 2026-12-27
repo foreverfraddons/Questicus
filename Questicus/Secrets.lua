@@ -1,5 +1,5 @@
 -- Secrets: WoW Forever's hidden quest chains, easter eggs and hidden collectibles. They're only routed
--- on a Completionist route (the setup survey / Options > Questing "Completionist"); every other route
+-- with the tile "Secrets" on the page Your guide, or in secrets mode; every other route
 -- leaves them out. What ForeverDB is missing for them (where the NPCs are, who gives what) is filled in
 -- here from the players' guides, without overwriting anything the database already has.
 --
@@ -62,8 +62,7 @@ S.NAMES = {}
 for key, ch in pairs(S.CHAINS) do S.NAMES[key] = ch.name end
 
 function S.Is(id) return S.QUESTS[id] end
--- secrets go on the route only on a Completionist route
--- secrets go on the route only on a Completionist route - or in secrets mode
+-- secrets go on the route only with their tile on the page Your guide - or in secrets mode
 function S.Wanted()
   if Q.char and Q.char.xmode then return true end
   return Q.WantExtra and Q.WantExtra("secrets") or false
@@ -767,7 +766,7 @@ function S.Entry(key) for _, e in ipairs(S.LIST) do if e.key == key then return 
 S.ICONS = {
   demonhidesack = 10959, thawpelt = 9587, explorersknapsack = 11324, spidersilk = 276891, deviatehides = 918,
   vyrin = 270017, nightwatch = 1729, ooze = 3352, sander = 3343,
-  signpost = { Alliance = 270868, Horde = 270870 }, chicken = 11110, tashkal = 276909, mystmane = 285228,
+  signpost = { Alliance = 270868, Horde = 270870 }, tashkal = 276909, mystmane = 285228,
   viper = 6473, kroldok = 275005, kalimdor = 285330, silverwaves = 278051, whisperinghorror = 268812,
   highway = 277208, faithful = 257332, rogue = 219343, shamanweapons = 280607, partners = 284715,
   blackmaw = 273050, galloping = 271871, zendraas = 255658, books = { Alliance = 277648, Horde = 277649 },
@@ -1110,7 +1109,7 @@ function S.Refresh()
   win.all:SetText(Q.char.xmode == "all" and L["Leave secrets mode"] or L["Route all secrets"])
   win.off:SetShown(on and Q.char.xmode ~= "all")
   win.note:SetText(on and L("Secrets mode: %s", S.ModeName(Q.char.xmode))
-    or L["Secrets stay out of your route unless your mode has them. Pick one, or all of them, and the route does only that."])
+    or L["Secrets stay out of your route unless you take them along on the page Your guide. Pick one, or all of them, and the route does only that."])
 end
 -- what the mouse says about a secret in the big window: its reward, its steps (done ones ticked)
 function S.TipLines(e, why, tip)

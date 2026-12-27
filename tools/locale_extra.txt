@@ -1,20 +1,7 @@
 # phrases that live in data tables and are shown through a translating label (tools/locales.py)
-Gray (low level) quests too
-Finish a zone's quests before moving on
-Repeatable quests and reputation turn-ins
-Prefer quests with reputation rewards
-Class quests (spells, class items)
 Profession quests
 Escort quests
-Off: never on your route (unless you add one yourself, or it's a dungeon quest in dungeon mode).
-Cooking and recipe quests
-Off: skipped unless a chain needs them for gear or a dungeon (the step says why).
 PvP and battleground quests
-Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands and other PvP quests. Off by default.
-Holiday / seasonal quests
-WoW Forever's new zones and quests
-Classic (legacy) zones and routes
-Show rares and notable drops on the map
 Hold Shift when talking to skip it once. Escort quests always ask first.
 Turn in finished quests automatically
 Step-by-step guide window
@@ -251,14 +238,8 @@ Expertise
 Health per 5
 Parry
 Block chance
-Explore the whole zone along the way
-Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements).
 Library books
-Picks up library books in each zone and hands them in for the rewards.
-Secrets and hidden quests
-WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more.
 Companions from vendors
-Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them.
 Questicus
 Questicus' own icons and coloured route highlights.
 Blizzard
@@ -608,7 +589,6 @@ Route all secrets
 Secret
 Secrets mode is on for this one - click to leave it
 Secrets mode: %s
-Secrets stay out of your route unless your mode has them. Pick one, or all of them, and the route does only that.
 Shaman
 Toys, pets and mounts
 Warlock
@@ -1051,20 +1031,8 @@ Fast
 Steady
 Everything
 My quests
-The quickest way up. Only quests that are worth the walk.
-Good speed, while your gear and gold keep up.
-Every quest, book and secret, zone by zone.
 Only what you pick up yourself. Questicus helps you finish it.
-Slow quests
-Only quick ones
-Only quests that are worth the walk.
-Leave out the slowest
-Take them all
-Detour for an upgrade
-Picked up on the way
-Never suggested
 Next mode
-Pick them up on the way, do them with a group.
 Run a dungeon
 Farm or grind
 Hunt for secrets
@@ -1072,7 +1040,6 @@ Seasonal event
 Follow a friend
 My own route
 Undo
-how your route picks quests: /qc mode fast, steady, everything, my quests or one of your own; next = the next one
 Gear
 Around you
 Groups
@@ -1125,7 +1092,6 @@ A holiday begins
 A holiday is on. Want its quests?
 Its quests are only here for a few days.
 Do the event now
-Just for now, then back to your mode
 Mix them in
 When they are on the way
 The mode button still has them
@@ -1283,8 +1249,6 @@ Nothing by itself
 I never click, buy or change anything unless you said so. Every question can be put off or turned down.
 Got it wrong?
 Every answer has an Undo. Later you find them all on the Setup page: click Menu at the top of the guide, then Setup. Or type /qc setup.
-New names
-Speedrun is Fast now, Balanced is Steady, Completionist is Everything. The button beside Questicus' name swaps them.
 Where it all is
 Click Menu at the top of the guide, then Setup. Or type /qc setup.
 Look
@@ -1299,32 +1263,10 @@ Borders
 Corners
 everything Questicus can ask you, and your answers
 the same as /qc setup
-Quests up to this many levels above you
-And this many levels below you
 Any XP
 Everything that still gives experience.
-Experience
-Low
-Top priority
-High
-Route me to them
-Quests and vendors with upgrades get a higher priority.
-Show upgrades, but never detour for them.
-Don't bother
-Solo only
-Skip quests with elite targets or elites around the objectives.
-Easy elites
-Elite quests you can solo or duo near your level.
 Group quests
-Include elite group quests.
-Breadcrumb quests (the ones that send you to a new place)
 Skip
-When useful
-Take them when the route goes there anyway.
-All of them
-New quests
-Quest the zone I'm in first
-The quests of the zone you're in come before moving on to the next one.
 Beast
 Humanoid
 Undead
@@ -1414,18 +1356,9 @@ How you play
 Quests you skip
 You skip three quests on one day
 Leave out quests like these?
-You skipped three today. Fast keeps only the quests that are worth the walk.
-One change to the mode you play
-Switch to Fast
-A whole new pace
 No, just those three
 Quests you take yourself
 You take three quests that aren't on your route
-You seem to want them all. Switch to Everything?
-It keeps every quest on the route and finishes a zone before moving on.
-Switch to Everything
-Every quest, zone by zone
-Only finish zones first
 What you take is on the route anyway
 Upgrades you skip
 You skip three upgrades on one day
@@ -1495,3 +1428,69 @@ Buy
 Sell
 Buy out
 Seen some days ago
+Long quests
+Quests with a longer walk or a lot to kill, when they still pay for the time.
+The slowest quests
+Every quest, also those that take far more time than they give.
+Grey quests
+Quests far below your level. They give almost no experience, but you see every story.
+Elites for one or two
+Elite quests near your level that you can do alone or with one friend.
+Elite quests that need a full group. You find the group.
+Picked up on the way and kept in your log until you go there with a group.
+Quests for your class: new spells, pets, stances and class items.
+Quests that raise a profession or teach you a recipe.
+Cooking quests
+Quests for recipes and food. Left out, one still comes along when a gear or dungeon chain needs it.
+You walk somebody to safety. You are asked before one begins.
+Quests you can hand in again and again, when you pass by.
+Reputation quests
+Quests that raise a reputation come before others that pay the same.
+While a holiday is on, its quests are mixed in.
+PvP quests
+Battleground quests and quests that lead you into contested ground.
+Quests to a new place
+The ones that only send you to the next town. Taken when your route goes there anyway.
+WoW Forever zones
+The new zones like Zephras Isle, Riverglades and Hyjal, and their quests.
+Classic zones
+The zones and quests that were always there.
+Gear upgrades
+Quests with something better than you wear count for more.
+Detours for upgrades
+A better piece is worth an extra walk, to a quest or to a vendor.
+Books lying around in each zone. A librarian pays for each set.
+Hidden quest chains and collectibles, step by step. Only solved ones.
+Vendors with a pet you don't have yet, when you can afford it.
+Short bends that uncover the whole map. Each new place gives a little experience.
+What lies close to your route, when you can gather it. EverArrow leads you there.
+Rare creatures and what they drop, shown on your map.
+Flies where that is faster than walking, with the flight masters you know.
+Used where it saves the most walking. You are told when to set a new home.
+Takes quests
+Quests of your route are accepted when you talk to somebody. Hold Shift to do one yourself.
+Hands in quests
+Finished quests are handed in when you talk to somebody. Hold Shift to do one yourself.
+Starts my flight
+At the flight master the flight of your route starts by itself. Hold Shift to choose yourself.
+Marks the best reward
+The best reward for your spec is marked. You confirm it.
+Leads through dungeons
+Inside a dungeon the route is the run itself: bosses, doors, quests and the way out.
+Follows my leader
+In a party whose leader uses Questicus you are asked to follow the same route.
+Most efficient
+The shortest way through everything on your route.
+Lowest level first
+Green quests before yellow and orange ones, so none turns grey and gets left behind.
+Every quest of a zone before you move on.
+Guide me
+Questicus plans your route, by the profile you made.
+Just for now, then back to your route
+You skipped three today. Only quests that are worth the walk would stay on your route.
+Only quick quests from now on
+You seem to want them all. Take every quest along?
+The slowest quests come on your route too, not only those that pay for the time.
+Yes, all of them
+The slowest too
+On your route from now on

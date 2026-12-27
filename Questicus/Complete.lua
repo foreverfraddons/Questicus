@@ -582,7 +582,7 @@ local function questRow(c, y, w, id)
   local g = (D:Givers(id) or {})[1]
   c:Card(0, y, w, 30, { flat = done, sel = Q.char.focus == id, fn = not done and function()
     -- (left out by your settings: a quest you pick yourself is done all the same)
-    if not QS:Info(id) and not QS.log[id] then HB.Say(L["Your settings keep this kind of quest out of the route (Options > Questing)."], 6) return end
+    if not QS:Info(id) and not QS.log[id] then HB.Say(L["Your settings keep this kind of quest out of the route (page Your guide)."], 6) return end
     GG.Focus(id); HB.Soon()
   end or nil, tip = { quest(id), done and L["done"] or log and L["in your log"] or why or lv or g and L("From: %s", D:Name(g)) or false, not done and L["Click: the route goes there first"] or false } })
   if done then c:Icon(10, y + 7, 16, TICK) else c:Icon(9, y + 6, 18, log and "Interface\\GossipFrame\\ActiveQuestIcon" or "Interface\\GossipFrame\\AvailableQuestIcon", nil, { grey = why ~= nil or lv ~= nil }) end

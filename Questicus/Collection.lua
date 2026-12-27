@@ -115,7 +115,10 @@ local function hideGuiding()
 end
 
 function CM:Set(on)
+  -- (its settings into its profile; back again: what the others changed in it meanwhile)
+  if on and Q.Profiles then pcall(Q.Profiles.Save) end
   Q.char.collectOnly = on and true or nil
+  if not on and Q.Profiles then pcall(Q.Profiles.Back) end
   if on then
     hideGuiding()
     Q:Print(L["collection mode on: Questicus records routes, quests, XP and rewards and doesn't guide"])

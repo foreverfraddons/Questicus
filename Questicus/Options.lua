@@ -145,6 +145,7 @@ function OS.Attach(frame, side, index, pages, show)
     if not e then return end
     list:Hide()
     box:ClearFocus()
+    if e.open then frame:Hide(); e.open(); return end
     show(e.pi)
     local pg = pages[e.pi]
     if pg and pg.ScrollTo then pg.ScrollTo(e.page and 0 or (-e.y - 40)) end
@@ -617,45 +618,20 @@ local function build()
     function(v) Q.prefs.autoFly = v end, "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself.")
 
   -- 3. Questing
-  p = page("Questing", "Which quests and travel the route uses.")
-  group(p, "Travel")
-  check(p, "Use flight paths in the route", function() return Q.prefs.flights ~= false end,
-    function(v) Q.prefs.flights = v; Q.Planner:Build() end, "Flies when it beats running, with the flight masters you know. Unknown ones nearby become a step.")
-  check(p, "Use my hearthstone in the route", function() return not Q.Flight.HearthOff() end,
-    function(v) Q.Flight.SetHearth(v); Q.Planner:Build() end, "Hearths when it's ready and gets you to the next step faster (Hearthstone button on the step).")
+  p = page("Questing", "Which quests are on your route and in which order is on the page Your guide.")
+  buttons(p, { { "Your guide", 180, function() frame:Hide(); Q.Hub.Show("mode") end, "Every setting of your route on one page, and your profiles." } })
+  -- (the search finds them too, and opens that page)
+  do
+    local RT = Q.RouteTiles
+    for _, l in ipairs({ RT.ROUTE, RT.DOES, RT.ORDERS }) do for _, t in ipairs(l) do
+      local n = #index; idx(p, t.name or t[2], t.text or t[3])
+      if index[n + 1] then index[n + 1].g, index[n + 1].open = L["Your guide"], function() Q.Hub.Show("mode") end end
+    end end
+  end
   group(p, "Route")
   check(p, "At level 60, ask what I want to do", function() return Q.prefs.todayMenu ~= false end,
     function(v) Q.prefs.todayMenu = v; Q:Send("QC_PREFS_CHANGED") end, "The guide shows a menu instead of a route until you choose: gear up, farm, a dungeon, quests, professions or secrets.")
-  check(p, "Quest the zone I'm in first", function() return Q.prefs.stayInZone ~= false end,
-    function(v) Q.prefs.stayInZone = v; Q:Send("QC_PREFS_CHANGED") end, "The quests of the zone you're in come before moving on to the next one.")
-  check(p, "Unguided: only my current quests", function() return Q.prefs.unguided == true end,
-    function(v) Q.Modes.Mine(v, nil, true) end, "The route only finishes and hands in the quests you already have - it never suggests new ones to pick up.")
-  for _, it in ipairs({
-      { "explore", "Explore the whole zone along the way", "Uncovers every area of the zone you're questing in (exploration XP, the Explorer achievements)." },
-      { "books", "Library books", "Picks up library books in each zone and hands them in for the rewards." },
-      { "secrets", "Secrets and hidden quests", "WoW Forever's secret chains and hidden quests: sleeping bag, torch, Alcaz and more." },
-      { "companions", "Companions from vendors", "Routes you to vendors that sell companions (pets) you don't have yet, when you can afford them." } }) do
-    local k = it[1]
-    check(p, it[2], function() return Q.WantExtra(k) end, function(v)
-      Q.prefs[k] = v and true or false
-      Q:Send("QC_PREFS_CHANGED")
-    end, it[3])
-  end
-  -- (request R-2 from the EverArrow chat: EverArrow leads; the node filter button is next to Pause on the guide)
-  check(p, "Gather herbs and ore along the way", function() return Q.Gather and Q.Gather.On() end,
-    function(v) if Q.Gather then Q.Gather.SetOn(v) end end,
-    "The way veers a little to herb and ore spots near your path; at each spot EverArrow checks whether a node is up, leads you onto it, then back to your step. Needs Herbalism or Mining. Pick the nodes with the herb button next to Pause.")
-  check(p, "Include escort quests", function() return Q.prefs.escort ~= false end,
-    function(v) Q.prefs.escort = v; Q:Send("QC_PREFS_CHANGED") end, "Escort quests are marked green on the route and always ask before they start.")
-  check(p, "Include PvP and battleground quests", function() return Q.prefs.pvp == true end,
-    function(v) Q.prefs.pvp = v; Q:Send("QC_PREFS_CHANGED") end, "Off: Warsong Gulch, Arathi Basin, Alterac Valley, Darkspear Islands and other PvP quests are left out.")
-  -- (the same choice as the setup's gear page, so it can change without answering the setup again)
   group(p, "Gear")
-  choice(p, "Upgrades", { { "route", "Route me to them", "Quests and vendors with upgrades get a higher priority." },
-    { "onway", "Only on the way", "Show upgrades, but never detour for them." },
-    { "off", "Don't bother", "The route never goes after gear upgrades - quests and vendors are picked for XP and the way alone." } },
-    function() return Q.prefs.gear or "route" end,
-    function(v) Q.prefs.gear = v; Q:Send("QC_PREFS_CHANGED") end, 100)
   check(p, "Show scores on item tooltips", function() return Q.GearWhy.TipOn() end, function(v) Q.prefs.gearTip = v end,
     "On gear: its score for your spec, the gain over what you wear, its place among the options for that slot, and your other specs. Hold Shift for the stats behind it.")
   group(p, "Group")

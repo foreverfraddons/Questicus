@@ -334,6 +334,14 @@ local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
 -- The creature's round portrait, as the target frame draws it, instead of its model: a model can't be cut round (user 2026-12-23: "circles
 -- around the bosses need cleaned up they are not solid and nice looking"). The model tells which look it has; true = the portrait is up
 local looks = {}
+-- which part of its picture a face shows, left to right: its mask comes off for that (under a mask the client keeps the old part)
+local function part(f, l, r)
+  if f.partL == l and f.partR == r then return end
+  f.partL, f.partR = l, r
+  local off = f.mask and pcall(f.icon.RemoveMaskTexture, f.icon, f.mask)
+  f.icon:SetTexCoord(l, r, 0, 1)
+  if off then pcall(f.icon.AddMaskTexture, f.icon, f.mask) end
+end
 local function portrait(f, nid)
   if not SetPortraitTextureFromCreatureDisplayID then return false end
   local id = looks[nid]
@@ -345,7 +353,7 @@ local function portrait(f, nid)
   if not id or not pcall(SetPortraitTextureFromCreatureDisplayID, f.icon, id) then return false end
   local ok, tex = pcall(f.icon.GetTexture, f.icon)
   if not ok or tex == nil then return false end
-  f.icon:SetTexCoord(0, 1, 0, 1)
+  part(f, 0, 1)
   f.icon:Show(); f.model:Hide()
   f.round = true
   if f.hole then f.hole:Hide() end
@@ -364,8 +372,8 @@ function BT.Face(f, b)
     f.round = f.mask ~= nil and f.mask ~= false
     if f.hole then f.hole:SetShown(not f.round) end
     f.model:Hide(); f.icon:Show()
-    f.icon:SetTexCoord(0, 1, 0, 1)
-    if b and b.icon then f.icon:SetTexture(b.icon); f.icon:SetTexCoord(0.2, 0.8, 0, 1)
+    part(f, b and b.icon and 0.2 or 0, b and b.icon and 0.8 or 1)
+    if b and b.icon then f.icon:SetTexture(b.icon)
     elseif b and b.display and b.display ~= 0 and SetPortraitTextureFromCreatureDisplayID then pcall(SetPortraitTextureFromCreatureDisplayID, f.icon, b.display)
     else f.icon:SetTexture(SKULL) end
   end

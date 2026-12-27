@@ -64,13 +64,12 @@ HB.Page({ key = "setup", order = 98, title = "Setup", icon = "Interface\\Icons\\
   y = y + 14
   local x = 0
   local function button(text, fn, o2) x = x + c:Button(x, y, 0, 26, text, fn, o2) + 8; if x > w - 160 then x = 0; y = y + 34 end end
-  button(L["Change the mode"], function() HB.Show("mode") end)
-  button(L["Use this for my other characters"], function() SU.SetLike(true); HB.Say(L["New characters can start like this one."]) end, { tip = { L["Use this for my other characters"], L["\"Like my other characters\" on a new character copies this one from now on. Without it, the one you played last."] } })
+  button(L["Your guide"], function() HB.Show("mode") end)
   button(L["The look"], function() if Q.ShowOptions then Q:ShowOptions("Look") end end, { tip = L["The same on every character."] })
   button(st.sure == "again" and L["Ask me everything again?"] or L["Start over"], function()
     if st.sure == "again" then st.sure = nil; SU.Again(); Q.First.ModeOnly() else st.sure = "again" end
     HB.Soon()
-  end, { tip = { L["Start over"], L["Every question can come again, and you pick your mode anew. Your settings stay until you answer."] } })
+  end, { tip = { L["Start over"], L["Every question can come again, and you pick Guide me or My quests anew. Your settings stay until you answer."] } })
   button(st.sure == "bank" and L["Really turn it off here?"] or L["This is a bank alt"], function()
     if st.sure == "bank" then st.sure = nil; Q.First.MakeBank() else st.sure = "bank" end
     HB.Soon()

@@ -675,7 +675,7 @@ local function offered(npc, list)
   if QS and QS.pool and QS.Available then
     local key = Q.UnitKey and Q.UnitKey("npc")
     for _, qid in ipairs(QS.pool) do
-      if not set[qid] and QS:Available(qid) then
+      if not set[qid] and QS:Available(qid) and not QS.Moving(qid) then
         local info = QS:Info(qid)
         for _, k in ipairs(info and info.givers or {}) do
           if k == key then

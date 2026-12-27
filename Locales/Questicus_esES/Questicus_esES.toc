@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - Español (España)
+## Group: TheCollective
 ## Notes: Questicus en español (España)
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

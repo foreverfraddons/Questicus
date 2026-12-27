@@ -781,7 +781,11 @@ end
 -- is never needed (ForeverDB turns a breadcrumb's "next" link into a prerequisite - Wolves Across the Border 33
 -- "needed" Eagan Peltskinner 5261, and with breadcrumbs skipped 153 quests could never be taken). nil = none left.
 local realAny = {}
+-- (Cutting Teeth 788: "The New Horde" 787 or "Your Place in the World" 4641 only send you to Gornek, he gives it to anybody. ForeverDB takes 4641 out
+-- of the two and leaves 787, given in Orgrimmar: a new orc or troll was led out of the Valley of Trials to Mulgore)
+local FREE = { [788] = true }
 function QS.RealAny(id, x)
+  if FREE[id] then return nil end
   local c = realAny[id]
   if c ~= nil then return c or nil end
   local out = {}
@@ -921,6 +925,18 @@ local function gotStart(id)
   local ok, n = pcall(C_Item.GetItemCount, it, true)
   return ok and type(n) == "number" and not Q.Secret(n) and n > 0
 end
+-- the quests that only point the way to one: { ids } or nil
+local leads, leadsOf
+function QS.LeadsTo(id)
+  if not leads or leadsOf ~= D.db.qx then
+    leads, leadsOf = {}, D.db.qx
+    for q, x in pairs(D.db.qx or {}) do
+      if x[6] then leads[x[6]] = leads[x[6]] or {}; table.insert(leads[x[6]], q) end
+    end
+  end
+  return leads[id]
+end
+QS.offers = {}
 function QS:Available(id, st)
   local info = QS:Info(id)
   if not info then return false end
@@ -943,22 +959,29 @@ function QS:Available(id, st)
   -- turn-ins, which can unlock it). Only for the live state, not for planning ahead.
   if not st and Q.char.blocked and Q.char.blocked[id] then return false end
   if st and st.blocked and st.blocked[id] then return false end
-  -- other players' recordings: every one of its givers didn't offer it at this level or higher
-  -- (ForeverDB qmiss), so it needs something the database doesn't know yet
+  local x = info.x
+  -- (its giver offered it to you: it is there, whatever the database says it needs)
+  local here = QS.offers[id]
+  -- other players' recordings: every one of its givers didn't offer it at this level or higher (ForeverDB qmiss), so it needs something the
+  -- database doesn't know yet. Not for a quest with others before it: what it needs is known, and those recordings were made in the moment the one
+  -- before it was handed in (Rattling the Rattlecages, Sting of the Scorpid: they kept every new undead, orc and tauren from their first quests)
   local miss = D.db and D.db.qmiss and D.db.qmiss[id]
-  if miss and info.givers and #info.givers > 0 then
+  if miss and not here and not x[3] and not x[4] and not (QS.prevOf and QS.prevOf[id]) and info.givers and #info.givers > 0 then
     local all = true
     for _, k in ipairs(info.givers) do
       local npc = tonumber(tostring(k):match("^c:?(%d+)$"))
       if not (npc and miss[npc] and level <= miss[npc]) then all = false break end
     end
-    if all then return false end
+    -- (one that only leads to it is what was missing: The Mindless Ones after Rude Awakening)
+    if all then
+      local lead = QS.LeadsTo(id)
+      if not lead or not anyOf(lead, done) then return false end
+    end
   end
-  local x = info.x
-  if not x[3] and not x[4] and QS.prevOf and QS.prevOf[id] then
+  if not here and not x[3] and not x[4] and QS.prevOf and QS.prevOf[id] then
     if not anyOf(QS.prevOf[id], done) then return false end
   end
-  if x[3] then
+  if x[3] and not here then
     local any = QS.RealAny(id, x)
     if any and not anyOf(any, done, log) then
       -- (a repeatable quest that gives a book: the game may not list it as done - the book in your bags says it is)
@@ -967,7 +990,7 @@ function QS:Available(id, st)
       if not (gave and gotStart(id)) then return false end
     end
   end
-  if x[4] then
+  if x[4] and not here then
     for _, pre in ipairs(x[4]) do
       if pre < 0 then if not log[-pre] then return false end
       elseif not done[pre] then return false end
@@ -1071,10 +1094,31 @@ Q:On("PLAYER_LEVEL_UP", function() if Q.char and Q.char.blocked then wipe(Q.char
 
 -- the NPC in front of you doesn't offer a quest the route expected from it: remember that, replan,
 -- and record it for the database (QuesticusCollect.qna)
+-- a list of offers can be a moment old: is this one yours already, or did you just hand in the one before it?
+local lastIn, lastInAt
+function QS.Moving(id)
+  if C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) then return true end
+  if not lastIn or GetTime() - lastInAt > 3 then return false end
+  local x = D:QuestExtra(id) or {}
+  for _, l in ipairs({ x[3] or {}, x[4] or {}, QS.prevOf and QS.prevOf[id] or {}, QS.LeadsTo(id) or {} }) do
+    for _, q in ipairs(l) do if q == lastIn then return true end end
+  end
+  return false
+end
+Q:On("QUEST_TURNED_IN", function(id) if type(id) == "number" and not Q.Secret(id) then lastIn, lastInAt = id, GetTime() end end)
 function QS:NotOffered(npcKey, offered)
   if not npcKey then return end
   local P = Q.Planner
   local changed = false
+  for id in pairs(offered) do
+    local held = Q.char.blocked and Q.char.blocked[id]
+    if type(id) == "number" and (held or not QS.offers[id]) then
+      local was = QS:Available(id)
+      QS.offers[id] = true
+      if held then Q.char.blocked[id] = nil end
+      if not was and QS:Available(id) then changed = true end
+    end
+  end
   local list = {}
   for _, s in ipairs(P.steps or {}) do
     list[#list + 1] = s
@@ -1084,7 +1128,8 @@ function QS:NotOffered(npcKey, offered)
     local id = s.quests and s.quests[1]
     -- only quests that should be open right now (later steps may wait for quests you haven't done yet)
     if s.type == "accept" and id and s.point and s.point.key == npcKey and not offered[id] and not QS.log[id]
-      and QS:Available(id) then
+      and not QS.Moving(id) and QS:Available(id) then
+      QS.offers[id] = nil
       Q.char.blocked[id] = Q.player.level
       changed = true
       if QuesticusCollect and Q.db.collect ~= false then

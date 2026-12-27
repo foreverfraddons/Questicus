@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - 简体中文
+## Group: TheCollective
 ## Notes: Questicus 简体中文
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

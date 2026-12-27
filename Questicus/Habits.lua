@@ -1,5 +1,5 @@
 -- It notices how you play (design board 9, approved by the user 2026-12-26: "I also like the choose as you go method for mode"): the same thing three
--- times on one day, and Questicus asks once whether the mode should follow. Nothing ever changes by itself. What it asks and what each answer
+-- times on one day, and Questicus asks once whether your settings should follow. Nothing ever changes by itself. What it asks and what each answer
 -- does: Setup.lua (group "How you play"); the card and when it keeps quiet: Ask.lua. This file only counts.
 local Q = Questicus
 local D, P, QS = Q.Data, Q.Planner, Q.Quests
@@ -31,9 +31,9 @@ function HA.Count(what, key)
   A.Moment(what)
   return true
 end
--- your own mode decides: not while something runs on top of it, nor with only your own quests
+-- your own route: not while something runs on top of it, nor with only your own quests
 local function normal() return Q.char ~= nil and Q.char.surveyDone and Q.prefs ~= nil and MO.Now() == nil and not P.Unguided() and not P.Idle() end
-local function style() return MO.Get(MO.Cur(), "style") end
+local function style() return Q.prefs.style end
 
 -- a step skipped by hand (Guide.lua, GD.SkipStep; before it is gone)
 function HA.Skipped(s)
@@ -74,14 +74,10 @@ Q:On("QUEST_TURNED_IN", function(id)
 end)
 
 -- ------------------------------------------------------------------ "Yes, in this party": back as it was when the party ends
--- Q.char.groupNow = { mode, was }
+-- Q.char.groupNow = { was = the setting before }
 function HA.PartyOn()
-  local m = MO.Cur()
-  -- (said before in another mode: that one is as it was)
-  local g = Q.char.groupNow
-  if type(g) == "table" and g.mode ~= m then if MO.Known(g.mode) and MO.Get(g.mode, "elite") == "group" then MO.Set(g.mode, "elite", g.was) end; Q.char.groupNow = nil end
-  if not Q.char.groupNow then Q.char.groupNow = { mode = m, was = MO.Get(m, "elite") } end
-  MO.Set(m, "elite", "group")
+  if type(Q.char.groupNow) ~= "table" then Q.char.groupNow = { was = Q.prefs.elite ~= "group" and Q.prefs.elite or "solo" } end
+  MO.Set("elite", "group")
 end
 function HA.PartyOver()
   local g = Q.char and Q.char.groupNow
@@ -90,7 +86,7 @@ function HA.PartyOver()
   -- (it was for that party: the next one may ask again)
   SU.Cfg().ans.h_group = nil
   -- (changed by hand meanwhile: that stays)
-  if MO.Known(g.mode) and MO.Get(g.mode, "elite") == "group" then MO.Set(g.mode, "elite", g.was); Q:Print(Q.L["The party is over: group quests are off your route again."]) end
+  if Q.prefs.elite == "group" then MO.Set("elite", g.was or "solo"); Q:Print(Q.L["The party is over: group quests are off your route again."]) end
 end
 -- (a loading screen says "no group" for a moment)
 local function soon() Q.Throttle("partyover", 6, HA.PartyOver) end

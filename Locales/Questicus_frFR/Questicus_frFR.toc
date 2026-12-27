@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - Français
+## Group: TheCollective
 ## Notes: Questicus en français
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

@@ -155,7 +155,7 @@ local function look(k, w)
   k:Text(0, y + 2, w, L["Your own colours are in Options, Look."], 12, "dim")
   return y + 24
 end
-local PIC = { fast = "Ability_Rogue_Sprint", steady = "INV_Misc_Map_01", all = "INV_Misc_Book_09", mine = "INV_Scroll_03" }
+local PIC = { guide = "INV_Misc_Map_01", mine = "INV_Scroll_03" }
 local function mode(k, w)
   local MO = Q.Modes
   local y = head(k, w, L["One question to start: how do you want to level?"], L["Pick what sounds like you. The mode is always written at the top of your guide, and two clicks change it."])
@@ -168,8 +168,8 @@ local function mode(k, w)
     k:Text(x + 74, ty + 18, cw - 90, L[m[2]], 17, on and "gold" or "text")
     k:Text(x + 74, ty + 44, cw - 90, L[m[3]], 12, "dim", { wrap = true, lines = 3 })
   end
-  y = y + 232
-  k:Text(0, y, w, L["That is all for now. The rest comes when you run into it."], 13, "dim", { wrap = true })
+  y = y + 120
+  k:Text(0, y, w, L["Which quests, in which order and what is done for you is yours to set, on the page Your guide: click Menu at the top of the guide."] .. " " .. L["That is all for now. The rest comes when you run into it."], 13, "dim", { wrap = true })
   return y + 24
 end
 
@@ -179,7 +179,9 @@ function F.Done()
   Q.db.introDone = true
   if win then win.shut = false end
   close()
-  Q.Modes.Cfg(); Q.Setup.Cfg()
+  Q.Setup.Cfg()
+  -- (started fresh: a profile of its own)
+  Q.Profiles.Own()
   Q:Send("QC_PREFS_CHANGED")
   if Q.db.guide.shown ~= false then Q:ShowGuide() end
   Q:Print(L["route ready. Follow the guide and the arrow - have fun!"])
@@ -195,16 +197,24 @@ function F.ModeOnly() open({ { draw = mode, done = F.Done } }); win.shut = not Q
 
 -- ------------------------------------------------------------------ every later character
 function F.MakeBank()
+  pcall(Q.Profiles.Leave)
   QuesticusChar.bankAlt = true
   reload()
 end
 local function none() end
 local function next2(k, w)
-  local l = Q.Setup.Like()
+  local PF = Q.Profiles
   local y = head(k, w, L["A new character. How do you want to play this one?"], L["No introduction this time, and it already looks like your others."])
   local list = {}
-  if l then list[1] = { L["Like my other characters"], L["Mode, helpers, map and guide are copied. Your spec and professions are asked when they matter."], function() Q.Setup.TakeLike(); F.Done() end } end
-  list[#list + 1] = { L["Start fresh"], L["Pick a mode, and I ask as you go."], function() win.shut = false; F.ModeOnly() end }
+  -- (the one for new characters first, then the others: three at most, the page Your guide has all of them)
+  local start = PF.Start()
+  local function offer(p)
+    if #list >= 3 then return end
+    local us = PF.Users(p)
+    list[#list + 1] = { L("Use the profile \"%s\"", p.name), (#us > 0 and L("Shared with %s: what you change here, they have too.", #us > 3 and L("%s and %d more", table.concat(us, ", ", 1, 3), #us - 3) or table.concat(us, ", ")) or L["Nobody uses it"]), function() if PF.Use(p.id, true) then F.Done() end end }
+  end
+  if start then offer(start); for _, p in ipairs(PF.List()) do if p ~= start then offer(p) end end end
+  list[#list + 1] = { L["Start fresh"], L["Your own settings, and I ask as you go."], function() win.shut = false; F.ModeOnly() end }
   list[#list + 1] = { L["This is a bank alt"], L["Questicus stays completely off on this character: no guide, no pins, no questions. Only /qc on this character asks whether to turn it on. Reloads the interface once."], F.MakeBank }
   return choices(k, 0, y, w, list, 74)
 end
@@ -233,7 +243,7 @@ local function known(k, w)
     { L["Leave everything as it is"], L["No questions. The Setup page has them all."], function() told("none"); close() end },
   }, 62)
   y = facts(k, w, y + 14, {
-    { "New names", "Speedrun is Fast now, Balanced is Steady, Completionist is Everything. The button beside Questicus' name swaps them." },
+    { "Two modes", "Guide me plans your route by your settings, My quests only helps with what you pick up. The button beside Questicus' name swaps them." },
     { "Where it all is", "Click Menu at the top of the guide, then Setup. Or type /qc setup." },
   })
   return y
@@ -277,7 +287,7 @@ function F.Start()
   end
   if not db.introDone and not db.surveyNever then return F.Intro() end
   -- (setup was turned off for good: like the others, without a question)
-  if db.surveyNever then if not Q.Setup.TakeLike() then Q.Setup.SetOften("none") end return F.Done() end
+  if db.surveyNever then if not Q.Profiles.Like(Q.Profiles.Start()) then Q.Setup.SetOften("none") end return F.Done() end
   F.Next()
 end
 -- for other addons whose own first steps come after ours (EyeKneed, R-11): are the first pages, the layout editor or "What's new" open or

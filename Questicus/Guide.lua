@@ -923,13 +923,13 @@ function menuItems(index)
     end
   elseif s.type == "hearth" then
     add(L["Don't hearth this time"], L["Leave the hearthstone out of the route for 30 minutes"], function() GD.NoHearth() end)
-    add(L["Never hearth in routes"], L["Turn the hearthstone off in the route (Options to turn back on)"], function() GD.NoHearth(true) end)
+    add(L["Never hearth in routes"], L["Turn the hearthstone off in the route (the page Your guide turns it back on)"], function() GD.NoHearth(true) end)
   elseif s.type == "fly" then
     add(L["Don't fly this time"], L["Run instead for the next 10 minutes"], function()
       Q.Flight.noFlyUntil = (GetTime and GetTime() or 0) + 600
       GD.focus = 1; P:Build()
     end)
-    add(L["Never fly in routes"], L["Turn flight paths off in the route (Options to turn back on)"], function()
+    add(L["Never fly in routes"], L["Turn flight paths off in the route (the page Your guide turns them back on)"], function()
       Q.prefs.flights = false
       GD.focus = 1; P:Build()
     end)
@@ -1111,7 +1111,7 @@ end
 function GD.SkipTip(s)
   if s.run then return s.task.done and L["This is done: go on with the next step"] or L["Leave it out of this run"] end
   if s.task and s.task.grind then return L["On to the next mobs of the loop"] end
-  if s.type == "hearth" then return L["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. Options > Questing turns it off for good."] end
+  if s.type == "hearth" then return L["Keep it for later: the quickest way there without your hearthstone, for 30 minutes. The page Your guide turns it off for good."] end
   if s.type == "fly" then return L["Run instead for the next 10 minutes"] end
   if s.task or s.type == "explore" or s.type == "fp" or s.type == "buy" then return L["Leave this for later"] end
   return L["Skip this quest - it won't be routed again (/qc unskip brings skipped quests back)."]

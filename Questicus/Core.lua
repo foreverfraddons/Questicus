@@ -96,11 +96,11 @@ local DEFAULT_GLOBAL = {
 }
 -- per character: the survey answers drive everything (see Survey.lua)
 local DEFAULT_PREFS = {
-  style = "balanced",       -- speed | balanced | complete | custom
+  style = "balanced",       -- speed (quick quests only) | balanced (without the slowest) | complete (all of them)
+  order = "best",           -- best (the shortest way) | low (lowest level first) | zone (every quest of a zone before the next)
   levelRange = 2,           -- quests up to this many levels above you
   gray = false,             -- do gray (trivial) quests
   breadcrumbs = "useful",   -- skip | useful | all
-  allInZone = false,        -- every quest in a zone before leaving it
   repeatable = false,       -- repeatable / reputation turn-ins
   rep = false,              -- weight reputation rewards
   classQuests = true,
@@ -112,8 +112,6 @@ local DEFAULT_PREFS = {
   forever = true,           -- WoW Forever's new zones (Zephras Isle, Riverglades, Hyjal...)
   legacy = true,            -- classic routes through old zones
   gear = "route",           -- route | onway | off
-  gold = 2,                 -- 1 low ... 3 high: how much gold rewards count
-  xp = 3,                   -- 1 low ... 3 high
   hearth = true,            -- use the hearthstone in routes
   -- automation is off until you turn it on (first-time setup or Options > Automation)
   autoAccept = false,
@@ -135,6 +133,8 @@ local function fill(dst, src)
   return dst
 end
 Q.fill = fill
+-- (settings nobody set yet; automation was said to be off unless you turn it on)
+function Q.FillPrefs(p) fill(p, DEFAULT_PREFS); p.autoOptIn = true; return p end
 
 function Q:InitDB()
   QuesticusDB = fill(QuesticusDB or {}, DEFAULT_GLOBAL)
@@ -238,6 +238,8 @@ end)
 Q:On("PLAYER_LOGIN", function()
   if not Q.db then Q:InitDB() end
   Q:ReadPlayer()
+  -- (its settings before anything reads them)
+  if Q.Profiles then local fine, err = pcall(Q.Profiles.Login); if not fine then Q:Debug("profiles: " .. tostring(err)) end end
   local ok = Q.Data and Q.Data:Load()
   Q:Send("QC_READY", ok)
   Q.ready = true

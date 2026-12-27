@@ -441,7 +441,9 @@ P.AddTasks(function(st, lv, add, travel)
     end
   end
   for _, e in ipairs(sync.list) do
-    if pick[e.id] == e and not (sync.alias and sync.alias[e.id]) and not st.log[e.id] and not QS:Available(e.id, st) then
+    -- (one you do yourself earlier in this very route is no reason to help)
+    local mine = st.done and st.done[e.id] and not QS:IsDone(e.id)
+    if pick[e.id] == e and not mine and not (sync.alias and sync.alias[e.id]) and not st.log[e.id] and not QS:Available(e.id, st) then
       local task = helpTasks[e.id]
       if not task then
         local q = D:Quest(e.id)

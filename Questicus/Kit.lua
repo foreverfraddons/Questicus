@@ -318,7 +318,7 @@ function K:Switch(x, y, on, fn)
   self:Card(x, y, 32, 16, { fn = fn, fill = on and { T.c.accent[1] * 0.75, T.c.accent[2] * 0.75, T.c.accent[3] * 0.75 } or "bg", line = "line" })
   self:Round(on and x + 18 or x + 3, y + 3, 11, 10, on and "text" or "dim", 1)
 end
--- a field to type in: text as it stands, fn(text) when it's done (Enter, a click elsewhere), Escape: as it was; o = { hint, tip }. While it's
+-- a field to type in: text as it stands, fn(text) when it's done (Enter, a click elsewhere), Escape: as it was; o = { hint, tip, max = letters }. While it's
 -- being typed in, a paint leaves its text alone
 function K:Input(x, y, w, h, text, fn, o)
   local b = self:Take("input", function(c)
@@ -355,6 +355,7 @@ function K:Input(x, y, w, h, text, fn, o)
   b:SetFrameLevel(self.lv + 12)
   if b.__f ~= T.FONT then b:SetFont(T.FONT, 12, ""); b.hint:SetFont(T.FONT, 12, ""); b.__f = T.FONT end
   b.o = { fn = fn, tip = o.tip }
+  b:SetMaxLetters(o.max or 16)
   local k, l, t, d = T.c.bg, T.c.line, T.c.text, T.c.dim
   b.bg:SetVertexColor(k[1] * 0.6, k[2] * 0.6, k[3] * 0.6, 1)
   b.edge:SetVertexColor(l[1], l[2], l[3], 1)

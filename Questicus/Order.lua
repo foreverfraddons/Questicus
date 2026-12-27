@@ -113,7 +113,10 @@ local function needs(acts)
   local st0 = S.state()
   local firm = P.zoneFocus and P.zoneHold and P.zoneHold < 0.2
   local turned = {}
+  -- (lowest level first: a quest is never done before one that is two levels lower, however much shorter that is)
+  local low = P.LowFirst()
   for j, x in ipairs(acts) do
+    x.lvl = low and x.a.type == "complete" and not x.a.unknown and P.LevelOf(x.a) or nil
     local a, n = x.a, need[j]
     x.rank = rank(a)
     x.out = firm and a.type ~= "fp" and a.point and (P.MapOf(a.point) or P.zoneFocus) ~= P.zoneFocus or false
@@ -121,6 +124,7 @@ local function needs(acts)
       local y = acts[i]
       if y.rank ~= x.rank or (y.out ~= x.out and x.out) then n[i] = true end
       if a.type == "task" and y.a.type == "task" then n[i] = true end
+      if x.lvl and y.lvl and y.lvl <= x.lvl - 2 then n[i] = true end
     end
     if a.type == "complete" then
       for _, g in ipairs(a.parts or {}) do

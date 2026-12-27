@@ -1,5 +1,6 @@
 ## Interface: 16001, 120007
 ## Title: Questicus - Русский
+## Group: TheCollective
 ## Notes: Questicus на русском
 ## Author: Fatedfr
 ## IconTexture: Interface\AddOns\Questicus\Media\icon

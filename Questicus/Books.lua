@@ -63,7 +63,7 @@ function B.AutoWanted(id)
   return false
 end
 
--- (Completionist, or secrets mode - the library books are one of the secrets)
+-- (on your route, or secrets mode - the library books are one of the secrets)
 function B.Wanted()
   local xm = Q.char and Q.char.xmode
   if xm == "all" or xm == "books" then return true end
