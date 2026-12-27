@@ -120,12 +120,21 @@ function EV.Reset() wipe(cache); EV.counts = nil end
 -- Christmas"): A Carefully Wrapped Present, A Gently Shaken Gift (two), A Gaily Wrapped Present, A Ticking Present,
 -- A Festive Gift
 EV.GIFTS = { [8744] = true, [8767] = true, [8768] = true, [8769] = true, [8788] = true, [8803] = true }
+-- Season of Discovery's own versions of two quests are in the game's data, too, five levels and more below the real ones (25 for 30 and 40),
+-- from its own Wulmort Jinglepocket and Kaymard Copperpinch, who aren't in WoW: Forever (bug job T-0043: at level 29 the guide sent a hunter to
+-- both): Stolen Winter Veil Treats (two), Metzen the Reindeer (two)
+EV.ELSEWHERE = { [79482] = true, [79483] = true, [79492] = true, [79495] = true }
+-- New Year Celebrations!: the fireworks people have it on December 31 and January 1 only
+EV.NEWYEAR = { [8860] = true, [8861] = true }
 function EV.Locked(id, now)
-  if not EV.GIFTS[id] then return false end
+  if EV.ELSEWHERE[id] then return true end
+  local ny = EV.NEWYEAR[id]
+  if not EV.GIFTS[id] and not ny then return false end
   now = now or EV.Now()
   if not (now and date) then return false end
   local ok, m, d = pcall(function() return tonumber(date("%m", now)), tonumber(date("%d", now)) end)
   if not ok or not m then return false end
+  if ny then return not (m == 12 and d == 31 or m == 1 and d == 1) end
   return m == 12 and d < 25
 end
 
@@ -209,7 +218,7 @@ function EV.Targets(key)
   local qx = D.db and D.db.qx
   if not qx then return set end
   for id in pairs(qx) do
-    if EV.Of(id) == key and not QS.done[id] and not EV.Locked(id) then
+    if EV.Of(id) == key and not QS.done[id] and not (EV.Locked(id) and not QS.log[id]) then
       local info = QS:Info(id)
       if info then set[id] = true end
     end

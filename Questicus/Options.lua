@@ -445,7 +445,7 @@ local function build()
       Q.Slide.Follow()
     end
     -- (this slider's window attached to the guide: it would run away under the mouse)
-    if Q.Slide.home then Q.Throttle("guidescale", 0.6, set) else set() end
+    if Q.Slide.home then Q.Slide.WhenUp("guide", set) else set() end
   end)
   -- tucked away instead of closed (Tuck.lua)
   local TK = Q.Tuck
@@ -541,10 +541,11 @@ local function build()
   choice(p, "Beside the guide, on its", { { "left", "Left" }, { "right", "Right" } }, HB.RailSide, function(v) HB.Cfg().side = v; Q.Guide:Refresh(); HB.Rail() end, 72, 290)
   check(p, "Names on the mouse", function() return HB.Cfg().names ~= false end, function(v) HB.Cfg().names = v end, "The side bar's icons say what they are.")
   group(p, "The big window")
-  slider(p, "Window size", 0.6, 1.4, 0.05, function() return HB.Cfg().scale or 1 end, function(v)
-    HB.Cfg().scale = v
+  local held                                     -- (what the slider is at while you hold it: saved with the window's place when you let go)
+  slider(p, "Window size", 0.6, 1.4, 0.05, function() return held or HB.Cfg().scale or 1 end, function(v)
+    held = v
     -- (not while the slider in it is held: the window would run away under the mouse)
-    Q.Throttle("hubscale", 0.6, function() local f = HB.Frame(); if f then Q.T.Scale(f, HB.Cfg().scale or 1); Q.Slide.Follow() end end)
+    Q.Slide.WhenUp("hub", function() local to = held; held = nil; if to then Q.Slide.Resize(to) end end)
   end)
   check(p, "Each guide in a window of its own", function() return HB.Cfg().own == true end, function(v) HB.Cfg().own = v or nil end,
     "The gear guide, professions, farming, dungeons, secrets and the options open as separate windows, the way they did before the big window.")

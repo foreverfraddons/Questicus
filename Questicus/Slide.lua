@@ -738,6 +738,37 @@ function SL.WireGuide()
     SL.Unlink()
   end)
 end
+-- a slider in the window itself changes its size: not before you let go of it, or the window runs away under the mouse (bug job T-0044)
+function SL.WhenUp(key, fn)
+  local function down() return IsMouseButtonDown and IsMouseButtonDown("LeftButton") end
+  if not down() then jobs["up" .. key] = nil; fn() return end
+  run("up" .. key, function()
+    if down() then return true end
+    fn()
+    return false
+  end)
+end
+-- the window in another size: attached it stays beside the guide, else its middle stays where it is
+function SL.Resize(v)
+  local win = Q.Hub.Frame()
+  local was, at = win and num(win:GetScale()) or num(cfg().scale) or 1, win and win:IsShown() and rect(win)
+  cfg().scale = v
+  if abs(was - v) < 0.001 then return end
+  if win then T.Scale(win, v) end
+  if not at then
+    -- (its saved place is in its own units: the same corner)
+    local s = cfg().at
+    if type(s) == "table" and num(s[2]) and num(s[3]) then cfg().at = { s[1], s[2] * was / v, s[3] * was / v } end
+    return
+  end
+  if SL.home and SL.Docked() then jobs.glide = nil; SL.Follow(true) return end
+  local k = v / was
+  local w, h = at.w * k, at.h * k
+  local sw, sh = screen()
+  put(win, max(min(0, sw - w), min(max(0, sw - w), at.l + (at.w - w) / 2)), max(min(h, sh), min(max(h, sh), at.t - (at.h - h) / 2)))
+  -- (also while the guide it is attached to isn't there: it opens here until that's back)
+  cfg().at = SL.Spot(win) or cfg().at
+end
 -- Options: attached or not
 function SL.SetDock(v)
   if v then cfg().dock = nil else cfg().dock = false end

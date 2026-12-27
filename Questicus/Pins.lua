@@ -193,7 +193,7 @@ local function availableQuests()
   available = {}
   for _, id in ipairs(QS.pool or {}) do
     local info = QS:Info(id)
-    if info and QS:Available(id) and info.level <= Q.player.level + 4 then available[#available + 1] = id end
+    if info and QS:Available(id) and info.level <= Q.player.level + 4 and not (Q.Events and Q.Events.Locked and Q.Events.Locked(id)) then available[#available + 1] = id end
   end
   availableFor = QS.logCount
   return available

@@ -311,10 +311,11 @@ end
 G.CanDual = dual
 -- weapon subclasses: 0 1H axe, 1 2H axe, 2 bow, 3 gun, 4 1H mace, 5 2H mace, 6 polearm, 7 1H sword, 8 2H sword,
 -- 10 staff, 13 fist, 15 dagger, 16 thrown, 18 crossbow, 19 wand
--- (who can use what: the WoW Forever client's own weapon skills - rogues got one-handed axes, druids polearms)
+-- (who can use what: the WoW Forever client's own weapon skills - rogues got one-handed axes, druids polearms. Not a hunter's thrown weapons:
+-- he can learn them, but Auto Shot and his shots need a bow, gun or crossbow - bug job T-0045)
 local WEAPONS = {
   WARRIOR = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }, PALADIN = { 0, 1, 4, 5, 6, 7, 8 },
-  HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }, ROGUE = { 0, 2, 3, 4, 7, 13, 15, 16, 18 },
+  HUNTER = { 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 18 }, ROGUE = { 0, 2, 3, 4, 7, 13, 15, 16, 18 },
   PRIEST = { 4, 10, 15, 19 }, SHAMAN = { 0, 1, 4, 5, 10, 13, 15 }, MAGE = { 7, 10, 15, 19 }, WARLOCK = { 7, 10, 15, 19 },
   DRUID = { 4, 5, 6, 10, 13, 15 },
 }
@@ -673,7 +674,8 @@ local function compare(item, level, explain, forRole, plan, hand)
     local oldList = {}
     for _, s in ipairs(GEAR_SLOTS) do
       local e = out[s] and wornIn(s)
-      if e then oldList[#oldList + 1] = { it = e.it, st = e.st, off = s == 17 } end
+      -- (a thrown weapon does nothing for a hunter: whatever he can shoot with is better)
+      if e and not (e.it.class == 2 and e.it.sub == 16 and Q.player.class == "HUNTER") then oldList[#oldList + 1] = { it = e.it, st = e.st, off = s == 17 } end
       if out[s] and not e and GetInventoryItemLink("player", s) then return nil end   -- (what you wear is loading)
     end
     local newList = { { it = it, st = st, off = slot == 17 } }
@@ -1083,3 +1085,8 @@ Q:Command("gear", "gear you turned down (/qc gear reset forgets them)", function
   if n == 0 and not next(lg.armor) and not next(lg.weapon) then Q:Print(L["nothing turned down yet"]) end
 end)
 function G.ClassWeapons() return WEAPONS[Q.player.class] or {} end
+-- (ticked before hunters lost that box: it would count as a choice nobody can see or take back)
+Q:On("QC_READY", function()
+  local w = Q.prefs and Q.prefs.weapons
+  if Q.player.class == "HUNTER" and type(w) == "table" and w[16] then w[16] = nil; if not next(w) then Q.prefs.weapons = nil end end
+end)

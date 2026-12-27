@@ -60,6 +60,8 @@ function G.Plan(slots, two, role)
     local list, seen = {}, {}
     all[inv] = all[inv] or {}
     local e = IN.wornIn(inv)
+    -- (a hunter's knives do nothing for him: as in compare)
+    if e and e.it.class == 2 and e.it.sub == 16 and class == "HUNTER" then e = nil end
     local function take(id)
       if id and not seen[id] then
         seen[id] = true

@@ -32,6 +32,17 @@ PG.HIDDEN = HIDDEN
 -- the skill trainers really ask for in WoW Forever, read off their own lists (trainers visited until 2026-12-26, and Simon Tanner's in ticket
 -- T-0042): only where SkillAt below would say something else
 local LIVE = {
+  [20649] = 125, [20648] = 75,
+  -- (Leatherworking and Tailoring as Warcraft Wiki lists them for WoW Forever, read 2026-12-26; the 30 we have from trainers themselves are the same there)
+  [2159] = 50, [2160] = 35, [2162] = 40, [2165] = 75, [2166] = 95, [2167] = 75, [2168] = 85, [2396] = 40, [2964] = 55, [3756] = 40,
+  [3757] = 50, [3761] = 60, [3763] = 55, [3764] = 120, [3766] = 100, [3768] = 105, [3770] = 110, [3774] = 135, [3776] = 155, [3817] = 75,
+  [3865] = 140, [6661] = 165, [7135] = 90, [7151] = 150, [7156] = 165, [8766] = 140, [8770] = 155, [8774] = 145, [8791] = 150,
+  [8799] = 160, [8804] = 175, [9068] = 70, [9074] = 95, [9145] = 100, [9196] = 150, [9198] = 155, [9201] = 160, [9206] = 170,
+  [10482] = 175, [10487] = 175, [10499] = 180, [10507] = 180, [10518] = 185, [10548] = 205, [10552] = 205, [10556] = 210, [10558] = 210,
+  [10619] = 225, [12050] = 175, [12052] = 175, [12053] = 180, [12055] = 180, [12061] = 180, [12065] = 190, [12067] = 190, [12069] = 190,
+  [12070] = 190, [12071] = 190, [12072] = 190, [12073] = 190, [12074] = 190, [12076] = 195, [12077] = 195, [12079] = 195, [12082] = 200,
+  [12088] = 200, [12092] = 205, [14930] = 200, [14932] = 200, [18401] = 205, [18402] = 210, [19047] = 225, [19058] = 225, [20650] = 175,
+  [22331] = 225,
   [1249630] = 40, [1249633] = 40, [1229737] = 20, [7771] = 70, [1249634] = 120, [1244432] = 55, [1244433] = 110, [2161] = 50, [3759] = 50,
   [3760] = 125, [3780] = 125, [3818] = 125, [9065] = 45, [9193] = 125, [9194] = 125, [2386] = 40, [2395] = 40, [2399] = 60, [2401] = 70,
   [3813] = 125, [3839] = 100, [3842] = 45, [3843] = 60, [3845] = 55, [3848] = 85, [3850] = 85, [3852] = 105, [3855] = 100, [3859] = 125,
@@ -259,11 +270,14 @@ end
 -- ForeverDB still has Classic's number for many: WoW Forever teaches Tailoring and Leatherworking some 25 points earlier (20 to 30 on every list
 -- seen, so 20 is what counts on), and nothing later than it turns yellow. New recipes nobody has a number for: when they turn yellow
 -- (the client's own minimum and the recipe item's count when there are any)
+-- ForeverDB has the numbers of the lists it knows since 2026.12.26.338 (our request R-19; they are in LIVE or in its own lists, so none is
+-- lowered twice), the others are still Classic's, but never above yellow: such a cut one is 10 to 25 too high, so 10 are taken off, not 20
+local function classic() local h = D.db.recipe and D.db.recipe[20649]; return h and (h.l or 0) >= 150 or false end
 local function at(r, spell)
   local l, y = r.l or 1, r.y or 0
   local said = spell and live(spell, r)
   if said then return said end
-  if (r.s == 165 or r.s == 197) and r.t and l >= 65 and spell and spell < 400000 then l = l - 20 end
+  if (r.s == 165 or r.s == 197) and r.t and l >= 65 and spell and spell < 400000 then l = l - ((classic() or l < y) and 20 or 10) end
   if y > 0 and l > y then l = y end
   if l <= 1 and y > 10 and not r.t and not r.i and not given(r, spell) then l = y end
   for _, a in ipairs(spell and D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and type(a[2]) == "number" then l = math.max(l, a[2]) end end

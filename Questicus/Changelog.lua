@@ -7,6 +7,12 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    fixed = {
+      "Profession guides: with the newest ForeverDB some Leatherworking and Tailoring recipes came too early, Heavy Leather from 105 for example. It's 125 again, and no recipe is suggested before you can learn it.",
+      "Gearing guide: hunters are no longer told to get thrown weapons. Their shots need a bow, gun or crossbow, so only those are suggested.",
+      "Options > Look > \"Window size\": the big window no longer jumps around while you drag the slider. It changes when you let go, and its middle stays where it was. Attached to the guide, it stays beside it.",
+      "Winter Veil: the guide could send you to Stolen Winter Veil Treats and Metzen the Reindeer from level 25. They need level 30 and 40, and it waits for that now. New Year Celebrations! only joins the route on December 31 and January 1.",
+    },
     added = {
       "Economics, \"Trading desk\" (new): what to sell now, what is worth buying, what to leave alone, each with a plan and how often it really paid off. EverArrow leads you to the auction house and to the mailbox. A window at the auction house looks up the offers, works out how many and what they cost, and waits for your click: nothing is bought or put up without it. Your trades are followed until they're sold.",
       "Economics, \"Auction house\": your auction house like a stock market. Rising, falling, steady and wild goods, each price day by day with its usual price, the highest and lowest seen, and a likely range for the next days, counted from what really happened in similar cases. Watched things and your bags are still there.",
