@@ -463,8 +463,11 @@ end
 -- user 2026-12-26: "Add Very Obvious and noticable are you sure confirmation with the amount your buying and how much it is costs". In the middle
 -- of the screen, the rest darkened: before something goes on the trip, and at the vendor before the money is spent (VendorHelp.lua).
 -- o = { item, n, cost, why, where, note, yes = fn, paid = the money goes now }
+-- red and green whatever the look is (user 2026-12-27: "Change things circled in red to red and blue to green": the head, "It costs" and Cancel
+-- red, Yes green)
 local sure
 local SW = 430
+local RED, GREEN, INK = { 0.72, 0.13, 0.11 }, { 0.13, 0.50, 0.19 }, { 1, 1, 1 }
 local function big(parent, size, color, just)
   local t = T.Text(parent, size, color)
   t:SetJustifyH(just or "LEFT")
@@ -489,12 +492,12 @@ local function makeSure()
   T.RFill(b, T.c.bg, 8); T.Border(b, T.c.accent, 8, 2)
   local top = CreateFrame("Frame", nil, b)
   top:SetPoint("TOPLEFT", 8, -8); top:SetPoint("TOPRIGHT", -8, -8); top:SetHeight(40)
-  b.top = T.RFill(top, T.c.accent, 5)
-  b.head = big(top, 21, T.c.bg, "CENTER"); b.head:SetPoint("CENTER", 0, 0); b.head:SetShadowColor(0, 0, 0, 0)
+  b.top = T.RFill(top, RED, 5)
+  b.head = big(top, 21, INK, "CENTER"); b.head:SetPoint("CENTER", 0, 0)
   b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(54, 54); b.icon:SetPoint("TOPLEFT", 20, -62)
   b.name = big(b, 21, T.c.text); b.name:SetPoint("TOPLEFT", 88, -62); b.name:SetWidth(SW - 108); b.name:SetWordWrap(true)
   b.why = big(b, 13, T.c.dim); b.why:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -4); b.why:SetWidth(SW - 108); b.why:SetWordWrap(true)
-  b.costs = big(b, 16, T.c.text); b.cost = big(b, 27, T.c.gold, "RIGHT")
+  b.costs = big(b, 16, T.c.bad); b.cost = big(b, 27, T.c.gold, "RIGHT")
   b.have = big(b, 13, T.c.dim); b.purse = big(b, 13, T.c.text, "RIGHT")
   b.left = big(b, 13, T.c.good); b.rest = big(b, 13, T.c.good, "RIGHT")
   for _, f in ipairs({ b.costs, b.cost, b.have, b.purse, b.left, b.rest }) do f:SetWordWrap(false) end
@@ -505,15 +508,16 @@ local function makeSure()
   b.no:SetScript("OnClick", no)
   b.yes = T.Button(b, "", SW - 156, 42); b.yes.label:SetFont(T.FONT, 16, "")
   b.yes:SetPoint("BOTTOMLEFT", 18, 18)
-  local function paint(k)
-    local a, d = T.c.accent, T.c.bg
-    b.yes.bg:SetVertexColor(min(1, a[1] * k), min(1, a[2] * k), min(1, a[3] * k), 1)
-    b.yes.label:SetTextColor(d[1] * 0.8, d[2] * 0.8, d[3] * 0.8, 1); b.yes.label:SetShadowColor(0, 0, 0, 0)
-    T.SetBorderColor(b.yes, a[1], a[2], a[3], 1)
+  local function dye(f, c, k)
+    f.bg:SetVertexColor(min(1, c[1] * k), min(1, c[2] * k), min(1, c[3] * k), 1)
+    f.label:SetTextColor(INK[1], INK[2], INK[3], 1)
+    T.SetBorderColor(f, min(1, c[1] * 1.35), min(1, c[2] * 1.35), min(1, c[3] * 1.35), 1)
   end
-  b.Paint = paint
-  b.yes:SetScript("OnEnter", function() paint(1.12) end)
-  b.yes:SetScript("OnLeave", function() paint(1) end)
+  b.Paint = function() dye(b.yes, GREEN, 1); dye(b.no, RED, 1) end
+  for f, c in pairs({ [b.yes] = GREEN, [b.no] = RED }) do
+    f:SetScript("OnEnter", function() dye(f, c, 1.1) end)
+    f:SetScript("OnLeave", function() dye(f, c, 1) end)
+  end
   b.yes:SetScript("OnClick", function()
     if now() < (sure.ready or 0) then return end
     local fn = sure.o and sure.o.yes
@@ -570,7 +574,7 @@ function BT.Sure(o)
     local w = b.yes.label:GetStringWidth()
     if type(w) ~= "number" or Q.Secret(w) or w <= SW - 176 then break end
   end
-  b.Paint(1)
+  b.Paint()
   b:SetHeight(y + 14 + 42 + 18)
   -- (every other key goes on to the game; in a fight that can't be set, so no key is caught then)
   local free = not (InCombatLockdown and InCombatLockdown()) and sure.SetPropagateKeyboardInput ~= nil
