@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "blue": [
   {
    "id": "b1222",
@@ -283,6 +283,20 @@
   }
  ],
  "eco": [
+  {
+   "id": "eweek1223",
+   "date": "2026-12-26",
+   "title": "Materials got cheaper again",
+   "kind": "news",
+   "state": "falls",
+   "url": "https://classicwowforever.com/economy/",
+   "intro": "Trade goods lost 18% in Europe and 16% in the Americas from December 16 to 23, as one price site worked out from auction house data.",
+   "steps": [
+    "The week before, the same site had them down 12% in Europe and 15% in the Americas.",
+    "That's the average of all trade goods, and single ones can go the other way: look at your own auction house.",
+    "Farms that live on selling materials bring less than older guides say. What a vendor pays doesn't move with these prices."
+   ]
+  },
   {
    "id": "eprices51",
    "date": "2026-12-24",
