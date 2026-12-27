@@ -687,7 +687,7 @@ end
 
 -- the window's frame over the guide's
 local PARTS = { "bar", "foot", "opt", "xp" }
-local REST = { "scroll", "prev", "strip", "list", "pause", "mylog", "more", "gather" }
+local REST = { "scroll", "prev", "strip", "list", "pause", "stop", "mylog", "more", "gather" }
 local function make(frame)
   host = CreateFrame("Frame", "QuesticusRunWindow", frame)
   host:SetAllPoints()
@@ -988,6 +988,9 @@ function RW.Draw()
   for _, l in ipairs({ PARTS, REST }) do for _, k in ipairs(l) do if frame[k] then frame[k]:Hide() end end end
   local cur = Q.Guide.Card()
   if cur then cur:Hide() end
+  -- (the menu "What would you like to do today?" too: it was there when you went in, and this window is see-through - a player's picture from
+  -- Razorfen Kraul, 2026-12-26)
+  Q.Today.Draw(frame, false)
   host:SetFrameLevel((frame:GetFrameLevel() or 1) + 10)
   host:Show()
   glass(frame, true)

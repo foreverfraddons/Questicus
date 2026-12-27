@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Walking into a dungeon while the guide showed \"What would you like to do today?\": the menu no longer shines through the dungeon window. The guide's Stop button doesn't show under it any more either."] = "가이드에 \"오늘은 무엇을 할까요?\"가 표시된 채 던전에 들어갈 때: 메뉴가 더 이상 던전 창 뒤로 비쳐 보이지 않습니다. 가이드의 중지 버튼도 그 아래에 보이지 않습니다."
 t["Profession guides: with the newest ForeverDB some Leatherworking and Tailoring recipes came too early, Heavy Leather from 105 for example. It's 125 again, and no recipe is suggested before you can learn it."] = "전문 기술 가이드: 최신 ForeverDB에서 일부 가죽세공과 재봉술 제조법이 너무 일찍 나왔습니다. 예를 들어 두꺼운 가죽이 105부터 나왔습니다. 이제 다시 125이며, 배울 수 있기 전에는 어떤 제조법도 추천하지 않습니다."
 t["Gearing guide: hunters are no longer told to get thrown weapons. Their shots need a bow, gun or crossbow, so only those are suggested."] = "장비 가이드: 사냥꾼에게 더 이상 투척 무기를 추천하지 않습니다. 사격에는 활, 총, 석궁이 필요하므로 그것만 추천합니다."
 t["Options > Look > \"Window size\": the big window no longer jumps around while you drag the slider. It changes when you let go, and its middle stays where it was. Attached to the guide, it stays beside it."] = "설정 > 외형 > \"창 크기\": 슬라이더를 끄는 동안 큰 창이 이리저리 튀지 않습니다. 놓을 때 크기가 바뀌고 가운데 위치는 그대로입니다. 가이드에 붙어 있으면 그 옆에 머뭅니다."

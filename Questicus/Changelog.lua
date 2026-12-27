@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Walking into a dungeon while the guide showed \"What would you like to do today?\": the menu no longer shines through the dungeon window. The guide's Stop button doesn't show under it any more either.",
+    },
+  },
   { v = "0.9.056",
     fixed = {
       "Profession guides: with the newest ForeverDB some Leatherworking and Tailoring recipes came too early, Heavy Leather from 105 for example. It's 125 again, and no recipe is suggested before you can learn it.",

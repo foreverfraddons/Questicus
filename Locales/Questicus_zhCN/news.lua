@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Walking into a dungeon while the guide showed \"What would you like to do today?\": the menu no longer shines through the dungeon window. The guide's Stop button doesn't show under it any more either."] = "在指引显示“今天想做什么？”时进入地下城：菜单不再从地下城窗口后面透出来，指引的停止按钮也不再露在下面。"
 t["Profession guides: with the newest ForeverDB some Leatherworking and Tailoring recipes came too early, Heavy Leather from 105 for example. It's 125 again, and no recipe is suggested before you can learn it."] = "专业指南：使用最新的ForeverDB时，部分制皮和裁缝配方出现得太早，例如厚皮从105点开始。现在恢复为125，在你能学会之前不会推荐任何配方。"
 t["Gearing guide: hunters are no longer told to get thrown weapons. Their shots need a bow, gun or crossbow, so only those are suggested."] = "装备指南：不再向猎人推荐投掷武器。猎人的射击需要弓、枪或弩，因此只推荐这些。"
 t["Options > Look > \"Window size\": the big window no longer jumps around while you drag the slider. It changes when you let go, and its middle stays where it was. Attached to the guide, it stays beside it."] = "选项 > 外观 > “窗口大小”：拖动滑块时大窗口不再乱跳。松开后才改变大小，中心保持不动。附在指引旁时会留在它旁边。"
