@@ -168,15 +168,35 @@ local function reach(f)
   return far
 end
 
-local function click()
-  local o = tip and tip.o
-  if not o or not tip.most or tip.most < 1 or GetTime() < lock then return end
+local click
+-- you said yes to that many for that much
+local function buy(item, most, cost)
+  if not at or not open() or GetTime() < lock then return end
+  local o
+  for _, x in ipairs(V.List()) do if x.item == item then o = x end end
+  -- (something changed meanwhile: asked again with the new numbers, or nothing to buy any more)
+  local n, c = 0, 0
+  if o then n, c = V.Afford(o, BT.Purse()) end
+  if n ~= most or c ~= cost then
+    V.Refresh()
+    if tip and tip:IsShown() and tip.o and tip.o.item == item then click() end
+    return
+  end
   lock = GetTime() + 0.7
-  may = { t = GetTime(), old = o.item }
-  V.Buy(o.item, tip.most)
+  may = { t = GetTime(), old = item }
+  V.Buy(item, most)
   V.Refresh()
   -- (the game may refuse without a word: then it can be bought again)
   Q.After(10.5, function() if at then V.Refresh() end end)
+end
+click = function()
+  local o = tip and tip.o
+  if not o or not tip.most or tip.most < 1 or GetTime() < lock then return end
+  local most, cost = V.Afford(o, BT.Purse())
+  if most < 1 then return end
+  local note
+  if most < o.need then note = L("You need %d.", o.need) elseif most > o.need and o.parts[1] then note = L("You need %d, sold %d at a time.", o.need, o.parts[#o.parts].lot) end
+  BT.Sure({ item = o.item, n = most, cost = cost, why = BT.For(o.e), note = note, paid = true, yes = function() buy(o.item, most, cost) end })
 end
 local function paintGo(hover)
   local g, c = tip.go, T.c
@@ -437,6 +457,8 @@ end
 local function stop()
   if not at then return end
   local npc, stop = at.npc, at.stop
+  local ask = BT.Asked()
+  if ask and ask.paid then BT.NotSure() end
   at, offer, done = nil, nil, nil
   BT.at = nil
   if watch then watch:Hide() end

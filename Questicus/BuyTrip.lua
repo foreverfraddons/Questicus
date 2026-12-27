@@ -4,6 +4,7 @@
 -- What happens at the vendor: VendorHelp.lua.
 local Q = Questicus
 local L = Q.L
+local T = Q.T
 local D, PG = Q.Data, Q.ProfGuide
 local BT = {}
 Q.BuyTrip = BT
@@ -319,9 +320,21 @@ local function covered(e, key, n)
   if not w then return false end
   return w.n + (w.has or 0) >= n + PG.Have(e.item)
 end
+-- one step of the way ("8776:65")
+local function isStep(k) return k:find("^%d+:%d+$") ~= nil end
+-- (a step: on it with exactly what the page shows, for nothing else - user 2026-12-26: "the buy buttons should be only buying the amount needed for
+-- that item/step shown")
+local function onIt(e, key, n)
+  if not isStep(key) then return covered(e, key, n) end
+  if e.n ~= n then return false end
+  -- (or the whole way needs it for this step alone: the same ones)
+  local way = wayOf(key)
+  for k, x in pairs(e.keys) do if k ~= key and k ~= way and x.n > 0 then return false end end
+  return true
+end
 local function sum(e) local n = 0; for _, w in pairs(e.keys) do n = n + w.n end return n end
 -- n: how many you're short of now; key: what for (a step, "all" = the whole way, "recipe"); only: this instead of what is on it.
--- Another need comes on top, the whole way's holds its steps'. Returns the vendor and whether the arrow goes there
+-- A step's is all of that thing there is on it then; the whole way's holds its steps', other needs come on top. Returns the vendor and whether the arrow goes there
 function BT.Add(item, n, key, only)
   if not Q.char or (n or 0) < 1 then return nil end
   local k, w = reason(key)
@@ -335,7 +348,8 @@ function BT.Add(item, n, key, only)
     e = { item = item, n = 0, keys = {}, last = have }
     t.list[#t.list + 1] = e
   end
-  if not covered(e, k, n) then
+  if isStep(k) and not onIt(e, k, n) then e.keys = {} end
+  if not onIt(e, k, n) then
     -- (in place of what it was, or of its steps: they are part of it)
     local has, was = 0, false
     for _, x in ipairs(needs(e)) do
@@ -395,7 +409,9 @@ end
 function BT.Buttons(item, n, key, first)
   local e = BT.Find(item)
   if not e and not BT.Can(item, n, key) then return nil end
-  if e and covered(e, (reason(key)), n) then
+  local k = reason(key)
+  -- (the auction house has it for less by now: what is on the trip stays as it is)
+  if e and (onIt(e, k, n) or not BT.Can(item, n, key)) then
     return { { L["On this trip"], function()
       for _, s in ipairs(BT.stops) do for _, x in ipairs(s.items) do
         if x.item == item then
@@ -405,12 +421,174 @@ function BT.Buttons(item, n, key, first)
     end, L["Click: lead me there"], kind = "on" },
       { L["Remove"], function() BT.Remove(item) end, L["Takes it off your buying trip"], kind = "off" } }
   end
+  -- (another number of it is on the trip)
+  if e and isStep(k) then
+    return { { L("Buy %d", n), function() PG.BuyMat(item, n, key) end, L("On your buying trip: %d. This makes it %d.", e.n, n), kind = "strong" },
+      { L["Remove"], function() BT.Remove(item) end, L["Takes it off your buying trip"], kind = "off" } }
+  end
   if BT.Active() then
-    return { { L["Buy this too"], function() PG.BuyMat(item, n, key) end, L["Adds it to your buying trip"], kind = "strong" },
+    return { { isStep(k) and L("Buy %d", n) or L["Buy this too"], function() PG.BuyMat(item, n, key) end, L["Adds it to your buying trip"], kind = "strong" },
       { L["Only this"], function() PG.BuyMat(item, n, key, true) end, L["Drops the rest of the trip and goes for this alone"], kind = "off" } }
   end
-  return { { first or L["Buy"], function() PG.BuyMat(item, n, key) end, L["The arrow leads you to the nearest vendor who has it"] } }
+  return { { first or L("Buy %d", n), function() PG.BuyMat(item, n, key) end, L["The arrow leads you to the nearest vendor who has it"] } }
 end
+
+-- ------------------------------------------------------------------ are you sure?
+-- user 2026-12-26: "Add Very Obvious and noticable are you sure confirmation with the amount your buying and how much it is costs". In the middle
+-- of the screen, the rest darkened: before something goes on the trip, and at the vendor before the money is spent (VendorHelp.lua).
+-- o = { item, n, cost, why, where, note, yes = fn, paid = the money goes now }
+local sure
+local SW = 430
+local function big(parent, size, color, just)
+  local t = T.Text(parent, size, color)
+  t:SetJustifyH(just or "LEFT")
+  return t
+end
+local function makeSure()
+  sure = CreateFrame("Button", "QuesticusSure", UIParent)
+  sure:SetFrameStrata("FULLSCREEN_DIALOG"); sure:SetFrameLevel(200)
+  sure:SetAllPoints(UIParent)
+  sure:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local dark = sure:CreateTexture(nil, "BACKGROUND"); dark:SetAllPoints(); dark:SetColorTexture(0, 0, 0, 0.62)
+  -- (the second click of a double click was meant for what lay here before)
+  local function no() if now() >= (sure.ready or 0) then BT.NotSure() end end
+  sure:SetScript("OnClick", no)
+  local b = CreateFrame("Frame", nil, sure)
+  sure.box = b
+  b:SetSize(SW, 300); b:SetPoint("CENTER", 0, 60)
+  b:EnableMouse(true)
+  local halo = b:CreateTexture(nil, "BACKGROUND", nil, -2)
+  halo:SetTexture(Q.MEDIA .. "glow"); halo:SetPoint("TOPLEFT", -34, 34); halo:SetPoint("BOTTOMRIGHT", 34, -34)
+  b.halo = halo
+  T.RFill(b, T.c.bg, 8); T.Border(b, T.c.accent, 8, 2)
+  local top = CreateFrame("Frame", nil, b)
+  top:SetPoint("TOPLEFT", 8, -8); top:SetPoint("TOPRIGHT", -8, -8); top:SetHeight(40)
+  b.top = T.RFill(top, T.c.accent, 5)
+  b.head = big(top, 21, T.c.bg, "CENTER"); b.head:SetPoint("CENTER", 0, 0); b.head:SetShadowColor(0, 0, 0, 0)
+  b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(54, 54); b.icon:SetPoint("TOPLEFT", 20, -62)
+  b.name = big(b, 21, T.c.text); b.name:SetPoint("TOPLEFT", 88, -62); b.name:SetWidth(SW - 108); b.name:SetWordWrap(true)
+  b.why = big(b, 13, T.c.dim); b.why:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -4); b.why:SetWidth(SW - 108); b.why:SetWordWrap(true)
+  b.costs = big(b, 16, T.c.text); b.cost = big(b, 27, T.c.gold, "RIGHT")
+  b.have = big(b, 13, T.c.dim); b.purse = big(b, 13, T.c.text, "RIGHT")
+  b.left = big(b, 13, T.c.good); b.rest = big(b, 13, T.c.good, "RIGHT")
+  for _, f in ipairs({ b.costs, b.cost, b.have, b.purse, b.left, b.rest }) do f:SetWordWrap(false) end
+  b.note = big(b, 13, T.c.accent); b.note:SetWidth(SW - 40); b.note:SetWordWrap(true)
+  b.where = big(b, 13, T.c.dim); b.where:SetWidth(SW - 40); b.where:SetWordWrap(true)
+  b.no = T.Button(b, "Cancel", 110, 42); b.no.label:SetFont(T.FONT, 15, "")
+  b.no:SetPoint("BOTTOMRIGHT", -18, 18)
+  b.no:SetScript("OnClick", no)
+  b.yes = T.Button(b, "", SW - 156, 42); b.yes.label:SetFont(T.FONT, 16, "")
+  b.yes:SetPoint("BOTTOMLEFT", 18, 18)
+  local function paint(k)
+    local a, d = T.c.accent, T.c.bg
+    b.yes.bg:SetVertexColor(min(1, a[1] * k), min(1, a[2] * k), min(1, a[3] * k), 1)
+    b.yes.label:SetTextColor(d[1] * 0.8, d[2] * 0.8, d[3] * 0.8, 1); b.yes.label:SetShadowColor(0, 0, 0, 0)
+    T.SetBorderColor(b.yes, a[1], a[2], a[3], 1)
+  end
+  b.Paint = paint
+  b.yes:SetScript("OnEnter", function() paint(1.12) end)
+  b.yes:SetScript("OnLeave", function() paint(1) end)
+  b.yes:SetScript("OnClick", function()
+    if now() < (sure.ready or 0) then return end
+    local fn = sure.o and sure.o.yes
+    BT.NotSure()
+    if fn then fn() end
+  end)
+  sure.t = 0
+  sure:SetScript("OnUpdate", function(s, el) s.t = s.t + el; b.halo:SetAlpha(0.55 + 0.35 * math.sin(s.t * 4)) end)
+  -- (Escape says no to the question alone: the windows under it and the vendor stay open)
+  sure:SetScript("OnKeyDown", function(s, key)
+    if key ~= "ESCAPE" or InCombatLockdown and InCombatLockdown() then return end
+    pcall(s.SetPropagateKeyboardInput, s, false)
+    BT.NotSure()
+  end)
+  sure:Hide()
+  if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusSure") end
+end
+function BT.NotSure() if sure then sure.o = nil; sure:Hide() end end
+function BT.Asked() return sure and sure:IsShown() and sure.o or nil end
+function BT.Sure(o)
+  if not sure then makeSure() end
+  local b = sure.box
+  local function high(f) local h = f:GetStringHeight(); return type(h) == "number" and not Q.Secret(h) and max(14, h) or 14 end
+  sure.o, sure.ready, sure.t = o, now() + 0.35, 0
+  T.Scale(b, min(1.4, max(1, Q.db.guide.scale or 1)))
+  local a = T.c.accent
+  b.halo:SetVertexColor(a[1], a[2], a[3], 1)
+  b.head:SetText(L["Are you sure?"])
+  T.Pic(b.icon, C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(o.item) or "Interface\\Icons\\INV_Misc_QuestionMark", 54, true)
+  b.name:SetText(Q.Color(T.HEX.gold, o.n .. " x") .. " " .. D:Name("i" .. o.item))
+  b.why:SetText(o.why or "")
+  local y = 62 + max(54, high(b.name) + 4 + high(b.why)) + 16
+  local function row(l, r, lt, rt, h)
+    l:ClearAllPoints(); r:ClearAllPoints()
+    l:SetPoint("LEFT", b, "TOPLEFT", 20, -y - h / 2); r:SetPoint("RIGHT", b, "TOPRIGHT", -20, -y - h / 2)
+    l:SetText(lt); r:SetText(rt)
+    y = y + h
+  end
+  row(b.costs, b.cost, L["It costs"], BT.Money(o.cost), 36)
+  local purse = BT.Purse()
+  local ok = purse >= o.cost
+  row(b.have, b.purse, L["You have"], BT.Money(purse), 20)
+  row(b.left, b.rest, ok and L["Enough, left after"] or L["Not enough, missing"], BT.Money(math.abs(purse - o.cost)), 20)
+  local tone = ok and T.c.good or T.c.bad
+  b.left:SetTextColor(tone[1], tone[2], tone[3]); b.rest:SetTextColor(tone[1], tone[2], tone[3])
+  y = y + 6
+  for _, e in ipairs({ { b.note, o.note }, { b.where, o.where } }) do
+    e[1]:SetShown(e[2] ~= nil)
+    if e[2] then e[1]:SetText(e[2]); e[1]:ClearAllPoints(); e[1]:SetPoint("TOPLEFT", 20, -y - 4); y = y + high(e[1]) + 6 end
+  end
+  b.yes.label:SetText(L("Yes, buy %d for %s", o.n, BT.Money(o.cost)))
+  for size = 16, 10, -1 do
+    b.yes.label:SetFont(T.FONT, size, "")
+    local w = b.yes.label:GetStringWidth()
+    if type(w) ~= "number" or Q.Secret(w) or w <= SW - 176 then break end
+  end
+  b.Paint(1)
+  b:SetHeight(y + 14 + 42 + 18)
+  -- (every other key goes on to the game; in a fight that can't be set, so no key is caught then)
+  local free = not (InCombatLockdown and InCombatLockdown()) and sure.SetPropagateKeyboardInput ~= nil
+  if free then free = pcall(sure.SetPropagateKeyboardInput, sure, true) end
+  sure:EnableKeyboard(free)
+  sure:Show()
+  if sure.Raise then sure:Raise() end
+end
+-- before it goes on the trip: what it is, what he takes for it, who has it
+function BT.Ask(item, n, key, only, yes)
+  local npc, p = PG.Seller(item, n)
+  local e = BT.Find(item)
+  local k, w = reason(key)
+  local place = BT.Place(p)
+  local note
+  local add = n
+  if only and BT.Active() then note = L["Drops the rest of the trip and goes for this alone"]
+  elseif e and isStep(k) and e.n ~= n then note = L("Instead of the %d on your buying trip.", e.n)
+  elseif e and not isStep(k) and not covered(e, k, n) then
+    -- (what this one takes the place of doesn't count; what you carry for another need isn't for this one: the same sum as BT.Add's)
+    local stay, has, other = 0, 0, false
+    for x, o in pairs(e.keys) do
+      if x == k or k:find("^all:") and wayOf(x) == k then has = has + (o.has or 0) else stay, other = stay + o.n, true end
+    end
+    if other then add = max(0, n + PG.Have(item) - has) end
+    if stay > 0 then note = L("On top of the %d on your buying trip.", stay) end
+  end
+  -- (sold in lots: what you come home with is what is said)
+  local v = npc and D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
+  local lot = type(v) == "table" and max(1, v[2] or 1) or 1
+  local real = math.ceil(add / lot) * lot
+  if real > add then local t = L("You need %d, sold %d at a time.", add, lot); note = note and t .. " " .. note or t end
+  -- (something came in while it was asked: asked again with the right number, or there is nothing left to buy. What left your bags was
+  -- crafted with: the step needs that much less)
+  local have, go = PG.Have(item), yes
+  yes = function()
+    local d = PG.Have(item) - have
+    if d <= 0 then go(n) elseif n - d > 0 then BT.Ask(item, n - d, key, only, go) end
+  end
+  BT.Sure({ item = item, n = real, cost = npc and BT.Cost(item, add, npc) or (PG.Vendor(item) or 0) * add, why = BT.For({ keys = { [k] = { n = n, spell = w.spell, from = w.from, to = w.to, line = w.line } } }), note = note,
+    where = (npc and L("Sold by %s", D:Name("c" .. npc) .. (place and ", " .. place or "")) .. ". " or "") .. L["Nothing is paid yet: the arrow leads you there, and you're asked again before you pay."], yes = yes })
+end
+-- (a fight begins: out of the way)
+Q:On("PLAYER_REGEN_DISABLED", function() BT.NotSure() end)
 
 -- ------------------------------------------------------------------ what arrives
 -- (a loading screen: the bags fill up again, that's nothing you bought; what you had before it is compared once they're there)

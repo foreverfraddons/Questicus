@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     changed = {
+      "Professions: the step you picked has a colour of its own and stays picked when you click it again. Buy on a step gets exactly what that step still needs and says how many, instead of adding it to what another step or the whole way needs.",
+      "Professions: buying asks \"Are you sure?\" in the middle of the screen, with how many and what it costs. Once before it goes on your buying trip, and again at the vendor before the gold is spent.",
       "A dungeon in your guide looks like every other step now: no purple banner hanging over the edge, no glow. The picture and the name are violet, one line says how many bosses and quests, and Show lists the quests with how far each is. The mouse over it tells what's left. Escort quests lose their green banner too: the text says what to do.",
     },
     fixed = {

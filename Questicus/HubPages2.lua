@@ -549,10 +549,13 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   local pick
   for i, s in ipairs(rt.steps) do if st.pick and st.pick == s.spell .. ":" .. s.to then pick = i end end
   if st.pick and not pick then for i, s in ipairs(rt.steps) do if not pick and st.pick:match("^%d+") == tostring(s.spell) then pick = i end end end
+  -- (one is always picked: what stands on the right is what the coloured one takes - user 2026-12-26)
+  if not pick and rt.steps[1] then pick = 1 end
   local rightTop = function() if HB.Right() then HB.Right().scroll:SetVerticalScroll(0) end end
   local function choose(i, s)
     return function()
-      st.pick = pick ~= i and s.spell .. ":" .. s.to or nil
+      -- (a second click leaves it picked)
+      st.pick = s.spell .. ":" .. s.to
       st.mat = nil
       rightTop(); HB.Refresh()
     end
@@ -567,9 +570,9 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     -- (its recipe from a vendor: two buttons once a buying trip runs, on a line of their own)
     local bs = make and make.kind == "recipe" and Q.BuyTrip.Buttons(make.item, 1, "recipe", L["Buy the recipe"]) or nil
     if bs and #bs > 1 then h = h + 28 else bs = nil end
-    local lit
-    if st.mat then lit = PG.Uses(line0, s, st.mat); if lit then st.usedAt = st.usedAt or my end else lit = pick == i or not pick and i == 1 end
-    local card = c:Card(mx, my, mw, h, { sel = lit, fn = choose(i, s), tip = { PG.RecipeName(s.spell, s.r), L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r), pick == i and L["Click: back to everything you need"] or L["Click: what it takes, on top of the list on the right"] } })
+    local lit = st.mat and PG.Uses(line0, s, st.mat)
+    if lit then st.usedAt = st.usedAt or my end
+    local card = c:Card(mx, my, mw, h, { sel = lit, on = pick == i, fn = choose(i, s), tip = { PG.RecipeName(s.spell, s.r), L("Turns yellow at %d, green at %d, grey at %d.", s.r.y, s.r.g, s.r.r), pick == i and L["What it takes is on top of the list on the right"] or L["Click: what it takes, on top of the list on the right"] } })
     c:Icon(mx + 10, my + 10, 36, PG.IconOf(s.r.m), true)
     c:Text(mx + 58, my + 8, mw - 140, PG.RecipeName(s.spell, s.r), 13, "gold")
     c:Text(mx + mw - 10, my + 8, 80, L("about %d", s.crafts), 12, "accent", { right = true })
@@ -584,7 +587,8 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
       bw = c:Button(mx + mw - 8, my + 29, 0, 22, PG.CraftText(make), click, { right = true, dim = make.kind == "short" or make.kind == "busy", sel = make.kind == "craft" or make.kind == "part" or make.kind == "run" or (make.kind == "train" or make.kind == "recipe") and s.from <= skill, tip = PG.CraftTip(make, line0) }) + 8
     end
     c:Text(mx + 58, my + 24, mw - 68 - bw, L("%d to %d", s.from, s.to), 12, "text")
-    c:Text(mx + 58, my + 39, mw - 68 - bw, table.concat(mats, ", "), 12, "dim")
+    c:Text(mx + 58, my + 39, mw - 68 - bw, table.concat(mats, ", "), 12, pick == i and "text" or "dim")
+    if pick == i then c:Rect(mx, my + 4, 4, h - 8, "accent", 1) end
     if learn then c:Text(mx + 58, my + 54, mw - 68, learn, 12, "accent") end
     my = my + h + 6
   end

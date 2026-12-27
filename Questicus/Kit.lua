@@ -232,10 +232,12 @@ function K:Card(x, y, w, h, o)
   b:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -y)
   b:SetSize(w, h)
   local a, f, l = T.c.accent, T.c.bg2, T.c.line
-  if o.sel then b.bg:SetVertexColor(f[1] + a[1] * 0.12, f[2] + a[2] * 0.1, f[3] + a[3] * 0.08, 1)
+  -- (on: the one you picked, in a colour of its own)
+  if o.on then b.bg:SetVertexColor(f[1] * 0.6 + a[1] * 0.36, f[2] * 0.6 + a[2] * 0.36, f[3] * 0.6 + a[3] * 0.36, 1)
+  elseif o.sel then b.bg:SetVertexColor(f[1] + a[1] * 0.12, f[2] + a[2] * 0.1, f[3] + a[3] * 0.08, 1)
   elseif o.flat then b.bg:SetVertexColor(0, 0, 0, 0)
   else local k = o.fill and col(o.fill) or f; b.bg:SetVertexColor(k[1], k[2], k[3], o.alpha or 0.95) end
-  if o.sel then b.edge:SetVertexColor(a[1], a[2], a[3], 1)
+  if o.sel or o.on then b.edge:SetVertexColor(a[1], a[2], a[3], 1)
   elseif o.flat then b.edge:SetVertexColor(0, 0, 0, 0)
   else local k = o.line and col(o.line) or l; b.edge:SetVertexColor(k[1], k[2], k[3], o.line and 0.9 or T.EdgeAlpha(0.8)) end
   local on = o.fn ~= nil or o.right ~= nil or o.tip ~= nil or o.item ~= nil or o.over ~= nil

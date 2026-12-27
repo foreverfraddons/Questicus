@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Professions: the step you picked has a colour of its own and stays picked when you click it again. Buy on a step gets exactly what that step still needs and says how many, instead of adding it to what another step or the whole way needs."] = "专业：选中的步骤有自己的颜色，再次点击也保持选中。在某个步骤上购买时只买该步骤还缺的数量并标明个数，不再与其他步骤或整个过程的需求相加。"
+t["Professions: buying asks \"Are you sure?\" in the middle of the screen, with how many and what it costs. Once before it goes on your buying trip, and again at the vendor before the gold is spent."] = "专业：购买时屏幕中央会显示“确定吗？”，并写明数量和价格。加入采购行程前问一次，在商人处花钱之前再问一次。"
 t["A dungeon in your guide looks like every other step now: no purple banner hanging over the edge, no glow. The picture and the name are violet, one line says how many bosses and quests, and Show lists the quests with how far each is. The mouse over it tells what's left. Escort quests lose their green banner too: the text says what to do."] = "指引里的地下城现在和其他步骤一样：不再有伸出边缘的紫色横幅，也不再发光。图片和名称为紫色，一行写明有多少首领和任务，点“显示”会列出任务及各自进度。鼠标移上去可看到还差什么。护送任务的绿色横幅也去掉了：该做什么写在文字里。"
 t["The tucked-away guide (tab, line or round button) lies on top of everything now, its quick look and menu too. At the top edge it could hide behind EllesmereUI's data bar."] = "收起的指引（标签、单行或圆形按钮）现在位于所有界面之上，它的快速查看和菜单也一样。以前在屏幕上边缘时可能会藏在 EllesmereUI 的数据条后面。"
 t["The mode button, Menu and the name in the guide's title bar could vanish while you used other parts of Questicus. They now have fixed places and are set again after a click there."] = "使用 Questicus 其他部分时，指引标题栏上的模式按钮、菜单和名称可能会消失。现在它们位置固定，并会在点击后重新放好。"

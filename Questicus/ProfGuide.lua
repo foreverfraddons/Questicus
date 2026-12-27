@@ -945,8 +945,13 @@ function PG.BuyTip(item)
   local _, how = PG.Price(item)
   return how == "vendor" and L["The arrow leads you to the nearest vendor who has it"] or L["Puts what you still need on EyeKneed's shopping list for the auction house"]
 end
-function PG.BuyMat(item, n, key, only)
+function PG.BuyMat(item, n, key, only, sure)
   local HB = Q.Hub
+  -- (from a vendor: first the question, with how many and what it costs)
+  if not sure and n > 0 and Q.BuyTrip.Can(item, n, key) then
+    Q.BuyTrip.Ask(item, n, key, only, function(k) PG.BuyMat(item, k, key, only, true); if HB and HB.Soon then HB.Soon() end end)
+    return
+  end
   local before = HB and HB.ListNow and HB.ListNow()
   local what, _, led = PG.Buy(item, n, key, only)
   say(what, item, n)
