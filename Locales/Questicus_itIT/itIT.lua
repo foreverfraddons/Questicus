@@ -4032,4 +4032,5 @@ QuesticusLocales.itIT = {
   ["Missing"] = "Mancanti",
   ["Default"] = "Predefinito",
   ["Let Ellesmere control Questicus"] = "Lascia che Ellesmere controlli Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "Già comprato, guarda prima nella cassetta della posta: %s.",
 }

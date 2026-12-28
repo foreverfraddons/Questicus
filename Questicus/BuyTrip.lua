@@ -345,11 +345,25 @@ local function share(e, k, n)
   return other and max(0, n + PG.Have(e.item) - has) or n, stay, other
 end
 local function sum(e) local n = 0; for _, w in pairs(e.keys) do n = n + w.n end return n end
--- so many of a thing would be on the trip for that need, and so many are on it for it already
-function BT.Number(item, n, key)
+-- so many of a thing are on the trip for that need, and so many in all
+function BT.Number(item, key)
   local e = BT.Find(item)
-  local k = reason(key)
-  return (share(e, k, n)), e and e.keys[k] and e.keys[k].n or 0
+  local w = e and e.keys[key]
+  return w and w.n or 0, e and e.n or 0
+end
+-- exactly so many more for that need, whatever else the thing is on the trip for (MyCraft.lua: the number its question named)
+function BT.More(item, n, key)
+  local e = BT.Find(item)
+  if not e then return BT.Add(item, n, key) end
+  if n < 1 then return nil end
+  local k, w = reason(key)
+  if not e.keys[k] then w.n, w.has = 0, 0; e.keys[k] = w end
+  e.keys[k].n = e.keys[k].n + n
+  Q.char.buyTrip.t = clock()
+  e.back, none[item] = nil, nil
+  e.n = sum(e)
+  e.need = e.n + PG.Have(item)
+  changed(true)
 end
 -- that need got smaller (MyCraft.lua): so many of it stay on the trip at most. Never more than there were
 function BT.Trim(item, key, n)

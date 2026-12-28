@@ -4032,4 +4032,5 @@ QuesticusLocales.zhCN = {
   ["Missing"] = "缺少",
   ["Default"] = "默认",
   ["Let Ellesmere control Questicus"] = "让 Ellesmere 控制 Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "已经买过，请先查看邮箱：%s。",
 }

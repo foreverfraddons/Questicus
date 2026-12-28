@@ -1096,6 +1096,7 @@ function PG.BuyMat(item, n, key, only, sure)
     local note = {}
     if on > 0 then note[1] = L("On top of the %d on the shopping list.", on) end
     if PG.Have(item) > 0 then note[#note + 1] = L("You have %d in your bags and bank.", PG.Have(item)) end
+    if PG.InMail(item) then note[#note + 1] = L("Bought already, look in your mailbox first: %s.", PG.InMail(item) .. " x " .. D:Name("i" .. item)) end
     note[#note + 1] = how ~= "auction" and L["Price: a guess - no auction price seen yet"] or t and L("Last seen there: %s", PG.When(t)) or nil
     Q.BuyTrip.Sure({ item = item, n = more, cost = v * more, guess = how ~= "auction" or nil, note = #note > 0 and table.concat(note, " ") or nil,
       where = L["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."],
@@ -1117,6 +1118,13 @@ function PG.Listed(item)
   local E = _G.EyeKneed
   local ok, e = pcall(E and E.Shop and E.Shop.Find or function() end, item)
   return ok and type(e) == "table" and (tonumber(e.got) or 0) >= (tonumber(e.want) or 1)
+end
+-- bought, as EyeKneed's list says, and not in your bags or bank yet: how many; nil: none
+function PG.InMail(item)
+  local E = _G.EyeKneed
+  local ok, e = pcall(type(E) == "table" and type(E.Shop) == "table" and E.Shop.Find or function() end, item)
+  local got = ok and type(e) == "table" and tonumber(e.got) or 0
+  return got > PG.Have(item) and got or nil
 end
 function PG.BuyRecipe(item, spell)
   local HB = Q.Hub

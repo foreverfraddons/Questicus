@@ -4032,4 +4032,5 @@ QuesticusLocales.ruRU = {
   ["Missing"] = "Нет у меня",
   ["Default"] = "Стандартная",
   ["Let Ellesmere control Questicus"] = "Ellesmere управляет Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "Уже куплено, сначала загляните в почтовый ящик: %s.",
 }

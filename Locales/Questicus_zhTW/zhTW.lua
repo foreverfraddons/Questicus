@@ -4032,4 +4032,5 @@ QuesticusLocales.zhTW = {
   ["Missing"] = "缺少",
   ["Default"] = "預設",
   ["Let Ellesmere control Questicus"] = "讓 Ellesmere 控制 Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "已經買過，請先查看郵箱：%s。",
 }

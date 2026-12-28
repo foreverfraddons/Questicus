@@ -4032,4 +4032,5 @@ QuesticusLocales.deDE = {
   ["Missing"] = "Fehlt",
   ["Default"] = "Standard",
   ["Let Ellesmere control Questicus"] = "Ellesmere steuert Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "Schon gekauft, schau zuerst in deinen Briefkasten: %s.",
 }

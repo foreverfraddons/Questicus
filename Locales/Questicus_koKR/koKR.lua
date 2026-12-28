@@ -4032,4 +4032,5 @@ QuesticusLocales.koKR = {
   ["Missing"] = "없음",
   ["Default"] = "기본",
   ["Let Ellesmere control Questicus"] = "Ellesmere가 Questicus를 제어",
+  ["Bought already, look in your mailbox first: %s."] = "이미 구매했습니다. 우편함을 먼저 확인하세요: %s.",
 }

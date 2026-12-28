@@ -4032,4 +4032,5 @@ QuesticusLocales.ptBR = {
   ["Missing"] = "Faltam",
   ["Default"] = "Padrão",
   ["Let Ellesmere control Questicus"] = "Deixar o Ellesmere controlar o Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "Já comprado, olhe primeiro na sua caixa de correio: %s.",
 }

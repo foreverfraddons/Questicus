@@ -4,7 +4,7 @@
 -- click makes. Drawn by HubCraft.lua.
 --   Q.char.craftLists = { [profession] = { { s = recipe's spell, n = how many }, ... } }
 --   Q.char.craftWay = { [item] = "make" | "vendor" | "ah" | "farm" }: how you want to get it, when you said so
---   Q.char.craftGet = { [profession] = true }: whose things were put on the buying trip and the shopping list; craftAh = { [item] = how many of it }
+--   Q.char.craftGet = { [profession] = true }: whose things were put on the buying trip and the shopping list; craftAh = { [item] = { how many of it are ours, how many were on it before } }
 local Q = Questicus
 local L = Q.L
 local D, QS, PG, BT, PW = Q.Data, Q.Quests, Q.ProfGuide, Q.BuyTrip, Q.ProfWheel
@@ -114,6 +114,7 @@ function MC.Turn(item, line)
   if #ways < 2 then return nil end
   for i, x in ipairs(ways) do if x == w then w = ways[i % #ways + 1] break end end
   Q.char.craftWay[item] = w
+  MC.Forget()
   MC.Later()
   look()
   return w
@@ -166,8 +167,9 @@ function MC.Plan(entries, count)
   return p
 end
 -- how many of a recipe your bags hold everything for, parts made first
-local cans, bagsAt = {}, 0
+local cans, cansAt = {}, nil
 function MC.Can(spell)
+  if cansAt ~= PG.knownAt then cans, cansAt = {}, PG.knownAt end
   local v = cans[spell]
   if v then return v end
   local function ok(n) return MC.Plan({ { s = spell, n = n } }, PG.InBags).ready[1] end
@@ -177,7 +179,7 @@ function MC.Can(spell)
   cans[spell] = lo
   return lo
 end
-function MC.Forget() wipe(cans); bagsAt = bagsAt + 1 end
+function MC.Forget() wipe(cans) end
 -- what the materials of one cost, everything bought; is some of it only a guess?
 function MC.Cost(spell)
   local p = MC.Plan({ { s = spell, n = 1 } }, function() return 0 end)
@@ -193,20 +195,34 @@ end
 
 -- ------------------------------------------------------------------ what the next click makes
 local function keyOf(line, spell) return "my:" .. line .. ":" .. spell end
--- the button for so many of a recipe (ProfCraft.lua's kinds). A part of another profession of yours comes first
-function MC.State(spell, n, have, key)
+-- the button for so many of a recipe (ProfCraft.lua's kinds). A part you make yourself comes first, whichever of your professions makes it, and a
+-- part's part before that; one you'd rather buy is never made
+function MC.State(spell, n, have, key, path)
   local r = rec(spell)
   if not r or not C_TradeSkillUI or not C_TradeSkillUI.CraftRecipe then return nil end
-  for item, c in pairs(type(r.re) == "table" and r.re or {}) do
+  local run = PG.Running and PG.Running()
+  if run and run.key ~= nil and run.key == key then return { kind = "run", n = run.left, spell = run.spell } end
+  path = path or {}
+  path[spell] = true
+  local items, short = {}, nil
+  for item in pairs(type(r.re) == "table" and r.re or {}) do items[#items + 1] = item end
+  table.sort(items)
+  local out
+  for _, item in ipairs(items) do
+    local c = r.re[item]
     local miss = c * n - PG.InBags(item)
-    if miss > 0 and MC.Way(item, r.s, have) == "make" then
-      local mk, ml = MC.Maker(item, r.s, have)
-      if mk and ml ~= r.s then
-        local s = PG.CraftState(mk, ml, ceil(miss / max(1, PG.Yield(mk))), have, { key = key })
-        if s and s.kind ~= "short" then if s.kind == "craft" then s.kind, s.item = "part", item end return s end
+    if miss > 0 and not out and MC.Way(item, r.s, have) == "make" then
+      local mk = MC.Maker(item, r.s, have)
+      if mk and not path[mk] then
+        local s = MC.State(mk, ceil(miss / max(1, PG.Yield(mk))), have, key, path)
+        if s and s.kind ~= "short" then if s.kind == "craft" then s.kind, s.item = "part", item end out = s end
       end
     end
+    if PG.InBags(item) < c then short = short or { item, c - PG.InBags(item) } end
   end
+  path[spell] = nil
+  if out then return out end
+  if short then return { kind = "short", n = n, spell = spell, short = short } end
   return PG.CraftState(spell, r.s, n, have, { key = key })
 end
 -- of those lists: { state, s = the entry's recipe, n }; nil: nothing can be made now. 2nd: why not - "empty", "learn", "bank", "miss"
@@ -224,7 +240,10 @@ function MC.Next(lines)
   local p = MC.Plan(all, PG.InBags)
   local learn = 0
   for i, e in ipairs(all) do
-    if not PG.Known(e.s) then learn = learn + 1
+    if not PG.Known(e.s) then
+      -- (it comes with the profession, whose window was never open: that first, then its recipes are known)
+      if p.ready[i] and PW.Kind(e.s, rec(e.s)) == "given" then return { state = { kind = "open", line = e.line, spell = e.s, n = e.n, read = true }, s = e.s, n = e.n } end
+      learn = learn + 1
     elseif p.ready[i] then
       local s = MC.State(e.s, e.n, have, keyOf(e.line, e.s))
       if s and s.kind ~= "short" then return { state = s, s = e.s, n = e.n } end
@@ -242,7 +261,7 @@ function MC.Craft(lines)
 end
 -- one was made (ours, or in the game's own window): one less to do. Not a part made for something else
 Q:On("QC_CRAFTED", function(spell, key)
-  if type(key) == "string" and key:find("^my:") and tonumber(key:match("(%d+)$")) ~= spell then return end
+  if type(key) == "string" and (key:find("^my:") or key:find("^one:")) and tonumber(key:match("(%d+)$")) ~= spell then return end
   local e = Q.char and D.db and MC.Find(spell)
   if e then MC.Set(spell, e.n - 1) end
 end)
@@ -265,15 +284,16 @@ function MC.Orders(lines, only)
     if way and (not only or only == way) then
       local o = { item = item, way = way, need = n, line = p.line[item], on = 0 }
       if way == "vendor" then
-        local all, had = BT.Number(item, n, "craft")
-        o.all = all
-        o.n, o.on = min(own[item], all - had), had
+        local ours, all = BT.Number(item, "craft")
+        o.n, o.on = min(own[item], n - ours), all
         local npc = PG.Seller(item, max(1, o.n))
         o.npc = npc
         local v = npc and D.db.vp and D.db.vp[npc] and D.db.vp[npc][item]
         o.lot = type(v) == "table" and max(1, v[2] or 1) or 1
-        o.get = ceil(max(0, o.n) / o.lot) * o.lot
-        o.cost = o.n > 0 and (npc and BT.Cost(item, o.n, npc) or (PG.Vendor(item) or 0) * o.n) or 0
+        -- (sold so many at a time: what is on the trip already may leave some of a pack over)
+        o.get = max(0, ceil((all + max(0, o.n)) / o.lot) - ceil(all / o.lot)) * o.lot
+        o.cost = o.n > 0 and (npc and BT.Cost(item, all + o.n, npc) - BT.Cost(item, all, npc) or (PG.Vendor(item) or 0) * o.n) or 0
+        if o.get < 1 then o.get, o.cost = o.n, 0 end
       elseif way == "ah" then
         o.on = Q.Hub.OnList(item) or 0
         o.n = min(own[item], n - o.on)
@@ -299,13 +319,23 @@ local function list(item, left)
   if not S then return false end
   local ok, e = pcall(S.Find or function() end, item)
   e = ok and type(e) == "table" and e or nil
-  if e and S.SetWant then
+  if e and not S.SetWant then return false end
+  if e then
     if left < 1 and S.Remove and (tonumber(e.got) or 0) < 1 then return (pcall(S.Remove, item)) end
     return (pcall(S.SetWant, item, max(1, (tonumber(e.got) or 0) + left)))
   end
   return left > 0 and (pcall(S.Add, item, left, true)) or false
 end
 local function name(item) return D:Name("i" .. item) end
+-- what of an item on EyeKneed's list is ours, and what was there without us (yours, or the guide's). What was bought or taken off by hand since
+-- counts as ours, so nobody else's is ever taken away
+local function ours(item, left)
+  local a = Q.char.craftAh[item]
+  if type(a) ~= "table" or type(a[1]) ~= "number" or type(a[2]) ~= "number" then return 0, left end
+  local n, other = a[1], a[2]
+  if left >= n + other then return n, left - n end
+  return max(0, left - other), min(left, other)
+end
 -- "Get it": the question with every single thing, how many, from where and what it costs; nothing happens without a yes. Returns a word when there's nothing to ask
 function MC.Get(lines, only)
   local orders, sum, guess = MC.Orders(lines, only)
@@ -318,7 +348,7 @@ function MC.Get(lines, only)
     guess = false
   end
   local farm = _G.EyeKneed and _G.EyeKneed.Farm and _G.EyeKneed.Farm.Add
-  local rows, buys = {}, 0
+  local rows, buys, mail = {}, 0, {}
   local head
   for _, o in ipairs(orders) do
     if head ~= o.way then
@@ -329,6 +359,8 @@ function MC.Get(lines, only)
     if o.way == "vendor" and o.get > o.n then note = L("You need %d, sold %d at a time.", o.n, o.lot)
     elseif o.on > 0 then note = o.way == "vendor" and L("On top of the %d on your buying trip.", o.on) or L("On top of the %d on the shopping list.", o.on)
     elseif PG.Have(o.item) > 0 then note = L("You have %d.", PG.Have(o.item)) end
+    local m = o.way == "ah" and PG.InMail(o.item)
+    if m then mail[#mail + 1] = m .. " x " .. name(o.item) end
     if o.way ~= "farm" then buys = buys + 1 end
     rows[#rows + 1] = { item = o.item, n = o.get, cost = o.way ~= "farm" and o.cost or nil, guess = o.guess, note = note,
       each = o.way ~= "farm" and o.get > 1 and o.cost / o.get or nil }
@@ -344,8 +376,10 @@ function MC.Get(lines, only)
     local before = Q.Hub.ListNow and Q.Hub.ListNow()
     local ah, far, led = 0, 0, false
     for _, o in ipairs(now) do
-      if o.way == "vendor" then BT.Add(o.item, o.need - (o.all - o.on - o.n), "craft"); led = true
-      elseif o.way == "ah" and not bad then if list(o.item, o.on + o.n) then ah = ah + 1; Q.char.craftAh[o.item] = o.on + o.n end
+      if o.way == "vendor" then BT.More(o.item, o.n, "craft"); led = true
+      elseif o.way == "ah" and not bad then 
+        local n, other = ours(o.item, o.on)
+        if list(o.item, o.on + o.n) then ah = ah + 1; Q.char.craftAh[o.item] = { n + o.n, other } end
       elseif o.way == "farm" and farm then for _, e in ipairs(PG.FarmFor(o.item, o.n, o.line) or {}) do if PG.Farm(e[1], e[2]) then far = far + 1 end end end
     end
     if ah > 0 and Q.Hub.ShowList then Q.Hub.ShowList(before) end
@@ -358,6 +392,7 @@ function MC.Get(lines, only)
   if buys == 0 then go() return end
   local notes = {}
   if bad then notes[1] = L["What comes from the auction house is left out: EyeKneed isn't loaded, it keeps the shopping list."] end
+  if #mail > 0 then notes[#notes + 1] = L("Bought already, look in your mailbox first: %s.", table.concat(mail, ", ")) end
   if guess then notes[#notes + 1] = L["~ is a guess: no auction price seen yet."] end
   BT.Sure({ rows = rows, cost = sum, guess = guess, yes = go, yesText = buys == 1 and L["Yes, get it"] or L["Yes, get all of it"],
     note = #notes > 0 and table.concat(notes, " ") or nil,
@@ -378,13 +413,17 @@ function MC.Sync()
   local trip = {}
   for _, e in ipairs(BT.List()) do if e.keys.craft then trip[#trip + 1] = e.item end end
   for _, item in ipairs(trip) do BT.Trim(item, "craft", need(item, "vendor")) end
-  for item, n in pairs(Q.char.craftAh) do
-    local left = Q.Hub.OnList(item) or 0
-    local w = need(item, "ah")
-    -- (changed by hand on the list, or bought: not ours to touch any more)
-    if left > n or left == 0 then Q.char.craftAh[item] = nil
-    elseif w < left then list(item, w); Q.char.craftAh[item] = w > 0 and w or nil
-    else Q.char.craftAh[item] = left end
+  local items = {}
+  for item in pairs(Q.char.craftAh) do items[#items + 1] = item end
+  for _, item in ipairs(items) do
+    local left = type(item) == "number" and Q.Hub.OnList(item) or 0
+    local n, other = ours(item, left)
+    if n < 1 then Q.char.craftAh[item] = nil
+    else
+      local to = min(left, max(other, need(item, "ah")))
+      if to < left then list(item, to); n = to - other end
+      Q.char.craftAh[item] = n > 0 and { n, other } or nil
+    end
   end
   look()
 end

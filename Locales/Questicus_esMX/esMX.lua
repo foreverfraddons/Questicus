@@ -4032,4 +4032,5 @@ QuesticusLocales.esMX = {
   ["Missing"] = "Faltan",
   ["Default"] = "Predeterminado",
   ["Let Ellesmere control Questicus"] = "Dejar que Ellesmere controle Questicus",
+  ["Bought already, look in your mailbox first: %s."] = "Ya comprado, mira primero en tu buzón: %s.",
 }
