@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.058",
     fixed = {
       "\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it.",
       "Settings of your route: a kind of quest you take along, such as dungeon, grey or repeatable quests, no longer pushes ordinary quests off the route, and is no longer left out itself. A dungeon waits until the end of the route unless you're in a group.",
