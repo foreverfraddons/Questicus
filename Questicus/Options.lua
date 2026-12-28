@@ -501,7 +501,7 @@ local function build()
   -- EllesmereUI installed: Ellesmere mode (Ellesmere.lua) - its look, its Unlock Mode, its quest tracker
   if Q.Ellesmere and Q.Ellesmere.Present() then
     group(p, "Ellesmere mode")
-    check(p, "Questicus in EllesmereUI's style", function() return Q.Ellesmere.On() end, function(v)
+    check(p, "Let Ellesmere control Questicus", function() return Q.Ellesmere.On() end, function(v)
       db.ellesmere = v and true or false
       Q.Ellesmere.Apply()
       applyLook()

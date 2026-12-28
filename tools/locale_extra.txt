@@ -823,7 +823,7 @@ Inside the guide
 The icons in a row under the guide's title.
 Icons on mouse-over
 The icons come up under the guide when the mouse is there.
-EllesmereUI
+Default
 Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.
 Economy
 Blue notes

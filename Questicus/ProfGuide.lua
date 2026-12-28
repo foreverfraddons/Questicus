@@ -845,6 +845,19 @@ function PG.Buy(item, n, key, only)
   end
   return nil
 end
+-- so many more a click on "Auction list" would put on EyeKneed's list (as PG.Buy does it); 0: none
+function PG.Adds(item, n, key)
+  local S = _G.EyeKneed and _G.EyeKneed.Shop
+  if not (S and S.Add) or n < 1 then return 0 end
+  local old = S.Find and S.Find(item)
+  if old and (tonumber(old.got) or 0) >= (tonumber(old.want) or 1) then old = nil end
+  local b = (old or not S.Find) and bought[item] or {}
+  local want = old and tonumber(old.want) or 0
+  if key == nil or key == "all" then return old and S.SetWant and math.max(0, n - want) or b.all and want >= n and 0 or n end
+  local covered = b.all and not tostring(key):find("^tool")
+  if b[key] or covered and want >= n then return 0 end
+  return covered and old and S.SetWant and n - want or n
+end
 function PG.Farm(item, n)
   local E = _G.EyeKneed
   if not (E and E.Farm and E.Farm.Add) then return nil end
@@ -1009,7 +1022,7 @@ local function trade(r, item, n, key, first)
     r.buy:Show()
     r.buy.label:SetText(L["Auction list"])
     r.buy.tip = "Puts what you still need on EyeKneed's shopping list for the auction house"
-    r.buy:SetScript("OnClick", function() say(PG.Buy(item, n, key), item, n) end)
+    r.buy:SetScript("OnClick", function() PG.BuyMat(item, n, key) end)
     bs = {}
   end
   local spare = not r.farm:IsShown()
@@ -1074,17 +1087,17 @@ function PG.BuyMat(item, n, key, only, sure)
     return
   end
   -- (from the auction house the same: how many, what they cost, what is on the list already. What it holds already is only shown)
-  local S = _G.EyeKneed and _G.EyeKneed.Shop
   local on = HB and HB.OnList and HB.OnList(item) or 0
-  if not sure and n > 0 and S and S.Add and on < n then
+  local more = sure and 0 or PG.Adds(item, n, key)
+  if more > 0 then
     local p, t = PG.OnSale(item)
     local v, how = p, "auction"
     if not v then v, how = PG.Price(item) end
     local note = {}
-    if on > 0 then note[1] = L("%d of them are on the shopping list already.", on) end
+    if on > 0 then note[1] = L("On top of the %d on the shopping list.", on) end
     if PG.Have(item) > 0 then note[#note + 1] = L("You have %d in your bags and bank.", PG.Have(item)) end
     note[#note + 1] = how ~= "auction" and L["Price: a guess - no auction price seen yet"] or t and L("Last seen there: %s", PG.When(t)) or nil
-    Q.BuyTrip.Sure({ item = item, n = n, cost = v * n, guess = how ~= "auction" or nil, note = #note > 0 and table.concat(note, " ") or nil,
+    Q.BuyTrip.Sure({ item = item, n = more, cost = v * more, guess = how ~= "auction" or nil, note = #note > 0 and table.concat(note, " ") or nil,
       where = L["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."],
       yes = function() PG.BuyMat(item, n, key, only, true); if HB and HB.Soon then HB.Soon() end end })
     return

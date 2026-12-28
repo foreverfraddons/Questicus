@@ -15,6 +15,7 @@ Q.Changelog = {
       "Some bosses' round pictures were squeezed together.",
     },
     changed = {
+      "Clearer names: the theme \"EllesmereUI\" is now called \"Default\", and the switch for Ellesmere mode says \"Let Ellesmere control Questicus\".",
       "Before anything on the Professions page goes on your shopping list, you're asked: every item, how many, what each costs, the total, the gold you have left and what you already own. Guessed prices are marked.",
       "There are two modes now: Guide me and My quests. Fast, Steady and Everything are gone, they kept changing your settings underneath you. Your route keeps its settings, only the counts for experience and gold are gone too, and modes you had changed or made yourself are profiles now.",
     },

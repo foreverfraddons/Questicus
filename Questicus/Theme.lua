@@ -44,7 +44,7 @@ local function theme(t)
 end
 T.THEMES = {
   -- (user 2026-12-22: "make the ellesmere theme the main theme ... and the classic questicus can stay")
-  { "ellesmere", "EllesmereUI", "Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.",
+  { "ellesmere", "Default", "Flat dark panels, copper and gold - the way EllesmereUI looks. With EllesmereUI installed: its own colours and font.",
     theme({ bg = "131210", bg2 = "1d1e20", line = "3a3632", accent = "e0a87f", gold = "f0c060", text = "ffffff", dim = "a6a6a6", good = "40ff59", head1 = "0c0b0a", head2 = "070707" }), corners = "slight" },
   { "classic", "Classic", "Questicus' warm look - or Command Center's colours when it's installed." },
   { "midnight", "Midnight", nil, theme({ bg = "0c121d", bg2 = "141d2e", line = "2f4a6b", accent = "6cc5ff", gold = "9ed0ff", text = "e6eefc", dim = "8ea3bf", head1 = "1b2a42", head2 = "0e1522" }) },
