@@ -345,6 +345,8 @@ function K:Input(x, y, w, h, text, fn, o)
     end
     f:SetScript("OnEditFocusLost", finish)
     f:SetScript("OnHide", function(s) if s.typing then s:ClearFocus(); finish(s) end end)
+    -- (o.live: told with every letter)
+    f:SetScript("OnTextChanged", function(s, user) if user and s.typing and s.o and s.o.live then s.was = s:GetText() or ""; s.o.live(s.was) end end)
     f:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
     f:SetScript("OnEscapePressed", function(s) s:SetText(s.was); s:ClearFocus() end)
     f:SetScript("OnEnter", tipOn)
@@ -354,7 +356,7 @@ function K:Input(x, y, w, h, text, fn, o)
   o = o or {}
   b:SetFrameLevel(self.lv + 12)
   if b.__f ~= T.FONT then b:SetFont(T.FONT, 12, ""); b.hint:SetFont(T.FONT, 12, ""); b.__f = T.FONT end
-  b.o = { fn = fn, tip = o.tip }
+  b.o = { fn = fn, tip = o.tip, live = o.live }
   b:SetMaxLetters(o.max or 16)
   local k, l, t, d = T.c.bg, T.c.line, T.c.text, T.c.dim
   b.bg:SetVertexColor(k[1] * 0.6, k[2] * 0.6, k[3] * 0.6, 1)

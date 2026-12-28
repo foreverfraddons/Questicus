@@ -253,6 +253,10 @@ local function stop() if run or sawBusy then run, sawBusy = nil, nil; look() end
 Q:On("UPDATE_TRADESKILL_CAST_STOPPED", function(scrapping) if not scrapping then stop() end end)
 -- (one done: the skill, the bags and with them the number are looked at again)
 Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
+  -- (a recipe was made, by our button or in the game's own window: MyCraft.lua counts)
+  if unit == "player" and not Q.Secret(spell) and type(spell) == "number" and D.db and D.db.recipe and D.db.recipe[spell] then
+    Q:Send("QC_CRAFTED", spell, run and run.key or nil)
+  end
   if unit ~= "player" or not run or Q.Secret(spell) or spell ~= run.spell then return end
   run.left, run.t = run.left - 1, GetTime and GetTime() or 0
   if run.left < 1 then run = nil else Q.After(3, look) end

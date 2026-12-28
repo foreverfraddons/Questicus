@@ -112,6 +112,8 @@ HubList.lua
 Attune.lua
 ClassNeeds.lua
 HubPages3.lua
+MyCraft.lua
+HubCraft.lua
 HubMode.lua
 HubSetup.lua
 Complete.lua

@@ -441,13 +441,17 @@ local function tripBox(r, rw)
   r:Card(0, 0, rw, y, { under = true })
   return y + 10
 end
-HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = 190, head = 40,
-  right = function() return not PG.IsGather(PG.line) and 236 or nil end, enter = function(line0)
-  if type(line0) == "number" then PG.line = line0 end
+HB.TripBox = tripBox
+HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmithing", split = function() return HB.CraftOn() and 232 or 190 end, head = function() return HB.CraftOn() and 92 or 40 end,
+  right = function() if HB.CraftOn() then return 254 end return not PG.IsGather(PG.line) and 236 or nil end, enter = function(line0)
+  if type(line0) == "number" then PG.line = line0; if HB.CraftOn() then HB.CraftOpen(line0) end end
+  Q.MyCraft.Forget()
   Q.ProfWheel.over = nil
   if not PG.line then local mine = PG.Mine(); PG.line = mine[1] and mine[1][1] or 197 end
   PG.Forget()
 end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
+  -- ("My crafting": HubCraft.lua)
+  if HB.CraftOn() then return HB.CraftDraw(c, w, _, s0, lw, top, pw, r0, rw) end
   local st = HB.St("prof")
   local mine, have = PG.Mine()
   if not PG.line then PG.line = mine[1] and mine[1][1] or 197 end
@@ -463,7 +467,7 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     tabs[2] = { L["Cheap"], function() Q.prefs.profMethod = "cheap"; HB.Refresh() end, m == "cheap", L["The way that costs the least in materials."] }
   end
   tabs[#tabs + 1] = { L["Everything in one list"], function() PG.Show(line0, true) end, false, L["Tools, ranks, every step's materials - in a window of its own"] }
-  local x0 = top:Tabs(pw, 0, tabs)
+  local x0 = top:Tabs(pw, 0, HB.CraftTabs(tabs))
   top:Text(0, 2, x0 - 10, L("%s to 300", L[PG.NAME[line0]]), 18, "accent")
   -- yours first, then the others
   local yy = 0

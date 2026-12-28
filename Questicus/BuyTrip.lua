@@ -284,7 +284,8 @@ function BT.Can(item, n, key)
   if key == "auction" then return false end        -- (a recipe that is bought in the auction house)
   local c, npc = PG.Vendor(item)
   if not (c and npc) then return false end
-  if key ~= "recipe" then local _, how = PG.Price(item); if how ~= "vendor" then return false end end
+  -- (for your own crafting lists: from a vendor when you said so, whatever the auction house has)
+  if key ~= "recipe" and key ~= "craft" then local _, how = PG.Price(item); if how ~= "vendor" then return false end end
   local _, p = PG.Seller(item, n)
   return p ~= nil
 end
@@ -292,6 +293,7 @@ end
 local function reason(key)
   key = tostring(key or "all")
   if key == "all" then return "all:" .. (PG.line or 0), { line = PG.line } end
+  if key == "craft" then return key, { craft = true } end
   local spell, to = key:match("^(%d+):(%d+)$")
   if spell then
     spell, to = tonumber(spell), tonumber(to)
@@ -343,6 +345,25 @@ local function share(e, k, n)
   return other and max(0, n + PG.Have(e.item) - has) or n, stay, other
 end
 local function sum(e) local n = 0; for _, w in pairs(e.keys) do n = n + w.n end return n end
+-- so many of a thing would be on the trip for that need, and so many are on it for it already
+function BT.Number(item, n, key)
+  local e = BT.Find(item)
+  local k = reason(key)
+  return (share(e, k, n)), e and e.keys[k] and e.keys[k].n or 0
+end
+-- that need got smaller (MyCraft.lua): so many of it stay on the trip at most. Never more than there were
+function BT.Trim(item, key, n)
+  local e, i = BT.Find(item)
+  local w = e and e.keys[key]
+  if not w or w.n <= n then return end
+  w.n = max(0, n)
+  if w.n < 1 then e.keys[key] = nil end
+  e.n = sum(e)
+  e.need = e.n + PG.Have(item)
+  if e.first == key and not e.keys[key] then e.first = needs(e)[1] end
+  if e.n < 1 then table.remove(Q.char.buyTrip.list, i) end
+  changed()
+end
 -- n: how many you're short of now; key: what for (a step, "all" = the whole way, "recipe"); only: this instead of what is on it.
 -- A step's is all of that thing there is on it then; the whole way's holds its steps', other needs come on top. Returns the vendor and whether the arrow goes there
 function BT.Add(item, n, key, only)
@@ -426,6 +447,7 @@ function BT.For(e)
   if w.spell and D.db and D.db.recipe and D.db.recipe[w.spell] then
     local name = PG.RecipeName(w.spell, D.db.recipe[w.spell])
     t = w.from and L("For %s, skill %d to %d", name, w.from, w.to) or L("For %s", name)
+  elseif w.craft then t = L["For your crafting lists"]
   elseif w.line and PG.NAME[w.line] then t = L("For %s", L[PG.NAME[w.line]]) end
   if t and #ks > 1 then t = t .. " " .. L("and %d more", #ks - 1) end
   return t
@@ -463,11 +485,13 @@ end
 -- ------------------------------------------------------------------ are you sure?
 -- user 2026-12-26: "Add Very Obvious and noticable are you sure confirmation with the amount your buying and how much it is costs". In the middle
 -- of the screen, the rest darkened: before something goes on the trip, and at the vendor before the money is spent (VendorHelp.lua).
--- o = { item, n, cost, why, where, note, yes = fn, paid = the money goes now }
+-- o = { item, n, cost, why, where, note, yes = fn, paid = the money goes now, guess = the cost isn't known for sure }
+-- or several things in one question: o.rows = { { head = "From a vendor" } or { item, n, each, cost, guess, note }, ... } and o.yesText
 -- red and green whatever the look is (user 2026-12-27: "Change things circled in red to red and blue to green": the head, "It costs" and Cancel
 -- red, Yes green)
 local sure
 local SW = 430
+local ROWS, ROW = 11, 34                  -- (lines of a question with several things, how high each is)
 local RED, GREEN, INK = { 0.72, 0.13, 0.11 }, { 0.13, 0.50, 0.19 }, { 1, 1, 1 }
 local function big(parent, size, color, just)
   local t = T.Text(parent, size, color)
@@ -498,6 +522,16 @@ local function makeSure()
   b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(54, 54); b.icon:SetPoint("TOPLEFT", 20, -62)
   b.name = big(b, 21, T.c.text); b.name:SetPoint("TOPLEFT", 88, -62); b.name:SetWidth(SW - 108); b.name:SetWordWrap(true)
   b.why = big(b, 13, T.c.dim); b.why:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -4); b.why:SetWidth(SW - 108); b.why:SetWordWrap(true)
+  -- (several things: each on a line of its own, more than fit are scrolled with the wheel)
+  b.rows = {}
+  b.more = big(b, 12, T.c.accent, "CENTER"); b.more:SetWidth(SW - 40); b.more:SetWordWrap(false)
+  b:EnableMouseWheel(true)
+  b:SetScript("OnMouseWheel", function(_, d)
+    local o = sure.o
+    if not (o and o.rows) then return end
+    local at = max(0, min(#o.rows - ROWS, (sure.from or 0) - d))
+    if at ~= sure.from then sure.from = at; b.List(o) end
+  end)
   b.costs = big(b, 16, T.c.bad); b.cost = big(b, 27, T.c.gold, "RIGHT")
   b.have = big(b, 13, T.c.dim); b.purse = big(b, 13, T.c.text, "RIGHT")
   b.left = big(b, 13, T.c.good); b.rest = big(b, 13, T.c.good, "RIGHT")
@@ -536,6 +570,49 @@ local function makeSure()
   sure:Hide()
   if UISpecialFrames then table.insert(UISpecialFrames, "QuesticusSure") end
 end
+-- the lines of several things, from sure.from on; returns how high they are
+local function makeRow(b)
+  local f = CreateFrame("Frame", nil, b)
+  f:SetSize(SW - 40, ROW)
+  f.line = f:CreateTexture(nil, "BACKGROUND"); f.line:SetPoint("BOTTOMLEFT"); f.line:SetPoint("BOTTOMRIGHT"); f.line:SetHeight(1); f.line:SetColorTexture(1, 1, 1, 0.08)
+  f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(26, 26); f.icon:SetPoint("LEFT", 0, 0)
+  f.name = big(f, 14, T.c.text); f.name:SetWordWrap(false)
+  f.sub = big(f, 11, T.c.dim); f.sub:SetPoint("BOTTOMLEFT", 34, 3); f.sub:SetPoint("RIGHT", -96, 0); f.sub:SetWordWrap(false)
+  f.cost = big(f, 14, T.c.gold, "RIGHT"); f.cost:SetPoint("RIGHT", 0, 0); f.cost:SetWidth(110); f.cost:SetWordWrap(false)
+  return f
+end
+local function listRows(o)
+  local b = sure.box
+  local n = min(ROWS, #o.rows)
+  for i = 1, max(n, #b.rows) do
+    local e = i <= n and o.rows[(sure.from or 0) + i]
+    local f = b.rows[i]
+    if e then
+      if not f then f = makeRow(b); b.rows[i] = f end
+      f:ClearAllPoints(); f:SetPoint("TOPLEFT", 20, -56 - (i - 1) * ROW)
+      f.name:ClearAllPoints()
+      f.icon:SetShown(e.head == nil)
+      if e.head then
+        f.name:SetPoint("BOTTOMLEFT", 0, 6); f.name:SetPoint("RIGHT", 0, 0)
+        f.name:SetText(Q.Color(T.HEX.accent, e.head)); f.sub:SetText(""); f.cost:SetText("")
+      else
+        T.Pic(f.icon, C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(e.item) or "Interface\\Icons\\INV_Misc_QuestionMark", 26, true)
+        local sub = {}
+        if e.each then sub[1] = L("%s each", BT.Money(e.each)) end
+        if e.note then sub[#sub + 1] = e.note end
+        f.name:SetPoint(#sub > 0 and "TOPLEFT" or "LEFT", 34, #sub > 0 and -4 or 0); f.name:SetPoint("RIGHT", -96, 0)
+        f.name:SetText(Q.Color(T.HEX.gold, e.n .. " x") .. " " .. D:Name("i" .. e.item))
+        f.sub:SetText(table.concat(sub, ". "))
+        f.cost:SetText(e.cost and (e.guess and "~" or "") .. BT.Money(e.cost) or "")
+      end
+      f:Show()
+    elseif f then f:Hide() end
+  end
+  local rest = #o.rows - n
+  b.more:SetShown(rest > 0)
+  if rest > 0 then b.more:SetText(L("%d lines more: turn the mouse wheel", rest)); b.more:ClearAllPoints(); b.more:SetPoint("TOP", 0, -56 - n * ROW - 4) end
+  return n * ROW + (rest > 0 and 20 or 0)
+end
 function BT.NotSure() if sure then sure.o = nil; sure:Hide() end end
 function BT.Asked() return sure and sure:IsShown() and sure.o or nil end
 function BT.Sure(o)
@@ -543,21 +620,30 @@ function BT.Sure(o)
   local b = sure.box
   local function high(f) local h = f:GetStringHeight(); return type(h) == "number" and not Q.Secret(h) and max(14, h) or 14 end
   sure.o, sure.ready, sure.t = o, now() + 0.35, 0
+  sure.from = 0
+  b.List = listRows
   T.Scale(b, min(1.4, max(1, Q.db.guide.scale or 1)))
   local a = T.c.accent
   b.halo:SetVertexColor(a[1], a[2], a[3], 1)
   b.head:SetText(L["Are you sure?"])
-  T.Pic(b.icon, C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(o.item) or "Interface\\Icons\\INV_Misc_QuestionMark", 54, true)
-  b.name:SetText(Q.Color(T.HEX.gold, o.n .. " x") .. " " .. D:Name("i" .. o.item))
-  b.why:SetText(o.why or "")
-  local y = 62 + max(54, high(b.name) + 4 + high(b.why)) + 16
+  for _, f in ipairs({ b.icon, b.name, b.why }) do f:SetShown(o.rows == nil) end
+  local y
+  if o.rows then y = 56 + listRows(o) + 8
+  else
+    for _, f in ipairs(b.rows) do f:Hide() end
+    b.more:Hide()
+    T.Pic(b.icon, C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(o.item) or "Interface\\Icons\\INV_Misc_QuestionMark", 54, true)
+    b.name:SetText(Q.Color(T.HEX.gold, o.n .. " x") .. " " .. D:Name("i" .. o.item))
+    b.why:SetText(o.why or "")
+    y = 62 + max(54, high(b.name) + 4 + high(b.why)) + 16
+  end
   local function row(l, r, lt, rt, h)
     l:ClearAllPoints(); r:ClearAllPoints()
     l:SetPoint("LEFT", b, "TOPLEFT", 20, -y - h / 2); r:SetPoint("RIGHT", b, "TOPRIGHT", -20, -y - h / 2)
     l:SetText(lt); r:SetText(rt)
     y = y + h
   end
-  row(b.costs, b.cost, L["It costs"], BT.Money(o.cost), 36)
+  row(b.costs, b.cost, o.guess and L["It costs about"] or L["It costs"], BT.Money(o.cost), 36)
   local purse = BT.Purse()
   local ok = purse >= o.cost
   row(b.have, b.purse, L["You have"], BT.Money(purse), 20)
@@ -569,7 +655,7 @@ function BT.Sure(o)
     e[1]:SetShown(e[2] ~= nil)
     if e[2] then e[1]:SetText(e[2]); e[1]:ClearAllPoints(); e[1]:SetPoint("TOPLEFT", 20, -y - 4); y = y + high(e[1]) + 6 end
   end
-  b.yes.label:SetText(L("Yes, buy %d for %s", o.n, BT.Money(o.cost)))
+  b.yes.label:SetText(o.yesText or L("Yes, buy %d for %s", o.n, (o.guess and "~" or "") .. BT.Money(o.cost)))
   for size = 16, 10, -1 do
     b.yes.label:SetFont(T.FONT, size, "")
     local w = b.yes.label:GetStringWidth()
@@ -577,6 +663,12 @@ function BT.Sure(o)
   end
   b.Paint()
   b:SetHeight(y + 14 + 42 + 18)
+  -- (many things on a small screen: as big as there is room for)
+  local room = UIParent:GetHeight()
+  if o.rows and type(room) == "number" and not Q.Secret(room) and room > 0 then
+    local s = min(1.4, max(1, Q.db.guide.scale or 1))
+    T.Scale(b, max(0.6, min(s, (room - 150) / (y + 74))))
+  end
   -- (every other key goes on to the game; in a fight that can't be set, so no key is caught then)
   local free = not (InCombatLockdown and InCombatLockdown()) and sure.SetPropagateKeyboardInput ~= nil
   if free then free = pcall(sure.SetPropagateKeyboardInput, sure, true) end

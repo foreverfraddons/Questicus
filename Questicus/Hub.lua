@@ -30,7 +30,7 @@ function HB.Cfg()
   return h
 end
 -- p.split = px: the page has a list of its own on the left, that scrolls by itself: draw(c, w, h, list canvas, its width, head
--- canvas, its width), with p.head px on top for the title and the tabs
+-- canvas, its width), with p.head px on top for the title and the tabs (both may be a function)
 function HB.Title(p) return type(p.title) == "function" and p.title() or L[p.title] end
 function HB.Page(p) HB.PAGES[#HB.PAGES + 1] = p; HB.BY[p.key] = p; p.i = #HB.PAGES end
 -- (a page your level hides from the list is still there while a button or command has it open)
@@ -277,8 +277,9 @@ function HB.Refresh()
   c:Begin()
   for _, x in pairs(HB.extras or {}) do x:Hide() end
   -- a list on the left with its own scrolling, or one board for all of it
-  local split = not p.embed and p.split and D:Ready() and p.split or nil
-  local side, top, headH = win.side, win.top, p.head or 60
+  local function val(v) if type(v) == "function" then return v() end return v end
+  local split = not p.embed and p.split and D:Ready() and val(p.split) or nil
+  local side, top, headH = win.side, win.top, val(p.head) or 60
   -- (and a third one on the right, for a page that wants it: also with a scroll of its own)
   local rw = split and p.right and p.right() or nil
   if rw and not HB.right3 then HB.right3 = T.Kit.New(win.host, rw) end

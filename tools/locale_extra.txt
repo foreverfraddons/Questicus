@@ -1504,3 +1504,15 @@ Skip this one
 It will not appear in your route again.
 Yes, skip it
 Go back
+Make it
+Vendor
+From a trainer
+Sold by a vendor
+In the auction house
+For a reputation
+Drops
+Nobody knows yet where
+Can make
+Gives skill
+Makes gold
+Missing

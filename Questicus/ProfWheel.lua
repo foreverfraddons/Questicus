@@ -37,6 +37,22 @@ local DAYS = { [18560] = 4, [17187] = 2, [17562] = 1 }
 -- recipes ForeverDB has no source for (from the Classic guides): what the text says
 local BYHAND = { [22704] = "The schematic lies on the floor in Blackrock Depths, near Golem Lord Argelmach.",
   [25659] = "The recipe is the reward of the quest Dirge's Kickin' Chimaerok Chops in Tanaris." }
+-- the quest that gives an item (looked through once): its number, one you can still do first
+local gives
+local function questOf(item)
+  if not gives or gives.db ~= D.db then
+    gives = { db = D.db }
+    local function add(it, q) if type(it) == "number" and it > 100 then local l = gives[it]; if not l then l = {}; gives[it] = l end l[#l + 1] = q end end
+    for q, v in pairs(D.db.rew or {}) do for _, l in pairs(type(v) == "table" and v or {}) do for _, it in ipairs(type(l) == "table" and l or { l }) do add(it, q) end end end
+    for q, r in pairs(D.db.qrw or {}) do for k = 3, 4 do for _, it in ipairs(type(r[k]) == "table" and r[k] or {}) do add(it, q) end end end
+    for it, l in pairs(gives) do if type(it) == "number" then table.sort(l) end end
+  end
+  local done
+  for _, q in ipairs(gives[item] or {}) do
+    if D:Quest(q) and Q.Quests:CanEverTake(q) then if Q.Quests.done[q] then done = done or q else return q, false end end
+  end
+  return done, done ~= nil
+end
 local BYSPELL = { [17187] = true, [17562] = true }
 local TOP, SPAN = -82, 344                                -- (degrees: a small gap at the top between 300 and 1)
 local function angle(v) return TOP + min(300, max(0, v)) / 300 * SPAN end
@@ -86,7 +102,8 @@ local function recipeOf(spell, r)
       elseif not s.vendor then drops[#drops + 1] = s elseif PG.Ours(tonumber(s.key:match("%d+")) or 0) then sold[#sold + 1] = s end
     end
     local e = { it = it, fac = #sold > 0 and fac or nil, stand = stand, drops = drops, sold = sold }
-    e.rank = (#sold > 0 and not fac) and 1 or #sold > 0 and 2 or #drops > 0 and 3 or 4
+    e.quest, e.did = questOf(it)
+    e.rank = (#sold > 0 and not fac) and 1 or e.quest and not e.did and 1.5 or #sold > 0 and 2 or #drops > 0 and 3 or e.quest and 3.5 or 4
     if not best or e.rank < best.rank then best = e end
   end
   if BYHAND[spell] and (not best or best.rank == 4) then return L[BYHAND[spell]], {} end
@@ -104,6 +121,15 @@ local function recipeOf(spell, r)
     local need = PG.HIDDEN[tonumber(k:match("%d+")) or 0]
     need = need and L[need]
     return L("The recipe is sold by %s.", names) .. (how == "vendor" and cost and cost > 0 and " " .. L("It costs %s.", PG.Coin(cost)) or "") .. (need and " " .. need or ""), { leadTo(keys, need) }
+  elseif best.quest and (best.rank == 1.5 or best.rank == 3.5) then
+    local q = best.quest
+    local rec = D:Quest(q)
+    local text = L("The recipe is a reward of the quest %s (level %d).", PG.QuestName(q), rec[2] or 1)
+    if best.did then return text .. " " .. L["You've done that quest."], { buy } end
+    local k = (D:Givers(q) or {})[1]
+    local where = k and placeOf(k)
+    if k then text = text .. " " .. L("It begins with %s.", D:Name(k) .. (where and ", " .. where or "")) end
+    return text, { { L["Lead me there"], function() GG.Focus(q); HB.Soon() end, L["The route goes for this quest first."] } }
   elseif best.rank == 2 then
     local go = FM.ToGo(best.fac, best.stand)
     local keys = {}
@@ -145,6 +171,23 @@ local function getRecipe(spell, r)
   if put then out[#out + 1] = put end
   return text .. " " .. L("In the auction house for about %s.", PG.Coin(cost)), out
 end
+-- for any recipe (MyCraft.lua): what to do for it, its buttons, do you know it
+function PW.How(spell) local r = D.db.recipe and D.db.recipe[spell]; if r then return getRecipe(spell, r) end end
+-- how it is come by, in a word: "given", "trainer", "vendor", "auction", "quest", "rep", "drop", "none"
+function PW.Kind(spell, r)
+  local how = PG.Learn(spell, r)
+  if how == "known" then return "given" elseif how then return how end
+  if r.t and #PG.TrainerKeys(r) > 0 then return "trainer" end
+  local best = BYHAND[spell] and 3 or 9
+  for _, it in ipairs(r.i or {}) do
+    local q, did = questOf(it)
+    if q and not did then best = min(best, 1) end
+    for _, npc in ipairs(D:Sellers(it)) do if PG.Ours(npc) then best = min(best, FM.RepOf(it) and 2 or 0) end end
+    local d, o = D.db.drop and D.db.drop[it], D.db.odrop and D.db.odrop[it]
+    if d and d[1] or o and o[1] or D.db.idrop and D.db.idrop[it] or did then best = min(best, 3) end
+  end
+  return best == 0 and "vendor" or best == 1 and "quest" or best == 2 and "rep" or best == 3 and "drop" or "none"
+end
 local function craftMark(line, spell)
   local r = D.db.recipe and D.db.recipe[spell]
   if not r or r.s ~= line then return nil end
@@ -160,10 +203,21 @@ local function craftMark(line, spell)
       if DAYS[spell] then text = (DAYS[spell] == 1 and L["It can be made once a day."] or L("It can be made once every %d days.", DAYS[spell])) .. " " .. text end
       if type(r.re) == "table" and next(r.re) then
         buttons[#buttons + 1] = { L["Materials"], function()
-          local before = HB.ListNow and HB.ListNow()
-          local last
-          for it, n in pairs(r.re) do local miss = n - PG.Have(it); if miss > 0 and GG.Shopping(it, miss) then last = it end end
-          if last then HB.ShowList(before, last) else HB.Say(L["You have everything for one."]) end
+          -- (first the question, with every one of them and what it costs)
+          local rows, cost, guess = {}, 0, false
+          for it, n in pairs(r.re) do
+            local miss = n - PG.Have(it) - (HB.OnList(it) or 0)
+            if miss > 0 then local p, how = PG.Price(it); rows[#rows + 1] = { item = it, n = miss, cost = p * miss, each = miss > 1 and p or nil, guess = how == "guess" }; cost, guess = cost + p * miss, guess or how == "guess" end
+          end
+          if not rows[1] then HB.Say(L["You have everything for one."]) return end
+          table.sort(rows, function(a, b) if a.cost ~= b.cost then return a.cost > b.cost end return a.item < b.item end)
+          Q.BuyTrip.Sure({ rows = rows, cost = cost, guess = guess, yesText = #rows == 1 and L["Yes, get it"] or L["Yes, get all of it"],
+            where = L["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."], yes = function()
+              local before = HB.ListNow and HB.ListNow()
+              local last
+              for it, n in pairs(r.re) do local miss = n - PG.Have(it); if miss > 0 and GG.Shopping(it, miss) then last = it end end
+              if last then HB.ShowList(before, last) end
+            end })
         end, L["Puts what one takes on EyeKneed's shopping list"] }
       end
       return text, buttons, known

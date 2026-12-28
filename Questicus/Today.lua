@@ -118,7 +118,7 @@ TD.CHOICES = {
       TD.Quests()
     end },
   { key = "prof", title = "Level a profession", icon = "Interface\\Icons\\Trade_BlackSmithing", sub = "Step by step to 300, fast or cheap",
-    fn = function() Q.ProfGuide.Show() end },
+    fn = function() Q.ProfGuide.Show(nil, nil, true) end },
   { key = "secrets", title = "Hunt for secrets", icon = "Interface\\Icons\\INV_Misc_Book_11", sub = "Hidden quests, bags, pets and toys",
     fn = function() Q.Secrets.Show() end },
 }

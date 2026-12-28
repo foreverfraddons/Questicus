@@ -35,7 +35,7 @@ SU.GROUPS = { "Quests", "Gear", "Travel", "Around you", "Groups", "The guide", "
 local function spec(role) return { G.RoleName(role), "", { "P", "autoReward", true }, on = function() return G.SpecPicked() and Q.prefs.role == role end, fn = function() G.PickSpec(role) end } end
 local function gather(on) return function() if Q.Gather then Q.Gather.SetOn(on) end end end
 local function hearth(on) return function() Q.Flight.SetHearth(on) end end
-local function prof(m) return function(live) Q.prefs.profMethod = m; if live and Q.Data:Ready() then Q.ProfGuide.Show(SU.line) end end end
+local function prof(m) return function(live) Q.prefs.profMethod = m; if live and Q.Data:Ready() then Q.ProfGuide.Show(SU.line, nil, true) end end end
 local function bar(v) return function() local c = Q.Hub.Cfg(); c.bar, c.barWas = v, v end end
 local function noEvent() if Q.char.emode then Q.Events.Mode(nil) end end
 -- an endgame goal (Endgame.lua). page: the plan opens as well, when it was asked while playing

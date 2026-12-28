@@ -73,7 +73,7 @@ local function friend(npc) return mine(npc) and (not D.db.nfac or D.db.nfac[npc]
 
 -- ------------------------------------------------------------------ prices (copper for one)
 local priceOf, vendorOf = {}, {}
-function PG.Forget() if PG.ForgetTrainers then PG.ForgetTrainers() end wipe(priceOf); wipe(vendorOf); PG.route = nil end
+function PG.Forget() PG.freshAt = (PG.freshAt or 0) + 1; if PG.ForgetTrainers then PG.ForgetTrainers() end wipe(priceOf); wipe(vendorOf); PG.route = nil end
 -- has an NPC a spot out in the world? (a dungeon's points are its entrance, marked .dungeon; one inside a dungeon, or one nobody has seen yet, is no place to send you)
 local spotOf = {}
 local function reachable(npc)
@@ -1073,6 +1073,22 @@ function PG.BuyMat(item, n, key, only, sure)
     Q.BuyTrip.Ask(item, n, key, only, function(k) PG.BuyMat(item, k, key, only, true); if HB and HB.Soon then HB.Soon() end end)
     return
   end
+  -- (from the auction house the same: how many, what they cost, what is on the list already. What it holds already is only shown)
+  local S = _G.EyeKneed and _G.EyeKneed.Shop
+  local on = HB and HB.OnList and HB.OnList(item) or 0
+  if not sure and n > 0 and S and S.Add and on < n then
+    local p, t = PG.OnSale(item)
+    local v, how = p, "auction"
+    if not v then v, how = PG.Price(item) end
+    local note = {}
+    if on > 0 then note[1] = L("%d of them are on the shopping list already.", on) end
+    if PG.Have(item) > 0 then note[#note + 1] = L("You have %d in your bags and bank.", PG.Have(item)) end
+    note[#note + 1] = how ~= "auction" and L["Price: a guess - no auction price seen yet"] or t and L("Last seen there: %s", PG.When(t)) or nil
+    Q.BuyTrip.Sure({ item = item, n = n, cost = v * n, guess = how ~= "auction" or nil, note = #note > 0 and table.concat(note, " ") or nil,
+      where = L["Nothing is paid yet: it goes on EyeKneed's shopping list for the auction house."],
+      yes = function() PG.BuyMat(item, n, key, only, true); if HB and HB.Soon then HB.Soon() end end })
+    return
+  end
   local before = HB and HB.ListNow and HB.ListNow()
   local what, _, led = PG.Buy(item, n, key, only)
   say(what, item, n)
@@ -1347,7 +1363,9 @@ function PG.Next()
   PG.Refresh()
 end
 -- (own: the window with everything in one list, also when the big window has the guides)
-function PG.Show(which, own)
+function PG.Show(which, own, guide)
+  -- (guide: the way to 300 is what was asked for, not "My crafting")
+  if guide and Q.char then Q.char.profMine = nil end
   if which then PG.line = which end
   if not own and Q.Hub and Q.Hub.Take("prof", which) then return end
   if not win then
@@ -1441,6 +1459,7 @@ local function again() if win and win:IsShown() then Q.Throttle("profguide", 0.5
 Q:On("SKILL_LINES_CHANGED", again)
 Q:On("BAG_UPDATE_DELAYED", again)
 local function learned()
+  PG.knownAt = (PG.knownAt or 0) + 1
   wipe(makes); PG.route = nil; again()
   if Q.Hub and Q.Hub.Shown("prof") then Q.Hub.Soon(0.1) end
 end
