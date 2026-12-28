@@ -336,6 +336,23 @@ local function ours(item, left)
   if left >= n + other then return n, left - n end
   return max(0, left - other), min(left, other)
 end
+-- the list changed (bought, taken off, somebody else's put on it): our share as it is now, before anybody adds to it. Trims nothing
+function MC.Seen()
+  if not (Q.char and D.db) then return end
+  PG.WatchBought()
+  store()
+  local items = {}
+  for item in pairs(Q.char.craftAh) do items[#items + 1] = item end
+  for _, item in ipairs(items) do
+    local n, other = ours(item, type(item) == "number" and Q.Hub.OnList(item) or 0)
+    Q.char.craftAh[item] = n > 0 and { n, other } or nil
+  end
+end
+Q:On("QC_READY", function()
+  local E = _G.EyeKneed
+  if type(E) == "table" and E.On and shop() then pcall(E.On, E, "IN_SHOP_CHANGED", MC.Seen) end
+  MC.Seen()
+end)
 -- "Get it": the question with every single thing, how many, from where and what it costs; nothing happens without a yes. Returns a word when there's nothing to ask
 function MC.Get(lines, only)
   local orders, sum, guess = MC.Orders(lines, only)
@@ -378,6 +395,7 @@ function MC.Get(lines, only)
     for _, o in ipairs(now) do
       if o.way == "vendor" then BT.More(o.item, o.n, "craft"); led = true
       elseif o.way == "ah" and not bad then 
+        MC.Seen()
         local n, other = ours(o.item, o.on)
         if list(o.item, o.on + o.n) then ah = ah + 1; Q.char.craftAh[o.item] = { n + o.n, other } end
       elseif o.way == "farm" and farm then for _, e in ipairs(PG.FarmFor(o.item, o.n, o.line) or {}) do if PG.Farm(e[1], e[2]) then far = far + 1 end end end
@@ -413,17 +431,13 @@ function MC.Sync()
   local trip = {}
   for _, e in ipairs(BT.List()) do if e.keys.craft then trip[#trip + 1] = e.item end end
   for _, item in ipairs(trip) do BT.Trim(item, "craft", need(item, "vendor")) end
-  local items = {}
-  for item in pairs(Q.char.craftAh) do items[#items + 1] = item end
-  for _, item in ipairs(items) do
-    local left = type(item) == "number" and Q.Hub.OnList(item) or 0
-    local n, other = ours(item, left)
-    if n < 1 then Q.char.craftAh[item] = nil
-    else
-      local to = min(left, max(other, need(item, "ah")))
-      if to < left then list(item, to); n = to - other end
-      Q.char.craftAh[item] = n > 0 and { n, other } or nil
-    end
+  MC.Seen()
+  local ah = {}
+  for item, a in pairs(Q.char.craftAh) do ah[item] = a end
+  for item, a in pairs(ah) do
+    local left, other = Q.Hub.OnList(item) or 0, a[2]
+    local to = min(left, max(other, need(item, "ah")))
+    if to < left then list(item, to); Q.char.craftAh[item] = to > other and { to - other, other } or nil end
   end
   look()
 end

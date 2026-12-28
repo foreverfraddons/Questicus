@@ -1088,6 +1088,7 @@ function PG.BuyMat(item, n, key, only, sure)
   end
   -- (from the auction house the same: how many, what they cost, what is on the list already. What it holds already is only shown)
   local on = HB and HB.OnList and HB.OnList(item) or 0
+  if Q.MyCraft then Q.MyCraft.Seen() end
   local more = sure and 0 or PG.Adds(item, n, key)
   if more > 0 then
     local p, t = PG.OnSale(item)
@@ -1119,13 +1120,37 @@ function PG.Listed(item)
   local ok, e = pcall(E and E.Shop and E.Shop.Find or function() end, item)
   return ok and type(e) == "table" and (tonumber(e.got) or 0) >= (tonumber(e.want) or 1)
 end
--- bought, as EyeKneed's list says, and not in your bags or bank yet: how many; nil: none
-function PG.InMail(item)
-  local E = _G.EyeKneed
-  local ok, e = pcall(type(E) == "table" and type(E.Shop) == "table" and E.Shop.Find or function() end, item)
-  local got = ok and type(e) == "table" and tonumber(e.got) or 0
-  return got > PG.Have(item) and got or nil
+-- bought in the auction house since you last had your mailbox open, as EyeKneed's list counts it: how many; nil: none
+-- Q.char.ahMail = { got = { [item] = bought, as last seen on the list }, wait = { [item] = how many the mailbox holds } }
+local function mailBook()
+  local m = Q.char.ahMail
+  if type(m) ~= "table" or type(m.got) ~= "table" or type(m.wait) ~= "table" then m = { got = {}, wait = {}, new = true }; Q.char.ahMail = m end
+  return m
 end
+-- (the list changed: what was bought just now)
+function PG.WatchBought()
+  local E = _G.EyeKneed
+  if not Q.char or not (type(E) == "table" and type(E.Shop) == "table" and E.Shop.List) then return end
+  local ok, l = pcall(E.Shop.List)
+  if not ok or type(l) ~= "table" then return end
+  local m, now = mailBook(), {}
+  for _, e in ipairs(l) do
+    local it, got = type(e) == "table" and e.item, type(e) == "table" and tonumber(e.got) or 0
+    if type(it) == "number" and got > 0 then now[it] = (now[it] or 0) + got end
+  end
+  for it, n in pairs(now) do
+    local d = n - (tonumber(m.got[it]) or 0)
+    if d > 0 and not m.new then m.wait[it] = (tonumber(m.wait[it]) or 0) + d end
+  end
+  m.got, m.new = now, nil
+end
+function PG.InMail(item)
+  if not Q.char then return nil end
+  PG.WatchBought()
+  local n = tonumber(mailBook().wait[item]) or 0
+  return n > 0 and n or nil
+end
+Q:On("MAIL_CLOSED", function() if Q.char then PG.WatchBought(); mailBook().wait = {} end end)
 function PG.BuyRecipe(item, spell)
   local HB = Q.Hub
   if PG.Listed(item) then if HB and HB.ShowList then HB.ShowList({ [item] = true }) end return end

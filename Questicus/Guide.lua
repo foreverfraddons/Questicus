@@ -2659,7 +2659,7 @@ function GD:Layout()
   if not frame or Q.RunWindow and Q.RunWindow.shown then return end
   local g = Q.db.guide
   if GD.menuH then
-    GD.Bounds(140)
+    GD.Bounds(34 + barH() + GD.menuH + 30)
     if frame.sizing ~= true then
       frame:SetWidth(GD.Width())
       frame:SetHeight(34 + barH() + GD.menuH + 30)
@@ -2678,7 +2678,7 @@ function GD:Layout()
     elseif g.h then
       frame:SetHeight(math.max(g.h, least))
     else
-      frame:SetHeight(fixed + shown * 20)
+      frame:SetHeight(fixed + 12 + shown * 20)
     end
   end
   GD.ModeBar()                          -- (its button's label goes by the width)
