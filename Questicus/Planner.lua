@@ -1030,7 +1030,7 @@ local function questMeta(id)
     if p.dungeon then m.dungeon = p.dungeon; break end
   end
   if m.dungeon then
-    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id]) or (P.goalSet and P.goalSet[id])) then return end
+    if not (Q.prefs.dungeons or QS.log[id] or (P.dset and P.dset[id]) or (P.focusSet and P.focusSet[id]) or (P.goalSet and P.goalSet[id]) or Q.ClassPick and Q.ClassPick.Picked(id)) then return end
     local d = D:Dungeon(m.dungeon)
     m.dungeonName = d and d[1] or L["a dungeon"]
     -- Scarlet Monastery / Dire Maul: the wing it's done in (one wing: its name; dungeon mode for a wing: that one)
@@ -1134,6 +1134,8 @@ function P.Excluded(id)
   if focusQ(id) or goalQ(id) then return end         -- the quest you focused (and its chain), your endgame goals
   if leaderQ(id) then return end                    -- the party leader's route
   if Q.char.forced and Q.char.forced[id] then return end   -- you added it yourself
+  if Q.ClassPick and Q.ClassPick.Picked(id) then return end   -- a class quest you said yes to
+  if Q.ClassPick and Q.ClassPick.Never(id) then return L["you skipped this class quest"] end
   local pr = Q.prefs
   local info = QS:Info(id)
   local x = (info and info.x) or D:QuestExtra(id) or {}
@@ -1182,14 +1184,42 @@ function rawValue(id, level)
     local ok, up = pcall(G.QuestUpgrade, G, id)   -- gear advice must never stop the route
     if ok and up then v = v + math.min(1, up.pct / 25) * QS.QuestXP(level, level) * (pr.gear == "route" and 1.5 or 0.6) end
   end
-  if pr.rep and info.rep then v = v + xp * 0.5 end
+  -- (nearly every quest gives some reputation: by how much, and not one you're exalted with already)
+  if pr.rep and info.rep then v = v + QS.QuestXP(level, level) * 0.8 * math.min(1, P.RepGain(id) / 250) end
   if goalQ(id) then v = v + QS.QuestXP(level, level) end          -- (your endgame goals: worth a quest more)
   -- the slowest quests too: every quest is worth doing, whatever it gives (the walk decides the order)
   if pr.style == "complete" then v = math.max(v, QS.QuestXP(level, level) * 1.2) + QS.QuestXP(level, level) * 0.6 end
   if info.class then v = v + xp * 1.5 end            -- class quests unlock spells / gear
+  -- (a kind you took along although it pays little: grey, repeatable, battleground ... On the way it's worth stopping for; it never outweighs a real one)
+  if P.Asked(id, m) then v = math.max(v, QS.QuestXP(level, level) * 0.5) end
   return v
 end
 P.Value = questValue
+-- the most reputation a quest gives with one faction you aren't exalted with
+function P.RepGain(id)
+  local most, l = 0, (D:QuestExtra(id) or {})[15] or {}
+  for i = 1, #l - 1, 2 do
+    if type(l[i + 1]) == "number" and l[i + 1] > most and (QS.Standing(l[i]) or 0) < 8 then most = l[i + 1] end
+  end
+  return most
+end
+-- a kind of quest that is on the route only because you took its tile along (Your guide)
+function P.Asked(id, m)
+  local i = m.info
+  return i.class or i.prof or i.repeatable or i.event or i.seasonal or i.secret or i.dungeon or m.dungeon or i.elite and Q.prefs.elite ~= "solo"
+    or i.level <= QS.GreyLevel(Q.player.level or 1) or P.Kind(id) == "pvp" or false
+end
+-- added, focused, a goal, the leader's, dungeon / event mode: your own pick, no rule for a kind of quest holds it back
+local function picked(id) return (P.dset or Q.char.forced and Q.char.forced[id] or focusQ(id) or goalQ(id) or leaderQ(id) or P.prefer[id] or Q.ClassPick and Q.ClassPick.Picked(id)) and true or false end
+-- a dungeon quest waits in your log until you go there with a group (the tile says so): alone, outside, its run comes last
+local function parked(id, m, st)
+  return m.dungeon and not picked(id) and not st.inDungeon and not D.INSTANCE_AREA[st.pos and st.pos.i or 0] and not (IsInGroup and IsInGroup()) or false
+end
+-- "Quests to a new place": one that only sends you on is taken when you pass its giver, and never leads you anywhere itself. Not in your log yet
+local function sendsOn(id, m)
+  return m.info.breadcrumbFor and #(m.lines or {}) == 0 and Q.prefs.breadcrumbs ~= "all" and not QS.log[id] and not picked(id) or false
+end
+P.BY_THE_WAY = 400
 
 -- ------------------------------------------------------------------ simulation
 -- where the route starts: where you are - or, while dead / a ghost, where you died (running back
@@ -1528,10 +1558,14 @@ end
 -- unguided mode or speed cut (a focus is your own pick)
 local function withFocus(list, st)
   local fs = P.focusSet
-  if not fs and not P.goalSet then return list end
+  -- (and the class quest you said yes to: ClassPick.lua)
+  local cp = Q.ClassPick and Q.ClassPick.Pulls() or {}
+  if not fs and not P.goalSet and #cp == 0 then return list end
   local have = {}
   for _, id in ipairs(list) do have[id] = true end
-  for _, set in ipairs({ fs or {}, P.goalSet or {} }) do for id in ordered(set) do
+  local cs = {}
+  for _, id in ipairs(cp) do cs[id] = true end
+  for _, set in ipairs({ fs or {}, P.goalSet or {}, cs }) do for id in ordered(set) do
     if not have[id] and not st.log[id] and not Q.char.skipped[id] and QS:Available(id, st) then
       local m = questMeta(id)
       if m and (#m.givers > 0 or P.HasStartItem(m.info)) then list[#list + 1] = id; have[id] = true end
@@ -1547,6 +1581,7 @@ end
 -- to the one that pays best, as in any other order, and there it's the lowest first again
 P.LOWER, P.LOWEST = 0.35, 12
 function P.LowFirst() return Q.prefs.order == "low" and not P.dset and not P.Syncing() and not P.Unguided() end
+function P.ZoneFirst() return Q.prefs.order == "zone" and not P.dset and not P.Syncing() and not P.Unguided() end
 local function levelOf(a)
   local low
   for _, id in ipairs(a.bundle or { a.id }) do
@@ -1569,15 +1604,26 @@ local function effCut(list, st)
   if P.dset or P.Syncing() then return list end
   local style = Q.prefs.style
   if style == "complete" or #list < 6 then return list end
-  local effs = {}
-  for _, id in ipairs(list) do
+  -- measured by the ordinary quests alone: a kind you take along besides (grey, dungeon, repeatable ...) used to push as many of those out as came
+  -- in, and was thrown out itself for paying little. Of those kinds only the ones that take longer than the ordinary ones kept
+  local effs, sorted, work, slow = {}, {}, {}, {}
+  for i, id in ipairs(list) do
     local m = questMeta(id)
-    effs[#effs + 1] = questValue(id, st.level) / (P.Effort(m) + 30)
+    work[i] = P.Effort(m) + 30
+    effs[i] = questValue(id, st.level) / work[i]
+    if P.Asked(id, m) then slow[i] = true else sorted[#sorted + 1] = effs[i] end
   end
-  local sorted = {}
-  for i, e in ipairs(effs) do sorted[i] = e end
   table.sort(sorted)
-  local cut = sorted[math.floor(#sorted * (style == "speed" and 0.45 or 0.15)) + 1] or 0
+  local share = style == "speed" and 0.45 or 0.15
+  local cut = sorted[math.floor(#sorted * share) + 1] or 0
+  local times = {}
+  for i, w in ipairs(work) do if not slow[i] then times[#times + 1] = w end end
+  table.sort(times)
+  local longest = times[math.max(1, math.ceil(#times * (1 - share)))] or math.huge
+  for i in pairs(slow) do
+    local inf = questMeta(list[i]).info
+    effs[i] = (work[i] <= longest or inf.class) and math.huge or effs[i]
+  end
   local out, dropped = {}, {}
   local low = P.LowFirst()
   for i, id in ipairs(list) do
@@ -1871,6 +1917,7 @@ local function beforeLeaving(st, a, first, hearths)
   if not (F and a.point and st.pos) or Q.prefs.flights == false or P.Unguided() or xmodeOn() or st.inDungeon
     or (st.pos.i ~= 0 and st.pos.i ~= 1) or (P.sync and P.sync.order) then return nil end
   -- (a quest you put first comes first)
+  if a.tier then return nil end
   for _, id in ipairs(a.bundle or { a.id }) do if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return nil end end
   local far = a.point.i ~= st.pos.i
   -- (a flight path is next itself: only one you're about to leave for good comes before it)
@@ -1910,6 +1957,7 @@ local function handInFirst(st, a, first, hearths)
   if not (a.point and st.pos) or a.type == "turnin" and a.point.i == st.pos.i and D.Dist(st.pos, a.point) <= 60 or xmodeOn() or st.inDungeon
     or (st.pos.i ~= 0 and st.pos.i ~= 1) or P.focusOnly or (P.sync and P.sync.order) then return nil end
   -- (what you put first comes first)
+  if a.tier then return nil end
   for _, id in ipairs(a.bundle or { a.id }) do if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return nil end end
   local far, lv = a.point.i ~= st.pos.i, st.level
   local direct
@@ -1935,7 +1983,7 @@ local function handInFirst(st, a, first, hearths)
       local m = questMeta(id)
       local p = m and not QS.RepBlock(id, m.info.enders) and D.Nearest(st.pos, m.enders)
       -- (dungeon mode: another quest's only right on the way, as everywhere)
-      if p and p.i == st.pos.i and not p.dungeon and not (P.dset and not P.dset[id] and D.Dist(st.pos, p) > 250) then
+      if p and p.i == st.pos.i and not p.dungeon and not (sendsOn(id, m) and D.Dist(st.pos, p) > P.BY_THE_WAY) and not (P.dset and not P.dset[id] and D.Dist(st.pos, p) > 250) then
         local there = travel(st.pos, p, lv) + 6
         local cost = there
         -- (nearer to where you're going than to where you are: it's handed in from there)
@@ -1960,10 +2008,13 @@ local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
   -- (lowest level first: every quest is looked at before the first one is chosen)
-  local waits = P.LowFirst() and {} or nil
+  -- ("Zone by zone" the same way: the zone the route has got to is finished before the next one, not only the one you're in now)
+  local lowFirst = P.LowFirst()
+  local waits = (lowFirst or P.ZoneFirst()) and {} or nil
   local function offer(a, score)
     if waits and (a.type == "complete" and not a.unknown or a.type == "accept" and not a.here and not a.near) then waits[#waits + 1] = { a, score } return end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
+    local skip = false
     -- finish the zone you're in first (Order of your quests: "Zone by zone"; softer without it)
     if P.areaFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
       local zm = P.AreaOf(a.point)
@@ -1976,7 +2027,24 @@ local function bestAction(st, cands)
     local preferred = false
     for _, id in ipairs(a.bundle or { a.id or key }) do
       if P.prefer[id] then preferred = true end
-      if P.later[id] then score = score * 0.03 end
+      if P.later[id] then score = score * 0.03; skip = true end
+    end
+    -- a class quest you were asked about (ClassPick.lua): "Do it now" goes before everything but what you put first yourself; "After this quest"
+    -- the same once that one is handed in, which itself is finished first; "When I'm near" waits until the route is in its zone anyway
+    local CQ = Q.ClassPick
+    a.tier, a.soon = nil, nil
+    if CQ and not skip and (a.type == "accept" or a.type == "complete" and not a.unknown or a.type == "turnin") then
+      for _, id in ipairs(a.bundle or { a.id }) do
+        local k = CQ.Of(id, st)
+        if CQ.Before(id, st) then score, a.tier = 1e7 * (1 + score / (score + 1)), 0.3 break
+        elseif k == "now" then score, a.tier = 1e6 * (1 + score / (score + 1)), 0.6 break
+        elseif k == "near" then
+          -- (you stand beside its giver: taken now, not the next time the route comes by - Order.lua)
+          a.soon = a.type == "accept" and (a.here or a.near) or nil
+          if a.point and st.pos and D.Dist(st.pos, a.point) > P.BY_THE_WAY and P.AreaOf(a.point) ~= P.AreaOf(st.pos) then score = score * 0.03 end
+          break
+        end
+      end
     end
     if key and P.later[key] then score = score * 0.03 end
     -- the quest you focused in the tracker (and the earlier chain quests it needs) comes first, whatever
@@ -2035,13 +2103,14 @@ local function bestAction(st, cands)
       and not (P.dset and not P.dset[id] and not focusQ(id)) and not P.ZoneOff(id) and not P.EscortOff(id) and questMeta(id)
     if m and m.lc and st.open[id] then
       groups[id] = groupsOf(id, m, st.open[id])
-      for _, g in ipairs(groups[id]) do pending[#pending + 1] = g end
+      -- (a run that waits for a group is nothing to stay near for)
+      if not parked(id, m, st) then for _, g in ipairs(groups[id]) do pending[#pending + 1] = g end end
     end
   end
   -- turn-ins and objectives for quests in the (simulated) log
   for id, stage in ordered(st.log) do
     -- left out by your settings: no objectives (a finished one can still be handed in)
-    local m = not Q.char.skipped[id] and not failed(id) and not (stage ~= "ready" and P.Excluded(id))
+    local m = not Q.char.skipped[id] and not failed(id) and not ((stage ~= "ready" or Q.ClassPick and Q.ClassPick.Never(id)) and P.Excluded(id))
       and not (P.dset and not P.dset[id] and not focusQ(id) and (stage ~= "ready" or P.focusOnly))   -- dungeon mode: other quests only get handed in
       and not (stage ~= "ready" and P.ZoneOff(id))                 -- zones you turned off: hand-ins only
       and not (stage ~= "ready" and P.EscortOff(id))               -- escorts turned off: hand-ins only
@@ -2057,7 +2126,9 @@ local function bestAction(st, cands)
         -- (secrets mode: only the secret's own steps - no other hand-ins, even on the way; user 2026-12-13)
         offTrack = xmodeOn() or not (pe and st.pos and pe.i == st.pos.i and D.Dist(st.pos, pe) <= 250)
       end
-      if stage == "ready" and offTrack then
+      if stage == "ready" and sendsOn(id, m) and not (D.Dist(st.pos, D.Nearest(st.pos, m.enders)) <= P.BY_THE_WAY) then
+        -- (it only sent you on: handed in when the route gets there anyway)
+      elseif stage == "ready" and offTrack then
         -- (finished, its hand-in off the dungeon's way: nothing to do for it now. It used to fall through
         -- to "objectives with no known place" and fill the route with "Do <quest>" steps that never ended)
       elseif stage == "ready" then
@@ -2140,7 +2211,7 @@ local function bestAction(st, cands)
         offer({ type = "complete", id = id, point = wp, bundle = { id }, parts = { { id = id, lines = {} } }, t = t,
           unknown = true }, v * 0.05 / (t + 300))
       elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
-          or P.Unguided() or leaderQ(id) or focusQ(id))
+          or P.Unguided() or leaderQ(id) or focusQ(id) or Q.ClassPick and Q.ClassPick.Pulled(id))
         and not (P.dset and not P.dset[id] and not focusQ(id)) then               -- dungeon mode: only its quests (and your focus)
         local open = st.open[id]
         local totalT = linesTime(id, m, (function() local l = {} for li in pairs(open) do l[#l + 1] = li end return l end)(), open, lv)
@@ -2184,7 +2255,7 @@ local function bestAction(st, cands)
           offer({ type = "complete", id = id, point = target, bundle = bundle, parts = parts, t = t, back = back,
             together = together, inArea = here,
             partial = #g.lines < (function() local n = 0 for _ in pairs(open) do n = n + 1 end return n end)() },
-            value / (t + back + tail) * (here and 3 or 1) * ((P.dset and m.dungeon and dPending > 0) and 1e-6 or 1)
+            value / (t + back + tail) * (here and 3 or 1) * (parked(id, m, st) and 1e-5 or 1) * ((P.dset and m.dungeon and dPending > 0) and 1e-6 or 1)
               * ((P.dset and P.dset[id] and not m.dungeon and sameZone(st.pos, target)) and 1.6 or 1))
         end
       end
@@ -2232,7 +2303,10 @@ local function bestAction(st, cands)
       if t * speed(lv) < 200 then score = score * 1.6 end   -- right on the way: pick it up
       if Q.prefs.order == "zone" and t < 120 then score = score * 1.5 end
       if inHere then score = score * 50 end
-      offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, near = t * speed(lv) < 200, overlap = overlap, back = back }, score)
+      -- (picked up on the way: no trip to another zone for a dungeon's quest. One that only sends you on: when you pass its giver)
+      if not P.dset and (m.dungeon or m.info.dungeon) and not picked(id) and P.AreaOf(p) ~= P.AreaOf(st.pos) and t * speed(lv) > P.BY_THE_WAY then score = score * 0.03 end
+      local pass = sendsOn(id, m) and not (p and st.pos and D.Dist(st.pos, p) <= P.BY_THE_WAY)
+      if not pass then offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, near = t * speed(lv) < 200, overlap = overlap, back = back }, score) end
     end
   end
   -- flight paths of your faction you don't have yet, close by: worth the few seconds
@@ -2316,7 +2390,7 @@ local function bestAction(st, cands)
     local most, top = 0, 0
     for _, w in ipairs(waits) do
       if zone and w[4] == zone then
-        w[5] = w[2] * P.LOWER ^ math.min(P.LOWEST, (w[3] or low or 0) - (low or 0))
+        w[5] = lowFirst and w[2] * P.LOWER ^ math.min(P.LOWEST, (w[3] or low or 0) - (low or 0)) or w[2]
         if not w[6] then most, top = math.max(most, w[2]), math.max(top, w[5]) end
       end
     end
@@ -3392,6 +3466,17 @@ function P:Build()
     end
     if #pins > 0 then dropPins() end
   end
+  -- (one that only sends you on, and the route doesn't get there: not taken at all)
+  do
+    local ends, out = {}, {}
+    for _, s in ipairs(steps) do if s.type == "turnin" then for _, id in ipairs(s.quests or {}) do ends[id] = true end end end
+    for _, s in ipairs(steps) do
+      local id = s.type == "accept" and s.quests and #s.quests == 1 and s.quests[1]
+      local m = id and questMeta(id)
+      if not (m and sendsOn(id, m) and not ends[id]) then out[#out + 1] = s end
+    end
+    if #out < #steps then steps = out end
+  end
   if Q.Library then Q.Library.Mark(steps) end
   steps = P.FoldRuns(steps)
   -- (Dire Maul's library: by the north door, its key first - Library.lua)
@@ -3663,7 +3748,21 @@ Q:On("BAG_UPDATE_DELAYED", function()
   if changed then P:Replan(0.5) end
 end)
 Q:On("QC_READY", function() P.bagSet = scanBags() end)
+-- (you joined or left a group: a dungeon's run moves up, or back to the end)
+local grouped
+Q:On("GROUP_ROSTER_UPDATE", function()
+  local now = IsInGroup and IsInGroup() and true or false
+  if grouped ~= nil and now ~= grouped and Q.ready and Q.prefs and P.steps then P:Replan(1) end
+  grouped = now
+end)
+Q:On("QC_READY", function() grouped = IsInGroup and IsInGroup() and true or false end)
+-- (a setting of the route changed: the step you're on was picked by the old ones, nothing holds on to it. Turned there and back it's the same route again)
+local lastSet
 Q:On("QC_PREFS_CHANGED", function()
+  local set = {}
+  for i, k in ipairs(Q.Modes and Q.Modes.KEYS or {}) do set[i] = tostring(Q.prefs[k]) end
+  set = table.concat(set, " ") .. tostring(Q.prefs.flights) .. tostring(Q.prefs.hearth)
+  if set ~= lastSet then lastSet = set; P.stickKey = nil end
   P:Reset()
   if QS.pool then QS:BuildPool() end
   P:BuildAsync()

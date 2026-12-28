@@ -1438,7 +1438,7 @@ Elites for one or two
 Elite quests near your level that you can do alone or with one friend.
 Elite quests that need a full group. You find the group.
 Picked up on the way and kept in your log until you go there with a group.
-Quests for your class: new spells, pets, stances and class items.
+Quests for your class: new spells, pets, stances and class items. When one opens, a card shows what it gives and asks when you want to do it.
 Quests that raise a profession or teach you a recipe.
 Cooking quests
 Quests for recipes and food. Left out, one still comes along when a gear or dungeon chain needs it.
@@ -1494,3 +1494,13 @@ The slowest quests come on your route too, not only those that pay for the time.
 Yes, all of them
 The slowest too
 On your route from now on
+Do it now
+Leave what you're doing. The route goes there first.
+After this quest
+First you finish: %s
+When I'm near
+It joins the route when you come by anyway.
+Skip this one
+It will not appear in your route again.
+Yes, skip it
+Go back

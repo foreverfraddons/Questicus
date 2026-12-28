@@ -40,6 +40,8 @@ function CL:QuestReason(id, inRoute)
   local info = QS:Info(id)
   if e.failed then return L["failed - abandon it and take it again"], false end
   if Q.char.skipped[id] then return L["you removed it from the route"], true end
+  -- (a class quest you skipped for the route and took by hand: yours to do)
+  if Q.ClassPick and Q.ClassPick.Never(id) then return end
   local ex = P.Excluded and not e.complete and P.Excluded(id)
   if ex then return ex, true end
   if P.OptedOut and P.OptedOut(id) and P.Kind(id) then

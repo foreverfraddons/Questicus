@@ -8,6 +8,8 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it.",
+      "Settings of your route: a kind of quest you take along, such as dungeon, grey or repeatable quests, no longer pushes ordinary quests off the route, and is no longer left out itself. A dungeon waits until the end of the route unless you're in a group.",
       "Following your party leader: no more \"Help\" step for a quest you do yourself on the way. They're only there for quests you can't do.",
       "New undead, orcs, trolls and tauren were led out of their starting area after a quest or two. Quests like Cutting Teeth, The Mindless Ones and Sting of the Scorpid counted as not available. They're on the route again, and what a quest giver offers you always counts as available.",
       "Some bosses' round pictures were squeezed together.",
@@ -16,6 +18,7 @@ Q.Changelog = {
       "There are two modes now: Guide me and My quests. Fast, Steady and Everything are gone, they kept changing your settings underneath you. Your route keeps its settings, only the counts for experience and gold are gone too, and modes you had changed or made yourself are profiles now.",
     },
     added = {
+      "When a quest for your class opens, a card tells you, with everything it gives. You choose: do it now, do it after the quest you're on, take it along when you're near anyway, or skip it for good.",
       "Your guide: one page with every setting of your route. What is on your route and what you leave out are tiles you click, and pointing at one tells you what it does. Beside them the order of your quests, the quest levels and your next steps, which change as you click.",
       "Profiles: your settings under a name (your character's name at first). Several characters can share one, another one is a click away, and Share makes a text of it that a friend can import. The look comes along if they want it; your spec, professions and goals stay out of it.",
       "Lowest level first: a new order for your route. Green quests come before yellow and orange ones, so none turns grey and gets left behind. The other two orders are Most efficient and Zone by zone. The new order finishes the zone you're in before it moves on.",

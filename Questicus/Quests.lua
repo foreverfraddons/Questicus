@@ -441,7 +441,8 @@ function QS:Info(id)
       if CLASS_SORT[sort] ~= p.class or (not pr.classQuests and not listed and not fin) then return end
       info.class = true
     elseif PROF_SORT[sort] then
-      if not pr.profQuests and not fin then return end
+      -- (cooking has its own tile, Planner's OptedOut asks it: with "Profession quests" left out no cooking quest ever came, whatever its tile said)
+      if sort ~= -304 and not pr.profQuests and not fin then return end
       info.prof = true
     elseif SEASONAL_SORT[sort] and not (Q.Events and Q.Events.Of(id)) then
       if not pr.seasonal and not fin then return end
@@ -457,7 +458,7 @@ function QS:Info(id)
   -- holiday / world event quests (Events.lua): kept out of the normal route, event mode routes them
   local ev = Q.Events and Q.Events.Of(id)
   if ev then info.event = ev; info.seasonal = true end
-  if x[14] and not pr.profQuests and not fin then return end                   -- needs a profession skill
+  if x[14] and not pr.profQuests and not fin and (type(x[14]) == "table" and x[14][1] or x[14]) ~= 185 then return end      -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) and not fin then return end
   if x[13] and x[13] % 2 == 1 and not listed and QS.Opens(id) then info.opens = QS.Opens(id)

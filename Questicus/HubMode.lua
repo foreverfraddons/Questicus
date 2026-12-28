@@ -29,13 +29,15 @@ local ROUTE = {
     function(p, v) p.style = v and "balanced" or "speed" end),
   tile("snail", "The slowest quests", "Every quest, also those that take far more time than they give.", function(p) return p.style == "complete" end,
     function(p, v) p.style = v and "complete" or "balanced" end),
-  plain("gray", "Grey quests", "Quests far below your level. They give almost no experience, but you see every story.", "gray", false),
+  -- (and "Down to this many below me" the other way round: the two never say the opposite of each other)
+  tile("gray", "Grey quests", "Quests far below your level. They give almost no experience, but you see every story.", function(p) return p.gray == true end,
+    function(p, v) p.gray = v; if v then p.levelBelow = 0 end end),
   tile("two", "Elites for one or two", "Elite quests near your level that you can do alone or with one friend.", function(p) return p.elite == "some" or p.elite == "group" end,
     function(p, v) p.elite = v and "some" or "solo" end, function() Q.char.groupNow = nil end),
   tile("group", "Group quests", "Elite quests that need a full group. You find the group.", function(p) return p.elite == "group" end,
     function(p, v) p.elite = v and "group" or "some" end, function() Q.char.groupNow = nil end),
   plain("gate", "Dungeon quests", "Picked up on the way and kept in your log until you go there with a group.", "dungeons", false),
-  plain("star", "Class quests", "Quests for your class: new spells, pets, stances and class items.", "classQuests", true),
+  plain("star", "Class quests", "Quests for your class: new spells, pets, stances and class items. When one opens, a card shows what it gives and asks when you want to do it.", "classQuests", true),
   plain("hammer", "Profession quests", "Quests that raise a profession or teach you a recipe.", "profQuests", false),
   plain("pot", "Cooking quests", "Quests for recipes and food. Left out, one still comes along when a gear or dungeon chain needs it.", "cooking", true),
   plain("walk", "Escort quests", "You walk somebody to safety. You are asked before one begins.", "escort", true),
@@ -45,8 +47,11 @@ local ROUTE = {
   plain("swords", "PvP quests", "Battleground quests and quests that lead you into contested ground.", "pvp", false),
   tile("sign", "Quests to a new place", "The ones that only send you to the next town. Taken when your route goes there anyway.", function(p) return p.breadcrumbs ~= "skip" end,
     function(p, v) p.breadcrumbs = v and (p.style == "complete" and "all" or "useful") or "skip" end),
-  plain("isle", "WoW Forever zones", "The new zones like Zephras Isle, Riverglades and Hyjal, and their quests.", "forever", true),
-  plain("map", "Classic zones", "The zones and quests that were always there.", "legacy", true),
+  -- (one of the two is always on: without both there is no zone left to quest in)
+  tile("isle", "WoW Forever zones", "The new zones like Zephras Isle, Riverglades and Hyjal, and their quests.", function(p) return p.forever ~= false end,
+    function(p, v) p.forever = v; if not v then p.legacy = true end end),
+  tile("map", "Classic zones", "The zones and quests that were always there.", function(p) return p.legacy ~= false end,
+    function(p, v) p.legacy = v; if not v then p.forever = true end end),
   tile("shield", "Gear upgrades", "Quests with something better than you wear count for more.", function(p) return p.gear ~= "off" end,
     function(p, v) p.gear = v and "onway" or "off" end),
   tile("bend", "Detours for upgrades", "A better piece is worth an extra walk, to a quest or to a vendor.", function(p) return p.gear == nil or p.gear == "route" end,
@@ -201,7 +206,7 @@ local function side(c, x, y, w)
   c:Text(x, y + 22, w, L["Up to this many above me"], 11, "dim")
   y = chips(c, x, y + 38, w, UP, function() return Q.prefs.levelRange or 2 end, function(v) MO.Set("levelRange", v) end, function(v) return "+" .. v end)
   c:Text(x, y + 2, w, L["Down to this many below me"], 11, "dim")
-  y = chips(c, x, y + 18, w, DOWN, function() return Q.prefs.levelBelow or 0 end, function(v) MO.Set("levelBelow", v) end, function(v) return v == 0 and L["Any XP"] or "-" .. v end)
+  y = chips(c, x, y + 18, w, DOWN, function() return Q.prefs.levelBelow or 0 end, function(v) if v > 0 then Q.prefs.gray = false end MO.Set("levelBelow", v) end, function(v) return v == 0 and L["Any XP"] or "-" .. v end)
   y = y + 8
   -- what comes of it
   local steps = P.steps or {}

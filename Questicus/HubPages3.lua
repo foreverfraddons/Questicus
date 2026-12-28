@@ -405,11 +405,11 @@ local function counted(a)
 end
 -- what a chain teaches or gives (the last quest's first): { { icon, name, spell } or { item } ... }. Of two ways both sides'
 -- items are shown until you take one
-local function gives(a)
+local function gives(a, only)
   local out, seen = {}, {}
   local I = C_QuestInfoSystem
-  local ids = {}
-  for _, row in ipairs(a.rows) do for _, n in ipairs(row) do if n.id and not n.skipped and not n.lead then ids[#ids + 1] = n.id end end end
+  local ids = only or {}
+  for _, row in ipairs(a and a.rows or {}) do for _, n in ipairs(row) do if n.id and not n.skipped and not n.lead then ids[#ids + 1] = n.id end end end
   for i = #ids, 1, -1 do
     local id = ids[i]
     -- (a spell: only the game knows, and only once it has the quest loaded)
@@ -435,6 +435,8 @@ local function gives(a)
   end
   return out
 end
+-- (the same for a list of quests: ClassPick.lua's card)
+function HB.ClassGives(ids) return gives(nil, ids) end
 -- the XP (at your level) and copper of a whole chain. 3rd: some of the XP is an estimate; 4th: how many quests nobody knows
 -- the rewards of yet
 local function totals(a)

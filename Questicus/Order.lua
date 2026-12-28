@@ -98,7 +98,7 @@ local function fixed(x)
 end
 -- how early it has to be: your own pick (focus, "do this next"), the rest, "skip for now"
 local function rank(a)
-  local r = 1
+  local r = a.tier or 1                      -- (tier: a class quest you said yes to, and the one before it: ClassPick.lua)
   for _, id in ipairs(a.bundle or { a.id or (a.node and ("fp" .. a.node.id)) }) do
     if P.prefer[id] or (P.focusSet and P.focusSet[id]) then return 0 end
     if P.later[id] then r = 2 end
@@ -125,6 +125,7 @@ local function needs(acts)
       local y = acts[i]
       if y.rank ~= x.rank or (y.out ~= x.out and x.out) then n[i] = true end
       if a.type == "task" and y.a.type == "task" then n[i] = true end
+      if y.a.soon then n[i] = true end           -- ("When I'm near": taken as you pass, ClassPick.lua)
       if x.lvl and y.lvl and y.lvl <= x.lvl - 2 and y.map == x.map then n[i] = true end
     end
     if a.type == "complete" then

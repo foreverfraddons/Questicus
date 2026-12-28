@@ -118,6 +118,7 @@ Complete.lua
 Endgame.lua
 HubEnd.lua
 Habits.lua
+ClassPick.lua
 Layout.lua
 Ellesmere.lua
 Spoken.lua
