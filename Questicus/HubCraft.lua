@@ -1,4 +1,4 @@
--- "My crafting" on the Professions page (design CraftLists, user 2026-12-28: "Yes that, looks good"): your recipes and the ones you're missing on the
+-- "Workbench" on the Professions page (design CraftLists, user 2026-12-28: "Yes that, looks good"): your recipes and the ones you're missing on the
 -- left, the one you picked in the middle - what it takes, or how to get it -, your lists on the right. "All lists" on top, or one profession at a
 -- time. What it all takes and what a click makes is worked out in MyCraft.lua; nothing is bought without a question first.
 local Q = Questicus
@@ -16,7 +16,7 @@ function HB.CraftTabs(list)
   if #MC.Lines() == 0 then return list end
   local on = HB.CraftOn()
   list[#list + 1] = { L["Guide me"], function() Q.char.profMine = nil; HB.canvasTop(); HB.Refresh() end, not on, L["Your way to 300, step by step."] }
-  list[#list + 1] = { L["My crafting"], function() Q.char.profMine = true; HB.canvasTop(); HB.Refresh() end, on, L["You pick what to make, Questicus helps with the rest."] }
+  list[#list + 1] = { L["Workbench"], function() Q.char.profMine = true; HB.canvasTop(); HB.Refresh() end, on, L["You pick what to make, Questicus helps with the rest."] }
   return list
 end
 

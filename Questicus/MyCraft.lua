@@ -1,4 +1,4 @@
--- "My crafting": the Professions page the other way round - you pick what to make, Questicus helps (user 2026-12-27: "a normal crafting page that
+-- "Workbench": the Professions page the other way round - you pick what to make, Questicus helps (user 2026-12-27: "a normal crafting page that
 -- assists players in the same way but under their control not our guides"). One list per profession (2026-12-28: "Seperate lists for each one but you
 -- can build them all at once, and you can craft all lists or just one list"). Here: the lists, what they take, how each thing is got, what the next
 -- click makes. Drawn by HubCraft.lua.

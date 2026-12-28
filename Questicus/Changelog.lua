@@ -21,8 +21,8 @@ Q.Changelog = {
       "There are two modes now: Guide me and My quests. Fast, Steady and Everything are gone, they kept changing your settings underneath you. Your route keeps its settings, only the counts for experience and gold are gone too, and modes you had changed or made yourself are profiles now.",
     },
     added = {
-      "\"My crafting\" also lists every recipe you're missing, sorted by where it comes from. Click one to see how to get it, with a button that leads you there. Recipes that are quest rewards are known now too.",
-      "Professions has a new side, \"My crafting\": you pick what to make. Every profession keeps its own list, and you get and craft one list or all of them at once. Parts you make yourself come first, and what you own counts only once.",
+      "\"Workbench\" also lists every recipe you're missing, sorted by where it comes from. Click one to see how to get it, with a button that leads you there. Recipes that are quest rewards are known now too.",
+      "Professions has a new side, \"Workbench\": you pick what to make. Every profession keeps its own list, and you get and craft one list or all of them at once. Parts you make yourself come first, and what you own counts only once.",
       "When a quest for your class opens, a card tells you, with everything it gives. You choose: do it now, do it after the quest you're on, take it along when you're near anyway, or skip it for good.",
       "Your guide: one page with every setting of your route. What is on your route and what you leave out are tiles you click, and pointing at one tells you what it does. Beside them the order of your quests, the quest levels and your next steps, which change as you click.",
       "Profiles: your settings under a name (your character's name at first). Several characters can share one, another one is a click away, and Share makes a text of it that a friend can import. The look comes along if they want it; your spec, professions and goals stay out of it.",

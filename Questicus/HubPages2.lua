@@ -450,7 +450,7 @@ HB.Page({ key = "prof", title = "Professions", icon = ICONS .. "Trade_BlackSmith
   if not PG.line then local mine = PG.Mine(); PG.line = mine[1] and mine[1][1] or 197 end
   PG.Forget()
 end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
-  -- ("My crafting": HubCraft.lua)
+  -- ("Workbench": HubCraft.lua)
   if HB.CraftOn() then return HB.CraftDraw(c, w, _, s0, lw, top, pw, r0, rw) end
   local st = HB.St("prof")
   local mine, have = PG.Mine()

@@ -1377,7 +1377,7 @@ function PG.Next()
 end
 -- (own: the window with everything in one list, also when the big window has the guides)
 function PG.Show(which, own, guide)
-  -- (guide: the way to 300 is what was asked for, not "My crafting")
+  -- (guide: the way to 300 is what was asked for, not "Workbench")
   if guide and Q.char then Q.char.profMine = nil end
   if which then PG.line = which end
   if not own and Q.Hub and Q.Hub.Take("prof", which) then return end
