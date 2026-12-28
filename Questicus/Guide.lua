@@ -1533,7 +1533,7 @@ local function build()
     -- (no room for the name: its first letters)
     local tw = frame.title:GetStringWidth()
     tw = type(tw) == "number" and not Q.Secret(tw) and tw > 0 and tw or 75
-    local w = frame.sizing == true and frame:GetWidth() or Q.db.guide.w or WIDTH
+    local w = frame.sizing == true and frame:GetWidth() or GD.Width()
     local mw = frame.menu and frame.menu:GetWidth() or 50
     -- (Refresh comes by all the time: nothing up here is touched while it stays the same, and the two buttons stand on the bar itself, never on
     -- the name's text - "buttons in route planner title bar keep vanishing when interacting with other parts of the addon", 2026-12-26)
@@ -1827,8 +1827,7 @@ local function build()
 
   -- resize from the bottom-right corner; right-click the grip to go back to the automatic size
   frame:SetResizable(true)
-  if frame.SetResizeBounds then frame:SetResizeBounds(260, 140, 800, 1000)
-  elseif frame.SetMinResize then frame:SetMinResize(260, 140); frame:SetMaxResize(800, 1000) end
+  GD.Bounds(140)
   local grip = CreateFrame("Button", nil, frame)
   grip:SetSize(16, 16)
   grip:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -1933,6 +1932,7 @@ local function build()
     GameTooltip:Hide()
     if Q.Gather then Q.Gather.ShowFilter() end
   end)
+  GD.rowReady = true                    -- (the bottom row is there: GD.MinWidth)
   frame.gather:Hide()
   frame.more = T.Button(frame, L["More"], 50, 18)
   frame.more:SetPoint("RIGHT", frame.mylog, "LEFT", -4, 0)
@@ -2559,6 +2559,7 @@ function GD:Refresh()
   GD.Snug(frame.list, 56); GD.Snug(frame.more, 40)
   -- the bottom row (Options, Hide list, Pause, Nodes, More): More only with a route to show more of and room for it -
   -- a narrow window would push it past the left edge
+  if frame.sizing ~= true and (frame:GetWidth() or 0) < GD.Width() then frame:SetWidth(GD.Width()) end
   local fw = frame:GetWidth() or WIDTH
   -- (what the row takes: margins 10 + 20, Options, Hide list, Pause - then Nodes when it fits, then More with
   -- some room to spare, as before: 300 at the usual widths)
@@ -2634,13 +2635,33 @@ function GD:Refresh()
   Q:Send("QC_TARGET_CHANGED")
 end
 
+-- never smaller than what it shows needs (user 2026-12-28: "Make the minimum size allowed ... like this so all buttons can be displayed
+-- properly"): the whole row at the bottom beside each other, in every language, and three lines of the list
+function GD.MinWidth()
+  if not (frame and GD.rowReady) then return WIDTH end
+  local sum = 10 + 20 + (frame.opt:GetWidth() or 64)
+  for _, b in ipairs({ frame.list, frame.pause, frame.stop, frame.mylog }) do sum = sum + 4 + (b:GetWidth() or 60) end
+  if Q.Gather and Q.Gather.On() and Q.Gather.Can() then sum = sum + 4 + (frame.gather:GetWidth() or 18) end
+  if type(sum) ~= "number" or Q.Secret(sum) then return WIDTH end
+  return math.max(WIDTH, math.min(560, math.ceil(sum)))
+end
+function GD.Width() return math.max(Q.db.guide.w or WIDTH, GD.MinWidth()) end
+local minH = 140
+function GD.Bounds(h)
+  if not frame then return end
+  minH = h and math.floor(math.max(140, math.min(900, h))) or minH
+  local w = GD.MinWidth()
+  if frame.SetResizeBounds then frame:SetResizeBounds(w, minH, 800, 1000)
+  elseif frame.SetMinResize then frame:SetMinResize(w, minH); frame:SetMaxResize(800, 1000) end
+end
 -- window size: automatic (fits the current step + the next few) unless resized by hand
 function GD:Layout()
   if not frame or Q.RunWindow and Q.RunWindow.shown then return end
   local g = Q.db.guide
   if GD.menuH then
+    GD.Bounds(140)
     if frame.sizing ~= true then
-      frame:SetWidth(g.w or WIDTH)
+      frame:SetWidth(GD.Width())
       frame:SetHeight(34 + barH() + GD.menuH + 30)
     end
     return
@@ -2648,12 +2669,14 @@ function GD:Layout()
   local shown = GD.shownRows or 0
   local fixed = (GD.top or 34) + (cur:GetHeight() or 60) + 8 + 30
   frame.next:SetHeight(math.max(1, shown * 20))
+  local least = noList() and fixed or fixed + 12 + math.min(shown, 3) * 20
+  GD.Bounds(least)
   if frame.sizing ~= true then
-    frame:SetWidth(g.w or WIDTH)
+    frame:SetWidth(GD.Width())
     if noList() then
       frame:SetHeight(fixed)
     elseif g.h then
-      frame:SetHeight(math.max(g.h, fixed + 12 + math.min(shown, 1) * 20))
+      frame:SetHeight(math.max(g.h, least))
     else
       frame:SetHeight(fixed + shown * 20)
     end

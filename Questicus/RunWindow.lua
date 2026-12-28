@@ -991,7 +991,7 @@ function RW.Draw()
       for _, k in ipairs(PARTS) do if frame[k] then frame[k]:Show() end end
       glass(frame, false)
       if frame.grip then frame.grip:SetFrameLevel((frame:GetFrameLevel() or 1) + 10) end
-      if frame.SetResizeBounds then frame:SetResizeBounds(260, 140, 800, 1000) end
+      Q.Guide.Bounds()
       if Q.Hub then Q.Hub.Rail() end
     end
     return false

@@ -4031,5 +4031,5 @@ QuesticusLocales.zhTW = {
   ["Makes gold"] = "能賺錢",
   ["Missing"] = "缺少",
   ["Default"] = "預設",
-  ["Let Ellesmere control Questicus"] = "讓 Ellesmere 控製 Questicus",
+  ["Let Ellesmere control Questicus"] = "讓 Ellesmere 控制 Questicus",
 }
