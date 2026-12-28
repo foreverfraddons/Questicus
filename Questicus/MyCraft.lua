@@ -336,18 +336,19 @@ local function ours(item, left)
   if left >= n + other then return n, left - n end
   return max(0, left - other), min(left, other)
 end
-local off = {}                         -- { [item] = so many of our share were ticked off }
+local off = {}                         -- { [item] = so many of our share were ticked off, not trimmed or taken away }
 -- the list changed (bought, taken off, somebody else's put on it): our share as it is now, before anybody adds to it. Trims nothing
 function MC.Seen()
   if not (Q.char and D.db) then return end
-  local back = PG.WatchBought()
+  local back, up = PG.WatchBought()
   store()
+  for item in pairs(off) do if Q.Hub.OnList(item) == nil then off[item] = nil end end
   local items = {}
   for item in pairs(Q.char.craftAh) do items[#items + 1] = item end
   for _, item in ipairs(items) do
     local a = Q.char.craftAh[item]
     local n, other = ours(item, type(item) == "number" and Q.Hub.OnList(item) or 0)
-    if type(a) == "table" and type(a[1]) == "number" and a[1] > n then off[item] = (off[item] or 0) + a[1] - n end
+    if type(a) == "table" and type(a[1]) == "number" and a[1] > n and up and up[item] then off[item] = (off[item] or 0) + a[1] - n end
     Q.char.craftAh[item] = n > 0 and { n, other } or nil
   end
   -- (a tick taken back: what it took off our share is ours again)

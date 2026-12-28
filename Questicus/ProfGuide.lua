@@ -1127,7 +1127,8 @@ local function mailBook()
   if type(m) ~= "table" or type(m.got) ~= "table" or type(m.wait) ~= "table" then m = { got = {}, wait = {}, new = true }; Q.char.ahMail = m end
   return m
 end
--- (the list changed: what was bought just now. Returns what was taken back: { [item] = n }, or nil)
+-- (the list changed: what was bought just now. Returns what was taken back: { [item] = n }, or nil; and what was
+-- bought or ticked off: { [item] = true })
 local entryN = {}                      -- { [item] = so many entries of it at the last look }
 function PG.WatchBought()
   local E = _G.EyeKneed
@@ -1143,9 +1144,10 @@ function PG.WatchBought()
       if got > 0 then now[it] = (now[it] or 0) + got end
     end
   end
-  local back
+  local back, up = nil, {}
   for it, k in pairs(there) do
     local d = (now[it] or 0) - (tonumber(m.got[it]) or 0)
+    if d > 0 then up[it] = true end
     if d > 0 and not m.new then
       m.wait[it], m.last[it] = (tonumber(m.wait[it]) or 0) + d, d
     elseif d < 0 and (entryN[it] or k) <= k then
@@ -1158,7 +1160,7 @@ function PG.WatchBought()
     end
   end
   m.got, m.new, entryN = now, nil, there
-  return back
+  return back, up
 end
 function PG.InMail(item)
   if not Q.char then return nil end
