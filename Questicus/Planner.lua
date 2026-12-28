@@ -1217,7 +1217,8 @@ local function parked(id, m, st)
 end
 -- "Quests to a new place": one that only sends you on is taken when you pass its giver, and never leads you anywhere itself. Not in your log yet
 local function sendsOn(id, m)
-  return m.info.breadcrumbFor and #(m.lines or {}) == 0 and Q.prefs.breadcrumbs ~= "all" and not QS.log[id] and not picked(id) or false
+  return m.info.breadcrumbFor and #(m.lines or {}) == 0 and Q.prefs.breadcrumbs ~= "all" and not QS.log[id] and not picked(id)
+    and not (Q.ClassPick and Q.ClassPick.Before(id)) or false          -- (a class quest waits for this one: it is finished)
 end
 P.BY_THE_WAY = 400
 
