@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Ticking something off EyeKneed's shopping list by hand and taking the tick back no longer counts as bought: the \"look in your mailbox first\" note shows the right number, and the Workbench still knows which entries are its own.",
+    },
+  },
   { v = "0.9.058",
     fixed = {
       "\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it.",

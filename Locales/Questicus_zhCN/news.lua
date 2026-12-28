@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Ticking something off EyeKneed's shopping list by hand and taking the tick back no longer counts as bought: the \"look in your mailbox first\" note shows the right number, and the Workbench still knows which entries are its own."] = "手动勾选 EyeKneed 购物清单上的物品再取消，不再算作已购买：邮箱提示会显示正确的数量，工作台也仍然知道哪些条目是自己的。"
 t["\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it."] = "“逐个区域”会做完路线到达的每个区域，不只是你所在的区域。“烹饪任务”不再需要开启专业任务。只是把你送往新地点的任务会在路过时接取，路线不再为它绕路。"
 t["Settings of your route: a kind of quest you take along, such as dungeon, grey or repeatable quests, no longer pushes ordinary quests off the route, and is no longer left out itself. A dungeon waits until the end of the route unless you're in a group."] = "路线设置：你加入的任务类型（如地下城、灰色或可重复任务）不再把普通任务挤出路线，自己也不会再被漏掉。不在队伍里时，地下城会排到路线最后。"
 t["Following your party leader: no more \"Help\" step for a quest you do yourself on the way. They're only there for quests you can't do."] = "跟随队长：对于你自己途中会完成的任务，不再出现帮助步骤。只有你无法做的任务才会有。"

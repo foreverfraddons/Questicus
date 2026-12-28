@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Ticking something off EyeKneed's shopping list by hand and taking the tick back no longer counts as bought: the \"look in your mailbox first\" note shows the right number, and the Workbench still knows which entries are its own."] = "EyeKneed 구매 목록에서 직접 체크했다가 해제해도 더는 구매한 것으로 세지 않습니다. 우편함 안내에 올바른 개수가 나오고, 작업대는 자기 항목을 계속 알아봅니다."
 t["\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it."] = "\"지역별로\"는 지금 있는 지역뿐 아니라 경로가 닿는 모든 지역을 끝냅니다. \"요리 퀘스트\"는 전문 기술 퀘스트 없이도 작동합니다. 새 장소로 보내기만 하는 퀘스트는 지나갈 때 받고, 경로가 그 때문에 돌아가지 않습니다."
 t["Settings of your route: a kind of quest you take along, such as dungeon, grey or repeatable quests, no longer pushes ordinary quests off the route, and is no longer left out itself. A dungeon waits until the end of the route unless you're in a group."] = "경로 설정: 던전, 회색, 반복 퀘스트처럼 추가한 종류가 더 이상 일반 퀘스트를 경로에서 밀어내지 않고, 스스로 빠지지도 않습니다. 파티에 있지 않으면 던전은 경로의 마지막에 옵니다."
 t["Following your party leader: no more \"Help\" step for a quest you do yourself on the way. They're only there for quests you can't do."] = "파티장 따라가기: 가는 길에 직접 하는 퀘스트에는 더 이상 돕기 단계가 나오지 않습니다. 할 수 없는 퀘스트에만 나옵니다."

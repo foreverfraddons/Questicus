@@ -336,16 +336,29 @@ local function ours(item, left)
   if left >= n + other then return n, left - n end
   return max(0, left - other), min(left, other)
 end
+local off = {}                         -- { [item] = so many of our share were ticked off }
 -- the list changed (bought, taken off, somebody else's put on it): our share as it is now, before anybody adds to it. Trims nothing
 function MC.Seen()
   if not (Q.char and D.db) then return end
-  PG.WatchBought()
+  local back = PG.WatchBought()
   store()
   local items = {}
   for item in pairs(Q.char.craftAh) do items[#items + 1] = item end
   for _, item in ipairs(items) do
+    local a = Q.char.craftAh[item]
     local n, other = ours(item, type(item) == "number" and Q.Hub.OnList(item) or 0)
+    if type(a) == "table" and type(a[1]) == "number" and a[1] > n then off[item] = (off[item] or 0) + a[1] - n end
     Q.char.craftAh[item] = n > 0 and { n, other } or nil
+  end
+  -- (a tick taken back: what it took off our share is ours again)
+  for item, k in pairs(back or {}) do
+    local x = min(k, off[item] or 0)
+    off[item] = nil
+    if x > 0 then
+      local a, left = Q.char.craftAh[item], Q.Hub.OnList(item) or 0
+      local n = min(left, (a and a[1] or 0) + x)
+      Q.char.craftAh[item] = n > 0 and { n, left - n } or nil
+    end
   end
 end
 Q:On("QC_READY", function()
@@ -397,7 +410,7 @@ function MC.Get(lines, only)
       elseif o.way == "ah" and not bad then 
         MC.Seen()
         local n, other = ours(o.item, o.on)
-        if list(o.item, o.on + o.n) then ah = ah + 1; Q.char.craftAh[o.item] = { n + o.n, other } end
+        if list(o.item, o.on + o.n) then ah = ah + 1; Q.char.craftAh[o.item], off[o.item] = { n + o.n, other }, nil end
       elseif o.way == "farm" and farm then for _, e in ipairs(PG.FarmFor(o.item, o.n, o.line) or {}) do if PG.Farm(e[1], e[2]) then far = far + 1 end end end
     end
     if ah > 0 and Q.Hub.ShowList then Q.Hub.ShowList(before) end
@@ -432,6 +445,8 @@ function MC.Sync()
   for _, e in ipairs(BT.List()) do if e.keys.craft then trip[#trip + 1] = e.item end end
   for _, item in ipairs(trip) do BT.Trim(item, "craft", need(item, "vendor")) end
   MC.Seen()
+  -- (ticked off, and no longer needed: if the tick is taken back it is the player's own)
+  for item, k in pairs(off) do local n = min(k, need(item, "ah")); off[item] = n > 0 and n or nil end
   local ah = {}
   for item, a in pairs(Q.char.craftAh) do ah[item] = a end
   for item, a in pairs(ah) do

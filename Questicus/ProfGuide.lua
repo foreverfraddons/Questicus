@@ -1127,22 +1127,38 @@ local function mailBook()
   if type(m) ~= "table" or type(m.got) ~= "table" or type(m.wait) ~= "table" then m = { got = {}, wait = {}, new = true }; Q.char.ahMail = m end
   return m
 end
--- (the list changed: what was bought just now)
+-- (the list changed: what was bought just now. Returns what was taken back: { [item] = n }, or nil)
+local entryN = {}                      -- { [item] = so many entries of it at the last look }
 function PG.WatchBought()
   local E = _G.EyeKneed
   if not Q.char or not (type(E) == "table" and type(E.Shop) == "table" and E.Shop.List) then return end
   local ok, l = pcall(E.Shop.List)
   if not ok or type(l) ~= "table" then return end
-  local m, now = mailBook(), {}
+  local m, now, there = mailBook(), {}, {}
+  if type(m.last) ~= "table" then m.last = {} end
   for _, e in ipairs(l) do
     local it, got = type(e) == "table" and e.item, type(e) == "table" and tonumber(e.got) or 0
-    if type(it) == "number" and got > 0 then now[it] = (now[it] or 0) + got end
+    if type(it) == "number" then
+      there[it] = (there[it] or 0) + 1
+      if got > 0 then now[it] = (now[it] or 0) + got end
+    end
   end
-  for it, n in pairs(now) do
-    local d = n - (tonumber(m.got[it]) or 0)
-    if d > 0 and not m.new then m.wait[it] = (tonumber(m.wait[it]) or 0) + d end
+  local back
+  for it, k in pairs(there) do
+    local d = (now[it] or 0) - (tonumber(m.got[it]) or 0)
+    if d > 0 and not m.new then
+      m.wait[it], m.last[it] = (tonumber(m.wait[it]) or 0) + d, d
+    elseif d < 0 and (entryN[it] or k) <= k then
+      -- (ticked off by hand and taken back - the entry is still there: that tick was no purchase. What was bought before it stays in the mail)
+      m.wait[it] = math.max(0, (tonumber(m.wait[it]) or 0) - math.min(-d, tonumber(m.last[it]) or -d))
+      if m.wait[it] == 0 then m.wait[it] = nil end
+      m.last[it] = nil
+      back = back or {}
+      back[it] = -d
+    end
   end
-  m.got, m.new = now, nil
+  m.got, m.new, entryN = now, nil, there
+  return back
 end
 function PG.InMail(item)
   if not Q.char then return nil end
