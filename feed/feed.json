@@ -1,5 +1,5 @@
 {
- "date": "2026-12-26",
+ "date": "2026-12-27",
  "blue": [
   {
    "id": "b1222",
@@ -407,6 +407,25 @@
     "Someone outside to reset, five times an hour at most"
    ],
    "risk": "Solo skips are what Blizzard has been closing."
+  },
+  {
+   "id": "earathi",
+   "date": "2026-12-19",
+   "title": "Arathi Highlands: elementals",
+   "kind": "unusual",
+   "state": "works",
+   "lv": 38,
+   "url": "https://www.icy-veins.com/wow-forever/news/this-low-level-gold-farm-can-be-easy-to-miss-in-arathi-highlands/",
+   "intro": "Four stone circles full of elementals, a farm for while you level. What they drop goes into crafting recipes and sells in the auction house.",
+   "steps": [
+    "Fire: Circle of West Binding (25, 30). Earth: Circle of Inner Binding (36, 58).",
+    "Air: Circle of Outer Binding (52, 50). Water: Circle of East Binding (66, 29).",
+    "Look up Elemental Fire, Earth, Air and Water in your auction house first, then go to the circle that pays best."
+   ],
+   "need": [
+    "About level 38, as the mobs start there"
+   ],
+   "risk": "A well-known spot: expect other players there."
   },
   {
    "id": "emara",
