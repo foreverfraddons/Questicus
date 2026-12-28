@@ -1482,7 +1482,7 @@ In a party whose leader uses Questicus you are asked to follow the same route.
 Most efficient
 The shortest way through everything on your route.
 Lowest level first
-Green quests before yellow and orange ones, so none turns grey and gets left behind.
+Green quests before yellow and orange ones, so none turns grey and gets left behind. It does the zone you're in, then goes on to the next one.
 Every quest of a zone before you move on.
 Guide me
 Questicus plans your route, by the profile you made.

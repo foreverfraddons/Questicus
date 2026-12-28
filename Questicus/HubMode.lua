@@ -74,7 +74,7 @@ local DOES = {
 }
 local ORDERS = {
   { "best", "Most efficient", "The shortest way through everything on your route." },
-  { "low", "Lowest level first", "Green quests before yellow and orange ones, so none turns grey and gets left behind." },
+  { "low", "Lowest level first", "Green quests before yellow and orange ones, so none turns grey and gets left behind. It does the zone you're in, then goes on to the next one." },
   { "zone", "Zone by zone", "Every quest of a zone before you move on." },
 }
 local UP = { 1, 2, 3, 4 }

@@ -1541,8 +1541,10 @@ local function withFocus(list, st)
 end
 
 -- "Lowest level first" (user 2026-12-27: "add an option to do quest lowest to highest so green quests don't get left"): of the quests there are to
--- take or to do, the lowest one first. Each level above it counts for a third, so one next door that is a level higher still comes before a trip
--- across the zone. What is taken where you stand, handed in or bought goes as always
+-- take or to do in the zone you're in, the lowest one first. Each level above it counts for a third, so one next door that is a level higher still
+-- comes before a trip across the zone. What is taken where you stand, handed in or bought goes as always. Never across the world for a low one
+-- (user 2026-12-27: "Low quests in the zone, does going across the world sound optimal and efficient to you?"): with the zone done the route goes on
+-- to the one that pays best, as in any other order, and there it's the lowest first again
 P.LOWER, P.LOWEST = 0.35, 12
 function P.LowFirst() return Q.prefs.order == "low" and not P.dset and not P.Syncing() and not P.Unguided() end
 local function levelOf(a)
@@ -1554,8 +1556,13 @@ local function levelOf(a)
   return low
 end
 P.LevelOf = levelOf
--- green for you: at least three levels lower
-local function green(id) local i = QS:Info(id); return i ~= nil and i.level <= (Q.player.level or 1) - 3 end
+-- green for you (at least three levels lower), given in the zone you're in
+local function green(id)
+  local i = QS:Info(id)
+  if not i or i.level > (Q.player.level or 1) - 3 or not P.areaFocus then return false end
+  for _, g in ipairs(questMeta(id).givers) do if P.AreaOf(g) == P.areaFocus then return true end end
+  return false
+end
 
 -- efficiency cut: without long quests only the better half of quests is worth a detour
 local function effCut(list, st)
@@ -1958,9 +1965,9 @@ local function bestAction(st, cands)
     if waits and (a.type == "complete" and not a.unknown or a.type == "accept" and not a.here and not a.near) then waits[#waits + 1] = { a, score } return end
     if a.id and Q.char.forced and Q.char.forced[a.id] then score = score * 6 end
     -- finish the zone you're in first (Order of your quests: "Zone by zone"; softer without it)
-    if P.zoneFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
-      local zm = P.MapOf(a.point)
-      if zm and zm ~= P.zoneFocus then score = score * (P.zoneHold or 0.12) end
+    if P.areaFocus and a.point and a.type ~= "fp" and a.type ~= "fly" then
+      local zm = P.AreaOf(a.point)
+      if zm and zm ~= P.areaFocus then score = score * (P.zoneHold or 0.12) end
     end
     -- the author's saved route: "this right after that"
     if st.lastKey and P.Hint and P.Hint(st.lastKey) == P.ActionKey(a) then score = score * 6 end
@@ -2293,11 +2300,32 @@ local function bestAction(st, cands)
     end
   end
   if waits then
-    local low
-    for _, w in ipairs(waits) do local l = levelOf(w[1]); w[3] = l; if l and (not low or l < low) then low = l end end
+    -- the zone it's about: yours as long as something waits there, then the one the route has got to
+    local at, zone, low = st.pos and P.AreaOf(st.pos), nil, nil
+    for _, w in ipairs(waits) do
+      w[4] = w[1].point and P.AreaOf(w[1].point)
+      if w[4] and (w[4] == P.areaFocus or w[4] == at and zone ~= P.areaFocus) then zone = w[4] end
+    end
+    -- ("Skip for now": the others aren't measured against that one)
+    local function off(a) for _, id in ipairs(a.bundle or { a.id }) do if P.later[id] then return true end end return false end
+    for _, w in ipairs(waits) do
+      w[6] = off(w[1])
+      if zone and w[4] == zone and not w[6] then w[3] = levelOf(w[1]); if w[3] and (not low or w[3] < low) then low = w[3] end end
+    end
+    -- (the one picked there counts as much as the best of the zone would: level only sorts the zone, it doesn't make another zone look better)
+    local most, top = 0, 0
+    for _, w in ipairs(waits) do
+      if zone and w[4] == zone then
+        w[5] = w[2] * P.LOWER ^ math.min(P.LOWEST, (w[3] or low or 0) - (low or 0))
+        if not w[6] then most, top = math.max(most, w[2]), math.max(top, w[5]) end
+      end
+    end
     local all = waits
     waits = nil
-    for _, w in ipairs(all) do offer(w[1], w[2] * P.LOWER ^ math.min(P.LOWEST, (w[3] or low or 0) - (low or 0))) end
+    for _, w in ipairs(all) do
+      if w[5] then offer(w[1], top > 0 and w[5] * most / top or w[5])
+      else offer(w[1], w[2] * (zone and zone ~= P.areaFocus and P.zoneHold or 1)) end
+    end
   end
   return best, second
 end
@@ -2638,6 +2666,28 @@ function P.MapOf(p)
   if not p then return end
   local m = D:MapPos(p)
   return m
+end
+-- the zone a place is in, for "the zone you're in first": by the real borders (ForeverDB) where they are known, as maps overlap near a border;
+-- in the water the shore next to it. A number (area), "m" and the map where there are no borders, nil when nobody knows. Kept on the place
+function P.AreaOf(p)
+  if not p then return end
+  if p._za ~= nil then return p._za or nil end
+  local z = p.i and p.x and p.y and D:ZoneAt(p.i, p.x, p.y)
+  if z == 0 then
+    for _, r in ipairs({ 100, 250, 450 }) do
+      for k = 0, 7 do
+        local n = D:ZoneAt(p.i, p.x + r * math.cos(k * math.pi / 4), p.y + r * math.sin(k * math.pi / 4))
+        if n and n ~= 0 then z = n break end
+      end
+      if z ~= 0 then break end
+    end
+    if z == 0 then z = nil end
+  elseif not z then
+    local m = P.MapOf(p)
+    z = m and "m" .. m or nil
+  end
+  p._za = z or false
+  return z
 end
 -- the zone a quest is picked up in (its first giver), else where its objectives are
 function P.QuestZone(id)
@@ -3080,12 +3130,13 @@ function P:Build()
   -- the zone to finish first
   -- ("Zone by zone" holds you there firmly; otherwise the zone you're in still comes first, more softly: its quests
   -- before you move on, as long as it has some worth doing - going back and forth between two zones helps nobody)
-  P.zoneFocus, P.zoneHold = nil, nil
-  local firm = Q.prefs.order == "zone"
+  P.zoneFocus, P.areaFocus, P.zoneHold = nil, nil, nil
+  local firm = Q.prefs.order == "zone" or Q.prefs.order == "low"
   if not Q.char.dmode and not Q.char.emode and not Q.char.xmode and not P.Unguided() and not P.Syncing() then
     local here = P.Here and P.Here()
     -- same lookup as the route's points, so they compare (the game's own map can be a sub-zone)
     P.zoneFocus = (here and P.MapOf(here)) or (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+    P.areaFocus = here and P.AreaOf(here)
     P.zoneHold = firm and 0.12 or 0.3
   end
   P.dset = nil

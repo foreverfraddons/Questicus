@@ -18,7 +18,7 @@ Q.Changelog = {
     added = {
       "Your guide: one page with every setting of your route. What is on your route and what you leave out are tiles you click, and pointing at one tells you what it does. Beside them the order of your quests, the quest levels and your next steps, which change as you click.",
       "Profiles: your settings under a name (your character's name at first). Several characters can share one, another one is a click away, and Share makes a text of it that a friend can import. The look comes along if they want it; your spec, professions and goals stay out of it.",
-      "Lowest level first: a new order for your route. Green quests come before yellow and orange ones, so none turns grey and gets left behind. The other two orders are Most efficient and Zone by zone.",
+      "Lowest level first: a new order for your route. Green quests come before yellow and orange ones, so none turns grey and gets left behind. The other two orders are Most efficient and Zone by zone. The new order finishes the zone you're in before it moves on.",
     },
   },
   { v = "0.9.057",
