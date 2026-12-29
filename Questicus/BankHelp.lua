@@ -501,12 +501,15 @@ Q:On("BANKFRAME_CLOSED", function()
   if Q.Hub then Q.Hub.Soon() end
 end)
 -- the bags, the bank or your lists changed: the question goes by what is there now, and the arrow doesn't lead to a bank for nothing
+local zoned = -10
+Q:On("PLAYER_ENTERING_WORLD", function() zoned = now() end)
 function BH.Changed()
   if not (win and win:IsShown() and not win.done) and not way then return end
   Q.Throttle("bankask", 0.3, function()
     if job then return end
     local list, m = BH.List()
-    if #list == 0 and way then BH.Stop() end
+    -- (right after a loading screen the game can count nothing at all: that ends no way)
+    if #list == 0 and way and now() - zoned > 5 then BH.Stop() end
     if not (win and win:IsShown()) or win.done then return end
     if #list == 0 then win:Hide() return end
     win.list, win.miss, win.from = list, m, max(0, min(#list - MOST, win.from))
