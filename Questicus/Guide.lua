@@ -1496,10 +1496,10 @@ local function build()
     -- (they don't all fit next to the name: a line of their own under it)
     local n = 0
     for _, s in ipairs(sig) do if s == "1" then n = n + 1 end end
-    if frame.menu == nil or type(frame.menu) == "function" then frame.menu = false end
+    if frame.menu == nil or type(frame.menu) == "function" then frame.menu = false end   -- (not made yet)
     local tw = frame.title:GetStringWidth()
     tw = type(tw) == "number" and not Q.Secret(tw) and tw or 90
-    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 50) + 6 + (frame.menu and frame.mode:GetWidth() + 6 or 56) + 21 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
+    local row = n > 0 and 10 + tw + 6 + (frame.menu and frame.menu:GetWidth() or 20) + 6 + (frame.menu and frame.mode:GetWidth() + 6 or 56) + 21 + n * 21 + 46 > (frame.sizing == true and frame:GetWidth() or g0.w or WIDTH)
     local under = 30 + (Q.Hub and Q.Hub.BarH() or 0)
     GD.iconRow = row or nil
     local key = table.concat(sig) .. (row and ":" .. under or "")
@@ -1522,7 +1522,7 @@ local function build()
   -- questicus name, that provides all the modes and different tasks ... and also the settings"
   -- (between them the mode you play - Modes.lua)
   frame.mode = T.Button(frame.bar, "", 50, 18)
-  frame.mode:SetPoint("LEFT", frame.bar, "LEFT", 93, 0)
+  frame.mode:SetPoint("LEFT", frame.bar, "LEFT", 115, 0)
   frame.mode:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.mode:SetScript("OnClick", function(self) GameTooltip:Hide(); Q.Modes.Menu(self) end)
   function GD.ModeButton()
@@ -1534,7 +1534,7 @@ local function build()
     local tw = frame.title:GetStringWidth()
     tw = type(tw) == "number" and not Q.Secret(tw) and tw > 0 and tw or 75
     local w = frame.sizing == true and frame:GetWidth() or GD.Width()
-    local mw = frame.menu and frame.menu:GetWidth() or 50
+    local mw = frame.menu and frame.menu:GetWidth() or 20
     -- (Refresh comes by all the time: nothing up here is touched while it stays the same, and the two buttons stand on the bar itself, never on
     -- the name's text - "buttons in route planner title bar keep vanishing when interacting with other parts of the addon", 2026-12-26)
     local sig = table.concat({ L[name], math.floor(tw + 0.5), math.floor(w + 0.5), math.floor(mw + 0.5), tostring(T.FONT) }, "|")
@@ -1543,29 +1543,42 @@ local function build()
       b:SetText(name)
       GD.Snug(b, 40)
       if 10 + tw + 6 + b:GetWidth() + 6 + mw + 6 + 46 + 24 > w then b:SetText(Q.Modes.Short(name)); GD.Snug(b, 26) end
-      GD.barX = 12 + math.floor(tw + 0.5) + 6
+      GD.barX = 34 + math.floor(tw + 0.5) + 6
       GD.PlaceBar()
     end
     b.now = now ~= nil
     b:Light()
   end
-  -- the name and its two buttons, each at its own place on the bar
+  -- the menu in the corner, the name, the mode: each at its own place on the bar
   function GD.PlaceBar()
-    local x = GD.barX or 93
-    frame.title:ClearAllPoints(); frame.title:SetPoint("LEFT", frame.bar, "LEFT", 12, 0)
+    local x = GD.barX or 115
+    frame.title:ClearAllPoints(); frame.title:SetPoint("LEFT", frame.bar, "LEFT", 34, 0)
     frame.mode:ClearAllPoints(); frame.mode:SetPoint("LEFT", frame.bar, "LEFT", x, 0)
-    if frame.menu then frame.menu:ClearAllPoints(); frame.menu:SetPoint("LEFT", frame.bar, "LEFT", x + frame.mode:GetWidth() + 6, 0) end
+    if frame.menu then frame.menu:ClearAllPoints(); frame.menu:SetPoint("LEFT", frame.bar, "LEFT", 8, 0) end
   end
   -- (gold edge: something just for now lies on it)
   function frame.mode:Light() T.SetBorderColor(self, unpack(self.now and T.c.gold or T.c.accent)); self.label:SetTextColor(unpack(T.c.text)) end
   frame.mode.now = false
   frame.mode:HookScript("OnLeave", function(s) s:Light() end)
-  frame.menu = T.Button(frame.bar, "Menu", 50, 18)
-  frame.menu:SetPoint("LEFT", frame.bar, "LEFT", 149, 0)
+  -- (three lines in the left corner, before the name - user 2026-12-28: "a small button in the left corner before Questicus thats is just three
+  -- lines, the traditional menu stack icon")
+  frame.menu = T.Button(frame.bar, "", 20, 18)
+  frame.menu:SetPoint("LEFT", frame.bar, "LEFT", 8, 0)
+  frame.menu.lines = {}
+  for i = 1, 3 do
+    local l = frame.menu:CreateTexture(nil, "OVERLAY")
+    l:SetSize(10, 1.5); l:SetPoint("CENTER", 0, (2 - i) * 4)
+    l:SetColorTexture(1, 1, 1, 1)
+    frame.menu.lines[i] = l
+  end
+  function frame.menu:Light(c) for _, l in ipairs(self.lines) do l:SetVertexColor(c[1], c[2], c[3], 1) end end
+  frame.menu:Light(T.c.gold)
+  frame.menu:HookScript("OnEnter", function(s) s:Light(T.c.text) end)
+  frame.menu:HookScript("OnLeave", function(s) s:Light(T.c.gold) end)
   frame.menu:SetFrameLevel(frame.bar:GetFrameLevel() + 2)
   frame.menu.tip = "Everything Questicus can do, and the settings."
   frame.menu:SetScript("OnClick", function(self) GameTooltip:Hide(); if Q.Today then Q.Today.Dropdown(self) end end)
-  frame.lvl:SetPoint("LEFT", frame.menu, "RIGHT", 6, 0)
+  frame.lvl:SetPoint("LEFT", frame.mode, "RIGHT", 6, 0)
   -- the strip of a farm (Farm.lua): the item it's for, how much is missing, how long it takes
   local st = CreateFrame("Button", nil, frame)
   frame.strip = st

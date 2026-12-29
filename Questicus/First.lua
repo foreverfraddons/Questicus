@@ -111,7 +111,7 @@ local function asYouGo(k, w)
     { "I ask as you go", "Your first flight master, your first dungeon, your first choice of rewards: each time one short question, and then I do it your way." },
     { "I learn how you play", "How fast you travel and fight, and how long your quests really take. Your route is planned with your numbers, not with an average." },
     { "Nothing by itself", "I never click, buy or change anything unless you said so. Every question can be put off or turned down." },
-    { "Got it wrong?", "Every answer has an Undo. Later you find them all on the Setup page: click Menu at the top of the guide, then Setup. Or type /qc setup." },
+    { "Got it wrong?", "Every answer has an Undo. Later you find them all on the Setup page: click the three lines at the top left of the guide, then Setup. Or type /qc setup." },
   })
 end
 -- one line of buttons: { value, name }, the one that holds lit
@@ -169,7 +169,7 @@ local function mode(k, w)
     k:Text(x + 74, ty + 44, cw - 90, L[m[3]], 12, "dim", { wrap = true, lines = 3 })
   end
   y = y + 120
-  k:Text(0, y, w, L["Which quests, in which order and what is done for you is yours to set, on the page Your guide: click Menu at the top of the guide."] .. " " .. L["That is all for now. The rest comes when you run into it."], 13, "dim", { wrap = true })
+  k:Text(0, y, w, L["Which quests, in which order and what is done for you is yours to set, on the page Your guide: click the three lines at the top left of the guide."] .. " " .. L["That is all for now. The rest comes when you run into it."], 13, "dim", { wrap = true })
   return y + 24
 end
 
@@ -244,7 +244,7 @@ local function known(k, w)
   }, 62)
   y = facts(k, w, y + 14, {
     { "Two modes", "Guide me plans your route by your settings, My quests only helps with what you pick up. The button beside Questicus' name swaps them." },
-    { "Where it all is", "Click Menu at the top of the guide, then Setup. Or type /qc setup." },
+    { "Where it all is", "Click the three lines at the top left of the guide, then Setup. Or type /qc setup." },
   })
   return y
 end

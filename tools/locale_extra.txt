@@ -1248,9 +1248,9 @@ How fast you travel and fight, and how long your quests really take. Your route 
 Nothing by itself
 I never click, buy or change anything unless you said so. Every question can be put off or turned down.
 Got it wrong?
-Every answer has an Undo. Later you find them all on the Setup page: click Menu at the top of the guide, then Setup. Or type /qc setup.
+Every answer has an Undo. Later you find them all on the Setup page: click the three lines at the top left of the guide, then Setup. Or type /qc setup.
 Where it all is
-Click Menu at the top of the guide, then Setup. Or type /qc setup.
+Click the three lines at the top left of the guide, then Setup. Or type /qc setup.
 Look
 EllesmereUI's look
 A theme of Questicus
@@ -1516,3 +1516,5 @@ Can make
 Gives skill
 Makes gold
 Missing
+Still missing: %s.
+Still missing after this: %s.

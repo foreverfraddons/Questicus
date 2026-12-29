@@ -133,17 +133,35 @@ end
 -- entries = { { s, n, line }, ... }, in this order: what you own is used once, a part you make yourself is broken down to what goes into it.
 -- count = how many of an item you have (your bags and bank; PG.InBags = the bags alone). Returns { miss = { [item] = n }, make = { [item] = n },
 -- use = { [item] = n }, ready = { [entry] = true / false }, line = { [item] = the profession that needs it } }
-function MC.Plan(entries, count)
+-- inBags = how many of an item the bags alone hold (they are used up first): what comes out of the bank is noted then, too:
+-- bank = { [item] = { n, by = { { number of the entry, how many for it }, ... } } }
+function MC.Plan(entries, count, inBags)
   count = count or PG.Have
   local _, have = PG.Mine()
   local own, p = {}, { miss = {}, make = {}, use = {}, ready = {}, line = {} }
   local path, short = {}, false
   local ways = {}
+  local stock, near, at = {}, {}, 0
+  if inBags then p.bank = {} end
   local function want(item, n, line)
     p.use[item] = (p.use[item] or 0) + n
     p.line[item] = p.line[item] or line
-    if own[item] == nil then own[item] = count(item) end
+    if own[item] == nil then own[item] = count(item); stock[item] = own[item]; if inBags then near[item] = min(own[item], inBags(item)) end end
     local k = min(own[item], n)
+    -- (what is over from a recipe that makes several was never in the bank)
+    if inBags and k > 0 then
+      local s = min(k, stock[item])
+      local b = min(s, near[item])
+      stock[item], near[item] = stock[item] - s, near[item] - b
+      s = s - b
+      if s > 0 then
+        local e = p.bank[item] or { n = 0, by = {} }
+        p.bank[item] = e
+        e.n = e.n + s
+        local l = e.by[#e.by]
+        if l and l[1] == at then l[2] = l[2] + s else e.by[#e.by + 1] = { at, s } end
+      end
+    end
     own[item], n = own[item] - k, n - k
     if n <= 0 then return end
     if ways[item] == nil then ways[item] = MC.Way(item, line, have) end
@@ -159,7 +177,7 @@ function MC.Plan(entries, count)
     path[item] = nil
   end
   for i, e in ipairs(entries) do
-    short = false
+    short, at = false, i
     local r = rec(e.s)
     for it, q in pairs(r and type(r.re) == "table" and r.re or {}) do want(it, q * e.n, e.line or r.s) end
     p.ready[i] = not short and r ~= nil and type(r.re) == "table" and next(r.re) ~= nil

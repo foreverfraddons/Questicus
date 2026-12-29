@@ -303,6 +303,31 @@ local function nextText(lines)
   if s.kind == "train" or s.kind == "recipe" then return L("Learn %s first", nameOf(s.spell)), x end
   return L("Next click: %d %s", s.n, nameOf(s.spell)), x
 end
+function HB.CraftNext(lines) return (nextText(lines)) end
+-- what lies in your bank for those lists, and the way there (BankHelp.lua)
+local function bank(r0, rw, y, lines)
+  local BH = Q.BankHelp
+  local list = BH.List(lines)
+  if #list == 0 then return y end
+  local top = y
+  r0:Text(14, y + 8, rw - 28, L["In your bank"], 13, "accent"); y = y + 28
+  for i, o in ipairs(list) do
+    if i > 6 then r0:Text(38, y, rw - 60, L("and %d more", #list - 6), 12, "dim"); y = y + 20 break end
+    local nm, icon, iq, there = K.ItemLook(o.item)
+    if not there then HB.loading = true end
+    r0:Icon(14, y, 18, icon, iq)
+    r0:Text(38, y + 2, rw - 90, nm, 12, "text")
+    r0:Text(rw - 15, y + 2, 46, tostring(o.n), 12, "text", { right = true })
+    y = y + 23
+  end
+  local _, area
+  if not BH.Open() then _, area = BH.Nearest() end
+  y = big(r0, 12, y + 3, rw - 24, BH.Busy() and L["Taking them out..."] or BH.Open() and L["Take them out"] or BH.Leading() and L["Stop leading me"] or L["Lead me to the bank"],
+    BH.Open() and L["You're at the bank."] or area or L["No bank is known that you can use."], function() BH.Go(); HB.Soon() end, true,
+    { L["In your bank"], L["At the bank you see each thing and what it is for, and it goes into your bags when you say yes."] }) + 7
+  r0:Card(6, top, rw - 12, y - top, { under = true, line = "accent" })
+  return y + 8
+end
 local function get(lines, only)
   local why = MC.Get(lines, only)
   if why == "on" then HB.Say(L["All of it is on your buying trip and your lists already."])
@@ -355,7 +380,8 @@ local function right(r0, rw, h, st, lines, have, mine)
     return y
   end
   local nt, nx = nextText(with)
-  y = big(r0, 6, y + 2, rw - 12, one and L["Craft this list"] or L["Craft all lists"], nt, function() MC.Craft(with); HB.Soon() end, nx ~= nil, { L["The game makes one recipe with each click. Parts come first."] }) + 10
+  y = bank(r0, rw, y, with)
+  y = big(r0, 6, y + 2, rw - 12, one and L["Craft this list"] or L["Craft all lists"], nt, function() if select(2, MC.Next(with)) == "bank" then Q.BankHelp.Go() else MC.Craft(with) end HB.Soon() end, nx ~= nil, { L["The game makes one recipe with each click. Parts come first."] }) + 10
   -- what is still to get
   r0:Rect(12, y, rw - 24, 1, "line", 0.8); y = y + 9
   r0:Text(12, y, rw - 24, L["Still to get"], 13, "accent"); y = y + 21

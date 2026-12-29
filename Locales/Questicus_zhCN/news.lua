@@ -2,6 +2,9 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["The guide's Menu button is now a small one with three lines, in the left corner before the name."] = "向导的菜单按钮现在是名称前左上角的三条横线小按钮。"
+t["Dungeon window: a \"New run\" button beside the clock, for when the game didn't let on that it's a new one. After a yes every boss is alive again, on EverArrow's map too, and the clock starts at zero."] = "地下城窗口：计时旁新增“新的一轮”按钮，用于游戏没有提示这是新一轮的情况。确认后所有首领恢复为存活，EverArrow 地图上也一样，计时归零。"
+t["Workbench: what your crafts need from your bank is listed, with a button that leads you to the nearest bank. When you open the bank and the things are really there, you're asked whether to take them out: each one with its number and the recipe it is for. Exactly that many go into your bags."] = "工作台：列出你的制造需要从银行取的东西，并有按钮带你去最近的银行。打开银行且东西确实在里面时，会询问你是否取出：每样都标明数量和对应的配方，并且只取出刚好那么多。"
 t["Ticking something off EyeKneed's shopping list by hand and taking the tick back no longer counts as bought: the \"look in your mailbox first\" note shows the right number, and the Workbench still knows which entries are its own."] = "手动勾选 EyeKneed 购物清单上的物品再取消，不再算作已购买：邮箱提示会显示正确的数量，工作台也仍然知道哪些条目是自己的。"
 t["\"Zone by zone\" finishes every zone it gets to, not only the one you're in. \"Cooking quests\" works without profession quests. A quest that only sends you to a new place is taken when you pass by, and the route no longer goes out of its way for it."] = "“逐个区域”会做完路线到达的每个区域，不只是你所在的区域。“烹饪任务”不再需要开启专业任务。只是把你送往新地点的任务会在路过时接取，路线不再为它绕路。"
 t["Settings of your route: a kind of quest you take along, such as dungeon, grey or repeatable quests, no longer pushes ordinary quests off the route, and is no longer left out itself. A dungeon waits until the end of the route unless you're in a group."] = "路线设置：你加入的任务类型（如地下城、灰色或可重复任务）不再把普通任务挤出路线，自己也不会再被漏掉。不在队伍里时，地下城会排到路线最后。"

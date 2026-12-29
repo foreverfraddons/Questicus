@@ -6,7 +6,15 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    changed = {
+      "The guide's Menu button is now a small one with three lines, in the left corner before the name.",
+    },
+    added = {
+      "Dungeon window: a \"New run\" button beside the clock, for when the game didn't let on that it's a new one. After a yes every boss is alive again, on EverArrow's map too, and the clock starts at zero.",
+      "Workbench: what your crafts need from your bank is listed, with a button that leads you to the nearest bank. When you open the bank and the things are really there, you're asked whether to take them out: each one with its number and the recipe it is for. Exactly that many go into your bags.",
+    },
+  },
   { v = "0.9.059",
     fixed = {
       "Ticking something off EyeKneed's shopping list by hand and taking the tick back no longer counts as bought: the \"look in your mailbox first\" note shows the right number, and the Workbench still knows which entries are its own.",

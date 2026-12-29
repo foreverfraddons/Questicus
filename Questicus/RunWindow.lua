@@ -293,7 +293,21 @@ RW.Popup = popup
 function RW.SizeItems()
   local out = {}
   for i, s in ipairs(RW.SIZES) do out[i] = { L[s[2]], nil, function() RW.SetSize(s[1]) end, sel = RW.Size() == s[1] } end
+  -- (the small one has no room for the button, and no menu)
+  if RW.Size() == "small" then out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() RW.AskNew(RW.pop and RW.pop.anchor) end } end
   return out
+end
+-- everything of the run before is over: here, and on EverArrow's dungeon map
+function RW.StartNew()
+  local e = Q.Arrow and Q.Arrow.EverArrow and Q.Arrow.EverArrow()
+  if type(e) == "table" and type(e.Dungeon) == "table" and type(e.Dungeon.ResetKills) == "function" then pcall(e.Dungeon.ResetKills) end
+  Q.Runs:NewRun()
+  RW.pick, RW.open, RW.from = nil, nil, nil
+  RW.Soon(0.05)
+end
+-- (a click by mistake would wipe the run: asked once more)
+function RW.AskNew(anchor)
+  popup(anchor, { { L["Yes, start a new run"], L["Every boss is alive again, the clock starts at zero. The run so far goes into your history."], RW.StartNew }, { L["Cancel"], nil, function() end } })
 end
 function RW.MenuItems()
   local out = {}
@@ -301,7 +315,7 @@ function RW.MenuItems()
   if Q.Dungeons.ModeName() then out[1] = { L["Leave dungeon mode"], L["Back to your normal route"], Q.Dungeons.LeaveMode } end
   local s = P.steps and P.steps[1]
   if RG.On() and s and s.run then RG.MenuItems(s, function(a, b, f) out[#out + 1] = { a, b, f } end) end
-  out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() Q.Runs:NewRun() end }
+  out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], RW.StartNew }
   out[#out + 1] = { L["Past runs"], L["Your runs: completion time, gold, XP, loot (and who got it) and the averages"], RW.Past }
   if not RG.On() then out[#out + 1] = { L["Back to my route"], nil, RG.Leave } end
   if Q.Today.CanStop() then out[#out + 1] = { L["Stop"], L["Stop what you're doing and go back to the menu: what would you like to do today?"], Q.Today.Stop } end
@@ -830,6 +844,11 @@ local function paint(c, w)
     local mw = c:Button(10, y + 7, 0, 21, L["Menu"], function(s) popup(s, RW.MenuItems()) end, { tip = { L["Menu"], L["The map, other parts of the dungeon, only the bosses you need, new run, past runs"] } })
     stopButton(c, 14 + mw, y + 7)
     return y + 36
+  end
+  -- (the game doesn't always tell that it's a new one - user 2026-12-28: "Need a way to manually reset runs for when it doesn't detect a new run
+  -- properly")
+  if not RW.over then
+    c:Button(w - 10, y + 5, 0, 19, L["New run"], RW.AskNew, { right = true, tip = { L["New run"], L["Questicus didn't notice that this is a new run? This sets every boss back to alive and the clock to zero. The run so far goes into your history."] } })
   end
   headRow(c, y + 28, w)
   strip(c, 11, y + 71, w - 22, board.list)

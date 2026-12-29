@@ -429,7 +429,7 @@ local function build()
   group(p, "Guide window")
   check(p, "Lock it in place", function() return db.guide.locked end, function(v) db.guide.locked = v end)
   check(p, "Show icons at the top", Q.Guide.IconsOn, function(v) db.guide.icons = v; Q.Guide:Refresh() end,
-    "The Menu button next to the name has all of it too.")
+    "The menu (the three lines at the top left) has all of it too.")
   for _, e in ipairs(Q.Guide.ICONS) do
     check(p, L("Icon: %s", L[e[2]]), function() return not (type(db.guide.iconOff) == "table" and db.guide.iconOff[e[1]]) end, function(v)
       db.guide.iconOff = type(db.guide.iconOff) == "table" and db.guide.iconOff or {}
@@ -616,6 +616,9 @@ local function build()
   group(p, "Travel")
   check(p, "Take the flight automatically", function() return Q.prefs.autoFly == true end,
     function(v) Q.prefs.autoFly = v end, "Talking to the flight master of a fly step takes the flight. Hold Shift to choose yourself.")
+  group(p, "Crafting")
+  check(p, "At the bank, ask about things for your crafts", function() return Q.prefs.bankAsk ~= false end,
+    function(v) Q.prefs.bankAsk = v end, "When you open your bank and something for a recipe on your Workbench lists is in it, you're asked whether to take it out.")
 
   -- 3. Questing
   p = page("Questing", "Which quests are on your route and in which order is on the page Your guide.")
