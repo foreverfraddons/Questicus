@@ -315,7 +315,7 @@ function RW.MenuItems()
   if Q.Dungeons.ModeName() then out[1] = { L["Leave dungeon mode"], L["Back to your normal route"], Q.Dungeons.LeaveMode } end
   local s = P.steps and P.steps[1]
   if RG.On() and s and s.run then RG.MenuItems(s, function(a, b, f) out[#out + 1] = { a, b, f } end) end
-  out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], RW.StartNew }
+  out[#out + 1] = { L["New run"], L["Start a new run (the current one goes into the history)"], function() RW.AskNew(RW.pop and RW.pop.anchor) end }
   out[#out + 1] = { L["Past runs"], L["Your runs: completion time, gold, XP, loot (and who got it) and the averages"], RW.Past }
   if not RG.On() then out[#out + 1] = { L["Back to my route"], nil, RG.Leave } end
   if Q.Today.CanStop() then out[#out + 1] = { L["Stop"], L["Stop what you're doing and go back to the menu: what would you like to do today?"], Q.Today.Stop } end
@@ -391,7 +391,8 @@ local function now_()
   return Q.Runs.Clock(r.done or ((r.ended or (GetServerTime or time)()) - r.start))
 end
 -- own: another board than the window's, which moves its time itself (the quick look of the tucked window); returns the time's text
-local function clock(c, x, y, tight, own)
+-- (most: the words may go that far)
+local function clock(c, x, y, tight, own, most)
   local run = Q.Runs and Q.Runs:Current()
   c:Icon(x, y, 13, Q.MEDIA .. "clock", nil, { color = "accent" })
   local fs = c:Text(x + 18, y, 52, now_(), 12, "text")
@@ -401,7 +402,9 @@ local function clock(c, x, y, tight, own)
   c:Card(mx, y - 3, mw, 19, { flat = true, tip = function() return Q.Runs.IncomeTip(run) end })
   c:Text(mx + 2, y, mw - 2, Q.Runs.Money(Q.Runs.Earned(run)), 12, "gold")
   local xp = run and run.xp or 0
-  c:Text(x + (tight and 122 or 146), y, 80, (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)) .. " " .. L["XP"], 12, XP)
+  local xs = c:Text(x + (tight and 122 or 146), y, 80, (BreakUpLargeNumbers and BreakUpLargeNumbers(xp) or tostring(xp)) .. " " .. L["XP"], 12, XP)
+  local xw = most and xs:GetStringWidth()
+  if type(xw) == "number" and not Q.Secret(xw) and x + 146 + xw > most then xs:SetText("") end
   return fs
 end
 RW.ClockLine = clock
@@ -836,7 +839,8 @@ local function paint(c, w)
   c:Text(x, 8, 60, countText(), 12, "dim", { right = true })
   c:Text(11, 7, x - 74, RW.name or "", 13, "accent")
   local y = 27 + (Q.Hub and Q.Hub.BarH() or 0)
-  clock(c, 11, y + 8)
+  local clockY = y + 8
+  if board.ask then clock(c, 11, clockY) end
   RW.over = nil
   if board.ask then
     y = RW.AskPanel(c, y + 34, w) + 4
@@ -847,9 +851,11 @@ local function paint(c, w)
   end
   -- (the game doesn't always tell that it's a new one - user 2026-12-28: "Need a way to manually reset runs for when it doesn't detect a new run
   -- properly")
+  local nw = 0
   if not RW.over then
-    c:Button(w - 10, y + 5, 0, 19, L["New run"], RW.AskNew, { right = true, tip = { L["New run"], L["Questicus didn't notice that this is a new run? This sets every boss back to alive and the clock to zero. The run so far goes into your history."] } })
+    nw = c:Button(w - 10, y + 5, 0, 19, L["New run"], RW.AskNew, { right = true, tip = { L["New run"], L["Questicus didn't notice that this is a new run? This sets every boss back to alive and the clock to zero. The run so far goes into your history."] } })
   end
+  clock(c, 11, clockY, nil, nil, w - 10 - nw - 6)
   headRow(c, y + 28, w)
   strip(c, 11, y + 71, w - 22, board.list)
   y = y + 84
@@ -938,7 +944,7 @@ local function paint(c, w)
   y = y + 6
   if RW.over or not board.next and not errand then
     local bx = w - 10
-    bx = bx - c:Button(bx, y, 0, 21, L["Run again"], function() Q.Runs:NewRun(); RW.pick = nil; RW.Soon(0.05) end, { right = true, tip = { L["Run again"], L["Start a new run (the current one goes into the history)"] } }) - 5
+    bx = bx - c:Button(bx, y, 0, 21, L["Run again"], RW.StartNew, { right = true, tip = { L["Run again"], L["Start a new run (the current one goes into the history)"] } }) - 5
     bx = bx - c:Button(bx, y, 0, 21, L["Back to my route"], RG.Leave, { right = true })
     -- (long words: a line of its own under them)
     local sw, sb = stopButton(c, 10, y)

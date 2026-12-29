@@ -61,10 +61,11 @@ function MC.Set(spell, n)
   if n < 1 then if i then table.remove(s[r.s], i) end
   elseif e then e.n = n else table.insert(s[r.s], { s = spell, n = n }) end
   MC.Later()
+  Q:Send("QC_CRAFTLIST")
   look()
 end
 function MC.Add(spell, n) local e = MC.Find(spell); MC.Set(spell, (e and e.n or 0) + n) end
-function MC.Clear(line) store()[line] = nil; MC.Later(); look() end
+function MC.Clear(line) store()[line] = nil; MC.Later(); Q:Send("QC_CRAFTLIST"); look() end
 -- the entries of those professions, one after the other: { { s, n, line }, ... }
 function MC.Flat(lines)
   local out = {}

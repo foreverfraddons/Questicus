@@ -381,7 +381,7 @@ local function right(r0, rw, h, st, lines, have, mine)
   end
   local nt, nx = nextText(with)
   y = bank(r0, rw, y, with)
-  y = big(r0, 6, y + 2, rw - 12, one and L["Craft this list"] or L["Craft all lists"], nt, function() if select(2, MC.Next(with)) == "bank" then Q.BankHelp.Go() else MC.Craft(with) end HB.Soon() end, nx ~= nil, { L["The game makes one recipe with each click. Parts come first."] }) + 10
+  y = big(r0, 6, y + 2, rw - 12, one and L["Craft this list"] or L["Craft all lists"], nt, function() if select(2, MC.Next(with)) == "bank" then if not Q.BankHelp.Leading() or Q.BankHelp.Open() then Q.BankHelp.Go() end else MC.Craft(with) end HB.Soon() end, nx ~= nil, { L["The game makes one recipe with each click. Parts come first."] }) + 10
   -- what is still to get
   r0:Rect(12, y, rw - 24, 1, "line", 0.8); y = y + 9
   r0:Text(12, y, rw - 24, L["Still to get"], 13, "accent"); y = y + 21

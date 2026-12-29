@@ -50,7 +50,12 @@ local function most(item)
   local ok, n = pcall(f or error, item)
   n = ok and num(n)
   if not n then local ok2, a = pcall(function() return (select(8, (C_Item and C_Item.GetItemInfo or GetItemInfo)(item))) end); n = ok2 and num(a) end
-  return max(1, n or 1)
+  -- (the game doesn't know the item yet: at least as many as the biggest stack you have of it)
+  if (n or 1) <= 1 then
+    n = 1
+    for _, l in ipairs({ bags(), open and bankBags() or {} }) do each(l, function(_, _, it, k) if it == item then n = max(n, k) end end) end
+  end
+  return max(1, n)
 end
 -- an empty place in an ordinary bag (quivers and the like hold only their own things)
 local function empty()
@@ -161,14 +166,24 @@ end
 -- ------------------------------------------------------------------ taking it out
 local function bagCount(item) local n = 0; each(bags(), function(_, _, it, k) if it == item then n = n + k end end) return n end
 local draw
+-- a move is through: its stack in the bank is that much smaller; 2nd: still locked
+local function arrived(m)
+  local ok, i = pcall(C_Container.GetContainerItemInfo, m.b, m.s)
+  if not ok then return false, false end
+  if type(i) ~= "table" or num(i.itemID) ~= m.item then return true end
+  return (num(i.stackCount) or 1) <= m.was - m.n, not Q.Secret(i.isLocked) and i.isLocked == true
+end
 local function finish(why)
   local j = job
   job = nil
   if not j then return end
   if j.held and CursorHasItem and CursorHasItem() then ClearCursor() end
+  -- (one was still under way: it counts when it is in the bags)
+  local w0 = j.moved and j.list[j.k]
+  if w0 and bagCount(w0.item) >= j.moved.bags + j.moved.n then w0.done = w0.done + j.moved.n end
   local took, left = {}, 0
   for _, w in ipairs(j.list) do
-    local n = max(0, min(w.n, bagCount(w.item) - w.base))
+    local n = min(w.n, w.done)
     if n > 0 then took[#took + 1] = { item = w.item, n = n } end
     if n < w.n then left = left + 1 end
   end
@@ -186,23 +201,34 @@ local function step()
   if not open then return finish(L["The bank was closed."]) end
   if CursorHasItem and CursorHasItem() then
     j.wait = (j.wait or 0) + 1
-    -- (ours, put back; yours stays on the mouse)
-    if j.held then ClearCursor(); j.held = nil
+    if j.held then
+      -- (ours: picked up a moment late, so it goes where it was meant to go; else back where it came from)
+      local p = j.put
+      j.put, j.held = nil, nil
+      local ok, i = pcall(C_Container.GetContainerItemInfo, p and p.b or -99, p and p.s or 1)
+      if p and ok and (i == nil or num(i.itemID) == p.item and not (not Q.Secret(i.isLocked) and i.isLocked) and (num(i.stackCount) or 1) + p.n <= p.cap) then
+        pcall(C_Container.PickupContainerItem, p.b, p.s)
+        j.moved = p.moved
+        if CursorHasItem() then ClearCursor() end
+      else ClearCursor() end
     elseif j.wait > 15 then return finish(L["Something on the mouse is in the way."]) end
     return
   end
-  j.held = nil
+  j.held, j.put = nil, nil
   local w = j.list[j.k]
   if not w then return finish(j.full and L["Your bags are full."] or nil) end
-  local got = bagCount(w.item) - w.base
-  local miss = w.n - got
-  if miss <= 0 then j.k, j.tries, j.moved = j.k + 1, 0, nil return end
-  -- (the last move hasn't arrived yet)
+  -- (did the last move arrive? The place it came from tells: what you loot, use or craft meanwhile doesn't count)
   if j.moved then
-    if got <= j.moved.got and now() - j.moved.t < 3 then return end
-    j.tries = got > j.moved.got and 0 or j.tries + 1
-    j.moved = nil
+    local m = j.moved
+    local here, lock = arrived(m)
+    if here then w.done, j.tries, j.moved = w.done + m.n, 0, nil
+    elseif lock or now() - m.t < 3 then
+      if now() - m.t > 15 then j.k, j.tries, j.moved = j.k + 1, 0, nil end
+      return
+    else j.tries, j.moved = j.tries + 1, nil end
   end
+  local miss = w.n - w.done
+  if miss <= 0 then j.k, j.tries = j.k + 1, 0 return end
   if j.tries > 4 then j.k, j.tries = j.k + 1, 0 return end
   -- where from: a stack of just that many, else the biggest
   local from, locked
@@ -219,7 +245,7 @@ local function step()
   j.slow = nil
   if not from then j.k, j.tries = j.k + 1, 0 return end
   -- where to: a stack you carry with room on it, else an empty place
-  local cap, to, busy = most(w.item), nil, false
+  local cap, to, busy = max(most(w.item), from[3]), nil, false
   each(bags(), function(b, s, it, n, lock)
     if it == w.item and n < cap then
       if lock then busy = true elseif not to then to = { b, s, cap - n } end
@@ -233,11 +259,12 @@ local function step()
     to = { b, s }
   end
   local C = C_Container
-  j.held = true
+  local m = { b = from[1], s = from[2], item = w.item, was = from[3], n = n, bags = bagCount(w.item), t = now() }
+  j.held, j.wait = true, 0
   if n < from[3] then pcall(C.SplitContainerItem, from[1], from[2], n) else pcall(C.PickupContainerItem, from[1], from[2]) end
-  if CursorHasItem and not CursorHasItem() then j.held = nil; j.tries = j.tries + 1 return end
+  if CursorHasItem and not CursorHasItem() then j.put = { b = to[1], s = to[2], item = w.item, n = n, cap = cap, moved = m }; j.tries = j.tries + 1 return end
   pcall(C.PickupContainerItem, to[1], to[2])
-  j.moved = { got = got, t = now() }
+  j.moved = m
 end
 local function tick() if job then step(); if job then Q.After(TICK, tick) end end end
 -- list = { { item, n = so many out of the bank }, ... }
@@ -246,7 +273,7 @@ function BH.Take(list)
   local C = C_Container
   if not (C and C.PickupContainerItem and C.SplitContainerItem and CursorHasItem and ClearCursor) then return false end
   local l = {}
-  for _, o in ipairs(list) do if o.n > 0 then l[#l + 1] = { item = o.item, n = o.n, base = bagCount(o.item) } end end
+  for _, o in ipairs(list) do if o.n > 0 then l[#l + 1] = { item = o.item, n = o.n, done = 0 } end end
   if #l == 0 then return false end
   job = { list = l, k = 1, tries = 0 }
   tick()
@@ -440,11 +467,14 @@ end
 -- asks: true when there was something to ask. again: you clicked for it
 function BH.Show(again)
   if not open or job then return job ~= nil end
+  -- (a banker who only opens what the whole account shares: your own can't be reached from there)
+  local can = C_Bank and C_Bank.CanUseBank and Enum and Enum.BankType and Enum.BankType.Character
+  if can then local ok, yes = pcall(C_Bank.CanUseBank, can); if ok and not Q.Secret(yes) and yes == false then return false end end
   local list, m = BH.List()
   if #list == 0 then return false end
   if not win then make() end
-  if not win:IsShown() then win.off, win.from, win.ready = {}, 0, now() + 0.35 end
-  if again then win.done = false end
+  if not win:IsShown() or win.done then win.off, win.from, win.ready = {}, 0, now() + 0.35 end
+  win.done = false
   win.list, win.miss, asked = list, m, true
   win.from = max(0, min(#list - MOST, win.from))
   win:Show()
@@ -470,14 +500,18 @@ Q:On("BANKFRAME_CLOSED", function()
   if way and #(BH.List()) == 0 then BH.Stop() end
   if Q.Hub then Q.Hub.Soon() end
 end)
--- (the bags or the bank changed while it asks: it goes by what is there now)
-Q:On("BAG_UPDATE_DELAYED", function()
-  if not (win and win:IsShown()) or win.done or job then return end
+-- the bags, the bank or your lists changed: the question goes by what is there now, and the arrow doesn't lead to a bank for nothing
+function BH.Changed()
+  if not (win and win:IsShown() and not win.done) and not way then return end
   Q.Throttle("bankask", 0.3, function()
-    if not win:IsShown() or win.done or job then return end
+    if job then return end
     local list, m = BH.List()
+    if #list == 0 and way then BH.Stop() end
+    if not (win and win:IsShown()) or win.done then return end
     if #list == 0 then win:Hide() return end
     win.list, win.miss, win.from = list, m, max(0, min(#list - MOST, win.from))
     draw()
   end)
-end)
+end
+Q:On("BAG_UPDATE_DELAYED", BH.Changed)
+Q:On("QC_CRAFTLIST", BH.Changed)
