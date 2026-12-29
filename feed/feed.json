@@ -1,5 +1,5 @@
 {
- "date": "2026-12-27",
+ "date": "2026-12-28",
  "blue": [
   {
    "id": "b1222",
@@ -144,6 +144,39 @@
     {
      "s": "Dungeons and raids",
      "t": "Hyjal Summit: The Wild King has 40% less health (the notes said 60% at first)."
+    }
+   ]
+  },
+  {
+   "id": "b1216hc",
+   "date": "2026-12-16",
+   "title": "Hardcore starts February 4",
+   "kind": "release",
+   "url": "https://www.bluetracker.gg/wow/topic/us-en/24319210-the-world-of-warcraft-forever-hardcore-ruleset-goes-live-february-4/",
+   "lines": [
+    {
+     "s": "World",
+     "t": "The Hardcore ruleset opens on February 4 at 3 pm Pacific (6 pm Eastern, 23:00 GMT). The normal subscription covers it."
+    },
+    {
+     "s": "World",
+     "t": "Dead is dead: no corpse run, and Soulstone or Reincarnation won't bring you back. You stay as a ghost and can still talk to your guild."
+    },
+    {
+     "s": "World",
+     "t": "A dead character can move to another ruleset and live on there, but never back to Hardcore."
+    },
+    {
+     "s": "Dungeons and raids",
+     "t": "Below level 60 every dungeon has a lockout of at least 24 hours, and level 60 players can't join groups below 60 in lower dungeons."
+    },
+    {
+     "s": "Economy",
+     "t": "Self-Found, picked when you make the character: no trading, no auction house, no mail from players. Once off, it stays off."
+    },
+    {
+     "s": "World",
+     "t": "Battlegrounds are closed on Hardcore."
     }
    ]
   },
