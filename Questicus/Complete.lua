@@ -381,6 +381,7 @@ cat("flights", "Flight paths", ICONS .. "Ability_Mount_Wyvern_01", "Every flight
 end)
 local PICT = { [129] = "Spell_Holy_SealOfSacrifice", [164] = "Trade_BlackSmithing", [165] = "INV_Misc_ArmorKit_17", [171] = "Trade_Alchemy", [182] = "Spell_Nature_NatureTouchGrow", [185] = "INV_Misc_Food_15",
   [186] = "Trade_Mining", [197] = "Trade_Tailoring", [202] = "Trade_Engineering", [333] = "Trade_Engraving", [356] = "Trade_Fishing", [393] = "INV_Misc_Pelt_Wolf_01" }
+CP.PICT = PICT
 cat("prof", "Professions", ICONS .. "Trade_BlackSmithing", "Yours, cooking, fishing and first aid to 300.", function()
   local rows, had = {}, {}
   local function add(line, skill)

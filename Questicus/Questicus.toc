@@ -114,6 +114,7 @@ Attune.lua
 ClassNeeds.lua
 HubPages3.lua
 MyCraft.lua
+DayPlan.lua
 BankHelp.lua
 TalentData.lua
 Talents.lua

@@ -16,6 +16,8 @@ Q.Changelog = {
       "The guide's Menu button is now a small one with three lines, in the left corner before the name.",
     },
     added = {
+      "Your own goal can be an item: type its name, and its price in your own auction house is what you save for.",
+      "Save for something has a planner for your day: say how much time you have, add what you want to do for gold or let Questicus fill it. It shows what the day brings, the time it takes with the ways there, and on which date you reach your goal at that rate. Start it, and EverArrow leads you from stop to stop while what comes in is counted.",
       "After a level, a small window shows your next talent point and why it's worth it, and asks whether to put it in. Never in a fight, once a level, and you can switch it off in it, on the Talents page or in the options.",
       "Talent builds can be brought in and shared: paste a Wowhead talent link or a Questicus code, give it a name and follow it. \"Share this build\" gives you both for any build.",
       "Character page: a talent planner. The three trees of every class with a leveling build for each spec, what comes at which level and why, and builds for raids and PvP. It goes on from the points you already have, and \"Take this point\" puts your next one in after you confirm.",

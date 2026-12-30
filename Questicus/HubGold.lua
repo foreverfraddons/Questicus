@@ -68,7 +68,7 @@ function E.Ways()
   end
   for _, e in ipairs(NW.Feed().eco) do
     if E.farmable(e) and E.fits(e) then
-      out[#out + 1] = { key = "e" .. e.id, kind = "post", icon = ICONS .. E.icon(e), title = e.title, sub = L["Players report"], text = e.intro, coin = (e.gold[1] + e.gold[2]) / 2 * 10000, vendor = 0, auction = 0, report = E.goldText(e.gold),
+      out[#out + 1] = { key = "e" .. e.id, kind = "post", area = e.area, icon = ICONS .. E.icon(e), title = e.title, sub = L["Players report"], text = e.intro, coin = (e.gold[1] + e.gold[2]) / 2 * 10000, vendor = 0, auction = 0, report = E.goldText(e.gold),
         word = L["Read the post"], go = function() local st = HB.St("eco"); st.tab, st.kind, st.id = "posts", "all", e.id; HB.canvasTop() end }
     end
   end
@@ -91,7 +91,7 @@ function E.Ways()
   for i, e in ipairs(kept("craft", 10, function() local l = E.crafts(); return l end)) do
     if i > 2 or e.gain <= 0 then break end
     local nm, icon = K.ItemLook(e.item)
-    once[#once + 1] = { key = "c" .. e.spell, kind = "craft", icon = icon, title = nm, sub = L[PG.NAME[e.line]] .. ", " .. L["one craft"], text = L("costs %s, sells for %s", PG.Coin(e.cost) .. (e.guess and "?" or ""), PG.Coin(e.sell) .. (e.unsure and "?" or "")),
+    once[#once + 1] = { key = "c" .. e.spell, kind = "craft", spell = e.spell, item = e.item, yield = (NW.Yield(e.spell)), sub2 = L("%s, materials taken off", L[PG.NAME[e.line]]), icon = icon, title = nm, sub = L[PG.NAME[e.line]] .. ", " .. L["one craft"], text = L("costs %s, sells for %s", PG.Coin(e.cost) .. (e.guess and "?" or ""), PG.Coin(e.sell) .. (e.unsure and "?" or "")),
       coin = 0, vendor = 0, auction = e.gain, once = true, word = L["Crafting"], go = function() HB.St("eco").tab = "craft"; HB.canvasTop() end }
   end
   table.sort(once, function(a, b2) local x, y = a.coin + a.auction, b2.coin + b2.auction; if x ~= y then return x > y end return a.key < b2.key end)
@@ -320,126 +320,303 @@ local function profession()
 end
 function E.Goals()
   local out = {}
+  local sv = type(Q.char.save) == "table" and Q.char.save or {}
   local l, m, now = skills()
-  if l then out[#out + 1] = { key = "skills", title = now and L["Class skills you can learn"] or L["Your next class skills"], sub = now and L["At the trainer, now"] or L("At the trainer, level %d", l), cost = m } end
+  if l then out[#out + 1] = { key = "skills", icon = ICONS .. "INV_Misc_Book_11", title = now and L["Class skills you can learn"] or L["Your next class skills"], sub = now and L["At the trainer, now"] or L("At the trainer, level %d", l), cost = m } end
   local p = profession()
-  if p then out[#out + 1] = { key = "prof", title = L("%s to %d", L[PG.NAME[p[1]]], p[2]), sub = L["The materials you still need"], cost = p[3], guess = p[4] } end
+  if p then out[#out + 1] = { key = "prof", icon = ICONS .. (Q.Complete.PICT[p[1]] or "Trade_Tailoring"), title = L("%s to %d", L[PG.NAME[p[1]]], p[2]), sub = L["The materials you still need"], cost = p[3], guess = p[4] } end
   local r = Q.Riding.Next()
   if r then
-    out[#out + 1] = { key = "ride", title = r.name, sub = r.level > (Q.player.level or 1) and L("At the trainer, level %d", r.level) or L["At the trainer, now"], cost = r.cost,
+    out[#out + 1] = { key = "ride", icon = ICONS .. "Ability_Mount_RidingHorse", title = r.name, sub = r.level > (Q.player.level or 1) and L("At the trainer, level %d", r.level) or L["At the trainer, now"], cost = r.cost,
       why = r.i == 2 and L("You have %s. This is the next one.", Q.Riding.Name(1)) or false, price = r.honored and L["10% off: you are Honored with your own people."] or false }
   end
-  local own = type(Q.char.save) == "table" and tonumber(Q.char.save.own) or nil
-  out[#out + 1] = { key = "own", title = L["Your own goal"], sub = L["As much gold as you like"], cost = own or 0 }
+  -- (an item: at today's price)
+  local own = tonumber(sv.own)
+  if tonumber(sv.ownItem) then local pr, how = PG.Price(sv.ownItem); if how == "auction" and (pr or 0) > 0 then own = floor(pr) end end
+  out[#out + 1] = { key = "own", icon = sv.ownItem and select(2, K.ItemLook(sv.ownItem)) or ICONS .. "INV_Misc_Coin_02", title = L["Your own goal"], sub = L["An amount, or an item"], cost = own or 0 }
   return out
 end
--- the plan: what comes at once first, the rest shared by what you ticked an hour. Returns steps { way, copper, seconds or nil }, what is still missing, seconds in all
-function E.Plan(left, picked)
-  local steps, sec = {}, 0
-  for _, e in ipairs(picked) do
-    if e.once and left > 0 then local got = min(left, all(e)); left = left - got; steps[#steps + 1] = { e, got } end
-  end
-  local rate, n = 0, 0
-  for _, e in ipairs(picked) do if not e.once and all(e) > 0 then rate, n = rate + all(e), n + 1 end end
-  if left > 0 and n > 0 then
-    local share = left / n
-    for _, e in ipairs(picked) do
-      if not e.once and all(e) > 0 then local s = share / all(e) * 3600; sec = sec + s; steps[#steps + 1] = { e, share, s } end
-    end
-    left = 0
-  end
-  return steps, left, sec
-end
 local function save() if type(Q.char.save) ~= "table" then Q.char.save = {} end return Q.char.save end
-function HB.GoldSave(c, w, y, st)
-  GR.Fresh()
-  local sv = save()
-  local goals = E.Goals()
-  local goal = goals[1]
-  for _, g in ipairs(goals) do if g.key == sv.goal then goal = g end end
-  local gw = floor((w - (#goals - 1) * 8) / #goals)
+-- what you typed as your own goal: a number of gold, or the name of an item (its price today in your auction house). Returns copper, item; nil: neither
+function E.Wish(t)
+  t = tostring(t or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if t:find("^%d") then
+    -- (1,000 and 1.000 are a thousand; what follows any other point or comma are not whole gold)
+    local n = t:gsub("%s", "")
+    while n:find("^%d+[.,]%d%d%d%f[^%d]") do n = n:gsub("^(%d+)[.,](%d%d%d)", "%1%2") end
+    local v = tonumber(n:match("^%d+"))
+    return v and v > 0 and min(v, 200000) * 10000 or nil
+  end
+  t = t:lower()
+  if #t < 3 then return nil end
+  local best, bn
+  local own = not Q.ENGLISH and C_Item and C_Item.GetItemNameByID
+  local function try(id, n)
+    local at = n:lower():find(t, 1, true)
+    -- (the whole name before a part of it, the shorter one before the longer)
+    if at and select(2, PG.Price(id)) == "auction" then
+      local rank = (n:lower() == t and 0 or at == 1 and 100 or 200) + #n + id / 1e7
+      if not bn or rank < bn then best, bn = id, rank end
+    end
+  end
+  for id, rec in pairs(D.db.item or {}) do
+    if type(rec[1]) == "string" then try(id, rec[1]) end
+    -- (names in your language: only of what has a price, the game is asked for each)
+    if own and select(2, PG.Price(id)) == "auction" then
+      local ok, n = pcall(own, id)
+      if ok and not Q.Secret(n) and type(n) == "string" then try(id, n) end
+    end
+  end
+  if best then return floor((PG.Price(best))), best end
+end
+local KINDS = { { "all", "Everything" }, { "quest", "Quests" }, { "farm", "Farming" }, { "ah", "Auction house" }, { "craft", "Crafting" } }
+local COLORS = { quest = "gold", ah = GREEN, craft = BLUE, farm = ORANGE }
+local function face(c, x, y, s, t)
+  if t.mob then c:Face(x, y, s, { nid = t.mob, name = D:Name("c" .. t.mob) }, {}) else c:Icon(x + 1, y + 1, s - 2, t.icon or ICONS .. "INV_Misc_Coin_02", t.cat ~= "quest" or t.key == "route" or nil) end
+end
+-- (whole silver under ten gold, whole gold over it: these are estimates)
+local function about(v) v = max(0, v); return "~" .. Q.MarketPage.Money(v >= 100000 and floor(v / 10000 + 0.5) * 10000 or v >= 100 and floor(v / 100 + 0.5) * 100 or v) end
+-- the time of day a stop begins
+local function hour(sec) return date and date("%H:%M", floor((time and time() or 0) + sec)) or "" end
+local function dateText(t)
+  local d = date and date("*t", t)
+  if not d then return "" end
+  return HB.DayName(("%04d-%02d-%02d"):format(d.year, d.month, d.day)) .. " " .. E.day(("%04d-%02d-%02d"):format(d.year, d.month, d.day))
+end
+
+local function goalCards(c, w, y, goals, goal, sv, have)
+  local gw, H = floor((w - (#goals - 1) * 8) / #goals), 88
   for i, g in ipairs(goals) do
     local x = (i - 1) * (gw + 8)
-    c:Card(x, y, gw, 72, { sel = g == goal, fn = function() sv.goal = g.key; HB.Refresh() end, tip = { g.title, g.sub, g.why or false, g.price or false } })
-    c:Text(x + 12, y + 10, gw - 24, g.title, 13, "gold"); c:Text(x + 12, y + 28, gw - 24, g.sub, 12, "dim")
+    c:Card(x, y, gw, H, { sel = g == goal, fn = function() sv.goal = g.key; HB.Refresh() end, tip = { g.title, g.sub, g.why or false, g.price or false } })
+    c:Icon(x + 10, y + 11, 28, g.icon, true)
+    c:Text(x + 46, y + 10, gw - 54, g.title, 13, "gold")
+    c:Text(x + 46, y + 27, gw - 54, g.sub, 12, "dim")
     if g.key == "own" then
-      c:Input(x + 12, y + 45, 84, 20, g.cost > 0 and tostring(floor(g.cost / 10000)) or "", function(t)
-        -- (1,000 and 1.000 are a thousand; what follows any other point or comma are not whole gold)
-        local s = tostring(t):gsub("%s", "")
-        while s:find("^%d+[.,]%d%d%d%f[^%d]") do s = s:gsub("^(%d+)[.,](%d%d%d)", "%1%2") end
-        local v = tonumber(s:match("^%d+"))
-        sv.own = v and v > 0 and min(v, 200000) * 10000 or nil
+      c:Input(x + 46, y + 46, gw - 56, 20, sv.typed or g.cost > 0 and tostring(floor(g.cost / 10000)) or "", function(t)
+        local v, item = E.Wish(t)
+        sv.own, sv.ownItem, sv.typed = v, item, item and (K.ItemLook(item)) or v and tostring(floor(v / 10000)) or nil
+        sv.miss = not v and t ~= "" and t or nil
         sv.goal = "own"; HB.Soon()
-      end, { hint = L["Gold"], tip = { L["Your own goal"], L["Type how much gold, then Enter."] } })
-      c:Text(x + 102, y + 49, gw - 110, L["Gold"], 12, "dim")
-    else c:Text(x + 12, y + 47, gw - 24, PG.Coin(g.cost) .. (g.guess and "?" or ""), 15, "text") end
+      end, { max = 60, hint = L["Gold, or an item"], tip = { L["Your own goal"], L["Type how much gold, or the name of an item: its price in your auction house becomes the goal. Then Enter."] } })
+    else c:Text(x + 46, y + 48, gw - 54, PG.Coin(g.cost) .. (g.guess and "?" or ""), 15, "text") end
+    c:Bar(x + 10, y + H - 13, gw - 20, g.cost > 0 and min(1, have / g.cost) or 0, 5, "gold")
   end
-  y = y + 84
-  local have = PU.Now() or 0
+  return y + H + 10
+end
+-- what you have, what today brings, what is left for the days after
+local function goalBar(c, w, y, goal, sv, have, today, mail)
+  c:Text(16, y + 11, w * 0.6, goal.title, 15, "gold")
   local left = max(0, goal.cost - have)
-  -- what you ticked (nothing yet: what comes at once and the best place)
-  local hourly, once = E.Ways()
-  local l = {}
-  for _, e in ipairs(once) do l[#l + 1] = e end
-  for _, e in ipairs(hourly) do l[#l + 1] = e end
-  local function ticked(e)
-    if type(sv.ways) == "table" then return sv.ways[e.key] == true end
-    return e.kind == "sell" or e.kind == "quest" or e == hourly[1]
-  end
-  local picked = {}
-  for _, e in ipairs(l) do if ticked(e) then picked[#picked + 1] = e end end
-  local steps, short, sec = E.Plan(left, picked)
-  local adds = left - short
-  -- the bar
-  c:Card(0, y, w, 74)
-  c:Text(16, y + 12, w * 0.6, goal.title, 15, "gold")
-  c:Text(w - 16, y + 13, w * 0.35, goal.cost <= 0 and L["Type how much you want to save."] or left <= 0 and L["You can pay it now"] or L("%s to go", PG.Coin(left)), 13, "text", { right = true })
-  c:Rect(16, y + 36, w - 32, 12, "bg", 1)
+  c:Text(w - 16, y + 12, w * 0.38, goal.cost <= 0 and (sv.miss and L["No price for that in your last scan."] or L["Type how much you want to save."]) or left <= 0 and L["You can pay it now"] or L("%s of %s", PG.Coin(have), PG.Coin(goal.cost)), 13, "text", { right = true })
+  local by = y + 32
+  local why = goal.why or goal.key == "own" and sv.ownItem and L["Its price at your last auction house scan."] or nil
+  if goal.price then why = (why and why .. " " or "") .. goal.price end
+  if why then c:Text(16, by, w - 32, why, 12, "dim"); by = by + 18 end
+  c:Rect(16, by, w - 32, 14, "bg", 1)
+  local x, full = 16, w - 32
+  local parts = {}
   if goal.cost > 0 then
-    local a = floor((w - 32) * min(1, have / goal.cost))
-    local b = floor((w - 32) * min(1, (have + adds) / goal.cost))
-    if b > a then c:Rect(16 + a, y + 36, b - a, 12, "accent", 0.5) end
-    if a > 0 then c:Rect(16, y + 36, a, 12, "gold", 1) end
+    parts[1] = { min(have, goal.cost), "gold", L("You have %s", PG.Coin(min(have, goal.cost))) }
+    local t = min(left, today)
+    if t > 0 then parts[#parts + 1] = { t, GREEN, L("Today's plan %s", about(t)) } end
+    local p = min(left - t, mail)
+    if p > 0 then parts[#parts + 1] = { p, GREEN, L("By mail, if it sells %s", about(p)), 0.4 } end
+    if left - t - p > 0 then parts[#parts + 1] = { left - t - p, BLUE, L("The days after %s", about(left - t - p)), 0.35 } end
   end
-  c:Text(16, y + 54, w * 0.4, L("You have %s", PG.Coin(have)), 12, "dim")
-  if adds > 0 then c:Text(w - 16, y + 54, w * 0.5, L("Your plan adds %s", PG.Coin(adds)), 12, "dim", { right = true }) end
-  y = y + 86
-  -- the ways, and the plan
-  local rw = 270
-  local lw = w - rw - 14
-  c:Text(0, y, lw, L["Click what you want to do for it"], 14, "accent")
-  local yy = y + 24
-  for _, e in ipairs(l) do
-    local on = ticked(e)
-    c:Card(0, yy, lw, 40, { sel = on, tip = { e.title, e.sub }, fn = function()
-      if type(sv.ways) ~= "table" then local t = {}; for _, p in ipairs(picked) do t[p.key] = true end; sv.ways = t end
-      sv.ways[e.key] = not on and true or nil
-      HB.Refresh()
-    end })
-    c:Tick(11, yy + 12, on)
-    if e.mob then c:Face(34, yy + 6, 28, { nid = e.mob, name = D:Name("c" .. e.mob) }, {}) else c:Icon(37, yy + 9, 22, e.icon, e.kind ~= "quest" or nil) end
-    c:Text(68, yy + 7, lw - 190, e.title, 12, "gold"); c:Text(68, yy + 22, lw - 190, e.sub, 12, "dim")
-    c:Text(lw - 12, yy + 6, 110, e.report and L("%s g", e.report) or coinText(all(e)), 13, "text", { right = true })
-    c:Text(lw - 12, yy + 22, 110, e.once and L["once"] or L["an hour"], 12, "dim", { right = true })
-    yy = yy + 44
+  for _, p in ipairs(parts) do
+    local pw = min(16 + full - x, floor(full * p[1] / goal.cost + 0.5))
+    if pw > 0 then c:Rect(x, by, pw, 14, p[2], p[4] or 1); x = x + pw end
   end
-  if #l == 0 then local _, h = c:Text(0, yy, lw, GR.finding and L["Looking for the best places..."] or L["Nothing here right now."], 13, "dim", { wrap = true }); yy = yy + h + 8 end
-  local x, by = w - rw, y + 12
-  c:Text(x + 14, by, rw - 28, L["Your plan"], 14, "gold"); by = by + 26
-  if left <= 0 then
-    local _, h = c:Text(x + 14, by, rw - 28, goal.cost <= 0 and L["Type how much you want to save."] or L["Nothing to do: go and buy it."], 12, "text", { wrap = true }); by = by + h + 10
-  elseif #steps == 0 then local _, h = c:Text(x + 14, by, rw - 28, L["Click something on the left."], 12, "dim", { wrap = true }); by = by + h + 10
-  else
-    for i, s in ipairs(steps) do
-      c:Rect(x + 14, by, rw - 28, 1, "line", 0.8)
-      c:Text(x + 14, by + 9, 18, tostring(i), 13, "accent")
-      c:Text(x + 34, by + 9, rw - 48, s[1].title, 12, "text")
-      c:Text(x + 34, by + 25, rw - 48, PG.Coin(s[2]) .. (s[3] and ", " .. FP.Time(s[3]) or ""), 12, "dim")
-      by = by + 46
+  by, x = by + 21, 16
+  for _, p in ipairs(parts) do
+    c:Rect(x, by + 1, 9, 9, p[2], p[4] or 1)
+    local fs = c:Text(x + 14, by, 0, p[3], 12, "text")
+    local tw = fs:GetStringWidth() or 90
+    x = x + 14 + (Q.Secret(tw) and 90 or tw) + 18
+  end
+  by = by + (#parts > 0 and 24 or 4)
+  c:Card(0, y, w, by - y, { under = true })
+  return by + 12
+end
+-- the things to do, on the left; returns the y under them
+local function things(c, lw, y, st, DP, run)
+  local tasks = DP.Tasks()
+  c:Text(0, y, lw, L["Things to do for gold"], 14, "accent")
+  local x = 0
+  for _, k in ipairs(KINDS) do x = x + c:Button(x, y + 22, 0, 22, L[k[2]], function() st.dkind, st.doff2, st.dopen = k[1], 0, nil; HB.Refresh() end, { sel = (st.dkind or "all") == k[1] }) + 5 end
+  local yy = y + 52
+  local l = {}
+  for _, t in ipairs(tasks) do if (st.dkind or "all") == "all" or t.cat == st.dkind then l[#l + 1] = t end end
+  if #l == 0 then
+    local _, h = c:Text(0, yy, lw, GR.finding and L["Looking for the best places..."] or L["Nothing here right now."], 13, "dim", { wrap = true })
+    return yy + h + 8
+  end
+  local FIT, H = 8, 44
+  local top = max(0, min(#l - FIT, st.doff2 or 0))
+  local rw = #l > FIT and lw - 12 or lw
+  local first = yy
+  for i = top + 1, min(#l, top + FIT) do
+    local t = l[i]
+    local on, open = DP.Has(t.key) ~= nil, st.dopen == t.key
+    local extra = open and #t.steps * 17 + 6 or 0
+    c:Card(0, yy, rw, H - 4 + extra, { line = open and "accent" or nil, tip = { t.title, t.sub, t.mine and L["Your own number, from your last days."] or false }, fn = function() st.dopen = not open and t.key or nil; HB.Refresh() end })
+    face(c, 7, yy + 6, 28, t)
+    c:Text(43, yy + 6, rw - 43 - 200, t.title, 12, "text"); c:Text(43, yy + 22, rw - 43 - 200, t.sub, 12, "dim")
+    c:Text(rw - 112, yy + 6, 86, PG.Coin(t.rate or t.gold), 13, "gold", { right = true })
+    c:Text(rw - 112, yy + 22, 86, t.rate and L["an hour"] or L("in %s", FP.Time(t.t)), 12, "dim", { right = true })
+    c:Button(rw - 8, yy + 8, 96, 24, on and L["In your plan"] or L["Add to today"], function()
+      if DP.Run() then Q:Print(L["Your day is running: press Change the plan first."]) return end
+      DP.Toggle(t.key)
+    end, { right = true, sel = not on and not run, dim = run ~= nil, good = on, tip = on and L["Click: take it out"] or nil })
+    if open then for k, s in ipairs(t.steps) do c:Text(43, yy + 24 + k * 17, 14, k .. ".", 12, "accent"); c:Text(59, yy + 24 + k * 17, rw - 70, s, 12, "text") end end
+    yy = yy + H + extra
+  end
+  if #l > FIT then
+    local function off(v) st.doff2 = max(0, min(#l - FIT, v)); HB.Refresh() end
+    c:Slide(lw - 4, first, yy - first - 4, #l, FIT, top, off); c:Wheel(0, first, lw, yy - first, function(v) off(top - v * 2) end)
+  end
+  return yy
+end
+-- the plan for today, on the right; returns the y under it
+local function planner(c, x, y, rw, st, DP, run, day, goal, have)
+  local d = DP.Cfg()
+  local ix, iw = x + 13, rw - 26
+  local by = y + 11
+  local done = DP.Finished()
+  c:Text(ix, by + 2, iw - 90, done and L["Today is done"] or run and L("Today, step %d of %d", run.at, #run.stops) or L["Your plan for today"], 15, "gold")
+  if not run then c:Button(x + rw - 12, by, 0, 22, L["Fill it for me"], function() DP.Fill() end, { right = true, tip = { L["Fill it for me"], L["Quick gold first, then the best farm for the rest of your time."] } }) end
+  by = by + 31
+  local rows = {}
+  if not run then
+    c:Text(ix, by + 3, 60, L["I have"], 12, "text")
+    c:Range(ix + 62, by, iw - 62 - 70, 2, 16, function() return d.budget / 1800 end, function(v) v = floor(v + 0.5); if v * 1800 ~= DP.Cfg().budget then DP.Budget(v * 1800) end end)
+    c:Text(x + rw - 13, by + 3, 66, FP.Time(d.budget), 13, "gold", { right = true })
+    by = by + 26
+    rows = day.rows
+    c:Rect(ix, by, iw, 9, "bg", 1)
+    local at, all2 = ix, max(d.budget, day.t)
+    for _, r in ipairs(rows) do local pw = floor(iw * (r.go + r.n) / all2 + 0.5); pw = min(pw, ix + iw - at); if pw > 0 then c:Rect(at, by, max(1, pw - 1), 9, COLORS[r.task.cat] or "accent", 0.9); at = at + pw end end
+    local over = day.t - d.budget
+    local _, h = c:Text(ix, by + 14, iw, #rows == 0 and L("%s free.", FP.Time(d.budget)) or L("%s planned, with the ways there.", FP.Time(day.t)) .. " " .. (over > 60 and L("That is %s too much.", FP.Time(over)) or over < -600 and L("%s free.", FP.Time(-over)) or ""), 12, over > 60 and RED or "dim", { wrap = true })
+    by = by + 14 + h + 8
+    if #rows == 0 then local _, h2 = c:Text(ix, by, iw, L["Nothing planned yet: add things from the list on the left, or let Questicus fill your time."], 12, "dim", { wrap = true }); by = by + h2 + 12 end
+    for i, r in ipairs(rows) do
+      local k = r.task
+      if r.go > 30 then c:Text(ix + 6, by, iw, r.lost and L("The way there isn't known: %s guessed", FP.Time(r.go)) or L("%s to get there", FP.Time(r.go)), 12, "dim"); by = by + 16 end
+      c:Card(ix - 4, by, iw + 8, 48)
+      c:Round(ix + 2, by + 6, 18, 18, "bg", 1, COLORS[k.cat]); c:Text(ix + 2, by + 9, 18, tostring(i), 12, "gold", { center = true })
+      c:Text(ix + 27, by + 8, iw - 27 - 70, k.title, 12, k.gone and "dim" or "text")
+      if not k.gone then c:Text(ix + iw - 2, by + 8, 68, about(r.gold), 12, k.mail and "dim" or "gold", { right = true }) end
+      c:Text(ix + 27, by + 28, k.gone and 150 or 90, k.gone and L["Nothing left to do for it"] or hour(r.from + r.go) .. " - " .. hour(r.from + r.go + r.n), 12, "dim")
+      local bx = ix + iw + 1
+      local function small(t, fn, tip, dim) bx = bx - c:Button(bx, by + 25, 19, 18, t, fn, { right = true, dim = dim, tip = tip }) - 3 end
+      small("x", function() DP.Toggle(k.key) end, L["Take it out"], true)
+      small("v", function() DP.Move(r.i, 1) end, L["Later"], i == #rows)
+      small("^", function() DP.Move(r.i, -1) end, L["Earlier"], i == 1)
+      if not k.once then
+        small("+", function() DP.Len(r.i, DP.STEP) end, L["15 minutes more"])
+        c:Text(bx - 1, by + 28, 44, FP.Time(r.len), 12, "text", { right = true }); bx = bx - 48
+        small("-", function() DP.Len(r.i, -DP.STEP) end, L["15 minutes less"])
+      end
+      by = by + 53
     end
-    c:Text(x + 14, by + 4, rw - 28, short > 0 and L("Still %s short", PG.Coin(short)) or sec > 0 and L("About %s of farming", FP.Time(sec)) or L["No farming needed"], 14, "text"); by = by + 28
-    c:Button(x + 14, by, rw - 28, 28, steps[1][1].word, doIt(steps[1][1]), { sel = true, tip = { L["Starts with the first line of your plan."] } }); by = by + 38
+  else
+    for i, s in ipairs(run.stops) do
+      local past, now = i < run.at, i == run.at
+      local steps = now and s.steps or {}
+      local h = 28 + #steps * 17 + (now and 32 or 0) + (now and not s.once and 16 or 0)
+      c:Card(ix - 4, by, iw + 8, h, { line = now and "accent" or nil })
+      if past then c:Tick(ix + 3, by + 7, not s.skipped, 14) else c:Round(ix + 2, by + 5, 18, 18, "bg", 1, COLORS[s.cat]); c:Text(ix + 2, by + 8, 18, tostring(i), 12, "gold", { center = true }) end
+      c:Text(ix + 27, by + 8, iw - 27 - 78, s.title, 12, past and "dim" or now and "gold" or "text")
+      local got = now and DP.Got() or past and tonumber(run.got[i]) or nil
+      c:Text(ix + iw - 2, by + 8, 76, past and s.skipped and L["skipped"] or s.mail and (past and L["by mail"] or about(s.gold)) or got and (past or got > 0) and "+" .. PG.Coin(got) or about(s.gold), 12, (past or got and got > 0) and not s.skipped and GREEN or "text", { right = true })
+      local sy = by + 27
+      if now and not s.once then
+        c:Text(ix + 27, sy, iw - 27, run.there and L("%s of %s", FP.Time(run.secs or 0), FP.Time(s.n)) or L["The time counts from when you're there."], 12, "dim"); sy = sy + 16
+      end
+      for k, t in ipairs(steps) do
+        local ok = k < (run.sub or 1) or run.due and k <= (run.sub or 1)
+        c:Tick(ix + 27, sy, ok, 13); c:Text(ix + 46, sy + 1, iw - 48, t, 12, ok and "dim" or k == (run.sub or 1) and "text" or "dim"); sy = sy + 17
+      end
+      if now then
+        local half = floor((iw - 27 - 12) / 2)
+        c:Button(ix + 27, sy + 3, half, 22, run.due and L["On to the next"] or L["Done, next"], function() DP.Next() end, { sel = run.due == true })
+        c:Button(ix + 33 + half, sy + 3, half, 22, L["Lead me again"], function() DP.Again() end)
+      end
+      by = by + h + 5
+    end
+  end
+  -- what it comes to
+  c:Rect(ix, by + 3, iw, 1, "line"); by = by + 11
+  local got, plan, rest, hand, mail = DP.Sum()
+  if not run then rest, mail = day.gold, day.mail end
+  local then_ = have + hand + rest
+  local q = floor(iw / 3)
+  for i, e in ipairs({ { run and L["Came in"] or L["Today brings"], run and "+" .. PG.Coin(got) or about(day.gold), GREEN }, { L["An hour"], day.t > 0 and about(day.gold / day.t * 3600) or "-", "text" }, { L["You have then"], about(then_), "gold" } }) do
+    c:Text(ix + (i - 1) * q, by, q - 4, e[1], 12, "dim"); c:Text(ix + (i - 1) * q, by + 15, q - 2, e[2], 14, e[3])
+  end
+  by = by + 36
+  if mail > 0 then local _, h = c:Text(ix, by, iw, L("And about %s by mail later, if it sells.", about(mail):sub(2)), 12, "dim", { wrap = true }); by = by + h + 4 end
+  by = by + 4
+  c:Rect(ix, by, iw, 1, "line"); by = by + 9
+  c:Text(ix, by + 4, iw - 130, L["Days I play in a week"], 12, "dim")
+  local bx = x + rw - 12
+  for i = #DP.WEEK, 1, -1 do local n = DP.WEEK[i]; bx = bx - c:Button(bx, by, 26, 20, tostring(n), function() DP.Cfg().week = n; HB.Refresh() end, { right = true, sel = d.week == n }) - 4 end
+  by = by + 28
+  local left = max(0, goal.cost - then_)
+  local n, words, color, hint = nil, nil, "text", nil
+  if goal.cost <= 0 then words, color = L["Type how much you want to save."], "dim"
+  elseif left <= 0 then words, color = have >= goal.cost and L["You can pay it now"] or L["You reach it today."], GREEN
+  else
+    -- (what is on its way by mail is there by then)
+    left = max(1, left - mail)
+    n = DP.Days(day, left, d.budget)
+    if not n or n > 2000 then words, color, hint = L["No day in sight yet."], RED, #day.rows > 0 and L["What is in your plan comes only once. Add some farming to see how long it takes."] or nil
+    else
+      words = n == 1 and L("1 more day like this: %s.", dateText(DP.Date(1))) or L("About %d more days like this: %s.", n, dateText(DP.Date(n)))
+      local m2 = DP.Days(day, left, d.budget + 3600)
+      hint = (m2 and m2 < n and (n - m2 == 1 and L["One more hour a day: 1 day less."] or L("One more hour a day: %d days less.", n - m2)) .. " " or "") .. L["What comes only once counts only today."]
+    end
+  end
+  if run and run.at > 1 and plan > 0 then hint = got < plan * 0.95 and L("So far %s less than planned. Your own numbers count from now on.", PG.Coin(plan - got)) or got > plan * 1.05 and L("So far %s more than planned.", PG.Coin(got - plan)) or L["You are right on plan."] end
+  local _, h = c:Text(ix, by, iw, words, 13, color, { wrap = true }); by = by + h + 4
+  if hint then _, h = c:Text(ix, by, iw, hint, 12, "dim", { wrap = true }); by = by + h + 4 end
+  by = by + 6
+  if not run then
+    if #day.rows > 0 then
+      -- (something else leads you: said before it ends)
+      if st.dsure and not DP.Other() then st.dsure = nil end
+      if st.dsure then local _, h2 = c:Text(ix, by, iw, L["This takes the place of what leads you now (your pause, dungeon mode, farming ...). When the plan ends, that is back."], 12, "gold", { wrap = true }); by = by + h2 + 6 end
+      c:Button(ix, by, iw, 30, st.dsure and L["Yes, start"] or L["Start: EverArrow leads me through"], function()
+        if DP.Other() and not st.dsure then st.dsure = true; HB.Refresh() return end
+        st.dsure = nil
+        DP.Start()
+      end, { sel = true }); by = by + 38
+    end
+  else
+    c:Button(ix, by, iw, 26, done and L["Make a new plan"] or L["Change the plan"], function() DP.Stop() end, { sel = done, tip = not done and { L["Change the plan"], L["Ends the run through your day. What came in stays counted."] } or nil }); by = by + 34
   end
   c:Card(x, y, rw, by - y + 2, { under = true, line = "accent" })
-  return max(yy, by + 8)
+  return by + 8
+end
+function HB.GoldSave(c, w, y, st)
+  GR.Fresh()
+  local DP = Q.DayPlan
+  local sv = save()
+  local goals = E.Goals()
+  local have = PU.Now() or 0
+  -- (none picked yet: the first one you can't pay)
+  local goal = goals[1]
+  for i = #goals, 1, -1 do if goals[i].key ~= "own" and goals[i].cost > have then goal = goals[i] end end
+  for _, g in ipairs(goals) do if g.key == sv.goal then goal = g end end
+  local run = DP.Run()
+  local day = DP.Day(run and run.stops and (function() local l = {}; for i, s in ipairs(run.stops) do l[i] = { key = s.key, len = not s.once and s.n or nil, save = s.rate and { title = s.title, cat = s.cat, rate = s.rate, p = s.p, steps = s.steps } or nil } end return l end)() or nil)
+  y = goalCards(c, w, y, goals, goal, sv, have)
+  local _, _, rest, hand, mail = DP.Sum()
+  y = goalBar(c, w, y, goal, sv, have, run and rest + hand or day.gold, run and mail or day.mail)
+  local rw = 306
+  local a = things(c, w - rw - 14, y, st, DP, run)
+  local b = planner(c, w - rw, y, rw, st, DP, run, day, goal, have)
+  return max(a, b)
 end

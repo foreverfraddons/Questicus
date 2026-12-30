@@ -424,6 +424,7 @@ function NW.BagGain()
   return l, sum
 end
 NW.SetWatch = setWatch
+NW.Bags = bags
 -- (for the first two tabs: HubGold.lua)
 NW.Eco = { fits = fits, farmable = farmable, english = english, note = note, goldText = goldText, crafts = crafts, day = day, icon = function(e) return ECO_ICON[e.kind] or "INV_Misc_Coin_02" end }
 local ETABS = { { "all", "Overview" }, { "save", "Save for something" }, { "posts", "Posts" }, { "craft", "Crafting" }, { "market", "Auction house" }, { "desk", "Trading desk" } }
