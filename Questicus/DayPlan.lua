@@ -10,7 +10,7 @@ local GR, NW, PG, DK, LE, P = Q.Grind, Q.Feeds, Q.ProfGuide, Q.Desk, Q.Ledger, Q
 local E = NW.Eco
 local DP = {}
 Q.DayPlan = DP
-local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
+local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
 DP.MOST, DP.STEP = 12, 900                     -- stops in a day; a farm's time goes in quarters of an hour
 DP.WEEK = { 2, 3, 5, 7 }
 local SOURCE = "Questicus day"
@@ -164,15 +164,113 @@ local function ownRate()
   end)
 end
 -- made once in some days
-local SLOW = { [14342] = 4, [15407] = 3, [12360] = 1 }
-local function cooling(spell)
-  local ok, left = pcall(C_TradeSkillUI and C_TradeSkillUI.GetRecipeCooldown or function() end, spell)
-  return ok and (num(left) or 0) > 0
+local SLOW = { [14342] = 4, [15407] = 3, [12360] = 2 }
+-- those of them with a cooldown of their own (Cured Rugged Hide waits for its salt)
+local WEEK = 8 * 86400 -- (an end further ahead than that is a damaged one)
+local COOL = { [14342] = 4, [12360] = 2 }
+-- What you can't make again yet (user 2026-12-30: "if I'm on cooldown it shouldn't be an option to add to my planner"). The game tells a recipe's cooldown only once your own
+-- window of that profession was open, and forgets it at the next login: so when it ends is written down. Q.char.craftcd[spell] = when it is ready again (server time), 0 = it was
+-- ready when last seen
+local function cds() if type(Q.char.craftcd) ~= "table" then Q.char.craftcd = {} end return Q.char.craftcd end
+-- (the ends that are only reckoned, from making the thing: the window may correct those)
+local function guessed() if type(Q.char.craftcdg) ~= "table" then Q.char.craftcdg = {} end return Q.char.craftcdg end
+-- the profession window: when it opened, nil = shut (from one profession to the next, the old one's "closed" may come after the new one's "open")
+local shown
+-- somebody else's window: a linked one, the guild's, an NPC's
+local function others()
+  local C = C_TradeSkillUI
+  for _, f in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting" }) do
+    if C and C[f] then
+      local ok, v = pcall(C[f])
+      if not ok or Q.Secret(v) or v then return true end
+    end
+  end
+  return false
 end
+-- true: not ready; false: ready; nil: has a cooldown of days, and nobody has seen yet whether it is ready
+local function cooling(spell, item)
+  local C = C_TradeSkillUI
+  if C and C.GetRecipeCooldown and not others() then
+    local ok, left = pcall(C.GetRecipeCooldown, spell)
+    if ok and (num(left) or 0) > 0 then return true end
+  end
+  local ends = tonumber(cds()[spell])
+  if ends then return ends > clock() and ends < clock() + WEEK end
+  if COOL[item] then return nil end
+  return false
+end
+DP.Cooling = cooling
+-- true: something new (it runs down all the time: a minute more or less is the same end)
+local function setCd(spell, ends, guess)
+  local t = cds()
+  local was = tonumber(t[spell])
+  guessed()[spell] = guess
+  if was and (was == ends or was > 0 and ends > 0 and abs(was - ends) < 90) then return false end
+  t[spell] = ends
+  return true
+end
+-- off the plan with what can't be made; not during a run
+local function prune()
+  local d = DP.Cfg()
+  if d.run then return end
+  for i = #d.list, 1, -1 do
+    local e = d.list[i]
+    local spell = tonumber(e.key:match("^c(%d+)$"))
+    if spell and cooling(spell) then
+      table.remove(d.list, i)
+      Q:Print(L("%s can't be made again yet: it is off your plan for today.", type(e.save) == "table" and type(e.save.title) == "string" and e.save.title or "?"))
+    end
+  end
+end
+-- your own profession window is open: it knows the cooldowns of all its recipes. "None" is only believed when the window has been open for three seconds (its data comes
+-- bit by bit), not in the minute after you made the thing, and never against an end the window itself told that is still ahead
+local made = {}
+function DP.Cooldowns()
+  local C = C_TradeSkillUI
+  if not (C and C.GetAllRecipeIDs and C.GetRecipeCooldown and Q.char and D:Ready()) then return end
+  local t = GetTime and GetTime() or 0
+  if not shown then
+    local f = _G.ProfessionsFrame
+    if not (f and f.IsShown and f:IsShown() == true) then return end
+    shown = t
+  end
+  if others() then return end
+  local ok, ids = pcall(C.GetAllRecipeIDs)
+  local new = false
+  for _, id in ipairs(ok and type(ids) == "table" and ids or {}) do
+    local rec = D.db.recipe and D.db.recipe[id]
+    local ok2, left = pcall(C.GetRecipeCooldown, id)
+    if rec and ok2 and not Q.Secret(left) then
+      left = num(left) or 0
+      local ends = tonumber(cds()[id])
+      if left > 0 then new = setCd(id, clock() + left) or new
+      elseif t - shown > 3 and t - (made[id] or -100) > 60 and (COOL[rec.m] or ends) and not (ends and ends > clock() and ends < clock() + WEEK and not guessed()[id]) then new = setCd(id, 0) or new end
+    end
+  end
+  if new then DP.Forget(); prune(); changed() end
+end
+Q:On("TRADE_SKILL_LIST_UPDATE", function() Q.Throttle("craft-cd", 0.5, DP.Cooldowns) end)
+Q:On("TRADE_SKILL_SHOW", function() shown = GetTime and GetTime() or 0; Q.After(1, DP.Cooldowns); Q.After(3.5, DP.Cooldowns) end)
+Q:On("TRADE_SKILL_CLOSE", function() shown = nil end)
+-- you made something: one with a cooldown isn't made again for days, also when the window is shut before it says so (and transmutes share theirs: all are read again)
+function DP.Made(spell)
+  local rec = Q.char and D:Ready() and D.db.recipe and D.db.recipe[spell]
+  if not rec then return end
+  if COOL[rec.m] then
+    made[spell] = GetTime and GetTime() or 0
+    setCd(spell, clock() + COOL[rec.m] * 86400, true)
+    DP.Forget(); prune(); changed()
+  end
+  Q.Throttle("craft-cd2", 2, DP.Cooldowns)
+end
+-- crafts left out because nobody knows whether they are ready: { title, ... }
+DP.unseen = {}
 -- a craft worth selling: as many as the market takes (15 of 100 on sale) and your gold buys the materials for. The way to the auction house, buying what is missing and
 -- putting them up are part of its time
 local function craftTask(e)
-  if cooling(e.spell) then return nil end
+  local cd = cooling(e.spell, e.item)
+  if cd == nil then DP.unseen[#DP.unseen + 1] = { e.title, e.line } end
+  if cd ~= false then return nil end
   local rec = D.db.recipe and D.db.recipe[e.spell]
   local d = Q.Market.by and Q.Market.by[e.item]
   local n = SLOW[e.item] and 1 or max(1, min(20, floor((d and d.a or 0) * 0.15 / max(1, e.yield or 1))))
@@ -200,6 +298,7 @@ end
 function DP.Tasks()
   return kept("tasks", 10, function()
     local out = {}
+    DP.unseen = {}
     local function add(t) if t then out[#out + 1] = t end end
     local ready, open = {}, {}
     for _, q in ipairs(paying()) do table.insert(q.done and ready or open, q) end
@@ -580,7 +679,10 @@ function DP.Next()
   if not r then return end
   DP.Forget()
   if r.at <= #r.stops then close() end
-  if r.at >= #r.stops then
+  -- (a craft that can't be made again yet: on to the next)
+  local i = r.at + 1
+  while r.stops[i] and r.stops[i].spell and cooling(r.stops[i].spell) do r.stops[i].skipped = true; r.got[i], r.spent[i] = 0, 0; i = i + 1 end
+  if i > #r.stops then
     quiet()
     giveBack(r)
     r.at, r.due = #r.stops + 1, nil
@@ -590,7 +692,7 @@ function DP.Next()
     changed()
     return
   end
-  begin(r.at + 1)
+  begin(i)
 end
 function DP.Skip()
   local r = DP.Run()
@@ -604,6 +706,7 @@ function DP.Stop(old)
   quiet()
   giveBack(d.run)
   d.run = nil
+  prune()
   changed()
 end
 function DP.Finished() local r = DP.Run(); return r ~= nil and r.at > #r.stops end
@@ -682,6 +785,7 @@ Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
   if D:Ready() and D.db.recipe and D.db.recipe[spell] then DP.Bags(); shut = GetTime and GetTime() or 0 end
   local r = Q.char and type(Q.char.save) == "table" and type(Q.char.save.day) == "table" and Q.char.save.day.run
   local x = type(r) == "table" and type(r.stops) == "table" and r.stops[r.at]
+  DP.Made(spell)
   if x and x.spell == spell then r.casts = (r.casts or 0) + 1; r.sub = 2; if r.casts >= (x.made or 1) then r.made = true end end
 end)
 do
@@ -755,7 +859,7 @@ Q:On("QC_READY", function()
   back = true
   Q.After(5, function()
     local r = DP.Run()
-    if not r then return end
+    if not r then prune() return end
     if clock() - n0(r.last) > 6 * 3600 then
       DP.Stop(true)
       Q:Print(L["Your plan of last time has ended. Economics, Save for something: make a new one."])

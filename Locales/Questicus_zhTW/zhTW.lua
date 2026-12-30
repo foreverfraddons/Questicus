@@ -4322,4 +4322,6 @@ QuesticusLocales.zhTW = {
   ["By mail, if it sells %s"] = "若賣出，郵寄 %s",
   ["The way there isn't known: %s guessed"] = "路線未知：估計 %s",
   ["And about %s by mail later, if it sells."] = "若賣出，之後還會郵寄約 %s。",
+  ["%s can't be made again yet: it is off your plan for today."] = "%s 還不能再次製作：已從今天的計劃中移除。",
+  ["%s: open your %s window once, then Questicus knows whether you can make it."] = "%s：開啟一次你的%s視窗，Questicus 就知道能否製作。",
 }

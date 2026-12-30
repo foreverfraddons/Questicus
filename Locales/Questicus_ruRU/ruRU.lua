@@ -4322,4 +4322,6 @@ QuesticusLocales.ruRU = {
   ["By mail, if it sells %s"] = "Почтой, если продастся %s",
   ["The way there isn't known: %s guessed"] = "Путь неизвестен: примерно %s",
   ["And about %s by mail later, if it sells."] = "И позже около %s почтой, если продастся.",
+  ["%s can't be made again yet: it is off your plan for today."] = "%s пока нельзя сделать снова: убрано из плана на сегодня.",
+  ["%s: open your %s window once, then Questicus knows whether you can make it."] = "%s: откройте один раз окно профессии (%s), и Questicus узнает, можно ли это сделать.",
 }

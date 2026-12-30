@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login."] = "存錢目標：冷卻中的製作（例如月布）不再提供加入計劃，已在計劃中的也會移除。開啟專業視窗時 Questicus 會記下冷卻時間，下次登入也有效。"
 t["New orcs and trolls: with the newest ForeverDB the route left the Valley of Trials for Mulgore after the first quests. It stays there again until the starting area is done."] = "新的獸人和食人妖：使用最新 ForeverDB 時，路線在最初幾個任務後會離開試煉谷前往莫高雷。現在會再次留在那裡，直到完成新手區。"
 t["Save for something: the riding goal knows your riding now and shows the next step at the real price, 10% less when you're Honored with your own people. Class skills go by what your own trainer showed, and a profession rank you're too low for is no longer suggested."] = "存錢目標：騎術目標現在知道你的騎術等級，並以真實價格顯示下一級，在本族聲望尊敬時便宜10%。職業技能以你自己訓練師顯示的為準，等級不夠的專業等級不再被推薦。"
 t["Trading desk, buy out and relist: it now says what you pay, the price to put them up at, what you make if all of them sell and what you lose if the price falls back. The offers are listed with yours in between, and a click on a price buys up to it."] = "交易台的掃貨再上架：現在會顯示你要付多少、以什麼價格上架、全部賣出賺多少、價格回落虧多少。在售物品按價格列出，你的價格夾在其中，點擊某個價格就買到那裡。"

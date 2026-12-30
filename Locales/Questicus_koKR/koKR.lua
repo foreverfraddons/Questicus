@@ -4322,4 +4322,6 @@ QuesticusLocales.koKR = {
   ["By mail, if it sells %s"] = "팔리면 우편으로 %s",
   ["The way there isn't known: %s guessed"] = "가는 길을 모름: 약 %s로 추정",
   ["And about %s by mail later, if it sells."] = "팔리면 나중에 우편으로 약 %s.",
+  ["%s can't be made again yet: it is off your plan for today."] = "%s: 아직 다시 만들 수 없어 오늘 계획에서 뺐습니다.",
+  ["%s: open your %s window once, then Questicus knows whether you can make it."] = "%s: %s 창을 한 번 열면 만들 수 있는지 Questicus가 알 수 있습니다.",
 }

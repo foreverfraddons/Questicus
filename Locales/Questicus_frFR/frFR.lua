@@ -4322,4 +4322,6 @@ QuesticusLocales.frFR = {
   ["By mail, if it sells %s"] = "Par courrier, si vendu %s",
   ["The way there isn't known: %s guessed"] = "Chemin inconnu : %s estimées",
   ["And about %s by mail later, if it sells."] = "Et environ %s par courrier plus tard, si ça se vend.",
+  ["%s can't be made again yet: it is off your plan for today."] = "%s ne peut pas encore être refait : retiré de votre plan du jour.",
+  ["%s: open your %s window once, then Questicus knows whether you can make it."] = "%s : ouvrez une fois votre fenêtre de %s, Questicus saura alors si vous pouvez le faire.",
 }

@@ -88,11 +88,17 @@ function E.Ways()
     once[#once + 1] = { key = "quests", kind = "quest", icon = "Interface\\GossipFrame\\AvailableQuestIcon", title = L["Quests with gold"], sub = q[2] == 1 and L["1 in your log"] or L("%d in your log", q[2]), text = L["Their rewards together. You do them anyway."],
       coin = q[1], vendor = 0, auction = 0, once = true, word = L["Your route"], go = function() HB.Show("route") end }
   end
-  for i, e in ipairs(kept("craft", 10, function() local l = E.crafts(); return l end)) do
-    if i > 2 or e.gain <= 0 then break end
-    local nm, icon = K.ItemLook(e.item)
-    once[#once + 1] = { key = "c" .. e.spell, kind = "craft", spell = e.spell, item = e.item, yield = (NW.Yield(e.spell)), sub2 = L("%s, materials taken off", L[PG.NAME[e.line]]), icon = icon, title = nm, sub = L[PG.NAME[e.line]] .. ", " .. L["one craft"], text = L("costs %s, sells for %s", PG.Coin(e.cost) .. (e.guess and "?" or ""), PG.Coin(e.sell) .. (e.unsure and "?" or "")),
-      coin = 0, vendor = 0, auction = e.gain, once = true, word = L["Crafting"], go = function() HB.St("eco").tab = "craft"; HB.canvasTop() end }
+  local n = 0
+  for _, e in ipairs(kept("craft", 10, function() local l = E.crafts(); return l end)) do
+    if n > 1 or e.gain <= 0 then break end
+    -- (one you can't make again yet takes nobody's place)
+    local cd = Q.DayPlan.Cooling(e.spell, e.item)
+    if cd == false then n = n + 1 end
+    if cd ~= true then
+      local nm, icon = K.ItemLook(e.item)
+      once[#once + 1] = { key = "c" .. e.spell, kind = "craft", spell = e.spell, unseen = cd == nil, line = e.line, item = e.item, yield = (NW.Yield(e.spell)), sub2 = L("%s, materials taken off", L[PG.NAME[e.line]]), icon = icon, title = nm, sub = L[PG.NAME[e.line]] .. ", " .. L["one craft"], text = L("costs %s, sells for %s", PG.Coin(e.cost) .. (e.guess and "?" or ""), PG.Coin(e.sell) .. (e.unsure and "?" or "")),
+        coin = 0, vendor = 0, auction = e.gain, once = true, word = L["Crafting"], go = function() HB.St("eco").tab = "craft"; HB.canvasTop() end }
+    end
   end
   table.sort(once, function(a, b2) local x, y = a.coin + a.auction, b2.coin + b2.auction; if x ~= y then return x > y end return a.key < b2.key end)
   return hourly, once
@@ -191,7 +197,10 @@ end
 function HB.GoldOverview(c, w, y, st)
   if st.book then return HB.GoldBook(c, w, y, st) end
   GR.Fresh()
-  local hourly, once = E.Ways()
+  local hourly, all1 = E.Ways()
+  -- (a craft of days nobody knows the cooldown of: not said to be "right away")
+  local once = {}
+  for _, e in ipairs(all1) do if not e.unseen then once[#once + 1] = e end end
   -- three tiles
   local tw = floor((w - 24) / 3)
   local H = 176
@@ -439,6 +448,15 @@ local function goalBar(c, w, y, goal, sv, have, today, mail)
   c:Card(0, y, w, by - y, { under = true })
   return by + 12
 end
+-- a craft of days whose cooldown nobody has seen isn't in the list: said why
+local function unseen(c, lw, y, st, DP)
+  if (st.dkind or "all") ~= "all" and st.dkind ~= "craft" then return y end
+  for _, e in ipairs(DP.unseen) do
+    local _, h = c:Text(0, y + 2, lw, L("%s: open your %s window once, then Questicus knows whether you can make it.", e[1], L[PG.NAME[e[2]] or "?"]), 12, "dim", { wrap = true })
+    y = y + h + 6
+  end
+  return y
+end
 -- the things to do, on the left; returns the y under them
 local function things(c, lw, y, st, DP, run)
   local tasks = DP.Tasks()
@@ -450,7 +468,7 @@ local function things(c, lw, y, st, DP, run)
   for _, t in ipairs(tasks) do if (st.dkind or "all") == "all" or t.cat == st.dkind then l[#l + 1] = t end end
   if #l == 0 then
     local _, h = c:Text(0, yy, lw, GR.finding and L["Looking for the best places..."] or L["Nothing here right now."], 13, "dim", { wrap = true })
-    return yy + h + 8
+    return unseen(c, lw, yy + h + 8, st, DP)
   end
   local FIT, H = 8, 44
   local top = max(0, min(#l - FIT, st.doff2 or 0))
@@ -476,7 +494,7 @@ local function things(c, lw, y, st, DP, run)
     local function off(v) st.doff2 = max(0, min(#l - FIT, v)); HB.Refresh() end
     c:Slide(lw - 4, first, yy - first - 4, #l, FIT, top, off); c:Wheel(0, first, lw, yy - first, function(v) off(top - v * 2) end)
   end
-  return yy
+  return unseen(c, lw, yy, st, DP)
 end
 -- the plan for today, on the right; returns the y under it
 local function planner(c, x, y, rw, st, DP, run, day, goal, have)
@@ -516,7 +534,7 @@ local function planner(c, x, y, rw, st, DP, run, day, goal, have)
       small("^", function() DP.Move(r.i, -1) end, L["Earlier"], i == 1)
       if not k.once then
         small("+", function() DP.Len(r.i, DP.STEP) end, L["15 minutes more"])
-        c:Text(bx - 1, by + 28, 44, FP.Time(r.len), 12, "text", { right = true }); bx = bx - 48
+        c:Text(bx - 1, by + 28, 56, FP.Time(r.len), 12, "text", { right = true }); bx = bx - 60
         small("-", function() DP.Len(r.i, -DP.STEP) end, L["15 minutes less"])
       end
       by = by + 53

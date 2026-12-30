@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login."] = "저축 목표: 달빛 옷감처럼 재사용 대기 중인 제작은 더 이상 계획에 제안되지 않으며, 이미 계획에 있으면 빠집니다. 전문 기술 창을 열면 Questicus가 대기시간을 기억하고 다음 접속에도 유지합니다."
 t["New orcs and trolls: with the newest ForeverDB the route left the Valley of Trials for Mulgore after the first quests. It stays there again until the starting area is done."] = "새 오크와 트롤: 최신 ForeverDB에서 첫 퀘스트 뒤 경로가 시험의 골짜기를 떠나 멀고어로 향했습니다. 이제 다시 시작 지역을 마칠 때까지 머무릅니다."
 t["Save for something: the riding goal knows your riding now and shows the next step at the real price, 10% less when you're Honored with your own people. Class skills go by what your own trainer showed, and a profession rank you're too low for is no longer suggested."] = "저축 목표: 타기 목표가 이제 내 타기 숙련을 알고 다음 단계를 실제 가격으로 보여 주며, 자기 종족에게 우호적이면 10% 저렴합니다. 직업 기술은 내 상급자가 보여 준 내용을 따르고, 레벨이 모자란 전문 기술 등급은 더 이상 제안하지 않습니다."
 t["Trading desk, buy out and relist: it now says what you pay, the price to put them up at, what you make if all of them sell and what you lose if the price falls back. The offers are listed with yours in between, and a click on a price buys up to it."] = "거래대, 싹쓸이 후 재등록: 지불할 금액, 다시 올릴 가격, 모두 팔렸을 때의 이익, 가격이 떨어졌을 때의 손실을 보여 줍니다. 판매 목록 사이에 내 가격이 표시되고, 가격을 클릭하면 거기까지 삽니다."
