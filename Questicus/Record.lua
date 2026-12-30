@@ -368,6 +368,7 @@ local function readTrainer()
       local cls = (Q.player.class or ""):lower()
       local mine = cls ~= "" and title:find(cls .. " trainer", 1, true) ~= nil
       local costs = (not trade and mine) and {} or nil
+      local now = 0                         -- what you could learn right there
       for i = 1, GetNumTrainerServices() do
         local name, sub, cat = GetTrainerServiceInfo(i)
         name = clean(name)
@@ -380,6 +381,7 @@ local function readTrainer()
           if rankText and STATES[rankText] then state, rankText = rankText, nil end
           if costs and okC and okL and clean(cost) and clean(lvl) and state ~= "used" then
             costs[lvl] = (costs[lvl] or 0) + cost
+            if state == "available" then now = now + cost end
           end
           sub = rankText
           local okK, skill, rank = pcall(GetTrainerServiceSkillReq or function() end, i)
@@ -388,7 +390,8 @@ local function readTrainer()
         end
       end
       if next(list) then db().trn[id] = { t = time(), s = list, cls = (not trade and mine) and Q.player.class or nil } end
-      if costs and next(costs) and Q.char then Q.char.trainCost = costs; Q.char.trainCostAt = UnitLevel("player") end
+      if costs and (next(costs) or GetNumTrainerServices() > 0) and Q.char then Q.char.trainCost = costs; Q.char.trainCostAt = UnitLevel("player") end
+      if costs and Q.char then Q.char.trainNow = now end
       R.lastTrainer = { id = id, n = GetNumTrainerServices(), saved = next(list) ~= nil }
   end)
   for _, k in ipairs(restore) do pcall(SetTrainerServiceTypeFilter, k, 0) end

@@ -7,10 +7,18 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    fixed = {
+      "New orcs and trolls: with the newest ForeverDB the route left the Valley of Trials for Mulgore after the first quests. It stays there again until the starting area is done.",
+      "Save for something: the riding goal knows your riding now and shows the next step at the real price, 10% less when you're Honored with your own people. Class skills go by what your own trainer showed, and a profession rank you're too low for is no longer suggested.",
+    },
     changed = {
+      "Trading desk, buy out and relist: it now says what you pay, the price to put them up at, what you make if all of them sell and what you lose if the price falls back. The offers are listed with yours in between, and a click on a price buys up to it.",
       "The guide's Menu button is now a small one with three lines, in the left corner before the name.",
     },
     added = {
+      "After a level, a small window shows your next talent point and why it's worth it, and asks whether to put it in. Never in a fight, once a level, and you can switch it off in it, on the Talents page or in the options.",
+      "Talent builds can be brought in and shared: paste a Wowhead talent link or a Questicus code, give it a name and follow it. \"Share this build\" gives you both for any build.",
+      "Character page: a talent planner. The three trees of every class with a leveling build for each spec, what comes at which level and why, and builds for raids and PvP. It goes on from the points you already have, and \"Take this point\" puts your next one in after you confirm.",
       "Dungeon window: a \"New run\" button beside the clock, for when the game didn't let on that it's a new one. After a yes every boss is alive again, on EverArrow's map too, and the clock starts at zero.",
       "Workbench: what your crafts need from your bank is listed, with a button that leads you to the nearest bank. When you open the bank and the things are really there, you're asked whether to take them out: each one with its number and the recipe it is for. Exactly that many go into your bags.",
     },

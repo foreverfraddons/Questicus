@@ -372,6 +372,16 @@ local function plan()
     end
   end
   me.n, me.cost, me.least = n, cost, cheapest
+  -- (buying out to put up again: what is really on sale has the last word, not the scan the plan came from. No profit in it: nothing is bought)
+  if j.way == "out" and n > 0 then
+    local ok, at, left = DK.StillPays(j.job, rows, me.goods and n or nil)
+    if not ok then
+      me.n = 0
+      phase("nothing", left and L("No profit in it any more: the next one after yours costs %s. Nothing more is bought.", exact(left)) or L["No profit in it any more. Nothing more is bought."])
+      return
+    end
+    j.target, j.job.target = at, at
+  end
   if n < 1 then
     phase("nothing", (me.had or 0) > 0 and L["No more of them at your price."] or cheapest and cheapest > j.most and L("The cheapest costs %s now: over your %s.", exact(cheapest), exact(j.most)) or cheapest and L["Not enough gold for one."] or L["None is on sale right now."])
     return

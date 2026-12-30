@@ -428,16 +428,18 @@ local LEFT = { "head", "neck", "shoulder", "back", "chest", "wrist", "main", "of
 local RIGHT = { "hands", "waist", "legs", "feet", "finger", "finger", "trinket", "trinket" }
 HB.Page({ key = "char", title = "Character", icon = ICONS .. "INV_Misc_Head_Orc_01", enter = function()
   GG.picking = nil
+  HB.St("char").task = nil
   if HB.extras and HB.extras.model then HB.extras.model.__up = nil end
 end, draw = function(c, w)
   local st = HB.St("char")
+  if st.tab == "talents" and not GG.picking then return Q.TalentPage.Draw(c, w, st) end
   if GG.picking or not Q.Gear.SpecPicked() then
     local y = c:Head(L["Your character"], "", w)
     return HB.AskSpec(c, w, y)
   end
   local low = GV.On()                                   -- (before 60: what you wear, and your best options for the slot you pick)
-  c:Text(0, 2, w - 260, L("%s gear", specName()), 18, "accent")
-  c:Tabs(w, 0, { { L["Gearing guide"], function() HB.Show("gear") end }, { L["Change spec"], function() GG.picking = true; HB.Refresh() end } })
+  c:Text(0, 2, w - 380, L("%s gear", specName()), 18, "accent")
+  Q.TalentPage.Tabs(c, w, st)
   local y = 38
   GG.Hold(true)
   local rows, loading

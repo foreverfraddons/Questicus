@@ -47,26 +47,37 @@ function DK.Budget() return floor(DK.Purse() * DK.Share()) end
 DK.book = {}
 function DK.Seen(id, rows) DK.book[id] = { t = clock(), rows = rows } end
 function DK.Offers(id) local b = DK.book[id]; return b and clock() - b.t < 600 and b.rows or nil end
--- everything up to that price: how many, for how much. From the offers when they were seen, else worked out from the last scan (the lowest price, and
--- the prices a quarter, half and three quarters of them lie under)
-function DK.UpTo(d, price)
+-- the same as a few steps, cheapest first: { lo, hi = its lowest and highest price, n, cost }, and whether they are the real offers. From the offers when
+-- they were seen: a new step where the price jumps most. Else from the last scan: a quarter of them each, up to three (the lowest price, and the prices a
+-- quarter, half and three quarters of them lie under)
+DK.STEPS = 8
+function DK.Ladder(d)
   local rows = DK.Offers(d.id)
-  local n, cost = 0, 0
+  local out = {}
   if rows then
-    for _, r in ipairs(rows) do if r[1] <= price then n, cost = n + r[2], cost + r[1] * r[2] end end
-    return n, cost, true
+    if #rows == 0 then return out, true end
+    -- (what somebody asks far too much for is no price)
+    local far, l = rows[1][1] * 4, {}
+    for i, r in ipairs(rows) do if r[1] <= far then l[i] = r else break end end
+    local jump = {}
+    for i = 2, #l do jump[#jump + 1] = { i, l[i][1] / max(1, l[i - 1][1]) } end
+    table.sort(jump, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+    local cut = {}
+    for i = 1, min(DK.STEPS - 1, #jump) do if jump[i][2] > 1 then cut[jump[i][1]] = true end end
+    for i, r in ipairs(l) do
+      if i == 1 or cut[i] then out[#out + 1] = { lo = r[1], hi = r[1], n = 0, cost = 0 } end
+      local o = out[#out]
+      o.hi, o.n, o.cost = r[1], o.n + r[2], o.cost + r[1] * r[2]
+    end
+    return out, true
   end
-  if not d.z then return 0, 0, false end
-  local q = d.a / 4
+  if not d.z then return out, false end
+  local n = floor((d.a or 0) / 4 + 0.5)
   for i = 1, 3 do
     local a, b = d.z[i], max(d.z[i], d.z[i + 1])
-    if price >= a then
-      local t = b <= a and 1 or min(1, (price - a) / (b - a))
-      n, cost = n + q * t, cost + q * t * (a + a + (b - a) * t) / 2
-    end
+    out[i] = { lo = a, hi = b, n = n, cost = floor(n * (a + b) / 2 + 0.5) }
   end
-  n = floor(n + 0.5)
-  return n, floor(cost + 0.5), false
+  return out, false
 end
 
 -- ------------------------------------------------------------------ the plans
@@ -86,23 +97,68 @@ function DK.Buying(d, budget)
   local under = MK.BuyUnder(d) or d.c
   return { way = "buy", d = d, n = n, cost = n * d.c, under = under, target = d.u, gain = (d.u * CUT - d.c) * n }
 end
--- step: 1 to 10, how far up the prices you buy
-function DK.Buyout(d, step)
-  local rows = DK.Offers(d.id)
-  local lo = rows and rows[1] and rows[1][1] or d.z and d.z[1] or d.c
-  local hi = d.z and d.z[4] or d.c * 1.5
-  if rows and #rows > 0 then hi = max(hi, rows[#rows][1] > lo * 3 and lo * 3 or rows[#rows][1]) end
-  hi = max(hi, lo * 1.1)
-  local to = floor(lo + (hi - lo) * step / 10 + 0.5)
-  local n, cost, live = DK.UpTo(d, to)
-  local at = max(to * 1.05, d.z and d.z[3] or 0)
-  return { way = "out", d = d, to = to, n = n, cost = cost, live = live, at = floor(at + 0.5), even = n > 0 and ceil(cost / (at * CUT)) or 0, lo = lo, hi = hi }
+-- buy the k cheapest steps and put them up just under what is left (user 2026-12-30: "more clear, show potential profits, what they should be reslisted
+-- for"). One plan for the list, the page and the trip. n 0: nothing to do here. win: all of them sell at your price; half: half of them do, the rest at the
+-- usual price; fall: the price falls back before any sell; even: so many have to sell until you have your gold back
+function DK.Buyout(d, k)
+  local steps, live = DK.Ladder(d)
+  local p = { way = "out", d = d, steps = steps, live = live, k = 0, n = 0, cost = 0, to = 0, at = 0, back = 0, win = 0, half = 0, fall = 0, even = 0 }
+  if #steps < 2 then return p end
+  k = max(1, min(#steps - 1, k or DK.BestStep(d, steps, live)))
+  for i = 1, k do p.n, p.cost = p.n + steps[i].n, p.cost + steps[i].cost end
+  p.k, p.to = k, steps[k].hi
+  -- (the scan only knows between which prices the next ones lie: the middle)
+  local nx = steps[k + 1]
+  p.at = max(1, live and nx.lo - 1 or floor((nx.lo + nx.hi) / 2))
+  local low = min(p.at, d.u or d.c)
+  local h = floor(p.n / 2)
+  p.low = low
+  p.back = floor(p.n * p.at * CUT)
+  p.win, p.half, p.fall = p.back - p.cost, floor((h * p.at + (p.n - h) * low) * CUT) - p.cost, floor(p.n * low * CUT) - p.cost
+  p.even = p.n > 0 and ceil(p.cost / (p.at * CUT)) or 0
+  return p
 end
--- as far up as your trading gold goes and there's still something in it; nothing fits: the lowest
-function DK.BestStep(d)
-  local best = 1
-  for i = 1, 10 do local p = DK.Buyout(d, i); if p.n > 0 and p.cost <= DK.Budget() and p.even <= p.n * 0.8 then best = i end end
-  return best
+-- is there something in it, with your trading gold?
+function DK.Pays(p) return p.n > 0 and p.win > 0 and p.even <= p.n * 0.8 end
+-- at the auction house: is it still worth it with the offers there now? Everything the trip buys (and has bought) against what is left on sale then.
+-- Returns yes or no, the price to put them up at, what the next one costs
+-- (want: as many as your gold is good for now)
+function DK.StillPays(job, rows, want)
+  local n, cost, nx, low = 0, 0, nil, nil
+  want = min(job.n, want or job.n)
+  for _, r in ipairs(rows) do
+    if r[2] > 0 then
+      low = low or r[1]
+      -- (what somebody asks far too much for is no price: as on the page)
+      if r[1] > low * 4 then break end
+      local k = r[1] <= job.most and min(want - n, r[2]) or 0
+      n, cost = n + k, cost + k * r[1]
+      if k < r[2] then nx = r[1] break end
+    end
+  end
+  local e = DK.Trade(job.id)
+  if e and e.out and e.sold == 0 and #e.up == 0 then n, cost = n + e.n, cost + e.paid end
+  -- (a better price than planned, but no dream: half again at most)
+  local agreed = tonumber(job.agreed) or tonumber(job.target) or job.most
+  job.agreed = agreed
+  local at = nx and max(1, min(nx - 1, floor(agreed * 1.5))) or agreed
+  return DK.Pays({ n = n, win = floor(n * at * CUT) - cost, even = ceil(cost / (at * CUT)) }), at, nx
+end
+-- up to the biggest jump in price that pays and that you can pay for; not further: the more you ask, the less likely it holds. Nothing fits: the biggest
+function DK.BestStep(d, steps, live)
+  if not steps then steps, live = DK.Ladder(d) end
+  local best, any, far, most = nil, 1, 0, 0
+  for k = 1, #steps - 1 do
+    -- (from the scan: what is put up lies between the quarters, so what it is over the last price bought)
+    local a, b = steps[k], steps[k + 1]
+    local j = (live and b.lo or (b.lo + b.hi) / 2) / max(1, live and a.hi or (a.lo + a.hi) / 2)
+    if j > most then any, most = k, j end
+    if j > far then
+      local p = DK.Buyout(d, k)
+      if DK.Pays(p) and p.cost <= DK.Budget() then best, far = k, j end
+    end
+  end
+  return best or any
 end
 -- the goods of a way, the most worth doing first
 function DK.List(way)
@@ -111,18 +167,16 @@ function DK.List(way)
     if way == "sell" and d.kind == "sell" then l[#l + 1] = { d = d, key = d.m, p = DK.Selling(d) }
     elseif way == "buy" and d.kind == "buy" then local p = DK.Buying(d); l[#l + 1] = { d = d, key = p.gain, p = p }
     elseif way == "out" and d.z and d.z[4] > d.z[2] * 1.12 and (d.kind == "none" or d.kind == "steady") then
-      -- (buy the cheaper half, put it up at what a quarter ask more than: is there anything in it at all?)
-      local n, cost = DK.UpTo(d, d.z[3])
-      if n >= 3 and cost > 0 then
-        local win = d.z[4] * CUT * n / cost - 1
-        if win > 0.05 then l[#l + 1] = { d = d, key = win, p = { n = n, cost = cost, win = win } } end
-      end
+      local p = DK.Buyout(d)
+      if p.n >= 3 and DK.Pays(p) and p.win > p.cost * 0.05 then l[#l + 1] = { d = d, key = p.win, p = p } end
     elseif way == "leave" and (d.kind == "flood" or d.kind == "fall") then l[#l + 1] = { d = d, key = d.m, p = {} } end
   end
   table.sort(l, function(a, b)
     -- (what you have in your bags can be sold now)
     local x, y = (a.p.have or 0) > 0, (b.p.have or 0) > 0
     if x ~= y then return x end
+    -- (what your trading gold doesn't do for comes last)
+    if way == "out" then local e, f = a.p.cost <= DK.Budget(), b.p.cost <= DK.Budget(); if e ~= f then return e end end
     if a.key ~= b.key then return a.key > b.key end
     return a.d.id < b.d.id
   end)

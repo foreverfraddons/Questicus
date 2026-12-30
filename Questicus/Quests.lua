@@ -666,6 +666,9 @@ function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards a
   return lines
 end
 
+-- (Cutting Teeth 788: "The New Horde" 787 or "Your Place in the World" 4641 only send you to Gornek, he gives it to anybody. ForeverDB takes 4641 out
+-- of the two and leaves 787, given in Orgrimmar: a new orc or troll was led out of the Valley of Trials to Mulgore. Since December 30 it is 787 that names 788 as its next one: no need either)
+local FREE = { [788] = true }
 local questNPCs     -- (Quests.lua, reputation: the NPCs of the quests you could do)
 function QS:BuildPool()
   QS.cache = {}
@@ -674,7 +677,7 @@ function QS:BuildPool()
   -- where the data has no prerequisite (The Goblin Trader -> Smuggler's Paradise)
   QS.prevOf = {}
   for id, x in pairs(D.db.qx or {}) do
-    if x[7] and x[6] ~= x[7] then          -- (a breadcrumb's "next" is the quest it sends you to - never needed)
+    if x[7] and x[6] ~= x[7] and not FREE[x[7]] then          -- (a breadcrumb's "next" is the quest it sends you to - never needed)
       local t = QS.prevOf[x[7]]
       if not t then t = {}; QS.prevOf[x[7]] = t end
       t[#t + 1] = id
@@ -782,9 +785,6 @@ end
 -- is never needed (ForeverDB turns a breadcrumb's "next" link into a prerequisite - Wolves Across the Border 33
 -- "needed" Eagan Peltskinner 5261, and with breadcrumbs skipped 153 quests could never be taken). nil = none left.
 local realAny = {}
--- (Cutting Teeth 788: "The New Horde" 787 or "Your Place in the World" 4641 only send you to Gornek, he gives it to anybody. ForeverDB takes 4641 out
--- of the two and leaves 787, given in Orgrimmar: a new orc or troll was led out of the Valley of Trials to Mulgore)
-local FREE = { [788] = true }
 function QS.RealAny(id, x)
   if FREE[id] then return nil end
   local c = realAny[id]

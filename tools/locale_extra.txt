@@ -1518,3 +1518,83 @@ Makes gold
 Missing
 Still missing: %s.
 Still missing after this: %s.
+Two-handed weapon. Rend and Overpower first, Sweeping Strikes the moment it opens at 30, Slam only once it is improved.
+The same points as the Wowhead raid guide. We tried moving points in the simulator and found nothing clearly better.
+Works with one two-hander until about 26, then two weapons. Rage and healing between pulls before pure damage.
+Shield and one-hander. The safest way to 60 for a warrior: every block is rage. Vanguard lets you charge from Defensive Stance.
+The same points as the Wowhead raid guide. Healing and tanking are not measured.
+For dungeon groups. Healing first, then instant casts for the quests between them.
+Pulls several mobs at once and lets them kill themselves. Holy Shield at 30 is the big step, Shieldsworn at 40 the next.
+Two-handed weapon. Mana back first, Seal of Command at 20, faster walking right after.
+The same points as the Wowhead raid guide. Not measured yet.
+The pet tanks, you shoot. Everything that makes the pet hit harder or run faster comes first.
+With a pet until 22, without one after that (Lone Wolf). Crits, then mana, then Sniper Shot at 40.
+In melee range with the pet beside you. Counterattack, Strider Kick, then agility.
+Four points differ from Wowhead. 1 to 1.7% more, by the simulator.
+Daggers and poison. Mutilate at 41 is where it takes off; until then Sinister Strike or Backstab.
+Swords, maces or axes. The steadiest rogue for questing: two mobs at once with Blade Flurry from 30.
+Every pull from stealth. Faster sneaking first, Hemorrhage at 30, Death Mark at 40.
+Wand and shield early, Penance at 30 for damage and healing alike.
+Smite and Holy Fire while questing, real healing in dungeons from 25 on.
+Wand and Spirit Tap: hardly ever stop to drink. Mind Flay at 22, Shadowform at 42.
+Lightning Bolt with a shock in between. Free casts and faster bolts before crit damage.
+Two-hander with Windfury. Stormstrike at 25, attack speed, then Maelstrom.
+For dungeon groups. Mana first, Mana Tide at 25, Riptide at 40.
+Arcane Missiles, then Arcane Blast from 20. Clearcasting is your mana.
+One point differs from Wowhead: Master of Elements for Heating Up. 0.1 to 0.8% more, by the simulator.
+Fireball and Fire Blast; Pyroblast at 20 opens every fight.
+One point differs from Wowhead: Arcane Meditation for the last point of Accelerant. Up to 4% more in long fights, by the simulator.
+Slow it, freeze it, never get hit. The easiest mage to level, and the best for pulling whole groups.
+Plague everything, let the Voidwalker hold it, drain to stay full. No eating or drinking.
+The demon does the fighting. Brand, Soul Link at 30, two demons' worth of power at 40.
+The same points as the Wowhead raid guide and the WoWSims build. We have not tried moving points yet.
+Few, big hits. Conflagrate at 25, Incinerate at 40.
+Four points differ from Wowhead. 0.5% more, by the simulator.
+Wrath and Starfire. Moonkin Form at 40; before that you heal and fight in one.
+Seven points Wowhead left open are spent. About 0.5% more, by the simulator.
+Cat form for nearly everything. Speed at 15, Leader of the Pack at 30.
+Two points differ from Wowhead. Feral Charge goes for cheaper shapeshifting: about 1% more damage, but you lose the leap.
+For dungeon tanks who also quest. Bear gets thick, cat stays quick.
+For dungeon groups. Mana and Rejuvenation first, Wild Growth at 42.
+You hit harder.
+You crit more often.
+More mana while you fight, less drinking after.
+Costs less, so you rest less.
+You take less damage, so you stop less often.
+You get health back while you fight.
+You are at the next mob sooner.
+A new ability for nearly every fight.
+Keep it for hard fights.
+Your pet holds up better and hits harder.
+Keeps a mob off you, or holds it still.
+Hits more than one mob at once.
+You miss less.
+Your attacks or spells come faster.
+Getting hit slows your casting down less.
+Stronger heals, for you and your group.
+More to spend: you attack more often.
+Mobs stay on you. For dungeons.
+You start the fight from further away.
+Crits also start Flurry later. Nothing else in this row helps a melee shaman.
+Your Intellect counts as attack power. The best damage per point this early.
+More Intellect: more mana and, with Mental Dexterity, more attack power.
+Shocks at almost half price. This is when shocks become part of every fight.
+Windfury hits harder. By 21 to 23 most of your damage comes from the weapon.
+Your main attack from here to 60, and your next shock hits harder.
+Up to 30% faster swings after every crit.
+You can parry with a two-hander now: less damage taken, less stopping.
+Shocks get stronger from the Intellect you already have.
+Stormstrike more often, and mana back while you fight.
+Free, instant Lightning Bolts or heals while you keep swinging.
+30% attack speed for 25 seconds. Elites and two mobs at once.
+Ghost Wolf at once, and indoors too. Travel time drops from here.
+Your shocks and bolts hit harder.
+Flame Shock and fire totems hit harder.
+Spell crits give your weapon crit chance.
+Now and then a shock costs nothing.
+Cheaper shocks. The last points: little is left to gain here.
+Apprentice Riding
+Journeyman Riding
+Feral Combat
+Leveling
+Raids and dungeons

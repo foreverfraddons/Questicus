@@ -620,6 +620,10 @@ local function build()
   check(p, "At the bank, ask about things for your crafts", function() return Q.prefs.bankAsk ~= false end,
     function(v) Q.prefs.bankAsk = v end, "When you open your bank and something for a recipe on your Workbench lists is in it, you're asked whether to take it out.")
 
+  group(p, "Talents")
+  check(p, "After a level, ask about your talent point", function() return Q.prefs.talentAsk ~= false end,
+    function(v) Q.prefs.talentAsk = v; if Q.TalentDue then Q.TalentDue.Look() end end, "After a level, and not in a fight, a small window shows the next point of the build you follow and asks whether to put it in.")
+
   -- 3. Questing
   p = page("Questing", "Which quests are on your route and in which order is on the page Your guide.")
   buttons(p, { { "Your guide", 180, function() frame:Hide(); Q.Hub.Show("mode") end, "Every setting of your route on one page, and your profiles." } })

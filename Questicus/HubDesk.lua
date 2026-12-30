@@ -59,20 +59,22 @@ local function plan(way, d, st)
     else step(L("One costs %s: more than a quarter of your trading gold. Too much for one bet.", m(d.c))) end
   elseif way == "out" then
     o = MD.odds.jump
-    st.dstep = st.dstep or DK.BestStep(d)
-    p = DK.Buyout(d, st.dstep)
-    P.head = L("%s on sale, from %s to %s and up", BreakUpLargeNumbers and BreakUpLargeNumbers(d.a) or d.a, m(p.lo), m(p.hi))
-    P.nums = { { L["You buy"], L("%d for %s", p.n, m(p.cost)) }, { L["Put up at"], m(p.at) }, { L["Even after"], L("%d of %d", p.even, p.n), p.even > p.n * 0.8 and RED or "text" } }
+    -- (a price you clicked counts for the offers it was clicked on, not for the ones read since)
+    p = DK.Buyout(d, st.dstep and st.dseen == DK.Offers(d.id) and st.dstep or nil)
+    P.head = L("%s on sale, usually %s each", BreakUpLargeNumbers and BreakUpLargeNumbers(d.a) or d.a, m(d.u or d.c))
     P.odds, P.risk = o.three, L("%d of 100: only so many jumps in price still held half of it after 3 days, on the first day %d of 100. Sell fast, or don't start.", o.three, o.one)
-    P.slide = p
+    P.out = p
     local dear = p.cost > DK.Budget()
-    if dear then step(L["This costs more than your trading gold: move the slider to the left."])
-    elseif p.even > p.n then step(L["Even if all of them sell, you lose: move the slider to the left, or leave it."]) end
-    step(L("The window at the auction house buys everything up to %s.", m(p.to)))
-    step(L["The arrow leads you to the mailbox and back, then they go up at your price, a few at a time."])
-    step(L["Cheaper ones come in? Buy them only if they are few. Many: sell what you have and stop."])
-    if not p.live then P.note = L["Worked out from the last scan: the window there reads the real offers."] end
-    if not dear and p.n > 0 and p.even <= p.n then P.word = L("Buy out %d", p.n) end
+    if p.n < 1 then step(L["There is no step up in price here: nothing to buy out."])
+    elseif dear then P.stop = L["This costs more than your trading gold: click a lower price."]
+    elseif p.win <= 0 then P.stop = L["There is no profit in it: click another price, or leave it."] end
+    if p.n > 0 then
+      step(L("The window at the auction house buys everything up to %s.", m(p.to)))
+      step(L["The arrow leads you to the mailbox and back, then they go up at your price, a few at a time."])
+      step(L["Cheaper ones come in? Buy them only if they are few. Many: sell what you have and stop."])
+      if not p.live then P.note = L["Worked out from the last scan: the window there reads the real offers."] end
+      if not P.stop then P.word = L("Buy out %d", p.n) end
+    end
   else
     o = MD.odds[d.kind] or MD.odds.any
     P.head = L[MK.KIND[d.kind][1]]
@@ -83,6 +85,57 @@ local function plan(way, d, st)
   end
   P.p = p
   return P
+end
+
+-- a gain or a loss
+local function signed(v) return (v < 0 and "-" or "+") .. m(math.abs(v)) end
+-- the plan of a buyout: what is on sale from the cheapest up with yours in between, what it costs and brings, and what can happen; returns the y under it
+local LINE = 21
+local function buyout(c, x, y, pw, P, st)
+  local p = P.out
+  if p.n < 1 then return y end
+  local _, h = c:Text(x + 14, y, pw - 28, L["What's on sale. Click a price to buy up to it."], 12, "dim", { wrap = true })
+  y = y + h + 5
+  local most = p.n
+  for _, s in ipairs(p.steps) do most = max(most, s.n) end
+  local bx, bw = x + 84, pw - 84 - 92
+  local function line(price, n, color, words, on, fn, tip)
+    c:Card(x + 8, y, pw - 16, LINE - 1, { flat = true, fn = fn, tip = tip })
+    c:Text(bx - 8, y + 4, 70, price, 12, on and "text" or "dim", { right = true })
+    c:Round(bx, y + 4, max(4, floor(bw * n / most)), LINE - 9, color, on and 1 or 0.6)
+    c:Text(bx + max(4, floor(bw * n / most)) + 7, y + 4, x + pw - 12 - bx - floor(bw * n / most) - 7, words, 12, on and "text" or "dim")
+    y = y + LINE
+  end
+  for i, s in ipairs(p.steps) do
+    if i == p.k + 1 then line((p.live and "" or "~") .. m(p.at), p.n, GREEN, L("yours: %d", p.n), true, nil, { L["Your price"], L["Just under what is left when you have bought the cheaper ones."] }) end
+    local mine = i <= p.k
+    line((p.live and "" or "~") .. m((mine or not p.live) and s.hi or s.lo), s.n, mine and ORANGE or "dim", mine and L("%d, you buy", s.n) or tostring(s.n), mine, i < #p.steps and function() st.dstep, st.dseen = i, DK.Offers(p.d.id); HB.Refresh() end or nil,
+      { s.lo < s.hi and L("%d from %s to %s", s.n, m(s.lo), m(s.hi)) or L("%d for %s each", s.n, m(s.lo)), i < #p.steps and L["Click: buy up to here"] or false })
+  end
+  y = y + 5
+  c:Rect(x + 13, y, pw - 26, 1, "line")
+  local q = floor((pw - 26) / 2)
+  local dear = p.cost > DK.Budget()
+  for i, e in ipairs({ { L["You pay"], m(p.cost), L("for %d", p.n), dear and RED or "text" }, { L["Put up at"], (p.live and "" or "~") .. m(p.at), L["each"], "gold" },
+    { L["You get"], m(p.back), L["after the 5% fee"], "text" }, { L["Profit"], signed(p.win), p.cost > 0 and HM.Move(p.win / p.cost) or "", p.win < 0 and RED or GREEN } }) do
+    local ex, ey = x + 13 + ((i - 1) % 2) * q, y + 8 + (i > 2 and 40 or 0)
+    c:Text(ex, ey, q - 6, e[1] .. ", " .. e[3], 12, "dim"); c:Text(ex, ey + 15, q - 6, e[2], 15, e[4])
+  end
+  y = y + 90
+  c:Rect(x + 13, y, pw - 26, 1, "line")
+  c:Text(x + 13, y + 8, pw - 26, L["What can happen"], 13, "accent")
+  y = y + 27
+  for _, e in ipairs({ { L["All of them sell at your price"], p.win }, { L["Half do, the rest at the usual price"], p.half }, { L["The price falls back before any sell"], p.fall } }) do
+    local _, eh = c:Text(x + 13, y, pw - 26 - 76, e[1], 12, "text", { wrap = true })
+    c:Text(x + pw - 13, y, 74, signed(e[2]), 12, e[2] < 0 and RED or GREEN, { right = true })
+    y = y + max(15, eh) + 4
+  end
+  _, h = c:Text(x + 13, y + 3, pw - 26, p.even > p.n and L["Even if all of them sell, you lose gold."] or L("You have your gold back after %d of %d are sold at your price.", p.even, p.n), 12, p.even > p.n * 0.8 and RED or "text", { wrap = true })
+  y = y + h + 8
+  _, h = c:Text(x + 13, y, pw - 26, L["The deposit comes on top: you get it back for what sells."], 12, "dim", { wrap = true })
+  y = y + h + 9
+  if P.stop then _, h = c:Text(x + 13, y, pw - 26, P.stop, 12, RED, { wrap = true }); y = y + h + 9 end
+  return y
 end
 
 local ROW = 40
@@ -146,15 +199,22 @@ function DP.Draw(c, w, y, st)
     c:Icon(8, ry + 8, 24, icon, ql)
     local job = DK.Job(d.id)
     local have = way == "sell" and e.p.have or 0
-    c:Text(40, ry + 7, rw - 40 - 256, nm, 12, ql)
-    c:Text(40, ry + 22, rw - 40 - 256, job and L["On your trip"] or have > 0 and L("You have %d", have) or MK.Steady(d), 12, (job or have > 0) and "gold" or "dim")
-    HM.Spark(c, rw - 246, ry + 9, 40, 22, d, "dim")
+    c:Text(40, ry + 7, rw - 40 - (way == "out" and 274 or 256), nm, 12, ql)
+    c:Text(40, ry + 22, rw - 40 - 256, job and L["On your trip"] or have > 0 and L("You have %d", have) or way == "out" and (e.p.cost > DK.Budget() and L["More than your trading gold"] or L("%d of %d on sale", e.p.n, d.a)) or MK.Steady(d), 12, (job or have > 0) and "gold" or way == "out" and e.p.cost > DK.Budget() and RED or "dim")
     local a, b, g
-    if way == "sell" then local _, md = MK.Likely(d, 2); a, b, g = { L["Now"], m(d.c) }, { L["Usual"], m(d.u) }, { L["In 3 days"], HM.Move(md / d.c - 1), RED }
+    if way == "out" then
+      local p = e.p
+      local dear = p.cost > DK.Budget()
+      for k, v in ipairs({ { L["You pay"], m(p.cost), dear and RED or "text" }, { L["Put up at"], (p.live and "" or "~") .. m(p.at), "gold" }, { L["If all sell"], signed(p.win), GREEN }, { L["If it falls"], signed(p.fall), p.fall < 0 and RED or GREEN } }) do
+        local x = rw - 10 - (4 - k) * 66
+        c:Text(x, ry + 7, 64, v[1], 12, "dim", { right = true }); c:Text(x, ry + 22, 64, v[2], 12, v[3], { right = true })
+      end
+    else HM.Spark(c, rw - 246, ry + 9, 40, 22, d, "dim") end
+    if way == "out" then -- (above)
+    elseif way == "sell" then local _, md = MK.Likely(d, 2); a, b, g = { L["Now"], m(d.c) }, { L["Usual"], m(d.u) }, { L["In 3 days"], HM.Move(md / d.c - 1), RED }
     elseif way == "buy" then a, b, g = { L["Now"], m(d.c) }, { L["Usual"], m(d.u) }, { L["If it works"], e.p.n > 0 and "+" .. m(e.p.gain) or "-", GREEN }
-    elseif way == "out" then a, b, g = { L["On sale"], tostring(d.a) }, { L["Cheapest"], m(d.z[1]) }, { L["Half of them"], m(e.p.cost), "gold" }
     else a, b, g = { L["Now"], m(d.c) }, { L["Usual"], m(d.u) }, { L["On sale"], (d.x or 0) > 0.1 and HM.Move(exp(d.x) - 1) or L["As usual"], (d.x or 0) > MD.rule.flood and RED or "text" } end
-    for k, v in ipairs({ a, b, g }) do local x = rw - 10 - (3 - k) * 66; c:Text(x, ry + 7, 64, v[1], 12, "dim", { right = true }); c:Text(x, ry + 22, 64, v[2], 12, v[3] or "text", { right = true }) end
+    for k, v in ipairs(way == "out" and {} or { a, b, g }) do local x = rw - 10 - (3 - k) * 66; c:Text(x, ry + 7, 64, v[1], 12, "dim", { right = true }); c:Text(x, ry + 22, 64, v[2], 12, v[3] or "text", { right = true }) end
   end
   if #list > fit then c:Slide(lw - 4, ly, fit * (ROW + 3) - 3, #list, fit, top, off); c:Wheel(0, ly, lw, fit * (ROW + 3), function(v) off(top - v * 2) end) end
   ly = ly + min(fit, #list) * (ROW + 3) + 7
@@ -211,18 +271,16 @@ function DP.Draw(c, w, y, st)
   c:Text(x + 58, py + 1, pw - 70, nm, 14, ql)
   local _, hh = c:Text(x + 58, py + 19, pw - 70, P.head, 12, "text", { wrap = true, lines = 2 })
   py = py + max(44, 19 + hh + 8)
-  HM.Chart(c, x + 4, py, pw - 12, 138, d, { ahead = true, small = true })
-  py = py + 146
-  if P.slide then
-    c:Text(x + 14, py, pw - 100, L["Buy everything up to"], 12, "dim"); c:Text(x + pw - 14, py, 90, m(P.slide.to), 12, "gold", { right = true })
-    c:Range(x + 14, py + 17, pw - 28, 1, 10, function() return st.dstep or 5 end, function(v) v = floor(v + 0.5); if v ~= (st.dstep or 5) then st.dstep = v; HB.Soon(0.02) end end)
-    py = py + 44
+  if P.out then py = buyout(c, x, py, pw, P, st)
+  else
+    HM.Chart(c, x + 4, py, pw - 12, 138, d, { ahead = true, small = true })
+    py = py + 146
+    c:Rect(x + 13, py, pw - 26, 1, "line")
+    local q = floor((pw - 26) / 3)
+    for i, e in ipairs(P.nums) do c:Text(x + 13 + (i - 1) * q, py + 8, q - 5, e[1], 12, "dim"); c:Text(x + 13 + (i - 1) * q, py + 24, q - 3, e[2], 13, e[3] or "text") end
+    c:Rect(x + 13, py + 46, pw - 26, 1, "line")
+    py = py + 56
   end
-  c:Rect(x + 13, py, pw - 26, 1, "line")
-  local q = floor((pw - 26) / 3)
-  for i, e in ipairs(P.nums) do c:Text(x + 13 + (i - 1) * q, py + 8, q - 5, e[1], 12, "dim"); c:Text(x + 13 + (i - 1) * q, py + 24, q - 3, e[2], 13, e[3] or "text") end
-  c:Rect(x + 13, py + 46, pw - 26, 1, "line")
-  py = py + 56
   for i, s in ipairs(P.steps) do
     c:Round(x + 13, py - 1, 18, 18, "bg2", 1, "accent"); c:Text(x + 13, py + 2, 18, tostring(i), 12, "gold", { center = true })
     local _, h = c:Text(x + 39, py + 2, pw - 52, s, 12, "text", { wrap = true })

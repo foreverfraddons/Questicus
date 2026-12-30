@@ -267,8 +267,17 @@ end
 local byLevel = {}
 Q:On("PLAYER_LEVEL_UP", function() byLevel = {} end)
 Q:On("SPELLS_CHANGED", function() byLevel = {} end)
+-- { level, copper, now = you can learn them already }. What your own trainer said last comes first: it knows what you skipped, and your prices
 local function skills()
-  local cl = Q.player.class
+  local cl, lv = Q.player.class, Q.player.level or 1
+  local ch = Q.char or {}
+  local at = tonumber(ch.trainCostAt)
+  if at and type(ch.trainCost) == "table" then
+    local due = tonumber(ch.trainNow) or 0
+    for l, v in pairs(ch.trainCost) do if type(l) == "number" and l > at and l <= lv then due = due + (tonumber(v) or 0) end end
+    if due > 0 then return lv, due, true end
+    for l = lv + 1, 60 do local v = tonumber(ch.trainCost[l]) or 0; if v > 0 then return l, v end end
+  end
   if not byLevel[cl] then
     local by, seen, not_ = {}, {}, noTalent()
     for npc, t in pairs(D.db.trainer or {}) do
@@ -279,30 +288,22 @@ local function skills()
     end
     byLevel[cl] = by
   end
-  for l = (Q.player.level or 1) + 1, 60 do if (byLevel[cl][l] or 0) > 0 then return l, byLevel[cl][l] end end
-end
--- riding you don't have yet: { level, copper }
-local function riding()
-  local have = (Q.Quests.Skills and Q.Quests.Skills() or {})[762]
-  have = not Q.Secret(have) and tonumber(have) or 0
-  local lv, cost
-  for _, t in pairs(D.db.trainer or {}) do
-    if t.t == 1 then
-      for _, s in pairs(t.s or {}) do
-        local l, m = tonumber(s[4]) or 0, tonumber(s[1]) or 0
-        -- (the second kind needs the first: it asks for the riding skill)
-        if m > 0 and ((have == 0 and (tonumber(s[2]) or 0) == 0) or (have > 0 and have < 150 and (tonumber(s[2]) or 0) == 762)) and (not lv or l < lv) then lv, cost = l, m end
-      end
-    end
-  end
-  return lv, cost
+  for l = lv + 1, 60 do if (byLevel[cl][l] or 0) > 0 then return l, byLevel[cl][l] end end
 end
 -- the materials of a profession up to its next rank: { line, to, copper, guess }
+-- (the next rank of a profession asks for a level, the ones everybody can learn only for the last)
+local RANK_LEVEL = { [150] = 10, [225] = 20, [300] = 35 }
+local EVERYBODY = { [129] = true, [185] = true, [356] = true }
 local function profession()
   return kept("prof", 60, function()
-    for _, p in ipairs(PG.Mine()) do
+    -- (your two professions before the ones everybody can learn)
+    local mine = {}
+    for _, p in ipairs(PG.Mine()) do if not EVERYBODY[p[1]] then mine[#mine + 1] = p end end
+    for _, p in ipairs(PG.Mine()) do if EVERYBODY[p[1]] then mine[#mine + 1] = p end end
+    for _, p in ipairs(mine) do
       local to = min(300, max(75, math.ceil((p[2] + 1) / 75) * 75))
-      if not PG.IsGather(p[1]) and p[2] < 300 then
+      local need = to > (p[3] or 75) and (not EVERYBODY[p[1]] or to == 300) and RANK_LEVEL[to] or 0
+      if not PG.IsGather(p[1]) and p[2] < 300 and (Q.player.level or 1) >= need then
         local ok, steps = pcall(PG.Route, p[1], p[2], to, PG.Method())
         if ok and type(steps) == "table" and #steps > 0 then
           local sum, guess = 0, false
@@ -319,12 +320,15 @@ local function profession()
 end
 function E.Goals()
   local out = {}
-  local l, m = skills()
-  if l then out[#out + 1] = { key = "skills", title = L["Your next class skills"], sub = L("At the trainer, level %d", l), cost = m } end
+  local l, m, now = skills()
+  if l then out[#out + 1] = { key = "skills", title = now and L["Class skills you can learn"] or L["Your next class skills"], sub = now and L["At the trainer, now"] or L("At the trainer, level %d", l), cost = m } end
   local p = profession()
   if p then out[#out + 1] = { key = "prof", title = L("%s to %d", L[PG.NAME[p[1]]], p[2]), sub = L["The materials you still need"], cost = p[3], guess = p[4] } end
-  local rl, rm = riding()
-  if rl then out[#out + 1] = { key = "ride", title = L["Riding"], sub = L("At the trainer, level %d", rl), cost = rm } end
+  local r = Q.Riding.Next()
+  if r then
+    out[#out + 1] = { key = "ride", title = r.name, sub = r.level > (Q.player.level or 1) and L("At the trainer, level %d", r.level) or L["At the trainer, now"], cost = r.cost,
+      why = r.i == 2 and L("You have %s. This is the next one.", Q.Riding.Name(1)) or false, price = r.honored and L["10% off: you are Honored with your own people."] or false }
+  end
   local own = type(Q.char.save) == "table" and tonumber(Q.char.save.own) or nil
   out[#out + 1] = { key = "own", title = L["Your own goal"], sub = L["As much gold as you like"], cost = own or 0 }
   return out
@@ -356,7 +360,7 @@ function HB.GoldSave(c, w, y, st)
   local gw = floor((w - (#goals - 1) * 8) / #goals)
   for i, g in ipairs(goals) do
     local x = (i - 1) * (gw + 8)
-    c:Card(x, y, gw, 72, { sel = g == goal, fn = function() sv.goal = g.key; HB.Refresh() end, tip = { g.title, g.sub } })
+    c:Card(x, y, gw, 72, { sel = g == goal, fn = function() sv.goal = g.key; HB.Refresh() end, tip = { g.title, g.sub, g.why or false, g.price or false } })
     c:Text(x + 12, y + 10, gw - 24, g.title, 13, "gold"); c:Text(x + 12, y + 28, gw - 24, g.sub, 12, "dim")
     if g.key == "own" then
       c:Input(x + 12, y + 45, 84, 20, g.cost > 0 and tostring(floor(g.cost / 10000)) or "", function(t)

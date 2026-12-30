@@ -774,7 +774,6 @@ S.ICONS = {
   taldramir = "Interface\\Icons\\Spell_Nature_ProtectionformNature", wisp = "Interface\\Icons\\Spell_Nature_WispSplode",
   karazhansmiley = "Interface\\Icons\\INV_Misc_Spyglass_02",
   veterans = "Interface\\Icons\\Spell_Holy_SenseUndead", hyjalchicken = 11110,   -- (SecretsExtra.lua)
-  strahnbrad = 273654, divinestorm = 9397, lordaeron = 271218,
 }
 S.NOICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 function S.ItemIcon(it)
