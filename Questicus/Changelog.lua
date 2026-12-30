@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.060",
     fixed = {
       "New orcs and trolls: with the newest ForeverDB the route left the Valley of Trials for Mulgore after the first quests. It stays there again until the starting area is done.",
       "Save for something: the riding goal knows your riding now and shows the next step at the real price, 10% less when you're Honored with your own people. Class skills go by what your own trainer showed, and a profession rank you're too low for is no longer suggested.",
