@@ -55,6 +55,7 @@ function DP.Cfg()
       if type(x.steps) ~= "table" then x.steps = {} end
       if type(x.p) ~= "table" or type(x.p.x) ~= "number" or type(x.p.y) ~= "number" then x.p = nil end
       if type(x.ids) ~= "table" then x.ids = nil end
+      if x.well ~= nil and (type(x.well) ~= "table" or type(x.well.i) ~= "number" or type(x.well.x) ~= "number" or type(x.well.y) ~= "number" or type(x.item) ~= "number" or type(x.spell) ~= "number") then x.well = nil end
       x.place = place(x.place)
     end
   end
@@ -288,10 +289,18 @@ local function craftTask(e)
   end
   if n < 1 then return nil end
   local ah = DK.Nearest()
+  -- (made at a moonwell: the way there from the auction house and back is part of its time; with everything in your bags you go straight to it)
+  local kind, w, more = Q.Places.SPELL[e.spell], nil, 0
+  if kind then
+    local wp, _, t = Q.Places.Find(kind, ah and ah.p)
+    if wp then w = { i = wp.i, x = wp.x, y = wp.y, kind = kind }; more = (ah and num(t) or 0) * (kinds > 0 and 2 or 1) end
+  end
+  local make = n > 1 and L("Make %d", n) or L["Make it"]
+  if w then local z = Q.Places.Zone(w); make = L("Make it there: %s", L[Q.Places.NAMES[kind]] .. (z and ", " .. z or "")) end
   local what = e.title
   if n > 1 then what = n .. "x " .. what end
-  return { key = "c" .. e.spell, cat = "craft", icon = e.icon, title = what, sub = e.sub2 or e.sub, once = true, gold = e.auction * n, t = 120 + n * 5 + kinds * 45 + 60, p = ah and ah.p, every = SLOW[e.item], spell = e.spell, n = n, spend = spend, mail = true, way = e,
-    steps = { kinds > 0 and L["At the auction house: buy what your Workbench list says is missing"] or L["You have all the materials"], n > 1 and L("Make %d", n) or L["Make it"], L["Sell it at the auction house"] } }
+  return { key = "c" .. e.spell, cat = "craft", icon = e.icon, title = what, sub = e.sub2 or e.sub, once = true, gold = e.auction * n, t = 120 + n * 5 + kinds * 45 + 60 + more, p = w and kinds == 0 and w or ah and ah.p, well = w, last = w and ah and ah.p or nil, item = e.item, every = SLOW[e.item], spell = e.spell, n = n, spend = spend, mail = true, way = e,
+    steps = { kinds > 0 and L["At the auction house: buy what your Workbench list says is missing"] or L["You have all the materials"], make, L["Sell it at the auction house"] } }
 end
 -- { key, cat = quest / farm / ah / craft, title, sub, icon / mob, once + gold + t (seconds), or rate (copper an hour), p = where, steps = words, every = days until it can be
 -- done again, mine = the rate is your own }
@@ -340,7 +349,7 @@ end
 function DP.Task(key) for _, t in ipairs(DP.Tasks()) do if t.key == key then return t end end end
 -- what is kept of a task with the plan: the search for places lists only the best near you, what you planned stays
 local function small(k)
-  local o = { title = k.title, sub = k.sub, cat = k.cat, mob = k.mob, icon = type(k.icon) == "string" and k.icon or nil, once = k.once, rate = k.rate, steps = k.steps, p = k.p and { i = k.p.i, x = k.p.x, y = k.p.y } }
+  local o = { title = k.title, sub = k.sub, cat = k.cat, mob = k.mob, icon = type(k.icon) == "string" and k.icon or nil, once = k.once, rate = k.rate, steps = k.steps, p = k.p and { i = k.p.i, x = k.p.x, y = k.p.y }, well = k.well and { i = k.well.i, x = k.well.x, y = k.well.y, kind = k.well.kind } }
   local s = k.place
   if s then
     o.place = { i = s.i, x = s.x, y = s.y, lo = s.lo, hi = s.hi, xph = s.xph, cph = s.cph, n = s.n, len = s.len, stops = {}, mobs = {} }
@@ -392,7 +401,7 @@ function DP.Day(list)
     if k.mail then o.mail = o.mail + g else o.gold = o.gold + g end
     if not k.once then o.farm, o.farmT = o.farm + g, o.farmT + go + n end
     if k.every then o.every = o.every + g / k.every end
-    at = k.p or at
+    at = k.last or k.p or at
   end
   o.t = t
   return o
@@ -469,7 +478,8 @@ function DP.Fill()
     end
     local e = table.remove(list, bi)
     out[#out + 1] = e
-    at = DP.Task(e.key).p or at
+    local k = DP.Task(e.key)
+    at = k.last or k.p or at
   end
   -- the farm that brings most in what is left of the time, its way there counted
   local free = d.budget - secs(out)
@@ -575,7 +585,7 @@ local function inHand(r)
   for id, n in pairs(r.all) do s = s + min(n, cur[id] or 0) * (r.px[id] or 0) end
   return s
 end
-local start
+local start, well
 local function begin(i)
   local r = DP.Run()
   r.at, r.sub, r.secs, r.there, r.due, r.made, r.had, r.casts, r.loot, r.coin = i, 1, 0, nil, nil, nil, nil, 0, {}, {}
@@ -591,7 +601,7 @@ function DP.Start()
   local stops = {}
   for _, w in ipairs(day.rows) do
     local k = w.task
-    if not k.gone then stops[#stops + 1] = { key = k.key, title = k.title, icon = k.icon, mob = k.mob, gold = w.gold, rate = k.rate, n = w.n, go = w.go, once = k.once, mail = k.mail, from = k.from, ids = k.ids, spell = k.spell, made = k.n, steps = k.steps, cat = k.cat, place = k.place and small(k).place, p = k.p and { i = k.p.i, x = k.p.x, y = k.p.y } } end
+    if not k.gone then stops[#stops + 1] = { key = k.key, title = k.title, icon = k.icon, mob = k.mob, gold = w.gold, rate = k.rate, n = w.n, go = w.go, once = k.once, mail = k.mail, from = k.from, ids = k.ids, spell = k.spell, made = k.n, well = k.well and small(k).well, item = k.item, steps = k.steps, cat = k.cat, place = k.place and small(k).place, p = k.p and { i = k.p.i, x = k.p.x, y = k.p.y } } end
   end
   if #stops == 0 then return false end
   d.run = { at = 1, stops = stops, got = {}, spent = {}, loot = {}, all = {}, px = {}, coin = {}, mailed = 0, t = clock(), last = clock(), was = {} }
@@ -629,6 +639,31 @@ local function giveBack(r)
   P:ModeChanged()
   Q:Send("QC_PREFS_CHANGED")
 end
+-- something made at a moonwell: to the auction house while materials are missing, to the well with all of them in your bags, back to the auction house with what you made
+local function mats(x)
+  local rec = D:Ready() and D.db.recipe and D.db.recipe[x.spell]
+  if not rec then return false end
+  for it, q in pairs(rec.re or {}) do if DK.Have(it) < q * (x.made or 1) then return false end end
+  return true
+end
+function well(r, x)
+  if (r.sub or 1) < 3 then r.sub = mats(x) and 2 or 1 end
+  r.lack = nil
+  if r.sub == 2 then
+    if Q.Places.Guarded(x.well) then Q:Print(L[Q.Places.NAMES[x.well.kind] or "Moonwell"] .. ": " .. L["Careful: the other side's people stand near it."]) end
+    return lead(x.well, L[Q.Places.NAMES[x.well.kind] or "Moonwell"] .. ": " .. x.title)
+  end
+  -- (bought, and still in the mail: to the mailbox)
+  if r.sub == 1 then
+    local rec = D:Ready() and D.db.recipe and D.db.recipe[x.spell]
+    for it, q in pairs(rec and rec.re or {}) do
+      local box = DK.Have(it) < q * (x.made or 1) and PG.InMail(it) and DK.Mailbox()
+      if box then return lead(box, L["Mailbox: what you bought"]) end
+    end
+  end
+  local ah = DK.Nearest()
+  return ah and lead(ah.p, L("Auction house: %s", ah.name or "")) or false
+end
 -- leads to the stop you're at; again: you pressed for it
 function start(new)
   local r = DP.Run()
@@ -642,7 +677,7 @@ function start(new)
       local e = Q.MyCraft.Find(x.spell)
       if not e or (e.n or 0) < x.made then pcall(Q.MyCraft.Set, x.spell, x.made) end
     end
-    if x.p then lead(x.p, x.title) end
+    if x.well then well(r, x) elseif x.p then lead(x.p, x.title) end
     Q.char.profMine = true
     Q.Hub.Show("prof")
   elseif x.cat == "quest" then route()
@@ -759,6 +794,12 @@ function DP.Tick()
     changed()
   end
   if r.there then r.secs = (r.secs or 0) + gap end
+  if x.well and (r.sub or 1) == 1 and mats(x) then well(r, x); changed()
+  elseif x.well and r.sub == 2 then
+    -- (sold or put in the bank on the way; looked at twice: while it is being made they are gone, too)
+    r.lack = not mats(x) and (tonumber(r.lack) or 0) + 1 or nil
+    if r.lack and r.lack > 2 then well(r, x); changed() end
+  end
   local due
   if not x.once then due = (r.secs or 0) >= x.n
   elseif x.ids then
@@ -770,13 +811,23 @@ function DP.Tick()
 end
 -- how many things worth selling you carry
 local function carried() local n = 0; for _, e in ipairs((NW.BagGain())) do n = n + e.n end return n end
-Q:On("AUCTION_HOUSE_SHOW", function() local r = DP.Run(); local x = r and r.stops[r.at]; if x and x.key == "bags" then r.there, r.sub = true, 2; r.had = carried(); changed() end end)
+Q:On("AUCTION_HOUSE_SHOW", function() local r = DP.Run(); local x = r and r.stops[r.at]; if x and x.well and r.sub == 3 then r.had = DK.Have(x.item) end if x and x.key == "bags" then r.there, r.sub = true, 2; r.had = carried(); changed() end end)
+-- (the mailbox is emptied: on to what is still missing, or to the well)
+Q:On("MAIL_CLOSED", function()
+  Q.After(1, function()
+    local r = DP.Run()
+    local x = r and r.stops[r.at]
+    if x and x.well and (r.sub or 1) == 1 then well(r, x); changed() end
+  end)
+end)
 Q:On("AUCTION_HOUSE_CLOSED", function()
   Q.After(1, function()
     local r = DP.Run()
     local x = r and r.stops[r.at]
     -- (put something up: done; only looked: not yet)
-    if x and x.key == "bags" and r.had then if carried() < r.had then r.made = true end r.had = nil; DP.Tick() end
+    if x and x.key == "bags" and r.had then if carried() < r.had then r.made = true end r.had = nil; DP.Tick()
+    elseif x and x.well and (r.sub or 1) == 1 then well(r, x)
+    elseif x and x.well and r.sub == 3 and r.had then if DK.Have(x.item) < r.had then r.made = true end r.had = nil; DP.Tick() end
   end)
 end)
 Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
@@ -786,7 +837,12 @@ Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
   local r = Q.char and type(Q.char.save) == "table" and type(Q.char.save.day) == "table" and Q.char.save.day.run
   local x = type(r) == "table" and type(r.stops) == "table" and r.stops[r.at]
   DP.Made(spell)
-  if x and x.spell == spell then r.casts = (r.casts or 0) + 1; r.sub = 2; if r.casts >= (x.made or 1) then r.made = true end end
+  if x and x.spell == spell then r.casts = (r.casts or 0) + 1; r.sub = 2; 
+    if r.casts >= (x.made or 1) then
+      -- (made at a well: it still has to go to the auction house)
+      if x.well and x.item and DK.Nearest() then r.sub = 3; well(r, x); changed() else r.made = true end
+    end
+  end
 end)
 do
   local acc = 0
@@ -863,6 +919,7 @@ Q:On("QC_READY", function()
     if clock() - n0(r.last) > 6 * 3600 then
       DP.Stop(true)
       Q:Print(L["Your plan of last time has ended. Economics, Save for something: make a new one."])
+    elseif r.at <= #r.stops and r.stops[r.at].well then if not r.made then well(r, r.stops[r.at]) end
     elseif r.at <= #r.stops and not r.there then
       local x = r.stops[r.at]
       if x.key == "bags" or x.p and x.key:sub(1, 1) == "e" then start(false) end

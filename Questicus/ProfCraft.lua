@@ -197,13 +197,17 @@ function PG.CraftTip(s, line0, mat)
   if mat then return L("Crafts %d in one go.", s.n) end
   return L("Crafts %d in one go: the points still missing here. When a craft gives no point, the button shows how many are left to do.", s.n)
 end
--- an anvil, a fire, a hammer you'd need and don't have here: its name
+-- an anvil, a fire, a hammer you'd need and don't have here: its name; true: it stands somewhere, false: a tool, nil: the game doesn't tell
 local function unmet(spell)
   local f = C_TradeSkillUI.GetRecipeRequirements
   if not f then return nil end
   local ok, list = pcall(f, spell)
   for _, q in ipairs(ok and type(list) == "table" and list or {}) do
-    if type(q) == "table" and not Q.Secret(q.met) and q.met == false and type(q.name) == "string" and not Q.Secret(q.name) then return q.name end
+    if type(q) == "table" and not Q.Secret(q.met) and q.met == false and type(q.name) == "string" and not Q.Secret(q.name) then
+      -- (0 = something that has to stand near you, 1 = a tool you carry)
+      local t = not Q.Secret(q.type) and type(q.type) == "number" and q.type or nil
+      return q.name, t and t == 0
+    end
   end
 end
 -- s: the button as it was drawn; again: works it out anew (your skill and bags may have moved on since)
@@ -237,8 +241,13 @@ function PG.Craft(s, again)
   else
     local n = min(s.n, (can(D.db.recipe[s.spell])))
     if n < 1 or busy() or openLine() ~= s.line then look() return end
-    local miss = unmet(s.spell)
-    if miss then say(L("You need this near you first: %s", miss)) return end
+    local miss, place = unmet(s.spell)
+    if miss then
+      -- (the arrow leads to the nearest one)
+      local kind = Q.Places.Kind(s.spell, miss, place)
+      if not (kind and Q.Places.Go(kind)) then say(L("You need this near you first: %s", miss)) end
+      return
+    end
     run = { spell = s.spell, left = n, key = s.key, t = GetTime and GetTime() or 0 }
     local ok, err = pcall(C.CraftRecipe, s.spell, n)
     if not ok then run = nil; if geterrorhandler then geterrorhandler()(err) end end

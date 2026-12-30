@@ -7,6 +7,15 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    changed = {
+      "The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell.",
+    },
+    added = {
+      "Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house.",
+      "Professions: one you don't have yet has a button to the nearest trainer who teaches it. Completion: a raid boss leads you to the raid's entrance.",
+      "Save for something: when the trainer has something for you now, a button leads you there, for class skills and for riding. The profession goal shows its materials, and an item you save for goes on EyeKneed's shopping list.",
+      "Needs an anvil, a forge, a cooking fire or a moonwell? When a craft can't be made where you stand, the craft button leads you to the nearest one with EverArrow.",
+    },
     fixed = {
       "Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login.",
     },

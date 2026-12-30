@@ -1598,3 +1598,7 @@ Journeyman Riding
 Feral Combat
 Leveling
 Raids and dungeons
+Anvil
+Forge
+Cooking fire
+Moonwell

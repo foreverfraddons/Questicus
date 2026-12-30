@@ -185,7 +185,9 @@ function HM.Empty(c, w, y)
   elseif #MK.list == 0 then text = L["No prices of your auction house yet. Open it once and stay there until the scan is done (some seconds): ForeverDB's collector or EyeKneed reads it. After four days of scans the usual prices are known, too."] end
   if not text then return nil end
   local _, h = c:Text(0, y + 6, w, text, 13, "dim", { wrap = true })
-  return y + h + 20
+  if MK.Busy() then return y + h + 20 end
+  c:Button(0, y + h + 14, 0, 24, L["Take me to an auction house"], function() Q.Places.Auction() end)
+  return y + h + 48
 end
 
 -- ------------------------------------------------------------------ the page
@@ -223,12 +225,33 @@ HM.VIEWS = {
 }
 local ROW = 38
 local function tile(c, x, y, w, text, under, color) c:Text(x, y, w, text, 14, color or "text"); c:Text(x, y + 19, w, under, 12, "dim") end
+-- one of them on EyeKneed's shopping list, and what's on it shown
+function HM.Shop(id)
+  local before = HB.ListNow()
+  Q.GearGuide.Shopping(id, 1)
+  if before then HB.ShowList(before, id, (K.ItemLook(id))) end
+end
+-- under a good: the list for the auction house, a farm route for it, the way to sell what you carry of it; returns the y under them
+local function ways(c, x, y, d)
+  local bx = x
+  local function add(text, fn, tip) bx = bx + c:Button(bx, y, 0, 24, text, fn, { tip = tip }) + 6 end
+  local E = _G.EyeKneed
+  if type(E) == "table" and type(E.Shop) == "table" and E.Shop.Add then add(L["Shopping list"], function() HM.Shop(d.id) end, L["Puts it on EyeKneed's shopping list for the auction house. Nothing is paid yet."]) end
+  if type(E) == "table" and type(E.Farm) == "table" and E.Farm.Add and Q.ProfGuide.CanFarm(d.id) then add(L["Farm route"], function()
+    -- (on the list already: its number stays)
+    local ok, on = pcall(E.Farm.Find or function() end, d.id)
+    if not (ok and on) then Q.ProfGuide.Farm(d.id, 0) end
+    if E.Farm.Open then pcall(E.Farm.Open) end end, L["Puts it on EyeKneed's farm list, with a route"]) end
+  add(L["Take me to an auction house"], function() Q.Places.Auction() end)
+  return y + 32
+end
 function HM.Watching(id) for _, i in ipairs(NW.Watch()) do if i == id then return true end end return false end
 -- (prices that aren't today's: said at the top; returns the y under it)
 function HM.Old(c, w, y)
   if not MK.now or MK.Age() < 1 or #MK.list == 0 then return y end
-  local _, h = c:Text(0, y, w, MK.Age() == 1 and L["These are yesterday's prices. Open the auction house for today's."] or L("These prices are %d days old. Open the auction house for today's.", MK.Age()), 12, "gold", { wrap = true })
-  return y + h + 10
+  local bw = c:Button(w, y - 5, 0, 24, L["Take me to an auction house"], function() Q.Places.Auction() end, { right = true })
+  local _, h = c:Text(0, y, w - bw - 12, MK.Age() == 1 and L["These are yesterday's prices. Open the auction house for today's."] or L("These prices are %d days old. Open the auction house for today's.", MK.Age()), 12, "gold", { wrap = true })
+  return y + max(h, 20) + 10
 end
 function HM.Draw(c, w, y, st)
   MK.Ready()
@@ -315,7 +338,7 @@ function HM.Draw(c, w, y, st)
     not d.bare and { L["7 days"], function() st.mspan = 7; HB.Refresh() end, st.mspan == 7 } or nil, not d.bare and { L["All"], function() st.mspan = nil; HB.Refresh() end, st.mspan ~= 7 } or nil })
   if d.bare then
     local _, h = c:Text(x0, y + H1 + 10, W, bare and L["Its price as you last saw it (EyeKneed or Auctionator)."] or L["Too few of it are on sale, or it's worth too little, to follow its price."], 12, "dim", { wrap = true })
-    return max(y + RH, y + H1 + h + 20)
+    return max(y + RH, ways(c, x0, y + H1 + h + 20, d))
   end
   HM.Chart(c, x0 + 8, y + 64, W - 20, 232, d, { days = st.mspan, ahead = d.e ~= nil })
   HM.Legend(c, x0 + 14, y + 307, W - 26)
@@ -349,6 +372,6 @@ function HM.Draw(c, w, y, st)
     BH = max(BH, py - yy + 40)
   end
   c:Card(x0, yy, W, BH, { under = true, line = kd[2] })
-  return max(y + RH, yy + BH) + 6
+  return max(y + RH, ways(c, x0, yy + BH + 8, d)) + 6
 end
 Q:On("QC_MARKET", function() if HB.Shown("eco") then HB.Soon(0.1) end end)

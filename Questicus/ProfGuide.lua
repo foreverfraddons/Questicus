@@ -1368,7 +1368,11 @@ function PG.Build()
     local rt = PG.RouteNow(line0, skill)
     line("text", PG.Method() == "fast" and L["Fast: the fewest crafts to 300."] or L["Cheap: the least money for materials."])
     if #rt.steps > 0 then line("text", L("About %d crafts, parts included, and about %s if you bought every material and recipe. Skill-ups are luck: the numbers are averages.", rt.all, coin(rt.money))) end
-    if rt.guess > 0.3 and #rt.steps > 0 then line("text", L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."]) end
+    if rt.guess > 0.3 and #rt.steps > 0 then
+      local r = line("text", L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."])
+      r.tip = { L["Click: lead me there"] }
+      r.fn = function() Q.Places.Auction() end
+    end
     PG.Tools(line0, skill)
     line("head", L["Step by step"])
     local cap = max

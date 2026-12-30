@@ -331,18 +331,22 @@ function E.Goals()
   local out = {}
   local sv = type(Q.char.save) == "table" and Q.char.save or {}
   local l, m, now = skills()
-  if l then out[#out + 1] = { key = "skills", icon = ICONS .. "INV_Misc_Book_11", title = now and L["Class skills you can learn"] or L["Your next class skills"], sub = now and L["At the trainer, now"] or L("At the trainer, level %d", l), cost = m } end
+  if l then out[#out + 1] = { key = "skills", icon = ICONS .. "INV_Misc_Book_11", title = now and L["Class skills you can learn"] or L["Your next class skills"], sub = now and L["At the trainer, now"] or L("At the trainer, level %d", l), cost = m,
+    act = now and { L["Lead me to the trainer"], function() Q.Places.ClassTrainer() end } or nil } end
   local p = profession()
-  if p then out[#out + 1] = { key = "prof", icon = ICONS .. (Q.Complete.PICT[p[1]] or "Trade_Tailoring"), title = L("%s to %d", L[PG.NAME[p[1]]], p[2]), sub = L["The materials you still need"], cost = p[3], guess = p[4] } end
+  if p then out[#out + 1] = { key = "prof", icon = ICONS .. (Q.Complete.PICT[p[1]] or "Trade_Tailoring"), title = L("%s to %d", L[PG.NAME[p[1]]], p[2]), sub = L["The materials you still need"], cost = p[3], guess = p[4],
+    act = { L["Show the materials"], function() HB.Show("prof", p[1]) end } } end
   local r = Q.Riding.Next()
   if r then
     out[#out + 1] = { key = "ride", icon = ICONS .. "Ability_Mount_RidingHorse", title = r.name, sub = r.level > (Q.player.level or 1) and L("At the trainer, level %d", r.level) or L["At the trainer, now"], cost = r.cost,
-      why = r.i == 2 and L("You have %s. This is the next one.", Q.Riding.Name(1)) or false, price = r.honored and L["10% off: you are Honored with your own people."] or false }
+      why = r.i == 2 and L("You have %s. This is the next one.", Q.Riding.Name(1)) or false, price = r.honored and L["10% off: you are Honored with your own people."] or false,
+      act = r.level <= (Q.player.level or 1) and { L["Lead me to the trainer"], function() Q.Places.RidingTrainer() end } or nil }
   end
   -- (an item: at today's price)
   local own = tonumber(sv.own)
   if tonumber(sv.ownItem) then local pr, how = PG.Price(sv.ownItem); if how == "auction" and (pr or 0) > 0 then own = floor(pr) end end
-  out[#out + 1] = { key = "own", icon = sv.ownItem and select(2, K.ItemLook(sv.ownItem)) or ICONS .. "INV_Misc_Coin_02", title = L["Your own goal"], sub = L["An amount, or an item"], cost = own or 0 }
+  out[#out + 1] = { key = "own", icon = sv.ownItem and select(2, K.ItemLook(sv.ownItem)) or ICONS .. "INV_Misc_Coin_02", title = L["Your own goal"], sub = L["An amount, or an item"], cost = own or 0,
+    act = sv.miss and { L["Take me to an auction house"], function() Q.Places.Auction() end } or sv.ownItem and _G.EyeKneed and { L["Shopping list"], function() Q.MarketPage.Shop(sv.ownItem) end, L["Puts it on EyeKneed's shopping list for the auction house. Nothing is paid yet."] } or nil }
   return out
 end
 local function save() if type(Q.char.save) ~= "table" then Q.char.save = {} end return Q.char.save end
@@ -444,7 +448,12 @@ local function goalBar(c, w, y, goal, sv, have, today, mail)
     local tw = fs:GetStringWidth() or 90
     x = x + 14 + (Q.Secret(tw) and 90 or tw) + 18
   end
-  by = by + (#parts > 0 and 24 or 4)
+  -- (what helps: the way to the trainer, the materials, the shopping list)
+  if goal.act then
+    local bw, b = c:Button(w - 14, by - 4, 0, 24, goal.act[1], goal.act[2], { right = true, sel = left <= 0, tip = goal.act[3] })
+    if x + bw > w - 14 then by = by + 24; b:ClearAllPoints(); b:SetPoint("TOPRIGHT", c.body, "TOPLEFT", w - 14, -(by - 4)) end
+  end
+  by = by + ((#parts > 0 or goal.act) and 26 or 4)
   c:Card(0, y, w, by - y, { under = true })
   return by + 12
 end

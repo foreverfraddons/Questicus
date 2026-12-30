@@ -337,7 +337,7 @@ function CP.Raids()
     local n = 0
     for _, x in ipairs(all) do if x.done or any then x.done = true; n = n + 1 end end
     local total = max(r[3], #all)
-    out[#out + 1] = { name = areaName(r[5]) or r[1], icon = r[4], done = any and total or n, total = total, bosses = r[3] > 1 and all or {} }
+    out[#out + 1] = { name = areaName(r[5]) or r[1], icon = r[4], done = any and total or n, total = total, bosses = r[3] > 1 and all or {}, area = r[5] }
   end
   return out
 end
@@ -349,8 +349,12 @@ cat("dungeons", "Dungeons and raids", Q.MEDIA .. "p_portal", "The last boss of e
   end
   pause()
   for _, r in ipairs(CP.Raids()) do
-    if #r.bosses == 0 then rows[#rows + 1] = { name = r.name, group = "Raids", icon = r.icon, done = r.done, total = r.total }
-    else for _, b in ipairs(r.bosses) do rows[#rows + 1] = { name = b.name, sub = r.name, group = "Raids", icon = r.icon, done = b.done and 1 or 0, total = 1 } end end
+    -- (the arrow to its entrance)
+    local there = #D:Entrance(r.area) > 0
+    local go = there and function() if HB.LeadTo(r.area, r.name) then HB.Say(L("The arrow leads you to %s.", r.name)) end end or nil
+    local tip = there and L["Click: lead me there"] or nil
+    if #r.bosses == 0 then rows[#rows + 1] = { name = r.name, group = "Raids", icon = r.icon, done = r.done, total = r.total, go = go, tip = tip }
+    else for _, b in ipairs(r.bosses) do rows[#rows + 1] = { name = b.name, sub = r.name, group = "Raids", icon = r.icon, done = b.done and 1 or 0, total = 1, go = go, tip = tip } end end
   end
   return rows
 end)

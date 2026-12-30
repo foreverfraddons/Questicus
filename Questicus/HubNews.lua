@@ -344,6 +344,7 @@ local function craftTab(c, w, y)
   local _, h = c:Text(0, y, w, any and L["What you can make now, at the last auction prices you saw, less the materials and the auction house's 5%. ? = a material without a price yet."]
     or L["No prices yet: open your profession window once, and scan the auction house with EyeKneed or Auctionator."], 12, "dim", { wrap = true })
   y = y + h + 10
+  if not any then c:Button(0, y, 0, 24, L["Take me to an auction house"], function() Q.Places.Auction() end); y = y + 32 end
   if any and #l == 0 then c:Text(0, y, w, L["Too few of what you can make are on sale to know what it brings."], 13, "text", { wrap = true }); y = y + 30 end
   for i = 1, min(#l, 30) do
     local e = l[i]

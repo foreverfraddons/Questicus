@@ -2,6 +2,11 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell."] = "每日计划会为月布计入前往月亮井的路程。EverArrow 会带你去拍卖行买缺少的材料，材料齐全后去月亮井，再回去出售。"
+t["Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house."] = "经济的拍卖行页：每件商品都有 EyeKneed 购物清单按钮，可刷取的还有路线按钮。价格缺失或过旧时，按钮会带你去拍卖行。"
+t["Professions: one you don't have yet has a button to the nearest trainer who teaches it. Completion: a raid boss leads you to the raid's entrance."] = "专业：尚未学习的专业有按钮带你去最近的训练师。完成度：点击团队首领会带你去团队副本入口。"
+t["Save for something: when the trainer has something for you now, a button leads you there, for class skills and for riding. The profession goal shows its materials, and an item you save for goes on EyeKneed's shopping list."] = "存钱目标：当训练师现在有东西可学时，按钮会带你过去，职业技能和骑术都行。专业目标会显示所需材料，你想存钱买的物品可加入 EyeKneed 购物清单。"
+t["Needs an anvil, a forge, a cooking fire or a moonwell? When a craft can't be made where you stand, the craft button leads you to the nearest one with EverArrow."] = "需要铁砧、熔炉、烹饪火堆或月亮井？如果在当前位置无法制作，制作按钮会用 EverArrow 带你去最近的一处。"
 t["Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login."] = "存钱目标：冷却中的制作（例如月布）不再提供加入计划，已在计划中的也会移除。打开专业窗口时 Questicus 会记下冷却时间，下次登录也有效。"
 t["New orcs and trolls: with the newest ForeverDB the route left the Valley of Trials for Mulgore after the first quests. It stays there again until the starting area is done."] = "新的兽人和巨魔：使用最新 ForeverDB 时，路线在最初几个任务后会离开试炼谷前往莫高雷。现在会再次留在那里，直到完成新手区。"
 t["Save for something: the riding goal knows your riding now and shows the next step at the real price, 10% less when you're Honored with your own people. Class skills go by what your own trainer showed, and a profession rank you're too low for is no longer suggested."] = "存钱目标：骑术目标现在知道你的骑术等级，并以真实价格显示下一级，在本族声望尊敬时便宜10%。职业技能以你自己训练师显示的为准，等级不够的专业等级不再被推荐。"

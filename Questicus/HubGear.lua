@@ -64,8 +64,11 @@ end
 function HB.AuctionNote(c, x, y, w)
   if not (_G.EyeKneed or _G.Auctionator) then return 0 end      -- (nobody there to look at the prices)
   local at = Q.ProfGuide.LastScan()
-  local _, h = c:Text(x, y, w, L["Open an auction house for the most accurate prices and options."] .. (at and " " .. L("Last scan: %s", Q.ProfGuide.When(at)) or ""), 11, "dim", { wrap = true })
-  return h + 8
+  local bw = w > 420 and c:Button(x + w, y - 4, 0, 20, L["Take me to an auction house"], function() Q.Places.Auction() end, { right = true, dim = true }) + 10 or 0
+  local _, h = c:Text(x, y, w - bw, L["Open an auction house for the most accurate prices and options."] .. (at and " " .. L("Last scan: %s", Q.ProfGuide.When(at)) or ""), 11, "dim", { wrap = true })
+  -- (a narrow column: under it)
+  if bw == 0 then c:Button(x, y + h + 5, 0, 20, L["Take me to an auction house"], function() Q.Places.Auction() end, { dim = true }); h = h + 25 end
+  return math.max(h, 16) + 8
 end
 
 -- what you want to spend there: the most for an item, for all together, and the order of the lists; returns its height
@@ -95,7 +98,9 @@ function HB.BudgetBar(c, x, y, w, sort)
   local h = by - y + 30
   if B.Cap() and not B.Ready() then
     local _, th = c:Text(x, y + h, w, L["No auction house prices yet: your limits start working once you have opened one."], 11, "accent", { wrap = true })
-    h = h + th + 8
+    h = h + th + 6
+    c:Button(x, y + h, 0, 22, L["Take me to an auction house"], function() Q.Places.Auction() end)
+    h = h + 30
   end
   return h
 end

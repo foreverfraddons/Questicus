@@ -507,7 +507,9 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
   -- the steps
   local mx, mw = 0, w
   local my = 0
-  if not cur then local _, h = c:Text(mx, my, mw, L("You don't have %s yet - this is the way from 1.", L[PG.NAME[line0]]), 12, "dim", { wrap = true }); my = my + h + 8 end
+  if not cur then local _, h = c:Text(mx, my, mw, L("You don't have %s yet - this is the way from 1.", L[PG.NAME[line0]]), 12, "dim", { wrap = true }); my = my + h + 8
+    c:Button(mx, my, 0, 24, L["Find trainer"], function() Q.Places.FirstTrainer(line0) end, { tip = L["The arrow leads you to the nearest trainer who teaches it."] }); my = my + 34
+  end
   local rt = not gather and skill < 300 and PG.RouteNow(line0, skill) or nil
   my = my + Q.ProfWheel.Draw(c, mx, my, mw, { line = line0, skill = skill, cap = cap, mine = cur ~= nil, steps = rt and rt.steps, st = st,
     middle = function(m, sw, y, row) return HB.WheelNow(m, sw, y, row, line0, skill, cap, cur ~= nil, rt, have) end }) + 12
@@ -600,10 +602,13 @@ end, draw = function(c, w, _, s0, lw, top, pw, r0, rw)
     local _, h = c:Text(mx, my + 2, mw, L("About %d crafts, parts included, and about %s if you bought every material and recipe. Skill-ups are luck: the numbers are averages.", rt.all, PG.Coin(rt.money))
       .. (rt.guess > 0.3 and " " .. L["Many of these prices are guesses (?). Scan the auction house with EyeKneed or Auctionator and the ways are worked out with real ones."] or ""), 12, "dim", { wrap = true })
     my = my + h + 10
+    if rt.guess > 0.3 then c:Button(mx, my - 2, 0, 24, L["Take me to an auction house"], function() Q.Places.Auction() end); my = my + 32 end
   end
   if rt.to < 300 then
     local _, h = c:Text(mx, my, mw, L("From %d on there's no recipe a trainer or vendor sells: look for recipes that drop or need a reputation.", rt.to)
       .. (PG.Scanned() and "" or " " .. L["Scan the auction house with EyeKneed or Auctionator: recipes for sale there count too."]), 12, "dim", { wrap = true }); my = my + h + 8
+    -- (once is enough)
+    if not PG.Scanned() and rt.guess <= 0.3 then c:Button(mx, my - 2, 0, 24, L["Take me to an auction house"], function() Q.Places.Auction() end); my = my + 32 end
   end
   -- everything it takes, in the order you use it; the step you picked on top
   local box = tripBox(r0, rw)

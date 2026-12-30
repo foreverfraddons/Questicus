@@ -249,6 +249,8 @@ function TP.Draw(c, w, st)
   if stray > 0 and real then
     local _, h = c:Text(12, ly, lw - 24, L("%d of your points are not in this build. They stay, the plan goes on with the rest.", stray), 12, "dim", { wrap = true })
     ly = ly + h + 5
+    c:Button(12, ly, 0, 22, L["Lead me to the trainer"], function() Q.Places.ClassTrainer() end, { tip = L["Your class trainer takes your points back for gold."] })
+    ly = ly + 28
   end
   ly = ly + 4
   c:Card(0, y, lw, ly - y, { under = true, line = "accent" })
