@@ -1,5 +1,5 @@
 {
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "blue": [
   {
    "id": "b1222",
@@ -317,6 +317,22 @@
  ],
  "eco": [
   {
+   "id": "eprices52",
+   "date": "2026-12-29",
+   "title": "Lotus and flasks fell again, essence rose",
+   "kind": "news",
+   "state": "falls",
+   "url": "https://umbralmarket.com/forever/market/report/2026-w52",
+   "intro": "Auction house prices from December 21 to 27, as one price site measured them for Alliance on PvE realms in the US and Europe. Your realm can differ.",
+   "steps": [
+    "Black Lotus fell to about 8 gold: down 26% in the US and 20% in Europe.",
+    "The three big raid flasks cost 16 to 20% less, so making them to sell brings less again.",
+    "Dreamfoil lost 7% in the US and 21% in Europe; Blindweed 9% and 22%.",
+    "Malleable Essence of Nature went up: to about 86 gold in the US (+12%) and 90 in Europe (+24%).",
+    "Nexus Crystals rose 10 to 11%. Look at your own auction house before you sell or disenchant."
+   ]
+  },
+  {
    "id": "eweek1223",
    "date": "2026-12-26",
    "title": "Materials got cheaper again",
@@ -633,16 +649,16 @@
   },
   {
    "id": "eweekly",
-   "date": "2026-12-25",
+   "date": "2026-12-29",
    "title": "In Demand: the weekly satchel",
    "kind": "unusual",
    "state": "works",
    "lv": 60,
-   "url": "https://warcraftmaps.com/guides/solo-farming",
+   "url": "https://conquestcapped.com/guides/wow-forever/wow-forever-weekly-quest/",
    "intro": "Pix Xizzix in Booty Bay pays an Undermine Satchel for a dungeon errand, once a week.",
    "steps": [
-    "Take the quest before your first dungeon of the week: it asks for other dungeons after each weekly reset.",
-    "Since the December 22 reset it's Plague Records: Balnazzar and Baron Rivendare in Stratholme, Darkmaster Gandling in Scholomance. Bring a group.",
+    "Take the quest before your first dungeon of the week: it's one of four, in no fixed order, and it changes with the weekly reset.",
+    "Plague Records (Stratholme and Scholomance) ran until the reset on December 29 in the Americas, December 30 in Europe. Ask Pix what he wants now, and bring a group.",
     "Sell the grey treasure in the satchel to a vendor: 10 to 100 gold. The best ones can't be traded since December 7."
    ]
   },
