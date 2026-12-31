@@ -422,6 +422,8 @@ local function build()
     pg.y = pg.y - (lines or 1) * 14 - 6
   end
   local look = T.Look
+  -- (one tick that changes another)
+  local function again() for _, f in ipairs(refresh) do f() end end
   local function applyLook() T.Apply(); for _, f in ipairs(refresh) do f() end end
 
   -- 1. General
@@ -484,12 +486,13 @@ local function build()
     group(p, "Data bar")
     note(p, "Questicus has a block for data bars. EllesmereUI: add the block \"Broker Plugin\" to a bar and pick Questicus. What it shows:", 2)
     for _, x in ipairs(Q.Broker.PARTS) do check(p, x[2], function() return Q.Broker.On(x[1]) end, function(v) Q.Broker.Set(x[1], v) end) end
+    check(p, "Hide the minimap button while it's there", function() return Q.Broker.Cfg().noMinimap == true end, function(v) Q.Broker.SetNoMinimap(v); again() end,
+      "It comes back when no bar has the Questicus block.")
   end
   group(p, "Arrow")
   note(p, "EverArrow (it comes with Questicus) shows the way: the arrow, the heads up, the line on the map and the marker in the world.", 2)
   buttons(p, { { "EverArrow settings", 150, function() frame:Hide(); Q.Arrow.Settings() end, "The arrow, the heads up and the marker in the world (also /everarrow)." } })
-  check(p, "Show the minimap button", function() return not db.minimap.hide end,
-    function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
+  check(p, "Show the minimap button", Q.Minimap.On, function(v) Q.Minimap.Set(v); again() end)
   buttons(p, {
     { "Setup", 100, function() Q.Hub.Show("setup") end, "Everything Questicus can ask you, and your answers (also /qc setup)." },
     { "Rebuild route", 110, function() Q.Planner:Build() end, "Works the route out again now." },
@@ -670,8 +673,7 @@ local function build()
   buttons(p, { { "Open the collectibles tracker", 220, function() if Q.Collectibles then Q.Collectibles:Show() end end } })
   size(p, "Icon size", function() return db.pins.size end, function(v) db.pins.size = v; Q.Pins:RefreshWorld() end)
   group(p, "Minimap")
-  check(p, "Show the minimap button", function() return not db.minimap.hide end,
-    function(v) db.minimap.hide = not v; if Q.Minimap then Q.Minimap:Refresh() end end)
+  check(p, "Show the minimap button", Q.Minimap.On, function(v) Q.Minimap.Set(v); again() end)
   check(p, "Show the route on the minimap", function() return db.pins.minimap end, function(v) db.pins.minimap = v end)
   check(p, "Route lines on the minimap", function() return db.pins.mmRoute ~= false end,
     function(v) db.pins.mmRoute = v end, "Your next steps as lines on the minimap, and the paths of mobs that walk around.")

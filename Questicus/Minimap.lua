@@ -113,7 +113,7 @@ local function build()
 end
 
 function MM:Refresh()
-  if Q.db.minimap.hide then
+  if Q.db.minimap.hide or Q.Broker and Q.Broker.HidesMinimap() then
     if btn then btn:Hide() end
     return
   end
@@ -122,8 +122,14 @@ function MM:Refresh()
   btn:Show()
 end
 
+-- is it there; asked for, it comes, also from under a data bar that hides it (Broker.lua)
+function MM.On() return not Q.db.minimap.hide and not (Q.Broker and Q.Broker.HidesMinimap()) end
+function MM.Set(v)
+  Q.db.minimap.hide = not v
+  if v and Q.Broker and Q.Broker.HidesMinimap() then Q.Broker.SetNoMinimap(false) end
+  MM:Refresh()
+end
 Q:On("PLAYER_LOGIN", function() MM:Refresh() end)
 Q:Command("minimap", "show / hide the minimap button", function()
-  Q.db.minimap.hide = not Q.db.minimap.hide
-  MM:Refresh()
+  MM.Set(not MM.On())
 end)

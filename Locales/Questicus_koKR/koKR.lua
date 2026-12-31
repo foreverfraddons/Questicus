@@ -4361,4 +4361,6 @@ QuesticusLocales.koKR = {
   ["Distance"] = "거리",
   ["Quests ready"] = "완료한 퀘스트",
   ["Gold goal"] = "골드 목표",
+  ["Hide the minimap button while it's there"] = "데이터 바에 있는 동안 미니맵 버튼 숨기기",
+  ["It comes back when no bar has the Questicus block."] = "Questicus 블록이 있는 바가 없으면 다시 나타납니다.",
 }

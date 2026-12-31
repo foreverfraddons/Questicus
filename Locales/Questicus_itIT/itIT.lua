@@ -4361,4 +4361,6 @@ QuesticusLocales.itIT = {
   ["Distance"] = "Distanza",
   ["Quests ready"] = "Missioni pronte",
   ["Gold goal"] = "Obiettivo d'oro",
+  ["Hide the minimap button while it's there"] = "Nascondi il pulsante della minimappa finché il blocco è lì",
+  ["It comes back when no bar has the Questicus block."] = "Torna quando nessuna barra ha il blocco di Questicus.",
 }

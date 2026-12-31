@@ -250,19 +250,32 @@ local function onWheel(_, delta)
 end
 
 -- ------------------------------------------------------------------ the block
--- (nobody shows it: nothing to work out. A library that keeps its list elsewhere: as if somebody did)
-local function shown()
+-- does a bar show the block? nil: the library keeps its list elsewhere, nobody can say. (mine: only who asked for this block by name - some bars
+-- listen to every block, also to those they don't show)
+local function shown(mine)
   local l = lib()
   local ev = l and type(l.callbacks) == "table" and rawget(l.callbacks, "events")
-  if type(ev) ~= "table" then return true end
-  for _, k in ipairs({ "LibDataBroker_AttributeChanged_" .. NAME, "LibDataBroker_AttributeChanged_" .. NAME .. "_text", "LibDataBroker_AttributeChanged", "LibDataBroker_AttributeChanged__text" }) do
+  if type(ev) ~= "table" then return nil end
+  for i, k in ipairs({ "LibDataBroker_AttributeChanged_" .. NAME, "LibDataBroker_AttributeChanged_" .. NAME .. "_text", "LibDataBroker_AttributeChanged", "LibDataBroker_AttributeChanged__text" }) do
+    if mine and i > 2 then break end
     local w = rawget(ev, k)
     if type(w) == "table" and next(w) then return true end
   end
   return false
 end
+-- "Hide the minimap button while it's there" (user 2026-12-31: "1 yes"; off unless ticked): only while a bar really has it, so there's always one of them
+function BK.HidesMinimap() return Q.db ~= nil and BK.Cfg().noMinimap == true and BK.obj ~= nil and shown(true) == true end
+local hid = false
+local function minimap()
+  local h = BK.HidesMinimap()
+  if h ~= hid then hid = h; if Q.Minimap then Q.Minimap:Refresh() end end
+end
+function BK.SetNoMinimap(v) BK.Cfg().noMinimap = v and true or nil; minimap() end
 function BK.Refresh()
-  if not (BK.obj and Q.char and Q.db and shown()) then return end
+  if not (BK.obj and Q.char and Q.db) then return end
+  minimap()
+  -- (nobody shows it: nothing to work out)
+  if shown() == false then return end
   local ok, t = pcall(BK.Text)
   if ok and BK.obj.text ~= t then BK.obj.text = t end      -- (the library tells the bar)
 end

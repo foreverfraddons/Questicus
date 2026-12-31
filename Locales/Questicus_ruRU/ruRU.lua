@@ -4361,4 +4361,6 @@ QuesticusLocales.ruRU = {
   ["Distance"] = "Расстояние",
   ["Quests ready"] = "Готовые задания",
   ["Gold goal"] = "Цель по золоту",
+  ["Hide the minimap button while it's there"] = "Скрывать кнопку у миникарты, пока блок на панели",
+  ["It comes back when no bar has the Questicus block."] = "Она вернётся, когда блока Questicus не будет ни на одной панели.",
 }

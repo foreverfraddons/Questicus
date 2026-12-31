@@ -14,6 +14,7 @@ Q.Changelog = {
       "The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell.",
     },
     added = {
+      "Options, General, Data bar: hide the minimap button while Questicus is on your data bar. It comes back when you take the block off.",
       "Questicus on EllesmereUI's data bar: add the block \"Broker Plugin\" and pick Questicus. You choose what it shows (next step, distance, quests ready, level, gold goal), and a card under the mouse has the rest. Other bars that show LibDataBroker addons work too.",
       "Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house.",
       "Professions: one you don't have yet has a button to the nearest trainer who teaches it. Completion: a raid boss leads you to the raid's entrance.",

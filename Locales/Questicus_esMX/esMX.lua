@@ -4361,4 +4361,6 @@ QuesticusLocales.esMX = {
   ["Distance"] = "Distancia",
   ["Quests ready"] = "Misiones listas",
   ["Gold goal"] = "Objetivo de oro",
+  ["Hide the minimap button while it's there"] = "Ocultar el botón del minimapa mientras el bloque esté ahí",
+  ["It comes back when no bar has the Questicus block."] = "Vuelve cuando ninguna barra tiene el bloque de Questicus.",
 }

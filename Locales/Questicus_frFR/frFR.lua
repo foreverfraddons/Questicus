@@ -4361,4 +4361,6 @@ QuesticusLocales.frFR = {
   ["Distance"] = "Distance",
   ["Quests ready"] = "Quêtes à rendre (nombre)",
   ["Gold goal"] = "Objectif d'or",
+  ["Hide the minimap button while it's there"] = "Masquer le bouton de la minicarte tant que le bloc y est",
+  ["It comes back when no bar has the Questicus block."] = "Il revient quand aucune barre n'a le bloc Questicus.",
 }

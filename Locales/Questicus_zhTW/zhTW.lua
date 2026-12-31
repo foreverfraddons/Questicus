@@ -4361,4 +4361,6 @@ QuesticusLocales.zhTW = {
   ["Distance"] = "距離",
   ["Quests ready"] = "可交任務",
   ["Gold goal"] = "金幣目標",
+  ["Hide the minimap button while it's there"] = "在資料條上時隱藏小地圖按鈕",
+  ["It comes back when no bar has the Questicus block."] = "沒有任何條顯示 Questicus 區塊時，它會重新出現。",
 }

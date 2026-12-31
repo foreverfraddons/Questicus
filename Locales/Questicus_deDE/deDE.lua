@@ -4361,4 +4361,6 @@ QuesticusLocales.deDE = {
   ["Distance"] = "Entfernung",
   ["Quests ready"] = "Fertige Quests",
   ["Gold goal"] = "Goldziel",
+  ["Hide the minimap button while it's there"] = "Den Minikartenknopf ausblenden, solange der Block dort ist",
+  ["It comes back when no bar has the Questicus block."] = "Er kommt zurück, wenn keine Leiste den Questicus-Block hat.",
 }
