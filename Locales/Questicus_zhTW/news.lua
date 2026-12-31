@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["A trip started in Questicus (to a trainer, vendor, bank or auction house) steps back when you ask EyeKneed for something after it, and goes on when that's done. A /way you type keeps the arrow."] = "在 Questicus 中開始的行程（前往訓練師、商人、銀行或拍賣行）會在你之後向 EyeKneed 提出請求時讓位，完成後再繼續。你輸入的 /way 會保留箭頭。"
 t["The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet."] = "交易台現在是拍賣行視窗底部一排中的一個標籤，可拖到任意一側。它會保持你上次離開時的開啟或收起狀態，並用數字顯示你還沒看過的建議。"
 t["The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell."] = "每日計劃會為月布計入前往月亮井的路程。EverArrow 會帶你去拍賣行買缺少的材料，材料齊全後去月亮井，再回去出售。"
 t["Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house."] = "經濟的拍賣行頁：每件商品都有 EyeKneed 購物清單按鈕，可刷取的還有路線按鈕。價格缺失或過舊時，按鈕會帶你去拍賣行。"

@@ -412,7 +412,7 @@ function DK.Nearest()
   end
   return near.key and near or nil
 end
-local function lead(p, title, key, leg)
+local function lead(p, title, key, leg, auto)
   local e = ea()
   if not e then Q:Print(L["EverArrow isn't loaded - Questicus needs it for the arrow (it comes with Questicus)."]) return false end
   local m, x, y = D:MapPos(p)
@@ -421,7 +421,7 @@ local function lead(p, title, key, leg)
   local old = okT and type(tg) == "table" and tg[SOURCE]
   -- (one that was reached or stopped is finished for EverArrow: asked for again, it has to go first)
   if type(old) == "table" and old.done then pcall(e.ClearTarget, e, SOURCE) end
-  local ok, done = pcall(e.SetTarget, e, { source = SOURCE, map = m, x = x, y = y, title = title, key = key, priority = 90, what = key and "talk" or nil })
+  local ok, done = Q.Arrow.Trip(e, { source = SOURCE, map = m, x = x, y = y, title = title, key = key, what = key and "talk" or nil }, auto)
   if not (ok and done) then Q:Print(L["Can't put a waypoint there."]) return false end
   DK.leg = leg
   changed()
@@ -437,11 +437,11 @@ function DK.Stop()
   if was then changed() end
 end
 -- to the auction house; standing in front of it, the window there takes over
-function DK.Go()
+function DK.Go(auto)
   if Q.AuctionHelp and Q.AuctionHelp.Open() then Q.AuctionHelp.Start(true) return true end
   local n = DK.Nearest()
   if not n then Q:Print(L["No auction house of your side is known."]) return false end
-  local ok = lead(n.p, L("Auction house: %s", n.name or ""), n.key, "ah")
+  local ok = lead(n.p, L("Auction house: %s", n.name or ""), n.key, "ah", auto)
   if ok then Q:Print(L("EverArrow leads you to the auction house: %s.", (n.name or "") .. (n.zone and ", " .. n.zone or ""))) end
   return ok
 end
@@ -465,9 +465,9 @@ end
 -- auto: by itself. While EyeKneed leads you somewhere the arrow stays with that
 function DK.ToMail(auto)
   DK.mailSoon = clock()
-  local p = not (auto and Q.Arrow.EyeLeads()) and DK.Mailbox()
+  local p = not (auto and Q.Arrow.EyeFirst(SOURCE)) and DK.Mailbox()
   if not p then Q:Print(L["What you bought is in your mailbox."]) return false end
-  local ok = lead(p, L["Mailbox: what you bought"], nil, "mail")
+  local ok = lead(p, L["Mailbox: what you bought"], nil, "mail", auto)
   if ok then Q:Print(L["What you bought is in your mailbox - EverArrow leads you there."]) end
   return ok
 end
@@ -489,8 +489,8 @@ Q:On("MAIL_CLOSED", function()
   if not DK.atMail then return end
   DK.atMail = nil
   Q.After(1, function()
-    if DK.leg or not DK.Auto() or Q.Arrow.EyeLeads() then return end
-    for _, e in ipairs(trades()) do if e.out and not e.done and e.left > 0 and DK.Have(e.id) > 0 then DK.Go() return end end
+    if DK.leg or not DK.Auto() or Q.Arrow.EyeFirst(SOURCE) then return end
+    for _, e in ipairs(trades()) do if e.out and not e.done and e.left > 0 and DK.Have(e.id) > 0 then DK.Go(true) return end end
   end)
 end)
 -- (EverArrow says it's over: reached, or stopped by you)

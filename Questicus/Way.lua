@@ -1,7 +1,8 @@
 -- Your own waypoints: /way, a list of /way lines pasted in one go, and Ctrl-click on the minimap.
 -- Questicus only reads them: each one is handed to EverArrow (EverArrow:SetTarget, source "Questicus /way",
 -- priority 90 - above the route's 58, under your own map pin's 100), which leads you there with its arrow,
--- line, marker and map pin. When EverArrow says you arrived, the next one of a list; then the route again.
+-- line, marker and map pin. (The trips Questicus' own buttons start come through here, too: those step back for EyeKneed - Arrow.lua, A.Trip.)
+-- When EverArrow says you arrived, the next one of a list; then the route again.
 local Q = Questicus
 local L = Q.L
 local T, D = Q.T, Q.Data
@@ -95,8 +96,11 @@ local function lead(w, quiet)
   local okT, tg = false, nil
   if type(rawget(e, "Targets")) == "function" then okT, tg = pcall(e.Targets, e) end
   local old = okT and type(tg) == "table" and tg[SOURCE]
-  if type(old) == "table" and old.done then pcall(e.ClearTarget, e, SOURCE) end
-  local ok, done, why = pcall(e.SetTarget, e, { source = SOURCE, map = w.m, x = w.x, y = w.y, title = label, priority = 90 })
+  if type(old) == "table" and (old.done or old.priority ~= 90) then pcall(e.ClearTarget, e, SOURCE, true) end
+  local t = { source = SOURCE, map = w.m, x = w.x, y = w.y, title = label, priority = 90 }
+  local ok, done, why
+  if w.trip then ok, done, why = Q.Arrow.Trip(e, t, w.auto, w.who)
+  else Q.Arrow.NoTrip(SOURCE); ok, done, why = pcall(e.SetTarget, e, t) end
   if not (ok and done) then
     WY.cur = nil
     Q:Print(L["Can't put a waypoint there."] .. ((ok and type(why) == "string") and (" (" .. why .. ")") or ""))

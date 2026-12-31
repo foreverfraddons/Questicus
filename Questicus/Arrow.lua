@@ -332,6 +332,62 @@ local function priority(ea, s)
   end
   return mine and A.PICKED or A.ROUTE, eye
 end
+-- The trips you start in Questicus (to a trainer, a bank, a vendor, the auction house, the next stop of the day's plan): above the route, and under
+-- EyeKneed as soon as you ask it for something after that (user 2026-12-30, asked whether EyeKneed should win over a /way or a trip of Questicus':
+-- "the /way wins but questicus does not"). The trip isn't lost: with EyeKneed done it leads on. A /way of your own keeps its 90 (Way.lua)
+A.TRIP, A.TRIP_WAITS = 90, 59
+local trips = {}                -- by source: { t = what EverArrow was given, held = EverArrow's own table of it }
+local over = {}                 -- by source: { eye = what EyeKneed led to when you last pressed for a trip, who = which kind of trip }: all its legs come before that
+local function giveTrip(ea, r, pr)
+  local src = r.t.source
+  local old = type(rawget(ea, "TargetOf")) == "function" and ea:TargetOf(src)
+  -- (reached or stopped: finished for EverArrow; with another say: it would keep the first one for the same place)
+  if type(old) == "table" and (old.done or old.priority ~= pr) then pcall(ea.ClearTarget, ea, src, true) end
+  r.t.priority = pr
+  local ok, done, why = pcall(ea.SetTarget, ea, r.t)
+  r.held = ok and done and type(rawget(ea, "TargetOf")) == "function" and ea:TargetOf(src) or nil
+  return ok, done, why
+end
+local function say(source, eye, who)
+  local o = over[source]
+  return (eye == nil or o and eye == o.eye and who == o.who) and A.TRIP or A.TRIP_WAITS
+end
+-- does EyeKneed lead, and come before the trips of that source? (what goes on by itself then waits)
+function A.EyeFirst(source)
+  local ea = A.EverArrow()
+  return A.EyeLeads() and say(source, eyes(ea)) == A.TRIP_WAITS
+end
+-- t: as for EverArrow:SetTarget; auto: it goes on by itself (the next stop), you didn't press for it just now; who: whose legs these are, when several kinds share a source
+-- -> ok, done, why
+function A.Trip(ea, t, auto, who)
+  local eye = eyes(ea)
+  local r = { t = t, who = who }
+  if not auto then over[t.source] = eye and { eye = eye, who = who } or nil end
+  t.auto = auto and true or nil
+  trips[t.source] = nil
+  local ok, done, why = giveTrip(ea, r, say(t.source, eye, who))
+  if ok and done and r.held then trips[t.source] = r end
+  return ok, done, why
+end
+-- (the source has something else to lead to now: a /way you typed)
+function A.NoTrip(source) trips[source] = nil end
+local function checkTrips(ea)
+  if next(trips) == nil and next(over) == nil then return end
+  local eye = eyes(ea)
+  -- (nothing to step back for: they lead, whatever their say)
+  if not eye then for src in pairs(over) do over[src] = nil end end
+  local l
+  for src, r in pairs(trips) do
+    local now = ea:TargetOf(src)
+    if now ~= r.held then trips[src] = nil
+    elseif eye and not now.done and now.priority ~= say(src, eye, r.who) then l = l or {}; l[#l + 1] = r end
+  end
+  if not l then return end
+  -- (two of them: the one you asked for last stays the last)
+  table.sort(l, function(a, b) return (tonumber(a.held.seq) or 0) < (tonumber(b.held.seq) or 0) end)
+  -- (not a new wish of yours)
+  for _, r in ipairs(l) do r.t.auto = true; giveTrip(ea, r, say(r.t.source, eye, r.who)) end
+end
 local function handTo(ea, p, s, title, isCorpse)
   if not p then
     if not handed then nilSince = nil; return end
@@ -422,6 +478,7 @@ function A:Update()
   local ea = A.EverArrow()
   if not ea then return end
   tellWait(ea)
+  checkTrips(ea)
   local p, s = Q.Guide:Target()
   local body = corpse()
   if body then p, s = body, nil end

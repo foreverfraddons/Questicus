@@ -506,15 +506,15 @@ function GG.Go(id)
   Q:Print(say and (say .. " - " .. L["have it made, or look in the auction house."]) or GG.Where(id))
   return nil
 end
--- the arrow to a spot, like /way
-function GG.WayTo(p, name)
+-- the arrow to a spot, like /way (auto: it goes on by itself, you didn't press for it; who: a trip of several legs, by name)
+function GG.WayTo(p, name, auto, who)
   local m, x, wy = D:MapPos(p)
-  return m ~= nil and GG.WayMap(m, x, wy, name)
+  return m ~= nil and GG.WayMap(m, x, wy, name, auto, who)
 end
-function GG.WayMap(m, x, wy, name)
+function GG.WayMap(m, x, wy, name, auto, who)
   if not (Q.Way and Q.Way.Lead) then return false end
   Q.Way.queue = {}
-  return Q.Way.Lead({ m = m, x = x, y = wy, name = name })
+  return Q.Way.Lead({ m = m, x = x, y = wy, name = name, trip = true, auto = auto or nil, who = who })
 end
 -- one thing on EyeKneed's shopping list for the auction house, once
 function GG.Shopping(id, n)

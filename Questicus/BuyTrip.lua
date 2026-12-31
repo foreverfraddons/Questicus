@@ -245,7 +245,7 @@ local function lead(click, stop, on)
     -- (it leads there already, or you cleared it: not set again by itself)
     if way and way.npc == s.npc and (way.title == title and ours() or not on and not (Q.Way and Q.Way.cur)) then return false end
   end
-  if not (Q.GearGuide and Q.GearGuide.WayTo(s.p, title)) then return false end
+  if not (Q.GearGuide and Q.GearGuide.WayTo(s.p, title, not click, "buy")) then return false end
   way = { npc = s.npc, title = title }
   return true
 end

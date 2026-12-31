@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["A trip started in Questicus (to a trainer, vendor, bank or auction house) steps back when you ask EyeKneed for something after it, and goes on when that's done. A /way you type keeps the arrow."] = "Questicus에서 시작한 길 안내(기술 전문가, 상인, 은행, 경매장)는 그 뒤에 EyeKneed에 무언가를 요청하면 물러났다가, 그 일이 끝나면 이어집니다. 직접 입력한 /way는 화살표를 유지합니다."
 t["The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet."] = "거래 창구가 이제 경매장 창 아래쪽 줄의 탭이 되었습니다. 원하는 쪽으로 끌어 옮길 수 있습니다. 열어 두었는지 접어 두었는지 기억하며, 아직 보지 않은 제안의 수를 숫자로 표시합니다."
 t["The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell."] = "하루 계획이 달빛 옷감을 위해 달샘까지 가는 시간을 계산합니다. EverArrow가 부족한 재료를 위해 경매장으로, 모두 모이면 달샘으로, 그다음 판매를 위해 다시 경매장으로 안내합니다."
 t["Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house."] = "경제의 경매장: 모든 상품에 EyeKneed 구매 목록 버튼이 있고, 파밍할 수 있으면 경로 버튼도 있습니다. 가격이 없거나 오래된 곳에서는 버튼이 경매장으로 안내합니다."

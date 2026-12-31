@@ -501,13 +501,13 @@ local function unlead()
   local ok, tg = pcall(e and e.Targets or function() end, e)
   if e and ok and type(tg) == "table" and tg[SOURCE] then pcall(e.ClearTarget, e, SOURCE) end
 end
-local function lead(p, title)
+local function lead(p, title, auto)
   local e = ea()
   if not e then Q:Print(L["EverArrow isn't loaded - Questicus needs it for the arrow (it comes with Questicus)."]) return false end
   unlead()
   local m, x, y = D:MapPos(p)
   if not m then return false end
-  local ok, done = pcall(e.SetTarget, e, { source = SOURCE, map = m, x = x, y = y, title = title, priority = 90 })
+  local ok, done = Q.Arrow.Trip(e, { source = SOURCE, map = m, x = x, y = y, title = title }, auto)
   return ok and done and true or false
 end
 -- What came in at a stop: the coins mobs and quests gave since you got there (Ledger.lua), and what you found, at the price it had when you found the first one. What
@@ -646,38 +646,38 @@ local function mats(x)
   for it, q in pairs(rec.re or {}) do if DK.Have(it) < q * (x.made or 1) then return false end end
   return true
 end
-function well(r, x)
+function well(r, x, auto)
   if (r.sub or 1) < 3 then r.sub = mats(x) and 2 or 1 end
   r.lack = nil
   if r.sub == 2 then
     if Q.Places.Guarded(x.well) then Q:Print(L[Q.Places.NAMES[x.well.kind] or "Moonwell"] .. ": " .. L["Careful: the other side's people stand near it."]) end
-    return lead(x.well, L[Q.Places.NAMES[x.well.kind] or "Moonwell"] .. ": " .. x.title)
+    return lead(x.well, L[Q.Places.NAMES[x.well.kind] or "Moonwell"] .. ": " .. x.title, auto)
   end
   -- (bought, and still in the mail: to the mailbox)
   if r.sub == 1 then
     local rec = D:Ready() and D.db.recipe and D.db.recipe[x.spell]
     for it, q in pairs(rec and rec.re or {}) do
       local box = DK.Have(it) < q * (x.made or 1) and PG.InMail(it) and DK.Mailbox()
-      if box then return lead(box, L["Mailbox: what you bought"]) end
+      if box then return lead(box, L["Mailbox: what you bought"], auto) end
     end
   end
   local ah = DK.Nearest()
-  return ah and lead(ah.p, L("Auction house: %s", ah.name or "")) or false
+  return ah and lead(ah.p, L("Auction house: %s", ah.name or ""), auto) or false
 end
 -- leads to the stop you're at; again: you pressed for it
-function start(new)
+function start(new, auto)
   local r = DP.Run()
   local x = r and r.stops[r.at]
   if not x then return end
   quiet()
   local k = DP.Task(x.key)
-  if x.key == "bags" then r.led = DK.Go() or nil
+  if x.key == "bags" then r.led = DK.Go(auto) or nil
   elseif x.spell then
     if new and Q.MyCraft and Q.MyCraft.Set then
       local e = Q.MyCraft.Find(x.spell)
       if not e or (e.n or 0) < x.made then pcall(Q.MyCraft.Set, x.spell, x.made) end
     end
-    if x.well then well(r, x) elseif x.p then lead(x.p, x.title) end
+    if x.well then well(r, x, auto) elseif x.p then lead(x.p, x.title, auto) end
     Q.char.profMine = true
     Q.Hub.Show("prof")
   elseif x.cat == "quest" then route()
@@ -687,7 +687,7 @@ function start(new)
     GR.Start(s)
     local g = GR.On()
     r.mode = g and { g.i, g.cx, g.cy } or nil
-  elseif x.p then lead(x.p, x.title)
+  elseif x.p then lead(x.p, x.title, auto)
   elseif k and k.way then k.way.go(); Q.Hub.Show("eco") end
   Q:Print(L("Step %d of %d: %s.", r.at, #r.stops, x.title))
 end
@@ -794,11 +794,11 @@ function DP.Tick()
     changed()
   end
   if r.there then r.secs = (r.secs or 0) + gap end
-  if x.well and (r.sub or 1) == 1 and mats(x) then well(r, x); changed()
+  if x.well and (r.sub or 1) == 1 and mats(x) then well(r, x, true); changed()
   elseif x.well and r.sub == 2 then
     -- (sold or put in the bank on the way; looked at twice: while it is being made they are gone, too)
     r.lack = not mats(x) and (tonumber(r.lack) or 0) + 1 or nil
-    if r.lack and r.lack > 2 then well(r, x); changed() end
+    if r.lack and r.lack > 2 then well(r, x, true); changed() end
   end
   local due
   if not x.once then due = (r.secs or 0) >= x.n
@@ -817,7 +817,7 @@ Q:On("MAIL_CLOSED", function()
   Q.After(1, function()
     local r = DP.Run()
     local x = r and r.stops[r.at]
-    if x and x.well and (r.sub or 1) == 1 then well(r, x); changed() end
+    if x and x.well and (r.sub or 1) == 1 then well(r, x, true); changed() end
   end)
 end)
 Q:On("AUCTION_HOUSE_CLOSED", function()
@@ -826,7 +826,7 @@ Q:On("AUCTION_HOUSE_CLOSED", function()
     local x = r and r.stops[r.at]
     -- (put something up: done; only looked: not yet)
     if x and x.key == "bags" and r.had then if carried() < r.had then r.made = true end r.had = nil; DP.Tick()
-    elseif x and x.well and (r.sub or 1) == 1 then well(r, x)
+    elseif x and x.well and (r.sub or 1) == 1 then well(r, x, true)
     elseif x and x.well and r.sub == 3 and r.had then if DK.Have(x.item) < r.had then r.made = true end r.had = nil; DP.Tick() end
   end)
 end)
@@ -840,7 +840,7 @@ Q:On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
   if x and x.spell == spell then r.casts = (r.casts or 0) + 1; r.sub = 2; 
     if r.casts >= (x.made or 1) then
       -- (made at a well: it still has to go to the auction house)
-      if x.well and x.item and DK.Nearest() then r.sub = 3; well(r, x); changed() else r.made = true end
+      if x.well and x.item and DK.Nearest() then r.sub = 3; well(r, x, true); changed() else r.made = true end
     end
   end
 end)
@@ -919,10 +919,10 @@ Q:On("QC_READY", function()
     if clock() - n0(r.last) > 6 * 3600 then
       DP.Stop(true)
       Q:Print(L["Your plan of last time has ended. Economics, Save for something: make a new one."])
-    elseif r.at <= #r.stops and r.stops[r.at].well then if not r.made then well(r, r.stops[r.at]) end
+    elseif r.at <= #r.stops and r.stops[r.at].well then if not r.made then well(r, r.stops[r.at], true) end
     elseif r.at <= #r.stops and not r.there then
       local x = r.stops[r.at]
-      if x.key == "bags" or x.p and x.key:sub(1, 1) == "e" then start(false) end
+      if x.key == "bags" or x.p and x.key:sub(1, 1) == "e" then start(false, true) end
     end
   end)
 end)
