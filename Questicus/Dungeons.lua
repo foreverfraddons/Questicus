@@ -56,12 +56,19 @@ local function mobsOf()
     e.bossList = {}
     for i, b in ipairs(e.bosses) do e.bossList[i] = { name = b[1], lvl = b[2], nid = b[3] }; e.bosses[i] = b[1] end
   end
-  for _, e in pairs(info) do e.fromSpawns = true; range(e) end
-  -- dungeons without spawn data: the npcs known to be inside (levels and bosses, no counts)
+  -- (a few spots of a dungeon most of whose npcs have none yet - ForeverDB fills WoW: Forever's own bit by bit: the rest is named by `ind`, and
+  -- the numbers don't count as its own)
+  local spots, rest = {}, {}
+  for area, e in pairs(info) do spots[area] = #e.xpw end
+  for key, areas in pairs(DB.ind or {}) do
+    if key:sub(1, 1) == "c" and not (DB.spw and DB.spw[key]) then for _, area in ipairs(areas) do rest[area] = (rest[area] or 0) + 1 end end
+  end
+  for area, e in pairs(info) do e.fromSpawns = (rest[area] or 0) <= spots[area]; if e.fromSpawns then range(e) end end
+  -- dungeons without spawn data, or with little of it: the npcs known to be inside (levels and bosses, no counts)
   for key, areas in pairs(DB.ind or {}) do
     if key:sub(1, 1) == "c" then
       for _, area in ipairs(areas) do
-        if not D.RAID_AREA[area] and not (info[area] and info[area].fromSpawns) then
+        if not D.RAID_AREA[area] and not (info[area] and info[area].fromSpawns) and not (spots[area] and DB.spw and DB.spw[key]) then
           add(area, key, 1)
           -- (an npc ForeverDB doesn't have yet adds nothing: no entry to mark)
           if info[area] then info[area].ind = true end
@@ -69,7 +76,7 @@ local function mobsOf()
       end
     end
   end
-  for _, e in pairs(info) do if e.ind then range(e) end end
+  for _, e in pairs(info) do if not e.fromSpawns then range(e) end end
   return info
 end
 

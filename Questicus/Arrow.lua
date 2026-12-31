@@ -101,7 +101,8 @@ local function plain(t) return type(t) == "string" and (t:gsub("|c%x%x%x%x%x%x%x
 -- (spell 1229739) counts down, then Boosted Rest (1229451) completes it. While the step is one of those quests, the
 -- arrow's step says to sit and, once sitting, how long is left (user 2026-12-19: "after sitting a countdown should
 -- start with the ever arrow step showing wait till you get the buff with the countdown on it")
-A.CAMP_WAIT, A.CAMP_REST, A.CAMP_FIRE = 1229739, 1229451, 460003
+-- (the campfire is two objects: 460003, and 529161, which ForeverDB names since 2026.12.31)
+A.CAMP_WAIT, A.CAMP_REST, A.CAMP_FIRE = 1229739, 1229451, { [460003] = true, [529161] = true }
 local function aura(id)
   local f = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
   if not f then return nil end
@@ -116,7 +117,7 @@ local function campQuest(s)
   for _, id in ipairs(s.quests or {}) do
     local x = D:QuestExtra(id)
     for _, o in ipairs(x and x[9] or {}) do
-      if o == A.CAMP_FIRE then
+      if A.CAMP_FIRE[o] then
         local e = Q.Quests.log[id]
         if not (e and e.complete) then return id, e end
       end

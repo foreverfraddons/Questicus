@@ -627,16 +627,20 @@ local function planner(c, x, y, rw, st, DP, run, day, goal, have)
   c:Card(x, y, rw, by - y + 2, { under = true, line = "accent" })
   return by + 8
 end
+-- the one you save for; none picked yet: the first one you can't pay -> goal, all of them
+function E.Goal()
+  local goals, have = E.Goals(), PU.Now() or 0
+  local goal = goals[1]
+  for i = #goals, 1, -1 do if goals[i].key ~= "own" and goals[i].cost > have then goal = goals[i] end end
+  for _, g in ipairs(goals) do if g.key == save().goal then goal = g end end
+  return goal, goals
+end
 function HB.GoldSave(c, w, y, st)
   GR.Fresh()
   local DP = Q.DayPlan
   local sv = save()
-  local goals = E.Goals()
+  local goal, goals = E.Goal()
   local have = PU.Now() or 0
-  -- (none picked yet: the first one you can't pay)
-  local goal = goals[1]
-  for i = #goals, 1, -1 do if goals[i].key ~= "own" and goals[i].cost > have then goal = goals[i] end end
-  for _, g in ipairs(goals) do if g.key == sv.goal then goal = g end end
   local run = DP.Run()
   local day = DP.Day(run and run.stops and (function() local l = {}; for i, s in ipairs(run.stops) do l[i] = { key = s.key, len = not s.once and s.n or nil, save = s.rate and { title = s.title, cat = s.cat, rate = s.rate, p = s.p, steps = s.steps } or nil } end return l end)() or nil)
   y = goalCards(c, w, y, goals, goal, sv, have)

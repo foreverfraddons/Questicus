@@ -8,17 +8,22 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     changed = {
+      "After an auction house scan, the random enchantments (\"of the Bear\") are read several times faster.",
       "A trip started in Questicus (to a trainer, vendor, bank or auction house) steps back when you ask EyeKneed for something after it, and goes on when that's done. A /way you type keeps the arrow.",
       "The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet.",
       "The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell.",
     },
     added = {
+      "Questicus on EllesmereUI's data bar: add the block \"Broker Plugin\" and pick Questicus. You choose what it shows (next step, distance, quests ready, level, gold goal), and a card under the mouse has the rest. Other bars that show LibDataBroker addons work too.",
       "Economics, Auction house: every good has a button for EyeKneed's shopping list, and one for a farm route where it can be farmed. Wherever prices are missing or old, a button takes you to an auction house.",
       "Professions: one you don't have yet has a button to the nearest trainer who teaches it. Completion: a raid boss leads you to the raid's entrance.",
       "Save for something: when the trainer has something for you now, a button leads you there, for class skills and for riding. The profession goal shows its materials, and an item you save for goes on EyeKneed's shopping list.",
       "Needs an anvil, a forge, a cooking fire or a moonwell? When a craft can't be made where you stand, the craft button leads you to the nearest one with EverArrow.",
     },
     fixed = {
+      "The Great Outdoors: the hint to /sit by the campfire and the countdown to Boosted Rest are back.",
+      "Quests that only come after another one in the story, without needing it, are on your route now: Cutting Teeth for new orcs and trolls, Betrayed, A Paladin's Steed and a few more.",
+      "A quest giver on his own in the field is no longer a trip of his own when a quest you have, or the next part of a chain, brings you to him anyway (Jom-jom in the Riverglades).",
       "A route or place from EyeKneed keeps the arrow. Questicus took it over when you came close to one of your quest objectives. It leads again when EyeKneed is done, or when you pick a quest or step in Questicus yourself.",
       "Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login.",
     },

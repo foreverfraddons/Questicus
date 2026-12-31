@@ -311,12 +311,13 @@ end
 -- (the client's own minimum and the recipe item's count when there are any)
 -- ForeverDB has the numbers of the lists it knows since 2026.12.26.338 (our request R-19; they are in LIVE or in its own lists, so none is
 -- lowered twice), the others are still Classic's, but never above yellow: such a cut one is 10 to 25 too high, so 10 are taken off, not 20
+-- (r.k: the number is a trainer's own or the wiki's for WoW: Forever - nothing comes off it. ForeverDB's request R-16)
 local function classic() local h = D.db.recipe and D.db.recipe[20649]; return h and (h.l or 0) >= 150 or false end
 local function at(r, spell)
   local l, y = r.l or 1, r.y or 0
   local said = spell and live(spell, r)
   if said then return said end
-  if (r.s == 165 or r.s == 197) and r.t and l >= 65 and spell and spell < 400000 then l = l - ((classic() or l < y) and 20 or 10) end
+  if (r.s == 165 or r.s == 197) and r.t and not r.k and l >= 65 and spell and spell < 400000 then l = l - ((classic() or l < y) and 20 or 10) end
   if y > 0 and l > y then l = y end
   if l <= 1 and y > 10 and not r.t and not r.i and not given(r, spell) then l = y end
   for _, a in ipairs(spell and D.db.sla and D.db.sla[spell] or {}) do if a[1] == r.s and type(a[2]) == "number" then l = math.max(l, a[2]) end end

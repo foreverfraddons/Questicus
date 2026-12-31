@@ -137,7 +137,7 @@ function AT.Fill(set)
     for _, p in ipairs({ unpack(out[id]) }) do if not state[p] and out[p] then fill(p, depth + 1) end end
     local x = D:QuestExtra(id) or {}
     for _, q in ipairs(x[4] or {}) do need(id, math.abs(q), depth) end
-    local any = x[3] and QS.RealAny(id, x) or not x[3] and not x[4] and QS.prevOf and QS.prevOf[id] or nil
+    local any = x[3] and QS.RealAny(id, x) or nil
     if any then
       local there = false
       for _, q in ipairs(any) do for _, p in ipairs(out[id]) do if p == math.abs(q) then there = true end end end

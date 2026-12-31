@@ -453,7 +453,8 @@ end
 -- instance map ids of the classic dungeons -> their area id in ForeverDB's dng table
 D.INSTANCE_AREA = { [33] = 209, [34] = 717, [36] = 1581, [43] = 718, [47] = 491, [48] = 719, [70] = 1337, [90] = 721,
   [109] = 1477, [129] = 722, [189] = 796, [209] = 1176, [229] = 1583, [230] = 1584, [289] = 2057, [329] = 2017,
-  [349] = 2100, [389] = 2437, [429] = 2557 }
+  [349] = 2100, [389] = 2437, [429] = 2557,
+  [2974] = 16554, [2999] = 16611, [3001] = 16667 }        -- Blackmaw Hold, Ruins of Lordaeron, The Shaper's Terrace
 D.RAID_AREA = { [2717] = true, [2677] = true, [3428] = true, [3429] = true, [1977] = true, [2159] = true, [3456] = true }
 
 -- dungeons ForeverDB doesn't have yet (WoW Forever's newest; Questicus Maps' place data, Dungeons.lua):

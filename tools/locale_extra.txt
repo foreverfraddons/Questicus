@@ -1602,3 +1602,7 @@ Anvil
 Forge
 Cooking fire
 Moonwell
+Next step
+Distance
+Quests ready
+Gold goal

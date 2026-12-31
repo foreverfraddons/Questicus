@@ -5,7 +5,9 @@
 local Q = Questicus
 local GV, GL = Q.GearLevel, Q.GearList
 local floor, min = math.floor, math.min
-local PER_FRAME, TRIES, HOUSES = 600, 3, 4
+-- (rows a frame: as many as fit in BUDGET ms, asked every STEP rows, PER_FRAME without a clock; WAIT s for items the game hasn't loaded - EyeKneed has asked for them already.
+-- Jeffrey 2026-12-26: "Auction house scans need to be faster")
+local PER_FRAME, STEP, BUDGET, WAIT, TRIES, HOUSES = 2500, 250, 20, 0.4, 10, 4
 
 local random
 local function isRandom(id)
@@ -87,14 +89,19 @@ end
 worker:SetScript("OnUpdate", function()
   if not job then worker:Hide() return end
   if not same() then job = nil; worker:Hide() return end
-  local last = min(job.n, job.i + PER_FRAME - 1)
-  for k = job.i, last do row(job.list and job.list[k] or k) end
-  job.i = last + 1
+  local clock = debugprofilestop
+  local t0 = clock and clock()
+  local rows = t0 and STEP or PER_FRAME
+  repeat
+    local last = min(job.n, job.i + rows - 1)
+    for k = job.i, last do row(job.list and job.list[k] or k) end
+    job.i = last + 1
+  until job.i > job.n or not t0 or clock() - t0 >= BUDGET
   if job.i <= job.n then return end
   if #job.miss == 0 or job.try >= TRIES then finish() return end
   worker:Hide()
   local j = job
-  Q.After(2, function()
+  Q.After(WAIT, function()
     if job ~= j then return end
     j.list, j.miss, j.try = j.miss, {}, j.try + 1
     j.i, j.n = 1, #j.list

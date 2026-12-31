@@ -436,6 +436,8 @@ function QS:Info(id)
     -- (only in secrets mode: normal / Completionist routes keep their behaviour)
     if sort and sort < 0 and not CLASS_SORT[sort] and Q.char and Q.char.xmode then sort = nil end
   end
+  -- (one of the hidden secrets is known, whatever its category: Secrets.lua keeps it out of the route itself. CLUCK! CLUCK! is "Special" in ForeverDB now)
+  if sort and sort < 0 and Q.Secrets and Q.Secrets.HIDDEN and Q.Secrets.HIDDEN[id] then sort = nil end
   if sort and sort < 0 then
     if CLASS_SORT[sort] then
       if CLASS_SORT[sort] ~= p.class or (not pr.classQuests and not listed and not fin) then return end
@@ -461,6 +463,7 @@ function QS:Info(id)
   if x[14] and not pr.profQuests and not fin and (type(x[14]) == "table" and x[14][1] or x[14]) ~= 185 then return end      -- needs a profession skill
   -- ... that you have (Camping 101 for each profession: only yours)
   if x[14] and not QS.HasSkill(x[14]) and not fin then return end
+  if Q.Secrets and Q.Secrets.HIDDEN and Q.Secrets.HIDDEN[id] then listed = listed or true end
   if x[13] and x[13] % 2 == 1 and not listed and QS.Opens(id) then info.opens = QS.Opens(id)
   elseif x[13] and x[13] % 2 == 1 and not listed then                    -- repeatable
     if not pr.repeatable and not fin then return end
@@ -967,7 +970,7 @@ function QS:Available(id, st)
   -- database doesn't know yet. Not for a quest with others before it: what it needs is known, and those recordings were made in the moment the one
   -- before it was handed in (Rattling the Rattlecages, Sting of the Scorpid: they kept every new undead, orc and tauren from their first quests)
   local miss = D.db and D.db.qmiss and D.db.qmiss[id]
-  if miss and not here and not x[3] and not x[4] and not (QS.prevOf and QS.prevOf[id]) and info.givers and #info.givers > 0 then
+  if miss and not here and not x[3] and not x[4] and info.givers and #info.givers > 0 then
     local all = true
     for _, k in ipairs(info.givers) do
       local npc = tonumber(tostring(k):match("^c:?(%d+)$"))
@@ -975,13 +978,11 @@ function QS:Available(id, st)
     end
     -- (one that only leads to it is what was missing: The Mindless Ones after Rude Awakening)
     if all then
-      local lead = QS.LeadsTo(id)
+      local lead = QS.LeadsTo(id) or QS.prevOf and QS.prevOf[id]
       if not lead or not anyOf(lead, done) then return false end
     end
   end
-  if not here and not x[3] and not x[4] and QS.prevOf and QS.prevOf[id] then
-    if not anyOf(QS.prevOf[id], done) then return false end
-  end
+  -- ("next in the chain" alone is no reason to wait: ForeverDB names what a quest really needs since 2026.12.28.355. Cutting Teeth, their request R-17)
   if x[3] and not here then
     local any = QS.RealAny(id, x)
     if any and not anyOf(any, done, log) then

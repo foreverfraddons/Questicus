@@ -2005,6 +2005,84 @@ local function handInFirst(st, a, first, hearths)
   end
   return best
 end
+-- A quest giver on his own out in the field, and what you do anyway brings you to him: a quest in your log is done there, or a chain you can go on
+-- with (or start nearer by) goes past him. Then he is no trip of his own yet (T-0048, Jom-jom in the Riverglades: "Been telling me to go to jom jom
+-- for awhile but Twilight Missives quest chain brings us in there naturally"). With all of that done he counts like any other
+P.LONE, P.BROUGHT, P.BROUGHT_LINKS, P.BROUGHT_COST = 400, 350, 8, 0.1     -- yd to the next giver; yd that count as "there"; quests of a chain ahead; of his score
+local opened, openedOf
+local function opensNext(id)
+  if not opened or openedOf ~= D.db.qx then
+    opened, openedOf = {}, D.db.qx
+    local function add(pre, q) pre = math.abs(pre); opened[pre] = opened[pre] or {}; opened[pre][q] = true end
+    for q, x in pairs(D.db.qx or {}) do
+      for _, pre in ipairs(x[3] or {}) do add(pre, q) end
+      for _, pre in ipairs(x[4] or {}) do add(pre, q) end
+      if x[7] then add(q, x[7]) end
+    end
+  end
+  return opened[id]
+end
+local function at(p, q, yd) return p and q and p.i == q.i and D.Dist(p, q) <= yd end
+-- is quest m handed in or done by p?
+local function workAt(m, p)
+  if at(p, D.Nearest(p, m.enders), P.BROUGHT) then return true end
+  for _, c in ordered(m.lc) do if at(p, c, P.BROUGHT) then return true end end
+  return false
+end
+-- does quest c, or what comes after it in the same zone, bring you to p (the giver of id)?
+-- (a later one with elites near it still counts when you do easy quests only: many do it with a friend, and when you don't, he waits a little longer)
+local function passes(c, id, p, area)
+  local seen, now = { [c] = true, [id] = true }, { c }
+  for link = 0, P.BROUGHT_LINKS do
+    local nxt = {}
+    for _, q in ipairs(now) do
+      local m = questMeta(q)
+      if link == 0 or m and QS:CanEverTake(q) and not QS.done[q] and (m.info.min or 1) <= (Q.player.level or 1)
+        and (not optedOut(q) or P.Excluded(q) and not Q.char.skipped[q] and not m.dungeon) and m.givers[1] and P.AreaOf(m.givers[1]) == area then
+        if m and (workAt(m, p) or link > 0 and at(p, D.Nearest(p, m.givers), P.BROUGHT)) then return true end
+        for n in ordered(opensNext(q)) do if not seen[n] then seen[n] = true; nxt[#nxt + 1] = n end end
+      end
+    end
+    if #nxt == 0 then return false end
+    now = nxt
+  end
+  return false
+end
+local function brought(st, cands, id, p)
+  if P.dset or not (p and st.pos) or p.dungeon or P.Syncing() or P.Unguided() or picked(id) or Q.char.xmode then return false end
+  local info = QS:Info(id)
+  if not info or info.class or info.event or P.HasStartItem(info) then return false end
+  local area = P.AreaOf(p)
+  if not area then return false end
+  local far = p.i == st.pos.i and D.Dist(st.pos, p) or math.huge
+  if far <= P.BY_THE_WAY then return false end
+  -- on his own: nobody else there has something for you, and nothing is handed in there
+  for _, q in ipairs(cands) do
+    local m = q ~= id and questMeta(q)
+    if m and at(p, D.Nearest(p, m.givers), P.LONE) then return false end
+  end
+  for q, stage in ordered(st.log) do
+    local m = stage == "ready" and questMeta(q)
+    if m and at(p, D.Nearest(p, m.enders), P.LONE) then return false end
+  end
+  if P.AreaOf(st.pos) ~= area then return false end
+  local function leads(q) return memo("brought", q * 1e6 + id, passes, q, id, p, area) end
+  for q, stage in ordered(st.log) do
+    local m = questMeta(q)
+    -- (only one the route does now: not one above your levels, or a dungeon's that waits for a group)
+    if m and not Q.char.skipped[q] and not P.later[q] and not failed(q) and not P.Excluded(q) and not parked(q, m, st) and not P.ZoneOff(q)
+      and (m.info.level <= (Q.player.level or 1) + (Q.prefs.levelRange or 2) or picked(q)) then
+      -- (one that is only still to be handed in: what comes after it)
+      if leads(q) and (stage ~= "ready" or not workAt(m, p)) then return true end
+    end
+  end
+  for _, q in ipairs(cands) do
+    local m = q ~= id and not P.later[q] and questMeta(q)
+    local g = m and D.Nearest(st.pos, m.givers)
+    if g and P.AreaOf(g) == area and g.i == st.pos.i and D.Dist(st.pos, g) < far and not P.Excluded(q) and leads(q) then return true end
+  end
+  return false
+end
 local function bestAction(st, cands)
   local best, bestScore, second, secondScore
   local trace = P.trace
@@ -2306,6 +2384,8 @@ local function bestAction(st, cands)
       if inHere then score = score * 50 end
       -- (picked up on the way: no trip to another zone for a dungeon's quest. One that only sends you on: when you pass its giver)
       if not P.dset and (m.dungeon or m.info.dungeon) and not picked(id) and P.AreaOf(p) ~= P.AreaOf(st.pos) and t * speed(lv) > P.BY_THE_WAY then score = score * 0.03 end
+      -- (asked only of one that would be chosen: it costs some work)
+      if not here and score > (secondScore or 0) and brought(st, cands, id, p) then score = score * P.BROUGHT_COST end
       local pass = sendsOn(id, m) and not (p and st.pos and D.Dist(st.pos, p) <= P.BY_THE_WAY)
       if not pass then offer({ type = "accept", id = id, point = p, t = t + 5, item = fromItem, here = here, near = t * speed(lv) < 200, overlap = overlap, back = back }, score) end
     end
@@ -2880,7 +2960,7 @@ function P.NeedChain(id, set, depth)
   set[id] = true
   local x = info.x
   for _, pre in ipairs(x[4] or {}) do P.NeedChain(math.abs(pre), set, depth + 1) end
-  local any = (x[3] and QS.RealAny(id, x)) or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
+  local any = (x[3] and QS.RealAny(id, x)) or nil
   if any then
     -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
     -- (it used to count as done here, so dungeon mode dropped the quest you were on - Larion and Muigin
@@ -2939,7 +3019,7 @@ function P.DungeonTargets(area, wingName)
     add[id] = true; order[from + 1] = id
     local x, ok = info.x, true
     for _, pre in ipairs(x[4] or {}) do if not need(math.abs(pre), depth + 1) then ok = false end end
-    local any = (x[3] and QS.RealAny(id, x)) or ((not x[3] and not x[4]) and QS.prevOf and QS.prevOf[id]) or nil
+    local any = (x[3] and QS.RealAny(id, x)) or nil
     if any then
       -- one of them done: nothing earlier to do. One in your log: it's part of the chain still to finish
       -- (it used to count as done here, so dungeon mode dropped the quest you were on - Larion and Muigin

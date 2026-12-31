@@ -479,6 +479,12 @@ local function build()
     { "map", "Tuck away by itself while the map is open" }, { "city", "Tuck away by itself in cities and inns" } }) do
     check(p, a[2], function() return TK.Cfg().auto[a[1]] == true end, function(v) TK.Cfg().auto[a[1]] = v or nil; TK.Check(v and a[1] or nil) end, a[3])
   end
+  -- on a data bar (Broker.lua)
+  if Q.Broker.Ready() then
+    group(p, "Data bar")
+    note(p, "Questicus has a block for data bars. EllesmereUI: add the block \"Broker Plugin\" to a bar and pick Questicus. What it shows:", 2)
+    for _, x in ipairs(Q.Broker.PARTS) do check(p, x[2], function() return Q.Broker.On(x[1]) end, function(v) Q.Broker.Set(x[1], v) end) end
+  end
   group(p, "Arrow")
   note(p, "EverArrow (it comes with Questicus) shows the way: the arrow, the heads up, the line on the map and the marker in the world.", 2)
   buttons(p, { { "EverArrow settings", 150, function() frame:Hide(); Q.Arrow.Settings() end, "The arrow, the heads up and the marker in the world (also /everarrow)." } })

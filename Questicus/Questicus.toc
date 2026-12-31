@@ -131,6 +131,7 @@ Habits.lua
 ClassPick.lua
 Layout.lua
 Ellesmere.lua
+Broker.lua
 Spoken.lua
 Minimap.lua
 Integrate.lua
