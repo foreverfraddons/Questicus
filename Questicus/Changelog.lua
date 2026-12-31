@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     changed = {
+      "The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet.",
       "The plan for your day counts the way to a moonwell for Mooncloth. EverArrow leads you to the auction house for what is missing, on to the well once you have it all, and back to sell.",
     },
     added = {
@@ -17,6 +18,7 @@ Q.Changelog = {
       "Needs an anvil, a forge, a cooking fire or a moonwell? When a craft can't be made where you stand, the craft button leads you to the nearest one with EverArrow.",
     },
     fixed = {
+      "A route or place from EyeKneed keeps the arrow. Questicus took it over when you came close to one of your quest objectives. It leads again when EyeKneed is done, or when you pick a quest or step in Questicus yourself.",
       "Save for something: a craft on cooldown, like Mooncloth, is no longer offered for your plan, and it goes off a plan it is already in. Questicus notes the cooldown when you open your profession window, also for your next login.",
     },
   },

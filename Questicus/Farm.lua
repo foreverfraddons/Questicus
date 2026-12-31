@@ -496,6 +496,7 @@ local function start(f)
   for k in pairs(c.noTask or {}) do if type(k) == "string" and k:find("^farm:") then c.noTask[k] = nil end end
   if dm then P:DungeonMode(nil) end
   wipe(P.prefer)
+  Q.Arrow.PickedMode()
   P:ModeChanged()
   if Q.Guide then Q.Guide:Refresh() end
   FM.Refresh()

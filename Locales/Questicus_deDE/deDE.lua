@@ -4337,4 +4337,8 @@ QuesticusLocales.deDE = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "Der Pfeil führt dich zum nächsten Lehrer, der es lehrt.",
   ["Your class trainer takes your points back for gold."] = "Dein Klassenlehrer nimmt deine Punkte gegen Gold zurück.",
   ["Careful: the other side's people stand near it."] = "Vorsicht: Leute der Gegenseite stehen in der Nähe.",
+  ["Tuck it away: the tab brings it back"] = "Wegklappen: Der Reiter holt es zurück",
+  ["1 new suggestion"] = "1 neuer Vorschlag",
+  ["%d new suggestions"] = "%d neue Vorschläge",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "Klick: öffnen oder wegklappen. Ziehen: den Reiter um das Auktionshaus bewegen.",
 }

@@ -862,7 +862,7 @@ function menuItems(index)
   end
   local ids = s.quests or {}
   add(L["Details"], L["Everything about this step"], function() if Q.Details then Q.Details:Show(index) end end)
-  add(L["Point the arrow here"], L["Make this the step the arrow and map follow"], function() GD.focus = index; GD:Refresh() end)
+  add(L["Point the arrow here"], L["Make this the step the arrow and map follow"], function() GD.focus = index; Q.Arrow.Picked(); GD:Refresh() end)
   if s.run and Q.RunGuide then
     Q.RunGuide.MenuItems(s, add)
   elseif #ids > 0 then
@@ -893,6 +893,7 @@ function menuItems(index)
           P.prefer[id] = true
           if not QS.log[id] and P.NeedChain then for q in pairs(P.NeedChain(id)) do P.prefer[q] = true end end
         end
+        Q.Arrow.Picked(nil, ids)
         GD.focus = 1; P:Build()
       end)
     end
@@ -1083,6 +1084,7 @@ local function newRow(parent)
   r:SetScript("OnClick", function(self, btn)
     if btn == "RightButton" then GD:Menu(self.index, self); return end
     GD.focus = self.index
+    Q.Arrow.Picked()
     GD:Refresh()
     if Q.Details then Q.Details:Show(self.index) end
   end)

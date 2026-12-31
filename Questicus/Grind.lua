@@ -608,6 +608,7 @@ function GR.Start(s)
     end
   end
   Q.char.gmode = g
+  Q.Arrow.PickedMode()
   GR.told, GR.reached, GR.left, GR.other = nil, nil, nil, nil
   if Q.Guide then Q.Guide.focus = 1 end
   newSession()

@@ -242,7 +242,7 @@ function DK.Bought(id, n, paid, job)
   DK.fresh = (DK.fresh or 0) + n
   changed()
   -- (the answer came after you had closed the auction house)
-  if not DK.there then DK.fresh = 0; if DK.Auto() then Q.After(0.5, function() DK.ToMail() end) end end
+  if not DK.there then DK.fresh = 0; if DK.Auto() then Q.After(0.5, function() DK.ToMail(true) end) end end
 end
 -- put up: for a trade (its part of them; what was more comes from your own goods), or goods of your own
 local function own(id)
@@ -462,9 +462,10 @@ function DK.Mailbox()
   -- (some 400 yards: one of this town, not of the next zone)
   if best and bd < 400 * 400 then return { i = best.map, x = best.x, y = best.y }, math.sqrt(bd) end
 end
-function DK.ToMail()
+-- auto: by itself. While EyeKneed leads you somewhere the arrow stays with that
+function DK.ToMail(auto)
   DK.mailSoon = clock()
-  local p = DK.Mailbox()
+  local p = not (auto and Q.Arrow.EyeLeads()) and DK.Mailbox()
   if not p then Q:Print(L["What you bought is in your mailbox."]) return false end
   local ok = lead(p, L["Mailbox: what you bought"], nil, "mail")
   if ok then Q:Print(L["What you bought is in your mailbox - EverArrow leads you there."]) end
@@ -477,7 +478,7 @@ Q:On("AUCTION_HOUSE_SHOW", function() DK.there = true; DK.fresh = 0; DK.again = 
 Q:On("AUCTION_HOUSE_CLOSED", function()
   if not DK.there then return end
   DK.there = nil
-  if ((DK.fresh or 0) > 0 or DK.again) and DK.Auto() then DK.fresh, DK.again = 0, nil; Q.After(0.5, function() DK.ToMail() end) end
+  if ((DK.fresh or 0) > 0 or DK.again) and DK.Auto() then DK.fresh, DK.again = 0, nil; Q.After(0.5, function() DK.ToMail(true) end) end
 end)
 Q:On("MAIL_SHOW", function()
   if DK.leg == "mail" then DK.Stop() end
@@ -488,7 +489,7 @@ Q:On("MAIL_CLOSED", function()
   if not DK.atMail then return end
   DK.atMail = nil
   Q.After(1, function()
-    if DK.leg or not DK.Auto() then return end
+    if DK.leg or not DK.Auto() or Q.Arrow.EyeLeads() then return end
     for _, e in ipairs(trades()) do if e.out and not e.done and e.left > 0 and DK.Have(e.id) > 0 then DK.Go() return end end
   end)
 end)

@@ -4337,4 +4337,8 @@ QuesticusLocales.zhTW = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "箭頭會帶你去最近的相應訓練師。",
   ["Your class trainer takes your points back for gold."] = "你的職業訓練師可收費重置天赋點。",
   ["Careful: the other side's people stand near it."] = "小心：附近有對方陣營的人。",
+  ["Tuck it away: the tab brings it back"] = "收起：點標籤即可再次開啟",
+  ["1 new suggestion"] = "1 條新建議",
+  ["%d new suggestions"] = "%d 條新建議",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "點擊：開啟或收起。拖曳：沿拍賣行視窗移動標籤。",
 }

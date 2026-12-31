@@ -1,6 +1,6 @@
 -- Your own waypoints: /way, a list of /way lines pasted in one go, and Ctrl-click on the minimap.
 -- Questicus only reads them: each one is handed to EverArrow (EverArrow:SetTarget, source "Questicus /way",
--- priority 90 - above the route's 60, under your own map pin's 100), which leads you there with its arrow,
+-- priority 90 - above the route's 58, under your own map pin's 100), which leads you there with its arrow,
 -- line, marker and map pin. When EverArrow says you arrived, the next one of a list; then the route again.
 local Q = Questicus
 local L = Q.L

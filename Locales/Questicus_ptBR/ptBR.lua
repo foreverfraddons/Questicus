@@ -4337,4 +4337,8 @@ QuesticusLocales.ptBR = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "A seta leva você ao instrutor mais próximo que ensina isso.",
   ["Your class trainer takes your points back for gold."] = "Seu instrutor de classe devolve seus pontos em troca de ouro.",
   ["Careful: the other side's people stand near it."] = "Cuidado: há gente do outro lado por perto.",
+  ["Tuck it away: the tab brings it back"] = "Guardar: a aba o traz de volta",
+  ["1 new suggestion"] = "1 nova sugestão",
+  ["%d new suggestions"] = "%d novas sugestões",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "Clique: abrir ou guardar. Arraste: mova a aba ao redor da casa de leilões.",
 }

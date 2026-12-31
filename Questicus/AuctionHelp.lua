@@ -2,7 +2,9 @@
 -- possible"). It takes the list from Desk.lua, one thing after the other: asks the auction house for its offers by itself, works out how many are worth
 -- it and what they cost together, or what to put yours up at, and goes on to the next. What costs you gold is one button: the game lets an addon
 -- buy or sell only on a real click, and nothing here is ever bought for more than you said or put up without you.
--- It never touches the auction house's own window: only C_AuctionHouse, and its answers.
+-- It never presses anything of the auction house's own window: only C_AuctionHouse, and its answers. It hangs on it as a tab, with the desk opening from there
+-- (user 2026-12-30: "need to be a tab attached to the AH window like Mefirst is, movable around the window that docks like a normal tab at the bottom and
+-- remembers if was opened or closed last when visiting the auctioneer, show a notif number if new items to see").
 local Q = Questicus
 local L = Q.L
 local T, D = Q.T, Q.Data
@@ -14,12 +16,13 @@ local W = 300
 local CUT = 1 - MK.CUT
 local WAIT = 8                           -- seconds for an answer
 local GREEN, RED = { 0.5, 0.83, 0.54 }, { 1, 0.54, 0.44 }
+local noTabYet = false                   -- the desk is tucked away and the window its tab hangs on isn't there yet
 local open = false                       -- an auction house is open
 local list, at = {}, 0                   -- what there is to do, and where we are
 local cur                                -- { job, phase, rows, n, cost, unit, note, t, ... }
 local win, board
 local passed = {}                        -- [item] = true: not again by itself on this visit
-local shut                               -- closed with the x: not again on this visit
+local shut                               -- closed with the x, with no tab to bring it back: not again on this visit
 local lock = 0                           -- (the button means something else now: a quick second click was meant for the one before)
 local function A() return C_AuctionHouse end
 local function now() return GetTime and GetTime() or 0 end
@@ -530,17 +533,259 @@ local function overdue()
   elseif me.phase == "confirm" and late > 25 then mine("CancelCommoditiesPurchase"); look(L["The offer is over - looking again."]) end
 end
 
+-- ------------------------------------------------------------------ what you have seen of it
+-- DK.Cfg().shown["sell:123"] = when: that suggestion was in the open desk. Forgotten when it isn't one any more, so it's new when it comes back;
+-- one to sell only after a day (it was in the bank, or its price went up and down)
+local function key(j) return j.way .. ":" .. j.id end
+local function shown() local c = DK.Cfg(); if type(c.shown) ~= "table" then c.shown = {} end return c.shown end
+function AU.New()
+  local seen, q, n = shown(), DK.Queue(), 0
+  local t = GetServerTime and GetServerTime() or 0
+  local now1 = {}
+  for _, j in ipairs(q) do now1[key(j)] = true; if seen[key(j)] then seen[key(j)] = t else n = n + 1 end end
+  -- (while the prices are being worked out, not all of it is there yet)
+  if next(MK.by) and not MK.Busy() then for k, was in pairs(seen) do if not now1[k] and not (type(k) == "string" and k:sub(1, 5) == "sell:" and t - (tonumber(was) or 0) < 86400) then seen[k] = nil end end end
+  return n
+end
+local function saw(l) local seen = shown(); for _, j in ipairs(l) do seen[key(j)] = GetServerTime and GetServerTime() or 0 end end
+
+-- ------------------------------------------------------------------ the tab
+local tab
+local TW, TH, GAP = 36, 82, 3
+local EDGE = { right = true, left = true, top = true, bottom = true }
+local function frame() local f = _G.AuctionHouseFrame; return f and f.IsShown and f:IsShown() and num(f:GetLeft()) and f or nil end
+-- a frame's edges, seen from the auction house's top left corner, in its own units: left, right, top, bottom (down is minus)
+local function edges(f, ah)
+  local ok, l, r, t, b, s = pcall(function() return f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom(), f:GetEffectiveScale() end)
+  l, r, t, b, s = ok and num(l), ok and num(r), ok and num(t), ok and num(b), ok and num(s)
+  if not (l and r and t and b and s) then return nil end
+  local u = num(ah:GetEffectiveScale()) or 1
+  local k, x0, y0 = s / (u > 0 and u or 1), num(ah:GetLeft()) or 0, num(ah:GetTop()) or 0
+  return l * k - x0, r * k - x0, t * k - y0, b * k - y0
+end
+-- what hangs from the bottom or sticks out of the top already: { { left, right, top, bottom, frame }, ... }
+local function neighbours(edge, ah, w, h)
+  local out, seen = {}, 0
+  local function look(f, depth)
+    if seen > 400 or type(f) ~= "table" or f == tab or f == win then return end
+    seen = seen + 1
+    if f.IsForbidden and f:IsForbidden() or not f:IsVisible() then return end
+    local l, r, t, b = edges(f, ah)
+    if l then
+      local hangs
+      if edge == "bottom" then hangs = b < -h - 10 and t < -h + 14 and t > -h - 14 else hangs = t > 10 and b > -14 and b < 14 end
+      if hangs and t - b >= 14 and t - b <= 60 and r - l >= 20 and r - l <= 260 and r > 0 and l < w + 200 then out[#out + 1] = { l, r, t, b, f } return end
+    end
+    if depth < 2 and f.GetChildren then for _, c in ipairs({ f:GetChildren() }) do look(c, depth + 1) end end
+  end
+  pcall(look, ah, 0)
+  if _G.MeFirstTab then pcall(look, _G.MeFirstTab, 2) end
+  return out
+end
+-- the free place next to where you want it, `size` long, from lo to hi; { { from, to }, ... } is taken
+local function freeAt(want, size, lo, hi, taken)
+  local function free(x) for _, n in ipairs(taken) do if x < n[2] + GAP - 0.5 and x + size > n[1] - GAP + 0.5 then return false end end return true end
+  hi = hi - size
+  if hi < lo then return nil end
+  want = max(lo, min(hi, want))
+  if free(want) then return want end
+  local best
+  for _, n in ipairs(taken) do
+    for _, x in ipairs({ n[2] + GAP, n[1] - GAP - size }) do
+      if x >= lo - 0.5 and x <= hi + 0.5 and free(x) and (not best or math.abs(x - want) < math.abs(best - want)) then best = x end
+    end
+  end
+  return best
+end
+-- where you put it: an edge, and how far along it; at first at the end of the row at the bottom
+local function spot()
+  local s = Q.Hub.Cfg().tradeTab
+  if type(s) == "table" and EDGE[s.edge] and num(s.at) then return s.edge, num(s.at) end
+  return "bottom", nil
+end
+local function dress(edge)
+  local flat = edge == "bottom" or edge == "top"
+  local isOpen = win and win:IsShown() and true or false
+  local lit = tab.over or isOpen
+  tab.icon:SetShown(not flat)
+  tab.label:SetShown(flat)
+  tab.label:SetTextColor(unpack(lit and T.c.text or T.c.dim))
+  tab.line:ClearAllPoints()
+  if flat then
+    local at = edge == "bottom" and "BOTTOM" or "TOP"
+    tab.line:SetPoint(at .. "LEFT", 6, 0); tab.line:SetPoint(at .. "RIGHT", -6, 0); tab.line:SetHeight(2)
+  else
+    local at = edge == "right" and "RIGHT" or "LEFT"
+    tab.line:SetPoint("TOP" .. at, 0, -6); tab.line:SetPoint("BOTTOM" .. at, 0, 6); tab.line:SetWidth(2)
+  end
+  tab.line:SetShown(isOpen)
+  local n = isOpen and 0 or tab.new or 0
+  tab.badge:SetShown(n > 0)
+  tab.count:SetText(n > 0 and (n > 99 and "99+" or tostring(n)) or "")
+  tab.badge:SetSize(n > 9 and 28 or 20, 18)
+  tab.badge:ClearAllPoints()
+  if flat then tab.badge:SetPoint("RIGHT", -7, 0) else tab.badge:SetPoint("BOTTOM", 0, 10) end
+end
+-- the tab at its place, and the window at the tab
+local function dock()
+  local ah = frame()
+  if not (tab and ah) then return false end
+  local w, h = num(ah:GetWidth()) or 0, num(ah:GetHeight()) or 0
+  local u, s = UIParent, num(ah:GetEffectiveScale()) or 1
+  local k = (num(u:GetEffectiveScale()) or 1) / (s > 0 and s or 1)
+  local right = (num(u:GetWidth()) or 0) * k - (num(ah:GetLeft()) or 0)      -- (the screen's right edge, its left one is -GetLeft)
+  local left = -(num(ah:GetLeft()) or 0)
+  local edge, at = spot()
+  local flat = edge == "bottom" or edge == "top"
+  tab.edge = edge
+  tab:ClearAllPoints()
+  local x, th
+  if flat then
+    local list = neighbours(edge, ah, w, h)
+    local like = list[1]
+    for _, n in ipairs(list) do if n[5] == (type(ah.Tabs) == "table" and ah.Tabs[1] or ah.BuyTab) then like = n end end
+    th = like and max(22, min(40, like[3] - like[4])) or 30
+    local tw = ceil((num(tab.label:GetStringWidth()) or 80) + 14 + 36)
+    if not at then at = 12; for _, n in ipairs(list) do at = max(at, n[2] + GAP) end end
+    x = freeAt(at, tw, max(0, left), min(w, right), list) or freeAt(w, tw, max(0, left), right, list) or max(0, min(at, w - tw))
+    tab:SetSize(tw, th)
+    if edge == "bottom" then tab:SetPoint("TOPLEFT", ah, "BOTTOMLEFT", x, like and max(-8, min(4, like[3] + h)) or 2)
+    else tab:SetPoint("BOTTOMLEFT", ah, "TOPLEFT", x, -2) end
+    x = max(max(0, left), min(x + tw / 2 - W / 2, min(w, right) - W))
+  else
+    -- (MeFirst sits on the side, too: under its tab, and outside of its drawer when that is open)
+    local taken, out = {}, 0
+    local m = _G.MeFirstTab
+    if m and m.IsVisible and m:IsVisible() then
+      local l, r, t, b = edges(m, ah)
+      if l and edge == "right" and l > w - 10 then taken[1], out = { -t, -b }, max(0, l - w + 2)
+      elseif l and edge == "left" and r < 10 then taken[1], out = { -t, -b }, max(0, -r + 2) end
+      if out < 20 then out = 0 else taken = {} end
+    end
+    local y = freeAt(at or 60, TH, 0, max(TH, h), taken) or max(0, min(at or 60, h - TH))
+    tab:SetSize(TW, TH)
+    if edge == "right" then tab:SetPoint("TOPLEFT", ah, "TOPRIGHT", out - 2, -y); x = w + out + TW - 2
+    else tab:SetPoint("TOPRIGHT", ah, "TOPLEFT", 2 - out, -y); x = -out - TW + 2 - W end
+    th = y
+  end
+  if win and win:IsShown() then
+    if win.docked ~= ah then win:SetParent(ah); win:SetFrameStrata("DIALOG"); win.docked = ah end
+    win:ClearAllPoints()
+    if edge == "bottom" then win:SetPoint("BOTTOMLEFT", ah, "BOTTOMLEFT", x, 1)
+    elseif edge == "top" then win:SetPoint("TOPLEFT", ah, "TOPLEFT", x, -1)
+    -- (outside, over what EyeKneed hangs there; no room on the screen: over the auction house)
+    elseif edge == "right" then win:SetPoint("TOPLEFT", ah, "TOPLEFT", x + W <= right and x or min(w, right - TW) - W, -th)
+    else win:SetPoint("TOPLEFT", ah, "TOPLEFT", x >= left and x or max(0, left + TW), -th) end
+  end
+  dress(edge)
+  return true
+end
+AU.Dock = dock
+local function follow()
+  local d, ah = tab.drag, frame()
+  local x, y = GetCursorPosition()
+  x, y = num(x), num(y)
+  if not (d and ah and x and y) then return end
+  local s = num(ah:GetEffectiveScale()) or 1
+  x, y = x / s - num(ah:GetLeft()), y / s - num(ah:GetTop())
+  -- (a still hand moves nothing)
+  if not d.going then
+    if not d.x then d.x, d.y = x, y end
+    if math.abs(x - d.x) < 5 and math.abs(y - d.y) < 5 then return end
+    d.going, tab.moved = true, true
+    GameTooltip:Hide()
+  end
+  local w, h = num(ah:GetWidth()) or 0, num(ah:GetHeight()) or 0
+  local cx, cy = max(0, min(w, x)), max(-h, min(0, y))
+  local function far(px, py) return math.sqrt((x - px) ^ 2 + (y - py) ^ 2) end
+  local way = { right = far(w, cy), left = far(0, cy), top = far(cx, 0), bottom = far(cx, -h) }
+  local best = tab.edge or "bottom"
+  -- (a little stickiness at the corners)
+  for _, e in ipairs({ "bottom", "right", "left", "top" }) do if way[e] < way[best] - (best == tab.edge and 12 or 0) then best = e end end
+  local flat = best == "bottom" or best == "top"
+  Q.Hub.Cfg().tradeTab = { edge = best, at = floor(max(0, flat and x - (num(tab:GetWidth()) or 100) / 2 or -y - TH / 2) + 0.5) }
+  dock()
+end
+local function buildTab()
+  tab = CreateFrame("Button", "QuesticusTradeTab", UIParent)
+  tab:SetClampedToScreen(true)
+  tab.drag, tab.moved, tab.over, tab.new = false, false, false, 0
+  T.RFill(tab, T.c.bg, 6)
+  T.Border(tab, T.c.accent, 6)
+  tab.icon = tab:CreateTexture(nil, "ARTWORK")
+  tab.icon:SetSize(24, 24); tab.icon:SetPoint("TOP", 0, -10)
+  T.Pic(tab.icon, Q.MEDIA .. "i_questicus", nil, true)
+  tab.icon:SetVertexColor(T.c.accent[1], T.c.accent[2], T.c.accent[3])
+  tab.label = T.Text(tab, 13, T.c.text)
+  tab.label:SetPoint("LEFT", 14, 0)
+  tab.label:SetWordWrap(false)
+  tab.label:SetText(L["Trading desk"])
+  tab.line = tab:CreateTexture(nil, "OVERLAY")
+  tab.line:SetColorTexture(T.c.accent[1], T.c.accent[2], T.c.accent[3], 1)
+  tab.badge = CreateFrame("Frame", nil, tab)
+  T.RFill(tab.badge, T.c.gold, 4)
+  tab.count = T.Text(tab.badge, 12, { 0.08, 0.07, 0.06 })
+  tab.count:SetPoint("CENTER", 0, 0)
+  tab:RegisterForClicks("LeftButtonUp")
+  tab:SetScript("OnClick", function(s)
+    if s.moved then s.moved = false return end      -- (let go after moving it)
+    AU.Toggle()
+  end)
+  tab:SetScript("OnMouseDown", function(s, b) if b == "LeftButton" then s.moved = false; s.drag = {} end end)
+  tab:SetScript("OnMouseUp", function(s) s.drag = false end)
+  tab:SetScript("OnHide", function(s) s.drag, s.moved, s.over = false, false, false end)
+  tab:SetScript("OnEnter", function(s)
+    s.over = true; dress(s.edge or "bottom")
+    if s.drag then return end
+    GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L["Trading desk"], 1, 1, 1)
+    local n = win and win:IsShown() and 0 or s.new or 0
+    if n > 0 then GameTooltip:AddLine(n == 1 and L["1 new suggestion"] or L("%d new suggestions", n), T.c.gold[1], T.c.gold[2], T.c.gold[3]) end
+    GameTooltip:AddLine(L["Click: open it or tuck it away. Drag: move the tab round the auction house."], 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+  end)
+  tab:SetScript("OnLeave", function(s) s.over = false; dress(s.edge or "bottom"); GameTooltip:Hide() end)
+  local t = 0
+  tab:SetScript("OnUpdate", function(s, dt)
+    if s.drag then
+      if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then s.drag = false else follow() end
+      return
+    end
+    -- (other tabs come and go, MeFirst's drawer opens)
+    t = t + dt
+    if t > 0.5 then t = 0; dock() end
+  end)
+  tab:Hide()
+end
+-- the tab there, with its number
+local function showTab()
+  local ah = frame()
+  if not ah then if tab then tab:Hide() end return false end
+  if not tab then buildTab() end
+  tab:SetParent(ah)
+  tab:SetFrameStrata("HIGH")
+  -- (what the market suggests is worked out after a login, too)
+  MK.Ready()
+  tab.new = AU.New()
+  tab:Show()
+  dock()
+  return true
+end
+
 -- ------------------------------------------------------------------ the window
+local put
 local function build()
   win = CreateFrame("Frame", "QuesticusTrade", UIParent)
+  win.docked = false
   win:SetSize(W, 260)
   win:SetFrameStrata("DIALOG")
   win:SetClampedToScreen(true)
   win:EnableMouse(true)
   win:SetMovable(true)
   win:RegisterForDrag("LeftButton")
-  win:SetScript("OnDragStart", function(s) s:StartMoving() end)
+  win:SetScript("OnDragStart", function(s) if not s.docked then s:StartMoving() end end)
   win:SetScript("OnDragStop", function(s)
+    if s.docked then return end
     s:StopMovingOrSizing()
     local x, y = num(s:GetLeft()), num(s:GetTop())
     if x and y then Q.Hub.Cfg().trade = { x, y } end
@@ -551,11 +796,19 @@ local function build()
   board.nobar = true
   board.scroll:SetPoint("TOPLEFT", 12, -10); board.scroll:SetPoint("BOTTOMRIGHT", -12, 8)
   local t = 0
-  win:SetScript("OnUpdate", function(_, dt) t = t + dt; if t > 0.5 then t = 0; overdue() end end)
+  win:SetScript("OnUpdate", function(_, dt) t = t + dt; if t > 0.5 then
+      t = 0
+      overdue()
+      -- (the auction house's own window came late: to its tab)
+      if not win.docked and frame() and showTab() then put() end
+    end
+  end)
   win:Hide()
 end
--- beside the auction house, with what hangs on its side; no room there: at the right edge of the screen
-local function put()
+-- at its tab. With no window of the auction house to hang on (another addon shows its own): beside it, no room there: at the right edge of the screen
+function put()
+  if tab and tab:IsShown() and dock() then return end
+  if win.docked then win:SetParent(UIParent); win:SetFrameStrata("DIALOG"); win.docked = false end
   win:ClearAllPoints()
   local p = Q.Hub.Cfg().trade
   local u = UIParent
@@ -582,10 +835,10 @@ function draw()
   local y = 0
   c:Text(0, y + 2, w - 60, L["Trading desk"], 13, "accent")
   if cur then c:Text(w - 28, y + 3, 60, at .. "/" .. #list, 12, "dim", { right = true }) end
-  c:Button(w, y, 20, 18, "x", function() AU.Close(true) end, { right = true, dim = true, tip = L["Close it for this visit"] })
+  c:Button(w, y, 20, 18, "x", function() AU.Close(true) end, { right = true, dim = true, tip = win.docked and L["Tuck it away: the tab brings it back"] or L["Close it for this visit"] })
   y = y + 26
   if not cur then
-    local _, h = c:Text(0, y, w, (DK.fresh or 0) > 0 and L["All done. What you bought comes by mail: EverArrow leads you to the mailbox when you close the auction house."] or L["All done here."], 12, "text", { wrap = true })
+    local _, h = c:Text(0, y, w, (DK.fresh or 0) > 0 and L["All done. What you bought comes by mail: EverArrow leads you to the mailbox when you close the auction house."] or #list == 0 and L["Nothing to do here right now."] or L["All done here."], 12, "text", { wrap = true })
     y = y + h + 8
     c:Button(0, y, w, 28, L["Close"], function() AU.Close(true) end)
     y = y + 36
@@ -660,6 +913,19 @@ function draw()
     local nx = list[at + 1]
     if nx then c:Text(w, y + 5, max(20, w - sw - 10), L("Then: %s", DK.Name(nx.id)), 12, "dim", { right = true }) end
     y = y + 28
+    -- (all that comes after it, at a glance)
+    local n = #list - at
+    if n > 1 then
+      local fit = floor((w + 4) / 28)
+      for i = 1, min(n, n > fit and fit - 1 or fit) do
+        local it = list[at + i]
+        local _, ic, q = T.Kit.ItemLook(it.id)
+        c:Icon((i - 1) * 28 + 1, y + 1, 22, ic, q)
+        c:Card((i - 1) * 28, y, 24, 24, { flat = true, item = it.id })
+      end
+      if n > fit then c:Text(w, y + 5, 40, "+" .. n - fit + 1, 12, "dim", { right = true }) end
+      y = y + 30
+    end
   end
   c:Finish(y)
   win:SetHeight(y + 18)
@@ -672,25 +938,36 @@ local neutral                            -- the goblins' house: another market, 
 function AU.Start(asked)
   if not open or not (D:Ready() and D.db) then return end
   if neutral then if asked then Q:Print(L["This is the goblins' auction house, another market: the trading desk is for the one of your side."]) end return end
-  if asked then shut, passed = nil, {} end
+  if asked then shut, passed = nil, {}; Q.Hub.Cfg().tradeShut = nil end
   if shut then return end
+  local docked = showTab()
+  if docked and Q.Hub.Cfg().tradeShut then return end
   cancel()
   MK.Ready()
   list, at, cur = todo(asked), 0, nil
-  if #list == 0 then
+  if #list == 0 and not docked then
     if asked then Q:Print(L["Nothing to do here right now."]) end
     if win then win:Hide() end
     return
   end
   if not win then build() end
-  if not win:IsShown() then put(); win:Show() end
-  go(1)
+  -- (shown, but on a window that another addon has hidden: out of there)
+  if not win:IsShown() or not win:IsVisible() then win:Show(); put() end
+  saw(list)
+  if tab then tab.new = 0; dock() end
+  if #list == 0 then draw() else go(1) end
+end
+-- the tab: open, or tucked away; remembered for the next visit
+function AU.Toggle()
+  if win and win:IsVisible() then AU.Close(true) else AU.Start(true) end
 end
 function AU.Close(byYou)
   cancel()
-  if byYou then shut = true end
+  local docked = tab and tab:IsVisible()
+  if byYou then if docked then Q.Hub.Cfg().tradeShut = true else shut = true end end
   cur, list, at = nil, {}, 0
   if win then win:Hide() end
+  if docked and byYou then tab.new = AU.New(); dock() end
 end
 local function start()
   if open then return end
@@ -700,17 +977,28 @@ local function start()
   neutral = type(f) == "string" and f:find("A", 1, true) and f:find("H", 1, true) and true or false
   hooks()
   -- (after the auction house's own window, and what other addons put beside it)
-  Q.After(0.8, function() if open and DK.Auto() then AU.Start() end end)
+  if not neutral and DK.Auto() then showTab() end
+  local function arrive(n)
+    noTabYet = false
+    if not (open and DK.Auto()) then return end
+    -- (tucked away, and its window isn't there yet: a few seconds more, before it's on its own)
+    if Q.Hub.Cfg().tradeShut and not neutral and not frame() and n < 10 then noTabYet = true; Q.After(0.5, function() arrive(n + 1) end) return end
+    AU.Start()
+  end
+  Q.After(0.8, function() arrive(0) end)
 end
 local function stop()
   if not open then return end
   AU.Close()
-  open = false
+  open, noTabYet = false, false
+  if tab then tab:Hide() end
 end
 Q:On("AUCTION_HOUSE_SHOW", start)
 Q:On("AUCTION_HOUSE_CLOSED", stop)
 -- (something was put on the list, or the prices are worked out, while the auction house is open and nothing is being done there)
-local function maybe() if open and not shut and not neutral and not cur and not pend and DK.Auto() and #todo() > 0 then Q.Throttle("trade", 0.3, function() if open and not shut and not cur and not pend then AU.Start() end end) end end
+local function maybe()
+  if open and tab and tab:IsShown() and Q.Hub.Cfg().tradeShut then tab.new = AU.New(); dock() return end
+  if open and not noTabYet and not shut and not neutral and not cur and not pend and DK.Auto() and #todo() > 0 then Q.Throttle("trade", 0.3, function() if open and not noTabYet and not shut and not cur and not pend then AU.Start() end end) end end
 Q:On("QC_MARKET", maybe)
 Q:On("QC_DESK", maybe)
 Q:On("PLAYER_MONEY", function() if pend and pend.kind ~= "post" or #late > 0 then settle() end; if cur then Q.Throttle("tradegold", 0.3, function() if cur and cur.phase == "buy" then draw() end end) end end)

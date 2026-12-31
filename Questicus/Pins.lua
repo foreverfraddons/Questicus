@@ -78,7 +78,7 @@ local function pool(parent, size)
           Q.Tracker:Focus(qid)
           return
         end
-        if s.step then Q.Guide.focus = s.step; Q.Guide:Refresh() end
+        if s.step then Q.Guide.focus = s.step; Q.Arrow.Picked(); Q.Guide:Refresh() end
       end)
       self.list[self.used] = b
     end
@@ -915,7 +915,7 @@ local function hit()
       if not e then return end
       -- (its quest: focus it, like every quest pin)
       if e.quest and Q.Tracker and Q.Tracker.Focus then GameTooltip:Hide(); Q.Tracker:Focus(e.quest); return end
-      if e.step then Q.Guide.focus = e.step; Q.Guide:Refresh() end
+      if e.step then Q.Guide.focus = e.step; Q.Arrow.Picked(); Q.Guide:Refresh() end
     end)
     hits[hitsUsed] = b
   end

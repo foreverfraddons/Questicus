@@ -381,7 +381,7 @@ function TR:Focus(id)
     if P.Paused and P.Paused() and Q.Arrow then Q.Arrow.LeadQuest(nil) end
   -- (a "Do this next" from the guide's menu gives way: your latest pick wins)
   else
-    Q.char.focus = id; wipe(P.prefer)
+    Q.char.focus = id; Q.Arrow.Picked(id); wipe(P.prefer)
     if Q.char.farm then Q.char.farm = nil; Q:Print(L["Your farm ends here: the route follows what you picked now."]) end
     local i = QS:Info(id)
     if P.Paused and P.Paused() then

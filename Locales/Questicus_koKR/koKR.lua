@@ -4337,4 +4337,8 @@ QuesticusLocales.koKR = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "화살표가 이를 가르치는 가장 가까운 상급자에게 안내합니다.",
   ["Your class trainer takes your points back for gold."] = "직업 상급자가 골드를 받고 특성 점수를 초기화해 줍니다.",
   ["Careful: the other side's people stand near it."] = "주의: 상대 진영 사람들이 근처에 있습니다.",
+  ["Tuck it away: the tab brings it back"] = "접어 두기: 탭을 누르면 다시 열립니다",
+  ["1 new suggestion"] = "새 제안 1개",
+  ["%d new suggestions"] = "새 제안 %d개",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "클릭: 열기 또는 접기. 끌기: 경매장 창 둘레로 탭 이동.",
 }

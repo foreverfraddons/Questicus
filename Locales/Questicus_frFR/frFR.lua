@@ -4337,4 +4337,8 @@ QuesticusLocales.frFR = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "La flèche vous mène au maître le plus proche qui l'enseigne.",
   ["Your class trainer takes your points back for gold."] = "Votre maître de classe reprend vos points contre de l'or.",
   ["Careful: the other side's people stand near it."] = "Attention : des gens du camp adverse se tiennent à côté.",
+  ["Tuck it away: the tab brings it back"] = "Ranger : l'onglet le ramène",
+  ["1 new suggestion"] = "1 nouvelle suggestion",
+  ["%d new suggestions"] = "%d nouvelles suggestions",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "Clic : ouvrir ou ranger. Glisser : déplacer l'onglet autour de l'hôtel des ventes.",
 }

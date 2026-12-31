@@ -172,6 +172,7 @@ local function paintList()
         GameTooltip:Hide()
         if btn == "RightButton" then GD:Menu(s.index, s) return end
         GD.focus = s.index
+        Q.Arrow.Picked()
         GD:Refresh()
         GD.ShowOnMap(s.index)
       end)

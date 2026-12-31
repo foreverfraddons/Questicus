@@ -259,6 +259,79 @@ local function doorZ(ea, p)
   end
   return z
 end
+-- Who leads when EyeKneed shows you somewhere, too (user 2026-12-30: "Questicus keeps taking over while I have a route set by eyekneed when I get
+-- close to objectives for the route"): both asked with 60, and with two alike EverArrow follows the newest. The nearest spot of a step changes as you
+-- come close, which is a new target each time. So the route asks a little below EyeKneed - and above it only for what you pick in Questicus while
+-- EyeKneed leads: that step, or that quest, until it is done or you ask EyeKneed for something new.
+A.ROUTE, A.PICKED = 58, 61
+-- what EyeKneed leads you to: its farm route (all its stops are one), else the one place; nil: nothing
+local function eyes(ea)
+  local fn = rawget(ea, "TargetOf")
+  if type(fn) ~= "function" then return nil end
+  local ok, t = pcall(fn, ea, "EyeKneed")
+  if not (ok and type(t) == "table") or t.done then return nil end
+  local E = rawget(_G, "EyeKneed")
+  if type(E) ~= "table" then return t.title or true end
+  local R, TK = rawget(E, "Run"), rawget(E, "Track")
+  local aim, route
+  if type(TK) == "table" and type(rawget(TK, "Current")) == "function" then
+    local ok2, a = pcall(TK.Current, TK)
+    aim = ok2 and a or nil
+  end
+  if type(R) == "table" and type(rawget(R, "Route")) == "function" then
+    local ok2, r = pcall(R.Route)
+    route = ok2 and r or nil
+  end
+  -- (a vendor on the side, asked for during a route, isn't the route)
+  if route and (type(aim) ~= "table" or aim.stay or type(route) == "table" and route.id ~= nil and aim.key == "route:" .. tostring(route.id)) then return route end
+  return aim or t.title or true
+end
+-- is EyeKneed's what the arrow follows now? (what Questicus would start by itself waits then)
+function A.EyeLeads()
+  local ea = A.EverArrow()
+  local fn = ea and rawget(ea, "GetTarget")
+  if type(fn) ~= "function" then return false end
+  local ok, t = pcall(fn, ea)
+  return ok and type(t) == "table" and t.source == "EyeKneed"
+end
+-- what the route is all about: a grind spot, a farm, a dungeon, an event, a secret
+local function mode() local c = Q.char; return table.concat({ tostring(c.gmode), tostring(c.farm), tostring(c.dmode), tostring(c.emode), tostring(c.xmode) }, "|") end
+local mine                      -- { eye = what EyeKneed led to then, focus = quest id | quests = { ids } | step = stepId | mode = what mode() says }
+-- you picked something in Questicus: a quest in focus, quests to do next, or (neither) the step the arrow is put on
+function A.Picked(focus, quests)
+  local ea = A.EverArrow()
+  local eye = ea and eyes(ea)
+  mine = nil
+  if not eye then return end
+  mine = { eye = eye, focus = focus, quests = quests, t = GetTime and GetTime() or 0 }
+  if not (focus or quests) then
+    -- (what is handed over: a dungeon run's hand-in comes before the run itself)
+    local _, s = Q.Guide:Target()
+    if s then mine.step = stepId(s) else mine = nil end
+  end
+end
+-- a grind spot, a farm, a dungeon, an event or a secret, started by you (called when it is set): as long as it is on
+function A.PickedMode()
+  local ea = A.EverArrow()
+  local eye = ea and eyes(ea)
+  mine = eye and { eye = eye, mode = mode() } or nil
+end
+local function priority(ea, s)
+  local eye = eyes(ea)
+  if mine then
+    local on = eye == mine.eye
+    if on and mine.mode then on = mode() == mine.mode
+    elseif on and mine.focus then on = Q.char.focus == mine.focus
+    elseif on and mine.quests then
+      local has = false
+      for _, id in ipairs(s.quests or {}) do for _, q in ipairs(mine.quests) do if id == q then has = true end end end
+      -- (the route is worked out again first)
+      if has then mine.seen = true else on = not mine.seen and (GetTime and GetTime() or 0) - mine.t < 10 end
+    elseif on then on = stepId(s) == mine.step end
+    if not on then mine = nil end
+  end
+  return mine and A.PICKED or A.ROUTE, eye
+end
 local function handTo(ea, p, s, title, isCorpse)
   if not p then
     if not handed then nilSince = nil; return end
@@ -284,15 +357,26 @@ local function handTo(ea, p, s, title, isCorpse)
   nilSince = nil
   local key = targetKey(p, s)
   local sk, os = stepKey(s), objSig(s)
+  local pr, eye = 95, nil
+  if s then pr, eye = priority(ea, s) end
   if handed and handed.i == p.i and math.abs(handed.x - p.x) < 3 and math.abs(handed.y - p.y) < 3 and handed.t == title
-    and handed.k == key and handed.s == sk and handed.o == os then return end
-  handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os, id = stepId(s), corpse = isCorpse or nil }
+    and handed.k == key and handed.s == sk and handed.o == os then
+    if handed.pr == pr then return end
+    -- (only while it matters, and not one you stopped)
+    local tg = eye and type(rawget(ea, "TargetOf")) == "function" and ea:TargetOf("Questicus")
+    if not eye or type(tg) == "table" and tg.done then return end
+  end
+  -- (another say: EverArrow keeps the first one's for a spot a few yards from the last, until that is taken back)
+  if handed and handed.pr ~= pr and eye then pcall(ea.ClearTarget, ea, "Questicus", true) end
+  handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os, pr = pr, id = stepId(s), corpse = isCorpse or nil }
   local npcName = s and (s.type == "accept" or s.type == "turnin" or s.type == "buy") and s.npc ~= "?" and s.npc or nil
   if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
   local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, wz = doorZ(ea, p), title = title,
     key = key, npcName = npcName, icon = s and Q.Guide.StepIcon and Q.Guide.StepIcon(s) or nil,
-    data = stepData(s, title), priority = s and 60 or 95, stay = true, quiet = true })
-  if not (ok and done) then handed = nil end
+    data = stepData(s, title), priority = pr, stay = true, quiet = true })
+  if not (ok and done) then handed = nil return end
+  -- (for the same place it only takes what is new about it, not the say: what it really holds)
+  if s and type(rawget(ea, "TargetOf")) == "function" then local tg = ea:TargetOf("Questicus"); handed.pr = type(tg) == "table" and tonumber(tg.priority) or pr end
 end
 function A.HandOff()
   if handed then

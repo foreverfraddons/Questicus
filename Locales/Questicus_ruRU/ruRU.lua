@@ -4337,4 +4337,8 @@ QuesticusLocales.ruRU = {
   ["The arrow leads you to the nearest trainer who teaches it."] = "Стрелка ведёт к ближайшему учителю, который этому обучает.",
   ["Your class trainer takes your points back for gold."] = "Учитель вашего класса сбросит очки за золото.",
   ["Careful: the other side's people stand near it."] = "Осторожно: рядом стоят люди противоположной стороны.",
+  ["Tuck it away: the tab brings it back"] = "Свернуть: вкладка вернёт его",
+  ["1 new suggestion"] = "1 новое предложение",
+  ["%d new suggestions"] = "Новых предложений: %d",
+  ["Click: open it or tuck it away. Drag: move the tab round the auction house."] = "Щелчок: открыть или свернуть. Перетащить: передвинуть вкладку вокруг окна аукциона.",
 }
