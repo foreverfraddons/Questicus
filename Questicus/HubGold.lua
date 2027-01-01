@@ -63,7 +63,7 @@ function E.Ways()
     if s.mobs and not s.out and not s.many and s.pay and s.cph >= 1 then
       local on = GR.Same(g, s)
       out[#out + 1] = { key = "p" .. FP.Key(s), kind = "kill", mob = s.mobs[1][1], icon = ICONS .. "INV_Sword_04", title = FP.Name(s), sub = GR.ZoneOf(s) .. ", " .. FP.Away(s), text = L("About %d mobs at %d stops, a loop of %d yards", s.n, #s.stops, floor(s.len + 0.5)),
-        coin = s.pay[1], vendor = s.pay[2], auction = s.pay[3], place = s, near = 1 - min(0.75, s.go / 3600), on = on, word = on and L["Stop"] or L["Lead me round it"], go = function() if on then GR.Stop() else GR.Start(s) end end }
+        coin = s.pay[1], vendor = s.pay[2], auction = s.pay[3], place = s, near = 1 - min(0.75, s.go / 3600), on = on, word = on and L["Stop"] or L["Start farming here"], go = function() if on then GR.Stop() else GR.Start(s) end end }
     end
   end
   for _, e in ipairs(NW.Feed().eco) do

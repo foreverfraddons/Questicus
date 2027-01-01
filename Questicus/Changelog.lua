@@ -6,7 +6,14 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    added = {
+      "Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without.",
+    },
+    changed = {
+      "The farming button \"Lead me round it\" is now called \"Start farming here\".",
+    },
+  },
   { v = "0.9.061",
     changed = {
       "After an auction house scan, the random enchantments (\"of the Bear\") are read several times faster.",

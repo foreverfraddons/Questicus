@@ -397,6 +397,7 @@ local function auctioneers()
   table.sort(ours)
   return ours
 end
+DK.Auctioneers = auctioneers
 -- { key, p, name, zone, secs } the auction house you get to first; kept for half a minute
 local near
 function DK.Nearest()

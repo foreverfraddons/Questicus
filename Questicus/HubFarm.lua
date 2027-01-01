@@ -73,7 +73,7 @@ local function view(st, v) return function() st.view, st.mob = v, nil; HB.canvas
 local function goButton(c, x, y, s, g, o)
   local on = GR.Same(g, s)
   o.sel = true
-  return c:Button(x, y, o.w or 0, 28, on and L["Stop"] or L["Lead me round it"], function() if on then GR.Stop() else GR.Start(s) end HB.Soon() end, o)
+  return c:Button(x, y, o.w or 0, 28, on and L["Stop"] or L["Start farming here"], function() if on then GR.Stop() else GR.Start(s) end HB.Soon() end, o)
 end
 -- how it goes while you're there
 local function live(c, x, y, w)

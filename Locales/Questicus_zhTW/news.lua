@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without."] = "任務「Fire Plume Forged」需要隨身攜帶2個瑟銀錠。路線會先帶你從郵箱、銀行或拍賣場取得，再前往熔岩湖；在安戈洛時指南也會提醒你。右鍵點擊該步驟可查看其他方式，或跳過它直接繼續。"
+t["The farming button \"Lead me round it\" is now called \"Start farming here\"."] = "刷怪按鈕「帶我繞一圈」現在叫「在這裡開始刷」。"
 t["After an auction house scan, the random enchantments (\"of the Bear\") are read several times faster."] = "掃描拍賣行後，讀取隨機附魔（“of the Bear”）的速度快了好幾倍。"
 t["A trip started in Questicus (to a trainer, vendor, bank or auction house) steps back when you ask EyeKneed for something after it, and goes on when that's done. A /way you type keeps the arrow."] = "在 Questicus 中開始的行程（前往訓練師、商人、銀行或拍賣行）會在你之後向 EyeKneed 提出請求時讓位，完成後再繼續。你輸入的 /way 會保留箭頭。"
 t["The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet."] = "交易台現在是拍賣行視窗底部一排中的一個標籤，可拖到任意一側。它會保持你上次離開時的開啟或收起狀態，並用數字顯示你還沒看過的建議。"

@@ -968,6 +968,9 @@ function menuItems(index)
       P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
     end)
   elseif s.type == "task" and s.task then
+    for i, x in ipairs(s.task.bring and s.task.items or {}) do
+      if i <= 3 then add(L("Ways to get %s", D:Name("i" .. x.item)), L["Auction house, vendors, mobs, or made by you"], function() Q.ClassNeeds.Go(x.item, x.n) end) end
+    end
     if s.task.lib == "no" then add(L["I have the key already"], L["On to the library"], function() Q.Library.SayHave() end) end
     add(L["Skip for now"], L["Leave this for later"], function()
       P.later["task" .. s.task.key] = true; GD.focus = 1; P:Build()
@@ -2465,7 +2468,7 @@ function GD:Refresh()
     local inside = GD.InsideTip(s)
     if inside then table.insert(lines, 1, c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, inside)) end
     -- (a class quest whose chain asks for things: known before you take it)
-    local ask = Q.ClassNeeds.Tip(s)
+    local ask = Q.ClassNeeds.Tip(s) or Q.QuestNeeds.Tip(s)
     if ask then lines[#lines + 1] = c(T.HEX.accent, "  " .. L["Tip: "]) .. c(T.HEX.white, ask) end
     cur.obj:SetText(table.concat(lines, "\n"))
     -- too much text: show the first few lines, the arrow under them opens the rest (for this step)

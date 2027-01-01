@@ -131,6 +131,8 @@ local function needs(acts)
     if a.type == "complete" then
       for _, g in ipairs(a.parts or {}) do
         if got[g.id] then n[got[g.id]] = true end
+        -- (what it needs you to bring: got first)
+        for i = 1, j - 1 do local b = acts[i].a; if b.type == "task" and b.task.bring == g.id then n[i] = true end end
         -- (parts of one quest: some wait for others - in the picked order)
         for _, i in ipairs(did[g.id] or {}) do n[i] = true end
       end

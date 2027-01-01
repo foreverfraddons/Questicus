@@ -1278,6 +1278,7 @@ local function newState()
     blocked = Q.char.blocked or {},
     lastKey = Q.char.lastDone,          -- the last thing you really did (for the author's route rules)
   }
+  if Q.QuestNeeds then Q.QuestNeeds.Mark() end
   -- where this route was worked out from (the walk watcher below re-plans once you're well away from it)
   if st.pos and st.pos.i then P.builtPos = { i = st.pos.i, x = st.pos.x, y = st.pos.y } end
   -- the dungeon you're in (its run's spots are the entrance's, so after a run the route still is in there)
@@ -2112,7 +2113,7 @@ local function bestAction(st, cands)
     -- the same once that one is handed in, which itself is finished first; "When I'm near" waits until the route is in its zone anyway
     local CQ = Q.ClassPick
     a.tier, a.soon = nil, nil
-    if CQ and not skip and (a.type == "accept" or a.type == "complete" and not a.unknown or a.type == "turnin") then
+    if CQ and not skip and (a.type == "accept" or a.type == "complete" and not a.unknown or a.type == "turnin" or a.type == "task" and a.task.bring) then
       for _, id in ipairs(a.bundle or { a.id }) do
         local k = CQ.Of(id, st)
         if CQ.Before(id, st) then score, a.tier = 1e7 * (1 + score / (score + 1)), 0.3 break
@@ -2173,14 +2174,18 @@ local function bestAction(st, cands)
     if not st.done[id] and not st.log[id] and not Q.char.skipped[id] and inf and (inf.min or 1) <= lv and not P.InsideStart(id) then dPending = dPending + 1 end
   end
   -- every group of objectives still waiting, for the "don't walk away from them" check
-  local pending, groups = {}, {}
+  -- (bring: what a quest needs you to have with you first, QuestNeeds.lua - until then its own work waits)
+  local pending, groups, bring = {}, {}, {}
   local yi = 0
   for id, stage in ordered(st.log) do
     yi = yi + 1
     if yi % 8 == 0 then maybeYield() end
     local m = stage == "obj" and not failed(id) and not Q.char.skipped[id] and not P.Excluded(id)
       and not (P.dset and not P.dset[id] and not focusQ(id)) and not P.ZoneOff(id) and not P.EscortOff(id) and questMeta(id)
-    if m and m.lc and st.open[id] then
+    local first, at
+    if m and st.open[id] and next(st.open[id]) and Q.QuestNeeds then first, at = Q.QuestNeeds.Next(id, st) end
+    if first then bring[id] = { first, at }
+    elseif m and m.lc and st.open[id] then
       groups[id] = groupsOf(id, m, st.open[id])
       -- (a run that waits for a group is nothing to stay near for)
       if not parked(id, m, st) then for _, g in ipairs(groups[id]) do pending[#pending + 1] = g end end
@@ -2277,6 +2282,26 @@ local function bestAction(st, cands)
           if inHere then t = math.min(t, 30); back = 0; townLater = false; viaHearth = nil end
           offer({ type = "turnin", id = id, point = p, t = t, back = back, viaHearth = viaHearth },
             v * 1.15 / (t + back) * (townLater and 0.08 or 1) * (inHere and 50 or 1))
+        end
+      elseif bring[id] then
+        -- (at the same levels as its own work; worth what the quest is, for the way there and that work)
+        local b = bring[id]
+        if m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or P.dset and P.dset[id] or Q.char.forced and Q.char.forced[id]
+          or P.Unguided() or leaderQ(id) or focusQ(id) or Q.ClassPick and Q.ClassPick.Pulled(id) then
+          local t = travel(st.pos, b[2], lv) + 60
+          local lis = {}
+          for li in pairs(st.open[id]) do lis[#lis + 1] = li end
+          local spot = nearestIn(st.pos, m, lis)
+          -- (something else is still to do where its own work is: first that, this costs the way there and back then. Else it is
+          -- as near as that work: the step stands where the work would have stood. Right by it: got in passing)
+          local busy, za = false, spot and P.AreaOf(spot)
+          for _, g in ipairs(za and pending or {}) do
+            local i2 = QS:Info(g.id)
+            if g.centre and P.AreaOf(g.centre) == za and i2 and i2.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) then busy = true break end
+          end
+          local way = t
+          if t > 150 and spot then way = busy and t + travel(b[2], spot, lv) or math.min(t, travel(st.pos, spot, lv)) end
+          offer({ type = "task", id = id, task = b[1], point = b[2], t = t }, v / (way + P.WorkTime(id, m, lv)))
         end
       elseif st.udone and st.udone[id] then
         -- (already planned once below: one "Do" step for it is enough)
@@ -3803,6 +3828,8 @@ Q:On("BAG_UPDATE_DELAYED", function()
   P.bagSet = new
   if not new then return end
   if P.dset and #P.PrepStages() ~= prepBefore then P:Replan(0.5); return end
+  -- what a quest needs you to bring came, or is gone again
+  if Q.QuestNeeds and Q.QuestNeeds.Changed() then P:Replan(0.5); return end
   -- a quest that puts parts together: getting / using them changes where to go next
   for id in pairs(QS.log) do
     local m = meta[id]

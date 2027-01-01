@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without."] = "퀘스트 'Fire Plume Forged'에는 토륨 주괴 2개를 지니고 있어야 합니다. 경로가 용암 호수로 보내기 전에 우편함, 은행 또는 경매장에서 먼저 챙기게 하고, 운고로에 있는 동안 가이드가 알려 줍니다. 단계를 우클릭하면 다른 방법을 볼 수 있고, 건너뛰면 없이 계속합니다."
+t["The farming button \"Lead me round it\" is now called \"Start farming here\"."] = "파밍 버튼 '한 바퀴 안내'가 이제 '여기서 파밍 시작'으로 바뀌었습니다."
 t["After an auction house scan, the random enchantments (\"of the Bear\") are read several times faster."] = "경매장을 검색한 뒤 무작위 마법부여(\"of the Bear\")를 몇 배 빠르게 읽습니다."
 t["A trip started in Questicus (to a trainer, vendor, bank or auction house) steps back when you ask EyeKneed for something after it, and goes on when that's done. A /way you type keeps the arrow."] = "Questicus에서 시작한 길 안내(기술 전문가, 상인, 은행, 경매장)는 그 뒤에 EyeKneed에 무언가를 요청하면 물러났다가, 그 일이 끝나면 이어집니다. 직접 입력한 /way는 화살표를 유지합니다."
 t["The Trading desk is a tab on the auction house window now, in the row at the bottom. Drag it to any side. It stays open or tucked away as you left it, and a number shows suggestions you haven't seen yet."] = "거래 창구가 이제 경매장 창 아래쪽 줄의 탭이 되었습니다. 원하는 쪽으로 끌어 옮길 수 있습니다. 열어 두었는지 접어 두었는지 기억하며, 아직 보지 않은 제안의 수를 숫자로 표시합니다."
