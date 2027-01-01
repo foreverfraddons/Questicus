@@ -1,5 +1,5 @@
 {
- "date": "2026-12-29",
+ "date": "2026-12-31",
  "blue": [
   {
    "id": "b1222",
@@ -316,6 +316,22 @@
   }
  ],
  "eco": [
+  {
+   "id": "eweek1230",
+   "date": "2026-12-30",
+   "title": "Materials stopped getting cheaper",
+   "kind": "news",
+   "state": "better",
+   "url": "https://classicwowforever.com/economy/23-30-december-2026/",
+   "intro": "Trade goods cost 4.1% more in Europe and 1.6% more in the Americas on December 30 than on December 23, as one price site worked out from auction house data.",
+   "steps": [
+    "The week before, the same site had them down 18% in Europe and 16% in the Americas.",
+    "The prices below are from Alliance on PvP realms in Europe. Your realm can differ.",
+    "Up: Heavy Thorium Ore from about 38 to 68 silver (+79%), Essence of Fire from 48 to 83 silver (+73%), Golden Sansam from 12 to 18 silver (+54%).",
+    "Down: Fel Hide from about 1.93 to 1.40 gold (-27%), Cured Rugged Hide from 5.27 to 4.38 gold (-17%), Essence of Water from 3.69 to 3.14 gold (-15%).",
+    "Some goods swing a lot within a week: look at your own auction house before you farm or sell."
+   ]
+  },
   {
    "id": "eprices52",
    "date": "2026-12-29",
