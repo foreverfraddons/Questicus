@@ -57,8 +57,41 @@ function Q:Fire(event, ...)
     if not ok then Q:Debug("error in " .. event .. ": " .. tostring(err)) end
   end
 end
+-- The game doesn't say any more that the mailbox was closed (MAIL_CLOSED, gone since 10.0), only that you stopped talking to one (number 17). That is
+-- passed on under the old name; the others that close a window the same way, in case theirs go the same way. Once each, whichever comes first
+local CLOSED = { [17] = "MAIL_CLOSED", [21] = "AUCTION_HOUSE_CLOSED", [8] = "BANKFRAME_CLOSED", [67] = "BANKFRAME_CLOSED", [68] = "BANKFRAME_CLOSED", [7] = "TRAINER_CLOSED" }
+local OPENED = { MAIL_SHOW = "MAIL_CLOSED", AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED", BANKFRAME_OPENED = "BANKFRAME_CLOSED", TRAINER_SHOW = "TRAINER_CLOSED" }
+-- (the same for its opening, in case that one goes too)
+local MAIL = 17
+local isOpen, told = {}, {}              -- told = { [closing] = when it was passed on }
+local function hear() end
+for e in pairs(OPENED) do Q:On(e, hear) end
+Q:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", hear)
+Q:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", hear)
 ev:SetScript("OnEvent", function(_, event, ...)
+  if event == "MAIL_SHOW" and told.MAIL_SHOW then
+    local late = isOpen.MAIL_CLOSED and GetTime() - told.MAIL_SHOW < 1
+    told.MAIL_SHOW = nil
+    if late then return end
+  end
+  if OPENED[event] then isOpen[OPENED[event]], told[OPENED[event]] = true, nil end
+  -- (passed on already: not a second time)
+  local was = told[event]
+  if was then told[event] = nil; if GetTime() - was < 1 then return end end
+  isOpen[event] = nil
   Q:Fire(event, ...)
+  if event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
+    local k = ...
+    if not Q.Secret(k) and k == MAIL and not isOpen.MAIL_CLOSED then
+      isOpen.MAIL_CLOSED, told.MAIL_CLOSED, told.MAIL_SHOW = true, nil, GetTime()
+      Q:Fire("MAIL_SHOW")
+    end
+  end
+  if event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" then
+    local k = ...
+    local e = not Q.Secret(k) and CLOSED[k]
+    if e and isOpen[e] then isOpen[e], told[e] = nil, GetTime(); Q:Fire(e) end
+  end
   -- (a bank alt - user 2026-12-26: "completely disables questicus unless turned back on manually for that character")
   if event == "ADDON_LOADED" and (...) == Q.name and QuesticusChar and QuesticusChar.bankAlt == true then Q:Off() end
 end)

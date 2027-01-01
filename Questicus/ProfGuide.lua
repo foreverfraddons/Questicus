@@ -1121,7 +1121,7 @@ function PG.Listed(item)
   local ok, e = pcall(E and E.Shop and E.Shop.Find or function() end, item)
   return ok and type(e) == "table" and (tonumber(e.got) or 0) >= (tonumber(e.want) or 1)
 end
--- bought in the auction house since you last had your mailbox open, as EyeKneed's list counts it: how many; nil: none
+-- bought in the auction house and not taken out of your mailbox yet, as far as is known: how many; nil: none. Here as EyeKneed's list counts it
 -- Q.char.ahMail = { got = { [item] = bought, as last seen on the list }, wait = { [item] = how many the mailbox holds } }
 local function mailBook()
   local m = Q.char.ahMail
@@ -1166,7 +1166,8 @@ end
 function PG.InMail(item)
   if not Q.char then return nil end
   PG.WatchBought()
-  local n = tonumber(mailBook().wait[item]) or 0
+  -- (MailWatch.lua: also what you bought in the auction house's own window)
+  local n = math.max(tonumber(mailBook().wait[item]) or 0, Q.MailWatch and Q.MailWatch.Bought(item) or 0)
   return n > 0 and n or nil
 end
 Q:On("MAIL_CLOSED", function() if Q.char then PG.WatchBought(); mailBook().wait = {} end end)

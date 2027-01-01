@@ -353,6 +353,15 @@ local function say(source, eye, who)
   local o = over[source]
   return (eye == nil or o and eye == o.eye and who == o.who) and A.TRIP or A.TRIP_WAITS
 end
+-- (a /way you typed wins: what goes on by itself meanwhile stays just under it, and leads when that one is reached)
+local UNDER = A.TRIP - 1
+local function typed(ea, source)
+  local W = Q.Way
+  if not (W and W.SOURCE) or source == W.SOURCE or trips[W.SOURCE] or type(rawget(ea, "TargetOf")) ~= "function" then return false end
+  local t = ea:TargetOf(W.SOURCE)
+  return type(t) == "table" and not t.done
+end
+local function rank(source, eye, r) local pr = say(source, eye, r.who); return r.under and pr == A.TRIP and UNDER or pr end
 -- does EyeKneed lead, and come before the trips of that source? (what goes on by itself then waits)
 function A.EyeFirst(source)
   local ea = A.EverArrow()
@@ -362,11 +371,11 @@ end
 -- -> ok, done, why
 function A.Trip(ea, t, auto, who)
   local eye = eyes(ea)
-  local r = { t = t, who = who }
+  local r = { t = t, who = who, under = auto and typed(ea, t.source) or nil }
   if not auto then over[t.source] = eye and { eye = eye, who = who } or nil end
   t.auto = auto and true or nil
   trips[t.source] = nil
-  local ok, done, why = giveTrip(ea, r, say(t.source, eye, who))
+  local ok, done, why = giveTrip(ea, r, rank(t.source, eye, r))
   if ok and done and r.held then trips[t.source] = r end
   return ok, done, why
 end
@@ -381,13 +390,13 @@ local function checkTrips(ea)
   for src, r in pairs(trips) do
     local now = ea:TargetOf(src)
     if now ~= r.held then trips[src] = nil
-    elseif eye and not now.done and now.priority ~= say(src, eye, r.who) then l = l or {}; l[#l + 1] = r end
+    elseif eye and not now.done and now.priority ~= rank(src, eye, r) then l = l or {}; l[#l + 1] = r end
   end
   if not l then return end
   -- (two of them: the one you asked for last stays the last)
   table.sort(l, function(a, b) return (tonumber(a.held.seq) or 0) < (tonumber(b.held.seq) or 0) end)
   -- (not a new wish of yours)
-  for _, r in ipairs(l) do r.t.auto = true; giveTrip(ea, r, say(r.t.source, eye, r.who)) end
+  for _, r in ipairs(l) do r.t.auto = true; giveTrip(ea, r, rank(r.t.source, eye, r)) end
 end
 local function handTo(ea, p, s, title, isCorpse)
   if not p then

@@ -2127,6 +2127,8 @@ local function bestAction(st, cands)
       end
     end
     if key and P.later[key] then score = score * 0.03 end
+    -- (what you just bought for a quest: out of the mailbox with it, before anything but what you put first yourself)
+    if a.type == "task" and a.task.now and not skip then score, a.tier = 1e7 * (1 + score / (score + 1)), 0.3 end
     -- the quest you focused in the tracker (and the earlier chain quests it needs) comes first, whatever
     -- else is near or worth more (user 2026-12-12: "Manually focusing a quest should truly put it first").
     -- Among its own steps the usual score decides; only a party leader's order (below) goes before it.

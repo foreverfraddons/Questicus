@@ -4,7 +4,7 @@
 -- auction house of your side. "Skip for now" on that step: on without it. Nothing is bought here.
 local Q = Questicus
 local L = Q.L
-local D, QS, P, CN, PG = Q.Data, Q.Quests, Q.Planner, Q.ClassNeeds, Q.ProfGuide
+local D, QS, P, PG = Q.Data, Q.Quests, Q.Planner, Q.ProfGuide
 local max = math.max
 local QN = {}
 Q.QuestNeeds = QN
@@ -38,7 +38,7 @@ function QN.Missing(id)
     if not (have and all) then return nil end
     if have < x[2] then
       local bank = max(0, all - have)
-      local mail = PG.InMail(x[1]) or 0
+      local mail = Q.MailWatch.In(x[1])
       out = out or {}
       out[#out + 1] = { item = x[1], need = x[2], have = have, bank = bank, mail = mail, left = max(0, x[2] - have - bank - mail) }
     end
@@ -47,7 +47,8 @@ function QN.Missing(id)
 end
 
 -- ------------------------------------------------------------------ where to get it
-local STAGES = { "mail", "bank", "vendor", "auction" }
+-- (the mailbox last: one trip, when all of it is bought)
+local STAGES = { "bank", "vendor", "auction", "mail" }
 local function key(id, stage) return "bring:" .. id .. ":" .. stage end
 -- you said "without it"
 local function off(id)
@@ -138,7 +139,10 @@ function QN.Next(id, st)
           if stage == "bank" then return L("Take out of your bank: %s", what) end
           return stage == "vendor" and L("Buy from %s: %s", name or "?", what) or L("Auction house: get %s", what)
         end
-        return { key = k, bring = id, sync = "complete:" .. id, text = say(true), short = say(), icon = "buy", quests = {}, items = l,
+        -- (just bought: the mailbox is the next step)
+        local fresh = false
+        for _, x in ipairs(stage == "mail" and l or {}) do fresh = fresh or Q.MailWatch.Fresh(x.item) end
+        return { key = k, bring = id, now = fresh or nil, sync = "complete:" .. id, text = say(true), short = say(), icon = "buy", quests = {}, items = l,
           tex = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(l[1].item) or nil,
           why = { L("%s can't be done without it, and your quest log doesn't count it.", title) },
           lines = { "  |cff" .. Q.T.HEX.dim .. L("For %s. Right-click the step: other ways to get it, or go on without it.", title) .. "|r" } }, p
@@ -186,6 +190,7 @@ end
 function QN.Mark() last = sign() end
 function QN.Changed() return last ~= nil and last ~= sign() end
 -- (bought, or taken out: the bags may say so before the route knew what was missing, the mailbox never says it there)
-for _, ev in ipairs({ "AUCTION_HOUSE_CLOSED", "MAIL_CLOSED", "BANKFRAME_CLOSED" }) do
-  Q:On(ev, function() Q.After(0.5, function() if D:Ready() and Q.char and QN.Changed() then P:Replan(0.3) end end) end)
-end
+local function again() if D:Ready() and Q.char and QN.Changed() then P:Replan(0.3) end end
+for _, ev in ipairs({ "AUCTION_HOUSE_CLOSED", "MAIL_CLOSED", "BANKFRAME_CLOSED" }) do Q:On(ev, function() Q.After(0.5, again) end) end
+-- (bought: on to the mailbox at once, with the auction house still open)
+Q:On("QC_AH_BOUGHT", again)

@@ -2,6 +2,8 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus 之前察觉不到你关闭了邮箱。现在金币记录和每日计划知道你何时离开邮箱，清空后“先看看邮箱”的提示也会消失。"
+t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "在拍卖行为任务买了东西？Questicus 能识别这次购买，在游戏自带窗口里买的也一样，接着带你去邮箱，然后继续路线。工作台和你的每日计划也会知道。"
 t["Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without."] = "任务“Fire Plume Forged”需要随身携带2个瑟银锭。路线会先带你从邮箱、银行或拍卖行取得，再前往熔岩湖；在安戈洛时指南也会提醒你。右键点击该步骤可查看其他方式，或跳过它直接继续。"
 t["The farming button \"Lead me round it\" is now called \"Start farming here\"."] = "刷怪按钮“带我绕一圈”现在叫“在这里开始刷”。"
 t["After an auction house scan, the random enchantments (\"of the Bear\") are read several times faster."] = "扫描拍卖行后，读取随机附魔（“of the Bear”）的速度快了好几倍。"

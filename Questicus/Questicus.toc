@@ -112,6 +112,7 @@ HubDesk.lua
 HubList.lua
 Attune.lua
 ClassNeeds.lua
+MailWatch.lua
 QuestNeeds.lua
 HubPages3.lua
 MyCraft.lua
