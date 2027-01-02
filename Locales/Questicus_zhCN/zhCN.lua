@@ -4388,4 +4388,5 @@ QuesticusLocales.zhCN = {
   ["Sizes for"] = "大小用于",
   ["Your group's dots"] = "队友圆点",
   ["Both maps"] = "两种地图",
+  ["For the quest %s"] = "用于任务 %s",
 }

@@ -4388,4 +4388,5 @@ QuesticusLocales.esES = {
   ["Sizes for"] = "Tamaños para",
   ["Your group's dots"] = "Puntos de tu grupo",
   ["Both maps"] = "Ambos mapas",
+  ["For the quest %s"] = "Para la misión %s",
 }

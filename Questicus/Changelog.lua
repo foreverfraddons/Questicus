@@ -7,6 +7,9 @@
 local Q = Questicus
 Q.Changelog = {
   { v = "next",
+    added = {
+      "At a vendor who sells something a quest in your log needs, the item lights up and a window beside his shows which quest it's for, the cost and a Buy button; you are asked before any gold is spent",
+    },
     fixed = {
       "Quests you can finish inside your own city without a fight, such as Rocks to Rests, no longer count as too high for you. If the things to collect lie next to you, the route starts with them.",
     },

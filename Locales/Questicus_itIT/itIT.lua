@@ -4388,4 +4388,5 @@ QuesticusLocales.itIT = {
   ["Sizes for"] = "Dimensioni per",
   ["Your group's dots"] = "Punti del gruppo",
   ["Both maps"] = "Entrambe",
+  ["For the quest %s"] = "Per la missione %s",
 }

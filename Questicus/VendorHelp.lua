@@ -2,6 +2,8 @@
 -- alt order does, by popping up a small window with a button to buy the exact amount you need and highlighting the item, show total cost and if
 -- the user has enough for the purchase"). After AltOrders' Vendor.lua / Post.lua, his own addon. It buys on your click only, and never more than
 -- the window says. The glow finds the item's button by the number the game gives it, so it works in EllesmereUI's vendor lists too.
+-- The same for what a quest in your log wants bought (user 2027-01-02: "when you have a quest route you to a vendor like this it should do the
+-- same thing we do for crafting"): V.Wants.
 local Q = Questicus
 local L = Q.L
 local T, D, PG, BT = Q.T, Q.Data, Q.ProfGuide, Q.BuyTrip
@@ -10,12 +12,12 @@ Q.VendorHelp = V
 local floor, ceil, max, min, sin = math.floor, math.ceil, math.max, math.min, math.sin
 local W = 250
 local at                                 -- a vendor is open: { npc }
-local offer                              -- what he has for you: { { item, e, need, n, parts = { { slot, lot, price, n } }, cost, stock } }
+local offer                              -- what he has for you: { { item, e = on the trip, q = for quests, need, n, parts = { { slot, lot, price, n } }, cost, stock } }
 -- its page may be turned to: just after the vendor opened, or our button bought something: { t, not = that one }. Never at another time:
 -- a page that turns under your mouse sells you the wrong thing
 local may
 local lock = 0                           -- the button changed to another item: not yet (a quick click was meant for the one before)
-local coming = {}                        -- [item] = { n, t }: bought, not in the bags yet
+local coming = {}                        -- [item] = { n, t, have = in the bags before, when it isn't on the trip }: bought, not in the bags yet
 local shut, glow, tip, watch, was, done, note
 local since, sentAt = 0, 0               -- when the vendor opened, when we last bought
 local function num(v) if v == nil or Q.Secret(v) then return nil end return tonumber(v) end
@@ -33,22 +35,87 @@ local function info(i)
     end
   end
 end
+-- What the quests in your log still want bought: [item] = { n = still to buy, need = in all (nil: nobody knows), id, more = other quests }.
+-- Only what the guide sends you to a vendor for, and what the bags hold is there already (a quest doesn't count what's in the bank).
+function V.Wants()
+  local P, QS, QN = Q.Planner, Q.Quests, Q.QuestNeeds
+  local out, all = {}, {}
+  if Q.CollectOnly and Q.CollectOnly() then return out end
+  local function add(id, item, n, need)
+    local q = out[item]
+    if not q then out[item] = { n = n, need = need, id = id, more = 0 }
+    else
+      if not (q.need and need) then q.n, q.need = max(q.n, n), nil end
+      q.more = q.more + 1
+    end
+  end
+  local ids = {}
+  for id, e in pairs(QS.log) do if not e.complete and not Q.char.skipped[id] then ids[#ids + 1] = id end end
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    local m = P.Meta(id)
+    local open, byLine
+    for li, l in ipairs(m and m.lines or {}) do
+      local item = l.vendor and l.key and l.key:sub(1, 1) == "i" and tonumber(l.key:sub(2))
+      if item then
+        if not open then open, byLine = P.OpenLines(id, m, true, true), (P.MatchObjectives(id, m)) end
+        local have = P.ItemCount(item)
+        -- (wanted by several: what you have is there only once, also when it's enough for one of them)
+        local num = not l.part and byLine[li] and tonumber(byLine[li].numRequired)
+        -- (handed over or used up, and the log still counts it: that's not wanted again)
+        if num then num = num - max(0, (tonumber(byLine[li].numFulfilled) or 0) - have) end
+        if num then local a = all[item] or { 0, 0 }; a[1], a[2] = a[1] + num, a[2] + 1; all[item] = a end
+        if not open[li] then -- (enough of it)
+        elseif l.part then
+          -- (one is put together with the others. Of more than one wanted, or not said for what: nobody knows how many it takes)
+          local one = l.forItem
+          for lj, lo in ipairs(m.lines) do
+            local o = one and lo.key == "i" .. l.forItem and byLine[lj]
+            if o and (tonumber(o.numRequired) or 1) > 1 then one = nil end
+          end
+          if one then add(id, item, 1, 1) elseif l.forItem then add(id, item, 1) end
+        else
+          local o = byLine[li]
+          local need = o and tonumber(o.numRequired)
+          if need then
+            local n = need - max(have, tonumber(o.numFulfilled) or 0)
+            if n > 0 then add(id, item, n, need) end
+          elseif have == 0 then add(id, item, 1) end
+        end
+      end
+    end
+    for _, x in ipairs(QN and QN.ToBuy(id) or {}) do add(id, x.item, x.left, x.need) end
+  end
+  for item, q in pairs(out) do
+    local a = all[item]
+    if q.need and a and a[2] > 1 then q.need = a[1]; q.n = max(q.n, a[1] - P.ItemCount(item)) end
+  end
+  return out
+end
 -- what this vendor has of what you still need, as it stands in his list
 function V.List()
   local out, by = {}, {}
   if not at then return out end
   local t = GetTime()
+  local wants = V.Wants()
   for i = 1, num(safe(GetMerchantNumItems)) or 0 do
     local id = num(safe(GetMerchantItemID, i))
     local e = id and BT.Find(id)
-    if e then
+    local q = id and wants[id]
+    if e or q then
       local price, lot, left, ext, can = info(i)
       if price and not ext and can then
         local o = by[id]
         if not o then
           local c = coming[id]
           if c and t - c.t > 10 then coming[id] = nil; c = nil end
-          o = { item = id, e = e, need = e.n - (c and c.n or 0), n = 0, parts = {}, cost = 0, slot = i }
+          local way = c and c.n or 0
+          -- (not on the trip: the bags say what came)
+          if c and c.have then
+            way = c.n - max(0, Q.Planner.ItemCount(id) - c.have)
+            if way <= 0 then coming[id], way = nil, 0 end
+          end
+          o = { item = id, e = e, q = q, need = (e and e.n or 0) + (q and q.n or 0) - way, n = 0, parts = {}, cost = 0, slot = i }
           by[id] = o
           out[#out + 1] = o
         end
@@ -70,7 +137,7 @@ function V.List()
   for _, o in ipairs(out) do
     if o.n > 0 then o.slot = o.parts[1].slot; l[#l + 1] = o
     -- (he had some and they're gone)
-    elseif o.need > 0 and o.stock then BT.SoldOut(o.item, at.npc) end
+    elseif o.e and o.need > 0 and o.stock then BT.SoldOut(o.item, at.npc) end
   end
   return l
 end
@@ -99,7 +166,7 @@ function V.Buy(item, most)
         local k = min(want, size)
         -- (known to be on its way before the game answers)
         local c = coming[item]
-        if c then c.n, c.t = c.n + k, GetTime() else coming[item] = { n = k, t = GetTime() } end
+        if c then c.n, c.t = c.n + k, GetTime() else coming[item] = { n = k, t = GetTime(), have = not o.e and Q.Planner.ItemCount(item) or nil } end
         sentAt = GetTime()
         BuyMerchantItem(p.slot, k)
         want, sent = want - k, sent + k
@@ -168,6 +235,15 @@ local function reach(f)
   return far
 end
 
+-- what it's for: the trip's reason, the quest
+local function purpose(o)
+  local a, b = o.e and BT.For(o.e)
+  if o.q then
+    b = L("For the quest %s", (Q.Quests:Info(o.q.id) or {}).title or (Q.Quests.log[o.q.id] or {}).title or "?")
+    if o.q.more > 0 then b = b .. " " .. L("and %d more", o.q.more) end
+  end
+  return a and b and a .. "\n" .. b or a or b
+end
 local click
 -- you said yes to that many for that much
 local function buy(item, most, cost)
@@ -196,7 +272,7 @@ click = function()
   if most < 1 then return end
   local note
   if most < o.need then note = L("You need %d.", o.need) elseif most > o.need and o.parts[1] then note = L("You need %d, sold %d at a time.", o.need, o.parts[#o.parts].lot) end
-  BT.Sure({ item = o.item, n = most, cost = cost, why = BT.For(o.e), note = note, paid = true, yes = function() buy(o.item, most, cost) end })
+  BT.Sure({ item = o.item, n = most, cost = cost, why = purpose(o), note = note, paid = true, yes = function() buy(o.item, most, cost) end })
 end
 local function paintGo(hover)
   local g, c = tip.go, T.c
@@ -261,11 +337,15 @@ local function name(item) return D:Name("i" .. item) end
 -- the reason, and what is special here, in a line or two
 local function reason(o, seen)
   local e, t = o.e, {}
-  local why = BT.For(e)
-  local got = min((e.need or e.n) - e.n, PG.Have(o.item))
+  local why = purpose(o)
+  local got, all = 0, 0
+  if e then got, all = min((e.need or e.n) - e.n, PG.Have(o.item)), e.need
+  elseif o.q.need then got, all = o.q.need - o.q.n, o.q.need end
+  -- (for both: two counts that don't add up to one)
+  if e and o.q then got = 0 end
   local recipe = BT.IsRecipe(o.item)
   if recipe then t[1] = name(o.item)
-  elseif got > 0 then t[1] = L("You have %d of %d.", got, e.need) .. (why and " " .. why or "")
+  elseif got > 0 then t[1] = L("You have %d of %d.", got, all) .. (why and " " .. why or "")
   else t[1] = why end
   if o.n < o.need then t[#t + 1] = L("You need %d, only %d in stock.", o.need, o.n)
   elseif o.n > o.need then t[#t + 1] = L("You need %d, sold %d at a time.", o.need, o.parts[#o.parts].lot)
@@ -398,6 +478,14 @@ function V.Refresh()
   if not at or not D:Ready() or not D.db then offer = nil; hide() return end
   offer = V.List()
   was = nil
+  if watch then watch:SetShown(BT.Active() or done ~= nil or #offer > 0) end
+  -- (asked, and meanwhile it isn't wanted any more - the quest given up: the question goes)
+  local ask = BT.Asked()
+  if ask and ask.paid and ask.item and (num(safe(GetMerchantNumItems)) or 0) > 0 then
+    local still
+    for _, x in ipairs(offer) do still = still or x.item == ask.item end
+    if not still then BT.NotSure() end
+  end
   local o = offer[1]
   local f = open()
   -- (the buyback page isn't the time for it; nor is a purchase you're just splitting, or while AltOrders is at it)
@@ -473,7 +561,6 @@ Q:On("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", function(k) if num(k) == VENDOR th
 Q:On("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", function(k) if num(k) == VENDOR then stop() end end)
 local function soon()
   if not at then return end
-  if watch then watch:SetShown(BT.Active() or done ~= nil) end
   Q.Throttle("vendorhelp", 0.15, function()
     if not at then return end
     V.Refresh()
@@ -485,6 +572,8 @@ Q:On("MERCHANT_UPDATE", soon)
 Q:On("MERCHANT_FILTER_ITEM_UPDATE", soon)
 Q:On("PLAYER_MONEY", soon)
 Q:On("QC_TRIP", soon)
+Q:On("QC_QUESTS_CHANGED", soon)
+Q:On("BAG_UPDATE_DELAYED", soon)
 Q:On("QC_GOT", function(item, n)
   local c = coming[item]
   if c then c.n = c.n - n; if c.n <= 0 then coming[item] = nil end end

@@ -4388,4 +4388,5 @@ QuesticusLocales.deDE = {
   ["Sizes for"] = "Größen für",
   ["Your group's dots"] = "Punkte deiner Gruppe",
   ["Both maps"] = "Beide Karten",
+  ["For the quest %s"] = "Für die Quest %s",
 }

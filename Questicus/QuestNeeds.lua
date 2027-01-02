@@ -152,6 +152,13 @@ function QN.Next(id, st)
   return nil
 end
 
+-- what of it a vendor is to sell you: { { item, need, left }, ... } (VendorHelp.lua)
+function QN.ToBuy(id)
+  local out = {}
+  for _, x in ipairs(not off(id) and QN.Missing(id) or {}) do if x.left > 0 and fromVendor(x.item, x.left) then out[#out + 1] = x end end
+  return out
+end
+
 -- ------------------------------------------------------------------ on the route
 local function tip(id, miss)
   return L("Bring these with you, %s needs them: %s.", (QS:Info(id) or {}).title or "?",

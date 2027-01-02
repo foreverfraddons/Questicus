@@ -4388,4 +4388,5 @@ QuesticusLocales.ruRU = {
   ["Sizes for"] = "Размеры для",
   ["Your group's dots"] = "Точки группы",
   ["Both maps"] = "Обе карты",
+  ["For the quest %s"] = "Для задания «%s»",
 }

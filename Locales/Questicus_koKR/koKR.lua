@@ -4388,4 +4388,5 @@ QuesticusLocales.koKR = {
   ["Sizes for"] = "크기 적용",
   ["Your group's dots"] = "파티원 점 크기",
   ["Both maps"] = "두 지도",
+  ["For the quest %s"] = "%s 퀘스트에 필요",
 }
