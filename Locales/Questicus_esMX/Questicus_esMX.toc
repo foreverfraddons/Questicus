@@ -1,4 +1,4 @@
-## Interface: 16001, 120007
+## Interface: 16001, 16002, 120007
 ## Title: Questicus - Español (México)
 ## Group: TheCollective
 ## Notes: Questicus en español (México)

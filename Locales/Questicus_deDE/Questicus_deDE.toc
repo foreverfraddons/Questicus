@@ -1,4 +1,4 @@
-## Interface: 16001, 120007
+## Interface: 16001, 16002, 120007
 ## Title: Questicus - Deutsch
 ## Group: TheCollective
 ## Notes: Questicus auf Deutsch
