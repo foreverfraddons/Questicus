@@ -35,6 +35,7 @@ Icons.lua
 Spots.lua
 Arrow.lua
 Pins.lua
+MiniMobs.lua
 Auto.lua
 Collect.lua
 Record.lua

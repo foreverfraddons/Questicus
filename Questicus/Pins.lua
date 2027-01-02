@@ -28,7 +28,8 @@ local function tipLines(s, room)
   end
   return tip
 end
-local function pool(parent, size)
+-- (mini: on the minimap - its icons have sizes of their own, Icons.lua)
+local function pool(parent, size, mini)
   local p = { used = 0, list = {}, parent = parent, size = size }
   function p:Get()
     self.used = self.used + 1
@@ -36,6 +37,7 @@ local function pool(parent, size)
     if not b then
       b = CreateFrame("Button", nil, self.parent)
       b:SetSize(self.size, self.size)
+      b.mini = mini or false
       b.step, b.more, b.stacked, b.quest, b.quests, b.tip, b.tipFn = false, false, false, false, false, false, false
       b.tex = b:CreateTexture(nil, "ARTWORK")
       b.tex:SetAllPoints()
@@ -105,7 +107,7 @@ end
 local function style(b, tex, size, r, g, bl, a, num, def)
   if type(tex) == "string" and tex:sub(1, 1) == "#" and Q.Icons then
     local kind = tex:sub(2)
-    size = size * Q.Icons.Set(b.tex, kind, def)
+    size = size * Q.Icons.Set(b.tex, kind, def, rawget(b, "mini"))
     -- (a real icon in its own colours; spots / plain shapes keep the colour they're given)
     if not Q.Icons.TINTED[kind] then r, g, bl = 1, 1, 1 end
   else
@@ -247,6 +249,14 @@ end
 local function pushUnder(pin)
   if pin.SetFrameLevel and (pin:GetFrameLevel() or 0) >= fixLvl then pcall(pin.SetFrameLevel, pin, fixLvl - 1) end
 end
+-- (not one that takes clicks: it lies over the whole map; not a locked one in a fight)
+local GROUP_OVER = 40
+local function groupOver(pin, want)
+  if not (pin.SetFrameLevel and pin.GetFrameLevel) or pin:GetFrameLevel() >= want then return end
+  if pin.IsMouseClickEnabled and pin:IsMouseClickEnabled() then return end
+  if pin.IsProtected and pin:IsProtected() and InCombatLockdown and InCombatLockdown() then return end
+  pcall(pin.SetFrameLevel, pin, want)
+end
 function PN:FixLevel()
   if not (PN.overlay and canvas) then return end
   local lvl = (canvas:GetFrameLevel() or 1) + 2500
@@ -277,6 +287,11 @@ function PN:FixLevel()
   -- a waypoint pin still at or above our layer (the game puts it high): down under it
   fixLvl = lvl
   eachWaypointPin(pushUnder)
+  -- your group (and your arrow) over every icon of ours. Questicus Maps has them higher still already
+  if WorldMapFrame and WorldMapFrame.EnumeratePinsByTemplate then
+    local ok, it = pcall(WorldMapFrame.EnumeratePinsByTemplate, WorldMapFrame, "GroupMembersPinTemplate")
+    if ok and it then for pin in it do groupOver(pin, lvl + GROUP_OVER) end end
+  end
 end
 
 -- the next draw happens whatever the signature says (a spot removed, a patrol recorded, a loading screen)
@@ -1321,6 +1336,11 @@ local function mmLine(x1, y1, x2, y2, col, w, alpha)
   l.bg:SetThickness(w + 2)
 end
 PN.ClipSegment = clipSegment
+-- pixels a yard
+function PN.MinimapScale()
+  local zoom = Minimap:GetZoom() or 0
+  return (Minimap:GetWidth() or 140) / ((IsIndoors and IsIndoors() and MINIMAP_SIZE.indoor or MINIMAP_SIZE.outdoor)[zoom] or 466)
+end
 
 -- minimap offset of a point (pixels from the centre) or nil when outside and not clamped
 local function minimapXY(here, pt, clamp)
@@ -1447,29 +1467,45 @@ local function pointsNear(npc, here)
   return c
 end
 Q:On("QC_QUESTS_CHANGED", function() wipe(nearPts) end)
+-- one mob's icon; false: no room there, or outside of the minimap
+local function mmMob(here, npc, title, mp, skull)
+  local x, y = minimapXY(here, mp)
+  local big = Q.Icons and Q.Icons.Scale(skull and "mob" or "mobOther", true) or 1
+  if not (x and mmFree(x, y, (skull and 6.5 or 5.5) * big)) then return false end
+  local b = mpool:Get()
+  if skull then
+    style(b, "#mob", 13, 1, 1, 1, 1)
+    b.tipFn = MMTIP.skull
+  else
+    style(b, "#mobOther", 11, 1, 1, 1, 0.9)
+    b.tipFn = MMTIP.mob
+  end
+  -- (under every other icon and the route's lines)
+  b:SetFrameLevel((Minimap:GetFrameLevel() or 1) + (skull and 3 or 2))
+  b.ta, b.tb = npc, title
+  b.spotK, b.spotP = "c" .. npc, mp
+  mmPut(b, x, y)
+  mmMobN = mmMobN + 1
+  return true
+end
 local function mmMobs(here, list, skull)
   for npc, title in pairs(list) do
     if skull or not Q.Marks.main[npc] then
       for _, mp in ipairs(pointsNear(npc, here)) do
         if mmMobN >= 50 then break end
-        if mp.i == here.i and not mp.dungeon and D.Dist(here, mp) < 260 then
-          local x, y = minimapXY(here, mp)
-          if x and mmFree(x, y, skull and 6.5 or 5.5) then
-            local b = mpool:Get()
-            if skull then
-              style(b, "#mob", 13, 1, 1, 1, 1)
-              b:SetFrameLevel(b:GetFrameLevel() + 2)
-              b.tipFn = MMTIP.skull
-            else
-              style(b, "#mobOther", 11, 1, 1, 1, 0.9)
-              b.tipFn = MMTIP.mob
-            end
-            b.ta, b.tb = npc, title
-            b.spotK, b.spotP = "c" .. npc, mp
-            mmPut(b, x, y)
-            mmMobN = mmMobN + 1
-          end
-        end
+        if mp.i == here.i and not mp.dungeon and D.Dist(here, mp) < 260 then mmMob(here, npc, title, mp, skull) end
+      end
+    end
+  end
+end
+-- every spot within reach: of the mobs of your step, of those of your other quests (MB.Near's lists)
+local function mmSpots(here, reach)
+  local MB = Q.MiniMobs
+  MB.Begin(here, reach)
+  for k = 1, 2 do
+    for npc, title in pairs(k == 1 and Q.Marks.main or Q.Marks.need) do
+      if k == 1 or not Q.Marks.main[npc] then
+        for _, mp in ipairs(pointsNear(npc, here)) do MB.Near(k, mp, npc, title) end
       end
     end
   end
@@ -1507,19 +1543,22 @@ end
 
 function PN:RefreshMinimap(force)
   if not Minimap then return end
-  if not mpool then mpool = pool(Minimap, 14) end
+  if not mpool then mpool = pool(Minimap, 14, true) end
   if not (Q.db.pins.minimap and Q.char.surveyDone and P.steps) or (Q.CollectOnly and Q.CollectOnly()) then
     if mpool.used > 0 or mlineN > 0 then mpool:Release(); mlineN = 0; mmHideLines() end
+    Q.MiniMobs.NoArea()
     mmLast.i = nil
     return
   end
   local here = D:PlayerPos()
-  if not here then mpool:Release(); mlineN = 0; mmHideLines(); return end
+  if not here then mpool:Release(); mlineN = 0; mmHideLines(); Q.MiniMobs.NoArea(); return end
   local route = PN.RouteSteps()
   local body = Q.Arrow and Q.Arrow.Corpse and Q.Arrow.Corpse()
   if not force and mmUnchanged(here, body or (route[1] and route[1].point)) then return end
   mpool:Release()
   mlineN = 0
+  local MB = Q.MiniMobs
+  local mode, patch = MB.Mode(), false
   local lines = Q.db.pins.mmRoute ~= false
   -- flying (flight path or flying mount): no route lines or trails, just the icons
   local flying = Q.OnTaxi() or (IsFlying and IsFlying()) or false
@@ -1549,9 +1588,21 @@ function PN:RefreshMinimap(force)
   wipe(mmKept)
   if Q.Marks and Q.Marks.need then
     mmMobN = 0
-    mmMobs(here, Q.Marks.main, true)
-    mmMobs(here, Q.Marks.need, false)
+    -- (Options > Map & minimap: all of them, the nearest few, a soft patch where they are, or nothing - MiniMobs.lua)
+    if mode == "all" then
+      mmMobs(here, Q.Marks.main, true)
+      mmMobs(here, Q.Marks.need, false)
+    elseif mode == "few" then
+      mmSpots(here, 260)
+      MB.Few(function(e, skull) return mmMob(here, e.npc, e.title, e.p, skull) end)
+    elseif mode == "area" then
+      local at = { i = here.i }
+      mmSpots(here, 260 + 90)
+      MB.Area(function(x, y) at.x, at.y = x, y; return minimapRaw(here, at) end, PN.MinimapScale())
+      patch = true
+    end
   end
+  if not patch then MB.NoArea() end
   local prev, prevX, prevY = here, 0, 0
   wipe(mmSteps)
   local patrolled = PN.mmPatrolled or {}
@@ -1586,7 +1637,10 @@ function PN:RefreshMinimap(force)
         if op then
           if op.i == here.i then
             local x, y = minimapXY(here, op)
-            if x and mmFree(x, y, k == 1 and 4 or 3) then
+            -- (a mob's spot: as the setting for the mobs says, not as a dot in its place. One that walks its round stays)
+            local npc = mode ~= "all" and op.key and not patrolled[op.key] and tonumber(op.key:match("^c(%d+)$"))
+            local mob = npc and Q.Marks and (Q.Marks.main and Q.Marks.main[npc] or Q.Marks.need and Q.Marks.need[npc])
+            if x and not mob and mmFree(x, y, (k == 1 and 4 or 3) * (Q.Icons and Q.Icons.Scale("spot", true) or 1)) then
               local b = mpool:Get()
               style(b, "#spot", k == 1 and 8 or 6, col[1], col[2], col[3], k == 1 and 0.9 or 0.6)
               b.tipFn, b.ta, b.tb, b.tc = MMTIP.obj, op.key, id, k
@@ -1628,14 +1682,16 @@ function PN:RefreshMinimap(force)
       on.more[#on.more + 1] = u
     elseif x then
       local ring = mpool:Get()
-      style(ring, DOT, k == 1 and 20 or 15, col[1], col[2], col[3], 0.9)
+      local icon, def = stepKind(s)
+      if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
+      -- (as big as its icon asks for)
+      local big = type(icon) == "string" and icon:sub(1, 1) == "#" and Q.Icons and Q.Icons.Scale(icon:sub(2), true) or 1
+      style(ring, DOT, (k == 1 and 20 or 15) * big, col[1], col[2], col[3], 0.9)
       if Q.Icons and not Q.Icons.Ring() then ring.tex:SetVertexColor(0, 0, 0, 0) end
       ring:EnableMouse(false)    -- (only a picture: clicks and pointing go to the icons around and under it)
       ring:SetFrameLevel(ring:GetFrameLevel() + (3 - k) * 3)      -- (close together: the earlier one on top)
       mmPut(ring, x, y)
       local b = mpool:Get()
-      local icon, def = stepKind(s)
-      if Q.Guide.EscortOf(s) then icon, def = Q.Guide.ESCORT_ICON, nil end
       style(b, icon, k == 1 and 14 or 11, 1, 1, 1, 1, nil, def)
       b:SetFrameLevel(ring:GetFrameLevel() + 2)
       b.tipFn, b.ta, b.tb, b.tc, b.td = MMTIP.step, s, k, e.index, pt.key
@@ -1650,12 +1706,21 @@ function PN:RefreshMinimap(force)
   mmHideLines()
 end
 
+-- your group's dots, over all of it (only while Questicus draws on the minimap)
+function PN:RefreshGroup()
+  local MB = Q.MiniMobs
+  if not (Minimap and Q.db.pins.minimap and Q.char.surveyDone and P.steps and IsInGroup and IsInGroup()) or (Q.CollectOnly and Q.CollectOnly()) then MB.NoGroup() return end
+  local here = D:PlayerPos()
+  MB.Group(here, function(pt) return minimapXY(here, pt) end)
+end
+
 local function startMinimap()
   if mframe then return end
   mframe = CreateFrame("Frame")
-  local acc = 0
+  local acc, grp = 0, 0
   mframe:SetScript("OnUpdate", function(_, el)
-    acc = acc + el
+    acc, grp = acc + el, grp + el
+    if grp >= (IsInRaid and IsInRaid() and 0.1 or 0.03) then grp = 0; PN:RefreshGroup() end
     -- 4 times a second (once a second in flight); RefreshMinimap itself skips when nothing moved
     if acc < (Q.OnTaxi() and 1 or 0.25) then return end
     acc = 0

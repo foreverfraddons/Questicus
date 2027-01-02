@@ -76,6 +76,7 @@ local function cfg()
   local c = Q.db.icons
   c.pick = c.pick or {}
   c.size = c.size or {}
+  c.mini = c.mini or {}          -- (sizes on the minimap, where they aren't the map's)
   return c
 end
 IC.Cfg = cfg
@@ -100,11 +101,20 @@ function IC.SetPick(kind, v)
   cfg().pick[kind] = v
   IC.Changed()
 end
-function IC.Scale(kind)
-  return cfg().size[kind] or 1
+function IC.Scale(kind, mini)
+  local c = cfg()
+  return mini and c.mini[kind] or c.size[kind] or 1
 end
-function IC.SetScale(kind, v)
-  cfg().size[kind] = (v ~= 1) and v or nil
+-- where: "map", "mini", else both
+function IC.SetScale(kind, v, where)
+  local c = cfg()
+  if where == "mini" then c.mini[kind] = v
+  elseif where == "map" then
+    c.mini[kind] = IC.Scale(kind, true)        -- (the minimap keeps what it has)
+    c.size[kind] = (v ~= 1) and v or nil
+  else
+    c.size[kind], c.mini[kind] = (v ~= 1) and v or nil, nil
+  end
   IC.Changed()
 end
 function IC.Custom()
@@ -143,19 +153,19 @@ end
 
 -- dress texture `tex` as kind `kind`; `default` = the Questicus picture (when the kind's picture is
 -- "the Questicus one", or isn't there). Returns the size factor for the kind.
-function IC.Set(tex, kind, default)
+function IC.Set(tex, kind, default, mini)
   local p = resolve(kind, IC.Pick(kind)) or default or resolve(kind, 1)
   if p and p:sub(1, 1) == "@" then
     local atlas, fallback = p:match("^@([^|]+)|?(.*)$")
     if atlas and hasAtlas(atlas) and tex.SetAtlas then
       tex:SetAtlas(atlas)
-      return IC.Scale(kind)
+      return IC.Scale(kind, mini)
     end
     p = (fallback ~= "" and fallback) or default
   end
   tex:SetTexture(p)
   tex:SetTexCoord(0, 1, 0, 1)
-  return IC.Scale(kind)
+  return IC.Scale(kind, mini)
 end
 
 -- the picture to show for a variation in the options (path, atlas)

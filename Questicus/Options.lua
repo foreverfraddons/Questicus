@@ -655,6 +655,7 @@ local function build()
     function(v) Q.prefs.partySync = v; if not v and Q.Party and Q.Planner.sync then Q.Party.Stop() end end,
     "Joining a group whose leader uses Questicus asks whether you want to follow the leader's route: the leader's quests in the leader's order, whatever your level or settings. /qc sync follows or stops.")
 
+  local iconsFor          -- (opens the Icons page with the sizes of the map, the minimap or both)
   -- 4. Map
   p = page("Map & minimap", "What Questicus draws on the world map and the minimap.")
   group(p, "World map")
@@ -677,6 +678,15 @@ local function build()
   check(p, "Show the route on the minimap", function() return db.pins.minimap end, function(v) db.pins.minimap = v end)
   check(p, "Route lines on the minimap", function() return db.pins.mmRoute ~= false end,
     function(v) db.pins.mmRoute = v end, "Your next steps as lines on the minimap, and the paths of mobs that walk around.")
+  local MB = Q.MiniMobs
+  choice(p, "Mobs on the minimap", { { "all", "All", "Every spot where a mob of your quests can be." },
+    { "few", "Nearest few", "The five spots closest to you. They change as you walk." },
+    { "area", "Area", "A soft red patch where the mobs are, stronger where more of them can be." },
+    { "none", "None", "No mobs. The arrow and your route still lead you." } }, MB.Mode, MB.SetMode, 68, 148)
+  choice(p, "Strength of the area", { { "light", "Light" }, { "medium", "Medium" } }, MB.Strength, MB.SetStrength, 68, 148)
+  slider(p, "Your group's dots", 0.6, 2, 0.1, MB.GroupSize, MB.SetGroupSize)
+  note(p, "The world map keeps every spot. Your group is always drawn over Questicus' icons.")
+  buttons(p, { { "Icon sizes on the minimap", 200, function() iconsFor("mini") end, "A size for each kind of icon, for the minimap only." } })
   buttons(p, { { "Questicus Maps settings", 180, function() frame:Hide(); Q.MapSettings() end, "The stitched world map's own settings (also /qc map)." } })
 
   -- Icons: themes for every map / minimap icon, and each kind on its own (Icons.lua)
@@ -695,6 +705,10 @@ local function build()
     IC.Cfg().ring = v; IC.Changed()
   end, "The route's colour behind each step's icon on the map and minimap (the step you're on, then the next ones).")
   group(p, "Each kind of icon")
+  local sizeFor = "both"
+  choice(p, "Sizes for", { { "both", "Both maps" }, { "map", "World map" }, { "mini", "Minimap" } }, function() return sizeFor end,
+    function(v) sizeFor = v; refreshIcons() end, 96)
+  iconsFor = function(v) sizeFor = v; frame.ShowPage("Icons"); for _, r in ipairs(refresh) do r() end end
   for _, kind in ipairs(IC.KINDS) do
     local key = kind[1]
     idx(p, kind[2], kind[3])
@@ -739,7 +753,7 @@ local function build()
       b:SetScript("OnLeave", function() GameTooltip:Hide() end)
       btns[v] = b
     end
-    local sl = T.Slider(row, 0.6, 1.6, 0.1, function() return IC.Scale(key) end, function(val) IC.SetScale(key, val) end, nil, 90)
+    local sl = T.Slider(row, 0.4, 2, 0.1, function() return IC.Scale(key, sizeFor == "mini") end, function(val) IC.SetScale(key, val, sizeFor) end, nil, 90)
     sl:SetPoint("LEFT", 286, 0)
     iconRows[#iconRows + 1] = function()
       local pick = IC.Pick(key)

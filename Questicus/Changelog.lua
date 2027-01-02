@@ -13,10 +13,13 @@ Q.Changelog = {
       "Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it.",
     },
     added = {
+      "Every kind of icon can have its own size on the minimap, apart from the world map, from 40% to 200% (Options > Icons, \"Sizes for\").",
+      "Your group's dots now show on top of every Questicus icon on the minimap.",
       "Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too.",
       "Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without.",
     },
     changed = {
+      "Fewer mob icons on the minimap: only the five closest spots now, instead of every one. Options > Map & minimap lets you choose All, Nearest few, Area (a soft red patch) or None. The world map keeps every spot.",
       "The farming button \"Lead me round it\" is now called \"Start farming here\".",
     },
   },
