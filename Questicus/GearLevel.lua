@@ -44,17 +44,19 @@ local function readStats(t)
   return out
 end
 local bySlot, byId, readFor
-local function load()
+-- breathe: called now and then, to go on in the next frame; kept only when it's whole
+local function load(breathe)
   local p = Q.player
   local key = tostring(p.classID) .. ":" .. side()
   if readFor == key then return end
-  readFor, bySlot, byId = key, {}, {}
+  local bySlot_, byId_, class = {}, {}, p.classID
   local me = side()
   for _, line in ipairs(GL.LOW or {}) do
     for rec in line:gmatch("[^|]+") do
+      if breathe then breathe() end
       local id, s, inv, cls, sub, il, mask, sd, need, st, suf, q, src =
         rec:match("^(%d+),(%w),(%d+)%.(%d+)%.(%d+),(%d+),(%d*),(%a*),(%w*),([^,]*),([%d:]*),(%d),(.*)$")
-      if id and (sd == "" or sd == me) and (mask == "" or Q.HasBit(tonumber(mask), p.classID)) then
+      if id and (sd == "" or sd == me) and (mask == "" or Q.HasBit(tonumber(mask), class)) then
         id = tonumber(id)
         local set, pts = suf:match("^(%d+):(%d+)$")
         local e = { id = id, slot = SLOT[s], il = tonumber(il), q = tonumber(q), need = {}, raw = st, set = tonumber(set), p = tonumber(pts), srcText = src,
@@ -68,14 +70,16 @@ local function load()
         end
         -- (what your class can never put on: not even kept)
         if e.it.loc and G:CanUse(e.it, 60, true, true) then
-          byId[id] = e
-          bySlot[e.slot] = bySlot[e.slot] or {}
-          table.insert(bySlot[e.slot], e)
+          byId_[id] = e
+          bySlot_[e.slot] = bySlot_[e.slot] or {}
+          table.insert(bySlot_[e.slot], e)
         end
       end
     end
   end
+  readFor, bySlot, byId = key, bySlot_, byId_
 end
+function GV.Warm(breathe) if GV.On() and Q.player and Q.player.classID then load(breathe) end end
 -- an item of the level lists, in the shape GearGuide's own have: { side, src = { { kind, a, b, id, own }, ... } }; nil: none of them
 function GV.Item(id)
   if not (Q.player and Q.player.classID) then return nil end

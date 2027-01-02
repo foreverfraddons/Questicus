@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
 t["At a vendor who sells something a quest in your log needs, the item lights up and a window beside his shows which quest it's for, the cost and a Buy button; you are asked before any gold is spent"] = "商人出售你任務日誌中任務所需的物品時，該物品會醒目顯示，旁邊的視窗顯示所屬任務、花費和購買按鈕；花費金幣前會先詢問你"
+t["\"Script ran too long\" errors on slower moments, such as right after logging in: the route and the dungeon lists are worked out in smaller pieces"] = "在剛登入等較慢的時刻出現的\"script ran too long\"錯誤：路線和地城清單現在分成更小的部分計算"
 t["Minimap: the dot of a group member on a mount keeps up with them, instead of falling behind and hopping after"] = "小地圖：騎乘坐騎的隊友圓點現在能跟上，不再落後後跳躍追趕"
 t["Quests you can finish inside your own city without a fight, such as Rocks to Rests, no longer count as too high for you. If the things to collect lie next to you, the route starts with them."] = "像Rocks to Rests這樣不用戰鬥、在自己陣營的城市裡就能完成的任務，不再算作等級過高。如果要收集的東西就在你旁邊，路線會從那裡開始。"
 t["Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now."] = "Skyborne：只為你們準備的職業任務之前缺失了，例如熊之靈魂、獵人的第一隻寵物，以及Zephras Isle上薩滿的火焰的召喚。現在都有了。"

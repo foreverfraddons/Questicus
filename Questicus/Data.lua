@@ -374,10 +374,19 @@ function D.Open(p)
   return p ~= nil and p.i ~= nil and not p.dungeon and (p.i == 0 or p.i == 1 or p.i == 2991)
 end
 local sellers, sellersOf, sellersHas
-function D:VendorTable()
+-- breathe: called now and then, to go on in the next frame (D:Warm). Nothing half done is ever kept: the game stops a script that runs too long
+-- (bug 2027-01-02, his PTR: "script ran too long"), and a list cut off there would stay short until the next login
+local function pace(breathe, every)
+  local n = 0
+  return function() n = n + 1; if n >= every then n = 0; if breathe then breathe() end end end
+end
+function D:VendorTable(breathe)
   if sellers and sellersOf == DB then return sellers end
+  local DB = DB
+  local step = pace(breathe, 200)
   local out, own, has = {}, {}, {}
   for item, l in pairs(DB.vend or {}) do
+    step()
     out[item] = l
     for _, n in ipairs(l) do
       if D.SUMMONED[n] then
@@ -399,14 +408,20 @@ function D:VendorTable()
     end
     if not has[item][npc] then has[item][npc] = true; l[#l + 1] = npc; return true end
   end
-  sellersHas = add
   local function mine(c, k) local t = type(c) == "table" and c[k]; return type(t) == "table" and t or {} end
-  for _, t in ipairs({ DB.vp or {}, DB.vlim or {}, DB.vendx or {}, mine(QuesticusCollect, "vend"), mine(rawget(_G, "CommandCenterCollect"), "vend") }) do
-    for npc, l in pairs(t) do if type(l) == "table" then for item in pairs(l) do add(item, npc) end end end
+  for _, t in ipairs({ DB.vp or {}, DB.vlim or {}, DB.vendx or {} }) do
+    for npc, l in pairs(t) do if type(l) == "table" then for item in pairs(l) do add(item, npc); step() end end end
   end
-  for npc, l in pairs(mine(QuesticusCollect, "vendx")) do if type(l) == "table" and type(l.i) == "table" then for item in pairs(l.i) do add(item, npc) end end end
   -- (always in the same order: the tables come in any, and the route would change from one login to the next)
-  for item in pairs(own) do table.sort(out[item]) end
+  for item in pairs(own) do table.sort(out[item]); step() end
+  -- (what was seen in the game, in one go: it may grow from one frame to the next)
+  local late = {}
+  for _, t in ipairs({ mine(QuesticusCollect, "vend"), mine(rawget(_G, "CommandCenterCollect"), "vend") }) do
+    for npc, l in pairs(t) do if type(l) == "table" then for item in pairs(l) do add(item, npc); late[item] = true end end end
+  end
+  for npc, l in pairs(mine(QuesticusCollect, "vendx")) do if type(l) == "table" and type(l.i) == "table" then for item in pairs(l.i) do add(item, npc); late[item] = true end end end
+  for item in pairs(late) do if own[item] then table.sort(out[item]) end end
+  sellersHas = add
   sellers, sellersOf = out, DB
   return out
 end
@@ -922,33 +937,45 @@ end
 -- npc ids by (lower-case) name, for quest texts like "WANTED: Old Rot-Chum" or "X's Head"
 local byName
 local byNameOf
+local function npcNames(breathe)
+  -- (built once the database is loaded: asked earlier, an empty index stayed empty for the session)
+  if byName and byNameOf == DB.npc then return byName end
+  local all = DB.npc
+  if not (all and next(all)) then return nil end
+  local step, out = pace(breathe, 500), {}
+  for id, n in pairs(all) do
+    local k = n[1] and n[1]:lower()
+    if k then local l = out[k]; if l then l[#l + 1] = id else out[k] = { id } end end
+    step()
+  end
+  byName, byNameOf = out, all
+  return out
+end
 function D:NPCByName(name)
   if not name or name == "" then return end
-  -- (built once the database is loaded: asked earlier, an empty index stayed empty for the session)
-  if not byName or byNameOf ~= DB.npc then
-    if not (DB.npc and next(DB.npc)) then return end
-    byName, byNameOf = {}, DB.npc
-    for id, n in pairs(DB.npc) do
-      local k = n[1] and n[1]:lower()
-      if k then byName[k] = byName[k] or {}; table.insert(byName[k], id) end
-    end
-  end
-  return byName[name:lower()]
+  local l = npcNames()
+  return l and l[name:lower()]
 end
 
 -- an item by its English name (built once, the first time a quest item has no source at all)
 local itemByName, itemByNameOf
+local function itemNames(breathe)
+  if itemByName and itemByNameOf == DB.item then return itemByName end
+  local all = DB.item
+  if not (all and next(all)) then return nil end
+  local step, out = pace(breathe, 500), {}
+  for id, it in pairs(all) do
+    local k = it[1] and it[1]:lower()
+    if k and (not out[k] or id < out[k]) then out[k] = id end
+    step()
+  end
+  itemByName, itemByNameOf = out, all
+  return out
+end
 function D:ItemByName(name)
   if not name or name == "" then return end
-  if not itemByName or itemByNameOf ~= DB.item then
-    if not (DB.item and next(DB.item)) then return end
-    itemByName, itemByNameOf = {}, DB.item
-    for id, it in pairs(DB.item) do
-      local k = it[1] and it[1]:lower()
-      if k and (not itemByName[k] or id < itemByName[k]) then itemByName[k] = id end
-    end
-  end
-  return itemByName[name:lower()]
+  local l = itemNames()
+  return l and l[name:lower()]
 end
 
 -- forget cached points for a quest after new recordings
@@ -1014,10 +1041,11 @@ D.FAR = 20000
 -- hostile elite mobs (elite, rare elite, boss) by map grid, for "solo only" routing
 local eliteGrid
 local CELL = 100
-local function eliteIndex()
+local function eliteIndex(breathe)
   if eliteGrid then return eliteGrid end
-  eliteGrid = {}
+  local step, eliteGrid_ = pace(breathe, 100), {}
   for nid, n in pairs(DB.npc or {}) do
+    step()
     local rank = n[5] or 0
     -- elite / boss (rare elites wander alone and rarely spawn: not a camp); friendly guards have a faction
     if (rank == 1 or rank == 3) and not D:Faction(nid) then
@@ -1025,14 +1053,20 @@ local function eliteIndex()
       for _, p in ipairs(D:Points("c" .. nid)) do
         if not p.dungeon then
           local k = p.i .. ":" .. math.floor(p.x / CELL) .. ":" .. math.floor(p.y / CELL)
-          local t = eliteGrid[k]
-          if not t then t = {}; eliteGrid[k] = t end
+          local t = eliteGrid_[k]
+          if not t then t = {}; eliteGrid_[k] = t end
           t[#t + 1] = { x = p.x, y = p.y, lvl = lvl, nid = nid }
         end
       end
     end
   end
+  eliteGrid = eliteGrid_
   return eliteGrid
+end
+-- the big lists everything else looks things up in, a little at a time (breathe) - each of them in one go is a hitch, or stopped by the game
+function D:Warm(breathe)
+  if not (D:Ready() and DB) then return end
+  D:VendorTable(breathe); npcNames(breathe); itemNames(breathe); eliteIndex(breathe)
 end
 -- the first hostile elite of at least minLevel within r yards of pt: npc id, level
 function D:EliteNear(pt, r, minLevel)
@@ -1076,6 +1110,9 @@ function D.Nearest(from, pts)
   return best, bd or D.FAR
 end
 
+-- (long loops ask it now and then. Set by the planner for the part of its work that may go on in the next frame, nil else)
+local function pause() if D.pause then D.pause() end end
+D.Pause = pause
 -- densest group of points (objective area): returns centre point, radius, members
 -- `anchor` (the quest giver) keeps the area local: a dense spot far away scores less than a
 -- decent one nearby, so a wolf pelt quest uses the wolves next to the quest giver.
@@ -1086,6 +1123,7 @@ function D.Cluster(pts, radius, anchor)
   local bestN, bestP
   local step = math.max(1, math.floor(#pts / 60))
   for a = 1, #pts, step do
+    pause()
     local n = 0
     for b = 1, #pts do if D.Dist(pts[a], pts[b]) <= radius then n = n + 1 end end
     if anchor then n = n / (1 + D.Dist(pts[a], anchor) / 400) end
@@ -1302,10 +1340,7 @@ local function fromNode(c, s)
   local d = c.dist[s]
   if d then return d, c.prev[s] end
   d = {}
-  c.dist[s] = d
   local pv = {}
-  c.prev = c.prev or {}
-  c.prev[s] = pv
   local n = #c
   local done = {}
   d[s] = 0
@@ -1315,6 +1350,7 @@ local function fromNode(c, s)
       if not done[k] and d[k] and (not ud or d[k] < ud) then u, ud = k, d[k] end
     end
     if not u then break end
+    pause()
     done[u] = true
     local qu = c[u]
     for k = 1, n do
@@ -1327,6 +1363,9 @@ local function fromNode(c, s)
       end
     end
   end
+  -- (only when it's whole)
+  c.prev = c.prev or {}
+  c.dist[s], c.prev[s] = d, pv
   return d, pv
 end
 local walkMemo2, walkN = {}, 0

@@ -3,6 +3,7 @@ QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
 t["At a vendor who sells something a quest in your log needs, the item lights up and a window beside his shows which quest it's for, the cost and a Buy button; you are asked before any gold is spent"] = "퀘스트 목록의 퀘스트에 필요한 물건을 파는 상인에게 가면 아이템이 빛나고, 옆 창에 퀘스트와 가격, 구매 버튼이 표시됩니다. 골드를 쓰기 전에 확인을 받습니다"
+t["\"Script ran too long\" errors on slower moments, such as right after logging in: the route and the dungeon lists are worked out in smaller pieces"] = "접속 직후처럼 느린 순간에 나던 \"script ran too long\" 오류: 경로와 던전 목록을 더 작게 나누어 계산합니다"
 t["Minimap: the dot of a group member on a mount keeps up with them, instead of falling behind and hopping after"] = "미니맵: 탈것을 탄 파티원의 점이 뒤처졌다가 뛰듯 따라가지 않고 제때 따라갑니다"
 t["Quests you can finish inside your own city without a fight, such as Rocks to Rests, no longer count as too high for you. If the things to collect lie next to you, the route starts with them."] = "Rocks to Rests처럼 자기 진영의 도시 안에서 전투 없이 끝낼 수 있는 퀘스트는 더 이상 레벨이 너무 높은 것으로 치지 않습니다. 모을 물건이 바로 옆에 있으면 경로가 그것부터 시작합니다."
 t["Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now."] = "Skyborne: 여러분만을 위한 직업 퀘스트가 빠져 있었습니다. 곰 정령, 사냥꾼의 첫 소환수, Zephras Isle 주술사의 불의 부름 등이 이제 모두 나옵니다."

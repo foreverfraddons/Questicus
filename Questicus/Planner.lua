@@ -389,6 +389,7 @@ function P.DropOutliers(pts)
   local function find(a) while root[a] ~= a do root[a] = root[root[a]]; a = root[a] end return a end
   local L2 = P.OUTLIER_LINK * P.OUTLIER_LINK
   for a = 1, n - 1 do
+    D.Pause()
     local p = pts[a]
     local pi, px, py = p.i, p.x, p.y
     for b = a + 1, n do
@@ -577,7 +578,9 @@ end
 
 -- ------------------------------------------------------------------ per-quest planning data
 local meta = {}   -- [questID] = { givers, enders, obj = {centre, radius, pts}, time, kills, text }
-function P:Reset() wipe(meta) end
+local era = 0                    -- goes up when what was worked out about the quests counts no more
+local function forgetAll() wipe(meta); era = era + 1 end
+function P:Reset() forgetAll() end
 -- how long objectives really take you (learned while you play, Learn.lua): 1 = as estimated
 local K = 1
 local function effort(m)
@@ -588,7 +591,7 @@ function P.Effort(m)
   if not (m and m.effort) then return nil end
   return memo("effort", m.id or m, effort, m)
 end
-function P.ForgetMeta(id) meta[id] = nil end
+function P.ForgetMeta(id) meta[id] = nil; era = era + 1 end
 
 local function points(keys)
   local out = {}
@@ -614,7 +617,8 @@ end
 local RANK_TOUGH = { [0] = 0, [4] = 1, [1] = 2, [2] = 3, [3] = 4 }
 local function srcMaps(key)
   local maps, dungeon = {}, false
-  for _, p in ipairs(D:Points(key) or {}) do
+  for k, p in ipairs(D:Points(key) or {}) do
+    if k % 50 == 0 then D.Pause() end
     if p.dungeon then dungeon = true
     else
       local mp, mx, my = D:MapPos(p)
@@ -683,13 +687,11 @@ local function keptPoints(key, cut)
   return out
 end
 
-local function questMeta(id)
-  local m = meta[id]
-  if m ~= nil then return m or nil end
-  meta[id] = false
+local questMeta
+local function makeMeta(id)
   local info = QS:Info(id)
   if not info then return end
-  m = { info = info, id = id }
+  local m = { info = info, id = id }
   m.givers = points(info.givers)
   m.enders = points(info.enders)
   if #m.givers == 0 and not info.startItem then return end
@@ -999,13 +1001,15 @@ local function questMeta(id)
   end
   if gmap and wide then
     local onMap = {}
-    for _, p in ipairs(objPts) do
+    for k, p in ipairs(objPts) do
+      if k % 50 == 0 then D.Pause() end
       if p.li and p.li > 0 then
         if D:MapPos(p) == gmap then onMap[p.li] = true end
       end
     end
     local keep = {}
-    for _, p in ipairs(objPts) do
+    for k, p in ipairs(objPts) do
+      if k % 50 == 0 then D.Pause() end
       if not (p.li and p.li > 0 and onMap[p.li]) or D:MapPos(p) == gmap then keep[#keep + 1] = p end
     end
     objPts = keep
@@ -1146,6 +1150,7 @@ local function questMeta(id)
     -- elites right next to them
     local pts, hits, first = m.obj.pts, 0, nil
     for _, p in ipairs(pts) do
+      D.Pause()
       local nid, elv = D:EliteNear(p, 40, minLv)
       if nid then hits = hits + 1; first = first or { nid = nid, lvl = elv } end
     end
@@ -1154,7 +1159,22 @@ local function questMeta(id)
       m.eliteNear = first
     end
   end
-  meta[id] = m
+  return m
+end
+-- Kept when it's done. It can take more than one frame (D.Pause), and a route that is dropped halfway never comes back to it: somebody else who asks
+-- meanwhile, or the next route, works it out himself. (Asked for the quest it is just working on: nil, or it would never end)
+local making, makingAt = {}, {}
+function questMeta(id)
+  local m = meta[id]
+  if m ~= nil then return m or nil end
+  local me, t = coroutine.running() or "main", GetTime()
+  if making[id] == me and (me == P.co or makingAt[id] == t) then return nil end
+  making[id], makingAt[id] = me, t
+  local from = era
+  m = makeMeta(id)
+  if making[id] == me then making[id], makingAt[id] = nil, nil end
+  -- (the settings or your level changed meanwhile: for this one answer, not kept)
+  if era == from then meta[id] = m or false end
   return m
 end
 P.Meta = questMeta
@@ -1577,8 +1597,10 @@ local function candidates(st, own)
   -- the part that doesn't depend on the simulated state: once per level window per build
   local static = memo("cands", lo * 1000 + hi, function()
     local out = {}
+    -- (one quest with a thousand spots is long enough by itself: pauses inside it too. Only here - a pause inside a pcall is an error)
+    D.pause = maybeYield
     for n, id in ipairs(QS.pool) do
-      if n % 100 == 0 then maybeYield() end
+      maybeYield()
       local info = QS:Info(id)
       -- holiday / world event quests only in event mode (or when the event is on and "Events that are
       -- on now in my normal route" is ticked)
@@ -1588,10 +1610,12 @@ local function candidates(st, own)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) and not P.Nowhere(m) then out[#out + 1] = id end
       end
     end
+    D.pause = nil
     return out
   end)
   local seen = {}
   for _, id in ipairs(static or {}) do
+    maybeYield()
     if not st.log[id] and QS:Available(id, st) then list[#list + 1] = id; seen[id] = true end
   end
   -- quests you added to the route yourself (tracker), whatever their level / zone / settings
@@ -2994,15 +3018,16 @@ function P.QuestDungeon(id)
   return a
 end
 -- dungeon area -> quests of it this character can do (built once per quest pool)
-function P.DungeonIndex()
+function P.DungeonIndex(breathe)
   if P.dIdx and P.dIdxPool == QS.pool then return P.dIdx end
   if Q.Dungeons and Q.Dungeons.Extras then Q.Dungeons.Extras() end
-  local idx = {}
-  for _, id in ipairs(QS.pool or {}) do
+  local idx, pool = {}, QS.pool
+  for _, id in ipairs(pool or {}) do
+    if breathe then breathe() end
     local a = P.QuestDungeon(id)
     if a then idx[a] = idx[a] or {}; table.insert(idx[a], id) end
   end
-  P.dIdx, P.dIdxPool = idx, QS.pool
+  P.dIdx, P.dIdxPool = idx, pool
   return idx
 end
 -- things to fetch before a dungeon run, for one of its quests. Each stage is done when you carry
@@ -3185,7 +3210,7 @@ function P:DungeonMode(area, wing)
   -- (a farm goes on after the dungeon: that is what you run it for)
   if area then Q.char.emode = nil; Q.char.xmode = nil; Q.char.gmode = nil; Q.Arrow.PickedMode() end
   if area and Q.RunGuide then Q.RunGuide.Chosen(area) end
-  wipe(meta)
+  forgetAll()
   P:Reset()
   if QS.pool then QS:BuildPool() end
   P:BuildAsync()
@@ -3193,7 +3218,7 @@ function P:DungeonMode(area, wing)
 end
 -- event mode (Events.lua) changed: rebuild everything the same way
 function P:ModeChanged()
-  wipe(meta)
+  forgetAll()
   P:Reset()
   if QS.pool then QS:BuildPool() end
   P:BuildAsync()
@@ -3406,7 +3431,7 @@ function P:Build()
       Q.char.dmode = nil
       Q.char.dwing = nil
       P.dset = nil
-      wipe(meta)
+      forgetAll()
     end
   end
   -- farming a reputation with its quests: only those
@@ -3418,7 +3443,7 @@ function P:Build()
       Q:Print(L("event mode: every quest of %s you can do is done - back to the normal route", Q.Events.Name(Q.char.emode)))
       Q.char.emode = nil
       P.dset = nil
-      wipe(meta)
+      forgetAll()
     end
   end
   -- secrets mode (Secrets.lua): the secret quests you can still do (and the chains to them), at any level you
@@ -3434,12 +3459,13 @@ function P:Build()
         or L["secrets mode: nothing more the route can lead you to right now - the rest of the steps are in the Secrets window (hover the secret) - back to the normal route"])
       Q.char.xmode = nil
       P.dset = nil
-      wipe(meta)
+      forgetAll()
       Q:Send("QC_XMODE_CHANGED", nil)
       -- (the quest pool was built with secrets mode's filters: build it again)
       Q.After(0, function() if P.ModeChanged then P:ModeChanged() end end)
     end
   end
+  D.pause = nil                  -- (a build that was dropped halfway left it on)
   local st = newState()
   -- (cut: nobody knows what the route would be - Cleanup.lua)
   if not st.pos then P.steps, P.cut = {}, true; B = nil; return end      -- (B off again: a build cache left on went stale)
@@ -3747,12 +3773,30 @@ driver:SetScript("OnUpdate", function(self)
     if not ok and geterrorhandler then geterrorhandler()(err) end
   end
 end)
+-- the same lists without a route (collection mode), and those of the dungeons: a little a frame, after the route
+local warmer = Q.Worker()
+warmer:Hide()
+local warm, warmAt
+local function warmPause() if coroutine.running() == warm and now() - (warmAt or 0) > SLICE then coroutine.yield() end end
+warmer:SetScript("OnUpdate", function(self)
+  if P.co then return end
+  warm = warm or coroutine.create(function() D:Warm(warmPause); P.DungeonIndex(warmPause); warmPause(); if Q.Dungeons then Q.Dungeons:List() end; warmPause(); if Q.GearLevel and Q.GearLevel.Warm then Q.GearLevel.Warm(warmPause) end end)
+  warmAt = now()
+  local ok, err = coroutine.resume(warm)
+  if coroutine.status(warm) == "dead" then
+    warm = nil
+    self:Hide()
+    if not ok and geterrorhandler then geterrorhandler()(err) end
+  end
+end)
+Q:On("QC_READY", function(ok) if ok then Q.After(2.5, function() warmer:Show() end) end end)
 function P:BuildAsync()
   -- collection mode doesn't guide: no route to work out (leaving it builds one right away)
   if Q.CollectOnly and Q.CollectOnly() then return end
   P.lastAsyncAt = now()
   if _G.QUESTICUS_SYNC or not coroutine then return P:Build() end
-  P.co = coroutine.create(function() P:Build() end)
+  D.pause = nil
+  P.co = coroutine.create(function() D:Warm(maybeYield); P:Build() end)
   P.sliceStart = now()
   local ok, err = coroutine.resume(P.co)          -- first slice right away
   if coroutine.status(P.co) == "dead" then
@@ -3890,7 +3934,7 @@ Q:On("QC_QUESTS_CHANGED", function()
 end)
 Q:On("QC_REPLAN", function() P:Replan(0.5) end)
 -- (a level up: quest data worked out for your level - elite camps for "solo only" / "easy elites" - again)
-Q:On("PLAYER_LEVEL_UP", function() wipe(meta); P:Replan(1) end)
+Q:On("PLAYER_LEVEL_UP", function() forgetAll(); P:Replan(1) end)
 Q:On("ZONE_CHANGED_NEW_AREA", function() P:Replan(1) end)
 -- a looted item can start a quest: compare the quest-starting items in the bags before / after
 local startOf
