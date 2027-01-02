@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Quests you can finish inside your own city without a fight, such as Rocks to Rests, no longer count as too high for you. If the things to collect lie next to you, the route starts with them."] = "像Rocks to Rests这样不用战斗、在自己阵营的城市里就能完成的任务，不再算作等级过高。如果要收集的东西就在你旁边，路线会从那里开始。"
 t["Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now."] = "Skyborne：只为你们准备的职业任务之前缺失了，例如熊之灵魂、猎人的第一只宠物，以及Zephras Isle上萨满的火焰的召唤。现在都有了。"
 t["Class quests were checked for every race and class. A troll warlock gets Gan'rul's whole voidwalker chain in Orgrimmar and is no longer sent to the Undercity. Orc mages, human hunters, tauren shamans, dwarf shamans and others get the right chain too, from the first quest to the last."] = "已为每个种族和职业检查了职业任务。巨魔术士会在奥格瑞玛完成甘鲁尔的整条虚空行者任务线，不再被带去幽暗城。兽人法师、人类猎人、牛头人萨满、矮人萨满等也都有了正确的任务线，从第一个任务到最后一个。"
 t["Valuable Vantages and quests like it: the quest item button now shows up when you stand where the item is used. The arrow says \"Western vial placed\" there instead of \"Credit\"."] = "“Valuable Vantages”及类似任务：站在使用物品的地点时，任务物品按钮现在会出现。那里的箭头会显示任务日志里的文字，而不是“Credit”。"

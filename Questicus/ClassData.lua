@@ -152,6 +152,7 @@ function D.Teaches(id)
   local ok, sp = pcall(I and I.GetQuestRewardSpells or function() end, id)
   for _, s in ipairs(ok and type(sp) == "table" and sp or {}) do add(s) end
   if #out > 0 then heard[id] = out return out end
-  for _, s in ipairs(TEACH[id] or {}) do add(s) end
+  -- (ForeverDB has them too since 2027-01-02: for the quests the list above doesn't know)
+  for _, s in ipairs(TEACH[id] or D.db and D.db.qspell and D.db.qspell[id] or {}) do add(s) end
   return out
 end

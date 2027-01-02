@@ -55,7 +55,7 @@ function CL:QuestReason(id, inRoute)
   end
   local m = info and P.Meta(id)
   if m and m.dungeon then return L["dungeon quest - not in the route (needs a group)"], false end
-  if info and info.level > Q.player.level + (Q.prefs.levelRange or 2) + 2 then return L["too high for now"], false end
+  if info and info.level > Q.player.level + (Q.prefs.levelRange or 2) + 2 and not P.CityWork(id) then return L["too high for now"], false end
   if not info then return L["not in the database - Questicus can't route it"], false end
   -- (paused or grinding: there's no quest route, so "not in it" says nothing about the quest)
   -- (nor when the route was cut off at its longest: the quest may well come after that)

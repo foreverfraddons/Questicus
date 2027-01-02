@@ -104,7 +104,7 @@ local function wants(id, after)
     out[#out + 1] = s
   end
   local it = AT.StartItem(id)
-  if it then item(it, "This item starts the quest. How often it turns up isn't known.") end
+  if it then item(it, Q.Planner.InsideStart(id) and "The quest can't be taken without it." or "This item starts the quest. How often it turns up isn't known.") end
   local info = QS:Info(id)
   for _, k in ipairs(info and QS.KeyItems(id) or {}) do if not have(k) then item(k, "The quest can't be taken without it.") end end
   local x = info and info.x or {}
@@ -217,6 +217,8 @@ function AT.StartItem(id)
   if type(it) == "table" then it = it[1] end
   if type(it) ~= "number" or #(info.givers or {}) > 0 or have(it) then return nil end
   -- (no chance known: from pockets you pick, say - the route has nowhere to send you for it)
+  -- (one that only drops inside a dungeon: the route outside can't send you for it either. Nostro's Compendium, Dire Maul)
+  if Q.Planner.InsideStart(id) then return it end
   for _, src in ipairs(D:ItemSources(it, 3) or {}) do if src.vendor or (src.chance or 0) > 0 then return nil end end
   return it
 end

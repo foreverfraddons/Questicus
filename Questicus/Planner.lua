@@ -1582,7 +1582,7 @@ local function candidates(st, own)
       local info = QS:Info(id)
       -- holiday / world event quests only in event mode (or when the event is on and "Events that are
       -- on now in my normal route" is ticked)
-      if info and info.level >= lo and info.level <= hi and not optedOut(id)
+      if info and info.level >= lo and (info.level <= hi or P.CityWork(id)) and not optedOut(id)
         and not (info.event and not (Q.Events and Q.Events.InRoute(info.event))) then
         local m = questMeta(id)
         if m and (#m.givers > 0 or P.HasStartItem(m.info)) and not P.Nowhere(m) then out[#out + 1] = id end
@@ -1730,6 +1730,33 @@ function P.WorkTime(id, m, lv)
   if learned then return learned, true end
   return P.QuestTime(id, m, lv or m.info.level) * K, false
 end
+
+-- Work nobody has to be a level for: everything it wants lies or stands in your own side's cities, no fight anywhere, and so does who gives
+-- and takes it. How high the quest is says nothing then. (User 2027-01-02, Rocks to Rests, a level 15 quest at 11: eight boulders beside
+-- the npc in the Valley of Honor. It was "too high", so it only came along with the step next to it, Hidden Enemies, at the other end of the city)
+local HOME = { A = { [1453] = true, [1455] = true, [1457] = true }, H = { [1454] = true, [1456] = true, [1458] = true } }
+-- (two warlock quests whose chest the data puts on the city's map, and which stands outside it among enemies)
+local OUTSIDE = { [1501] = true, [1473] = true }
+function P.CityWork(id, m)
+  local home, i = HOME[Q.player.faction or ""], QS:Info(id)
+  if not home or not i or OUTSIDE[id] then return false end
+  -- (who gives and takes it first: the quest's whole record costs far more, and this is asked of every quest above your levels)
+  for _, l in ipairs({ i.givers or {}, i.enders or {} }) do
+    for _, k in ipairs(l) do for _, p in ipairs(D:Points(k)) do if p.dungeon or not home[D:MapPos(p) or 0] then return false end end end
+  end
+  m = m or questMeta(id)
+  if not m then return false end
+  if m.cityFor == Q.player.faction then return m.city end
+  local function within(l) for _, p in ipairs(l or {}) do if p.dungeon or not home[p.m or 0] then return false end end return l ~= nil and #l > 0 end
+  local ok = not m.dungeon and #m.lines > 0 and within(m.givers) and within(m.enders)
+  for li, l in ipairs(ok and m.lines or {}) do
+    if l.mob or not (l.kind == "loot" or l.kind == "use" or l.kind == "buy") or not within(m.lp[li]) then ok = false break end
+  end
+  m.cityFor, m.city = Q.player.faction, ok
+  return ok
+end
+-- is a quest's level one you do quests of?
+function P.InLevel(id, level) return level <= (Q.player.level or 1) + (Q.prefs.levelRange or 2) or P.CityWork(id) end
 
 -- the open lines of a quest grouped by place: lines whose areas are close are done in one go
 local GROUP = 2 * BUNDLE
@@ -2018,7 +2045,7 @@ local function handInFirst(st, a, first, hearths)
     for q, stage in pairs(st.log) do
       if stage == "obj" and q ~= id and not Q.char.skipped[q] and not failed(q) and not P.Excluded(q) and not P.ZoneOff(q) then
         local m = questMeta(q)
-        local e = m and (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2)) and D.Nearest(p, m.enders)
+        local e = m and P.InLevel(q, m.info.level) and D.Nearest(p, m.enders)
         if e and e.i == p.i and D.Dist(e, p) <= TOWN then return true end
       end
     end
@@ -2117,7 +2144,7 @@ local function brought(st, cands, id, p)
     local m = questMeta(q)
     -- (only one the route does now: not one above your levels, or a dungeon's that waits for a group)
     if m and not Q.char.skipped[q] and not P.later[q] and not failed(q) and not P.Excluded(q) and not parked(q, m, st) and not P.ZoneOff(q)
-      and (m.info.level <= (Q.player.level or 1) + (Q.prefs.levelRange or 2) or picked(q)) then
+      and (P.InLevel(q, m.info.level) or picked(q)) then
       -- (one that is only still to be handed in: what comes after it)
       if leads(q) and (stage ~= "ready" or not workAt(m, p)) then return true end
     end
@@ -2286,7 +2313,7 @@ local function bestAction(st, cands)
             if g.id ~= id and g.centre.i == p.i and (D.Dist(st.pos, g.centre) <= PENDING or sameZone(st.pos, g.centre)) then
               local m2 = questMeta(g.id)
               -- (only quests the route will really do now: not ones above your level range)
-              local doing = m2 and (m2.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2)
+              local doing = m2 and (P.InLevel(g.id, m2.info.level)
                 or (Q.char.forced and Q.char.forced[g.id]) or P.Unguided() or leaderQ(g.id))
               local e2 = doing and D.Nearest(p, m2.enders)
               if e2 and e2.i == p.i and D.Dist(e2, p) <= TOWN then
@@ -2333,7 +2360,7 @@ local function bestAction(st, cands)
       elseif bring[id] then
         -- (at the same levels as its own work; worth what the quest is, for the way there and that work)
         local b = bring[id]
-        if m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or P.dset and P.dset[id] or Q.char.forced and Q.char.forced[id]
+        if P.InLevel(id, m.info.level) or P.dset and P.dset[id] or Q.char.forced and Q.char.forced[id]
           or P.Unguided() or leaderQ(id) or focusQ(id) or Q.ClassPick and Q.ClassPick.Pulled(id) then
           local t = travel(st.pos, b[2], lv) + 60
           local lis = {}
@@ -2344,7 +2371,7 @@ local function bestAction(st, cands)
           local busy, za = false, spot and P.AreaOf(spot)
           for _, g in ipairs(za and pending or {}) do
             local i2 = QS:Info(g.id)
-            if g.centre and P.AreaOf(g.centre) == za and i2 and i2.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) then busy = true break end
+            if g.centre and P.AreaOf(g.centre) == za and i2 and P.InLevel(g.id, i2.level) then busy = true break end
           end
           local way = t
           if t > 150 and spot then way = busy and t + travel(b[2], spot, lv) or math.min(t, travel(st.pos, spot, lv)) end
@@ -2361,7 +2388,7 @@ local function bestAction(st, cands)
         -- last in line: everything with a known place comes first
         offer({ type = "complete", id = id, point = wp, bundle = { id }, parts = { { id = id, lines = {} } }, t = t,
           unknown = true }, v * 0.05 / (t + 300))
-      elseif (m.info.level <= (Q.player.level or lv) + (Q.prefs.levelRange or 2) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
+      elseif (P.InLevel(id, m.info.level) or (P.dset and P.dset[id]) or (Q.char.forced and Q.char.forced[id])
           or P.Unguided() or leaderQ(id) or focusQ(id) or Q.ClassPick and Q.ClassPick.Pulled(id))
         and not (P.dset and not P.dset[id] and not focusQ(id)) then               -- dungeon mode: only its quests (and your focus)
         local open = st.open[id]

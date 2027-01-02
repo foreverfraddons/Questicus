@@ -6,7 +6,11 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next" },
+  { v = "next",
+    fixed = {
+      "Quests you can finish inside your own city without a fight, such as Rocks to Rests, no longer count as too high for you. If the things to collect lie next to you, the route starts with them.",
+    },
+  },
   { v = "0.9.062",
     fixed = {
       "Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now.",
