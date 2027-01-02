@@ -8,11 +8,14 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now.",
+      "Class quests were checked for every race and class. A troll warlock gets Gan'rul's whole voidwalker chain in Orgrimmar and is no longer sent to the Undercity. Orc mages, human hunters, tauren shamans, dwarf shamans and others get the right chain too, from the first quest to the last.",
       "Valuable Vantages and quests like it: the quest item button now shows up when you stand where the item is used. The arrow says \"Western vial placed\" there instead of \"Credit\".",
       "The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now.",
       "Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it.",
     },
     added = {
+      "Class quests say what they teach: Summon Voidwalker, Bear Form, Stoneskin Totem. You see it on your class page and in the quest's tooltip.",
       "Every kind of icon can have its own size on the minimap, apart from the world map, from 40% to 200% (Options > Icons, \"Sizes for\").",
       "Your group's dots now show on top of every Questicus icon on the minimap.",
       "Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too.",

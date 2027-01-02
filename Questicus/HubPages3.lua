@@ -112,6 +112,9 @@ local function questTip(n)
   if #e > 0 then t[#t + 1] = L("Hand in: %s", nameOf(e) .. (ez and " - " .. ez or "")) end
   local how = GD.HowText and GD.HowText(n.id)
   if how and how ~= "" then t[#t + 1] = how end
+  local taught = {}
+  for _, sp in ipairs(D.Teaches(n.id)) do taught[#taught + 1] = sp.name end
+  if #taught > 0 then t[#t + 1] = L("Teaches: %s", table.concat(taught, ", ")) end
   local dn = type(x[11]) == "number" and x[11] > 0 and D:Dungeon(x[11])
   if dn then t[#t + 1] = L("In %s: bring a group.", GG.AreaName(x[11]) or dn[1]) elseif info and info.elite then t[#t + 1] = L["Elites: bring a group."] end
   if info then t[#t + 1] = L("Level %d, from level %d", info.level, info.min) end
@@ -407,25 +410,20 @@ end
 -- items are shown until you take one
 local function gives(a, only)
   local out, seen = {}, {}
-  local I = C_QuestInfoSystem
   local ids = only or {}
   for _, row in ipairs(a and a.rows or {}) do for _, n in ipairs(row) do if n.id and not n.skipped and not n.lead then ids[#ids + 1] = n.id end end end
   for i = #ids, 1, -1 do
     local id = ids[i]
-    -- (a spell: only the game knows, and only once it has the quest loaded)
-    local ok, sp = pcall(I and I.GetQuestRewardSpells or function() end, id)
-    for _, s in ipairs(ok and type(sp) == "table" and sp or {}) do
-      local ok2, si = pcall(C_Spell and C_Spell.GetSpellInfo or function() end, s)
-      if ok2 and type(si) == "table" and si.name and not Q.Secret(si.name) and not seen["s" .. si.name] then seen["s" .. si.name] = true; table.insert(out, 1, { icon = si.iconID, name = si.name, spell = true }) end
+    -- (a spell: the game says it once it has the quest loaded, ClassData.lua until then)
+    for k, sp in ipairs(D.Teaches(id)) do
+      if not seen["s" .. sp.name] then seen["s" .. sp.name] = true; table.insert(out, k <= #out + 1 and k or #out + 1, { icon = sp.icon, name = sp.name, spell = true }) end
     end
     -- (what the game or ForeverDB says you choose from and get; else the plain list of its rewards)
     local r = QS.Rewards(id)
     local l = {}
     for k = 3, 4 do for _, it in ipairs(r and type(r[k]) == "table" and r[k] or {}) do l[#l + 1] = it end end
     if #l == 0 then
-      for _, v in pairs(type(D.db.rew and D.db.rew[id]) == "table" and D.db.rew[id] or {}) do
-        for _, it in ipairs(type(v) == "table" and v or { v }) do l[#l + 1] = it end
-      end
+      for _, it in ipairs(D.rewards and D.rewards[id] or {}) do l[#l + 1] = it end
     end
     for _, it in ipairs(l) do
       local rec = type(it) == "number" and it > 100 and D:Item(it)
@@ -435,6 +433,8 @@ local function gives(a, only)
   end
   return out
 end
+-- the names of the spells in such a list
+local function lessons(g) local t = {}; for _, e in ipairs(g) do if e.spell then t[#t + 1] = e.name end end return #t > 0 and L("Teaches: %s", table.concat(t, ", ")) or nil end
 -- (the same for a list of quests: ClassPick.lua's card)
 function HB.ClassGives(ids) return gives(nil, ids) end
 -- the XP (at your level) and copper of a whole chain. 3rd: some of the XP is an estimate; 4th: how many quests nobody knows
@@ -461,9 +461,10 @@ local function brings(s, y, sw, a)
   line(L["Total gold"], copper > 0 and Q.ProfGuide.Coin(copper) .. (dark > 0 and "+" or "") or dark > 0 and L["not known yet"]
     -- (at 60 the game may pay gold in place of the XP: nothing said)
     or (Q.player.level or 1) >= 60 and "-" or L["none"])
-  local g, spells, k = gives(a), {}, 0
-  for _, e in ipairs(g) do if e.spell then spells[#spells + 1] = e.name end end
-  if #spells > 0 then local _, h = s:Text(12, y, sw - 24, L("Teaches: %s", table.concat(spells, ", ")), 12, GREEN, { wrap = true }); y = y + h + 5 end
+  D.AskQuests(a.ch.ids)
+  local g, k = gives(a), 0
+  local taught = lessons(g)
+  if taught then local _, h = s:Text(12, y, sw - 24, taught, 12, GREEN, { wrap = true }); y = y + h + 5 end
   local per = floor((sw - 20) / 34)
   for _, e in ipairs(g) do
     if e.item then
@@ -528,7 +529,12 @@ HB.Page({ key = "class", order = 5.6, title = className, icon = ICONS .. "INV_Mi
             if view > 0 and st.y + st.h > to + view then to = math.min(st.y, st.y + st.h - view) end
             s:ScrollTo(max(0, to))
           end
-        end, line = a.all and GREEN or a == cur and "accent" or nil, tip = { a.ch.title, unfold and L["Click: hide what it brings"] or L["Click: what it brings"] } })
+        end, line = a.all and GREEN or a == cur and "accent" or nil, tip = function()
+          local t = { a.ch.title }
+          t[#t + 1] = lessons(gives(a))
+          t[#t + 1] = unfold and L["Click: hide what it brings"] or L["Click: what it brings"]
+          return t
+        end })
         s:Text(12, yy + 7, sw - 84, a.ch.title, 12, a.all and "good" or a == cur and "gold" or g == 2 and "dim" or "text")
         s:Text(sw - 9, yy + 7, 70, L("level %d", a.ch.min), 12, "dim", { right = true })
         s:Bar(12, yy + 28, sw - 84, a.total > 0 and a.done / a.total or 0, 5, a.all and "good" or "accent")
@@ -562,5 +568,7 @@ Q:On("QC_READY", function()
   local cls = Q.player and Q.player.class
   if type(cls) == "string" and cls ~= "" then HB.BY.class.icon = ICONS .. "ClassIcon_" .. cls end
 end)
+-- (the game has sent a quest's rewards: what the chain teaches)
+Q:On("QC_QUEST_LOADED", function() if HB.Shown("class") then HB.Soon(0.5) end end)
 Q:Command("attune", "attunements and keys: what opens the raids and dungeons, step by step", function() HB.Flip2("attune") end)
 Q:Command("class", "your class' own quests, chain by chain", function() HB.Flip2("class") end)

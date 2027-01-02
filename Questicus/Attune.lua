@@ -64,7 +64,7 @@ function AT.Chain(goal)
   local function add(id, depth)
     if set[id] or depth > 40 or not D:Quest(id) then return end
     local x = D:QuestExtra(id) or {}
-    if not QS.RaceOK(x[1] or 0, Q.player.race, Q.player.faction) then return end
+    if not QS.Mine(id, x) then return end
     local p = {}
     set[id] = p
     for _, l in ipairs({ x[3] or {}, x[4] or {} }) do
@@ -81,10 +81,11 @@ end
 -- of quests of which one is enough: the one you did, have, can get (the same choice as the route's, P.NeedChain), else the first there is
 local function oneOf(l)
   for _, t in ipairs({ QS.done, QS.log or {} }) do for _, q in ipairs(l) do if t[math.abs(q)] then return math.abs(q) end end end
-  for _, q in ipairs(l) do if QS:Info(math.abs(q)) then return math.abs(q) end end
+  local q1 = QS.OneOf(l)
+  if q1 then return q1 end
   for _, q in ipairs(l) do
     q = math.abs(q)
-    if D:Quest(q) and QS.RaceOK((D:QuestExtra(q) or {})[1] or 0, Q.player.race, Q.player.faction) then return q end
+    if D:Quest(q) and QS.Mine(q) then return q end
   end
 end
 -- what quest `id` waits for that isn't a quest: an item that starts it or opens its spot, a reputation; { steps }, nil: nothing
@@ -262,7 +263,7 @@ function AT.States(rows, all, goal)
       if leads[n] then for _, p in ipairs(n.parents) do leads[p] = true end end
     end
   end
-  local rank = 9
+  local rank, nxtRow = 9, nil
   for _, row in ipairs(rows) do
     for _, n in ipairs(row) do
       total = total + 1
@@ -279,7 +280,10 @@ function AT.States(rows, all, goal)
         n.wait = n.state == "later" and ready or nil
         -- (one you can do now before one that waits for something)
         local k = n.state ~= "later" and (leads[n] and 1 or 2) or n.wait and 3 or 9
-        if k < rank then nxt, rank = n, k end
+        -- (class quests: of two in the same place of the chain the one whose giver is nearer)
+        if k < rank then nxt, rank, nxtRow = n, k, row
+        elseif k == rank and k < 3 and row == nxtRow and n.kind == "quest" and nxt.kind == "quest" and n.state == "now" and nxt.state == "now"
+          and (QS:Info(n.id) or {}).class and QS.GiverFar(n.id) < QS.GiverFar(nxt.id) then nxt = n end
       end
     end
   end
@@ -368,7 +372,7 @@ local function begins(id, i)
 end
 local function gather()
   local p, pr = Q.player, Q.prefs
-  local key = table.concat({ tostring(p.classID), tostring(p.race), tostring(p.faction), tostring(D.db) }, ":")
+  local key = table.concat({ tostring(p.classID), tostring(p.race), tostring(p.faction), tostring(D.db), D.WaysKey() }, ":")
   if cached and cachedFor == key then
     local same = true
     for id in pairs(nowhere) do if QS.done[id] or QS.log and QS.log[id] then same = false end end

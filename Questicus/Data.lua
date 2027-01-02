@@ -101,7 +101,10 @@ end
 
 -- ------------------------------------------------------------------ records
 function D:Quest(id) return DB.quest[id] end                 -- {title, level, minLevel}
-function D:QuestExtra(id) return DB.qx and DB.qx[id] end      -- see ForeverDB README (qx)
+function D:QuestExtra(id)                                     -- see ForeverDB README (qx)
+  local x = DB.qx and DB.qx[id]
+  return x and D.Right and D.Right(id, x) or x                -- (ClassData.lua: who can take it, where ForeverDB is wrong)
+end
 -- A quest an NPC gives and an object ends sometimes lists that object as a giver too (Better Late
 -- Than Never: Janice Felstone gives it, Janice's Parcel only takes it back; Galen's Escape, The Den
 -- and ~20 more). The object can't start it, so it's left out of the givers.

@@ -10,9 +10,6 @@ local D = Q.Data
 QS.done = {}      -- [questID] = true (turned in)
 QS.log = {}       -- [questID] = { title, level, complete, failed, objectives = {...} }
 QS.logCount = 0
--- who can take a quest, where the data is wrong (until ForeverDB has the fix): 0 = everyone
-QS.RACE_FIX = {
-}
 
 -- zoneOrSort values (QuestieDB) for quest categories
 local CLASS_SORT = { [-61] = "WARLOCK", [-81] = "WARRIOR", [-82] = "SHAMAN", [-141] = "PALADIN", [-161] = "MAGE",
@@ -241,11 +238,14 @@ end
 -- quest is 178 + bit 34, an "Alliance" one 77 + bit 33): a quest open to every classic race of your
 -- faction is open to you too.
 local FACTION_RACES = { A = { 1, 3, 4, 7 }, H = { 2, 5, 6, 8 } }
+-- (the Skyborne are races 95 - Alliance - and 96 - Horde - in the game, and bits 33 and 34 in the data: without this their own quests -
+-- Zephras Isle's class chains, the druids' Windborne Cat Spirit - were nobody's)
+local SKYBORNE = { [95] = 33, [96] = 34, A = 33, H = 34 }
 function QS.RaceOK(mask, race, faction)
   if not mask or mask == 0 then return true end
   race = race or Q.player.race
   if race and race >= 1 and race <= 8 then return Q.HasBit(mask, race) end
-  if race and race > 0 and Q.HasBit(mask, race) then return true end
+  if race and race > 0 and Q.HasBit(mask, SKYBORNE[faction or Q.player.faction or ""] or SKYBORNE[race] or race) then return true end
   local fr = FACTION_RACES[faction or Q.player.faction or ""]
   if not fr then
     -- no faction yet (a Skyborne before choosing one): quests open to every classic race
@@ -253,6 +253,23 @@ function QS.RaceOK(mask, race, faction)
     return true
   end
   for _, r in ipairs(fr) do if not Q.HasBit(mask, r) then return false end end
+  return true
+end
+
+-- Is a quest yours: your race, your class, and of two chains that teach the same the one that is yours (ClassData.lua)? One that is in
+-- your log or done is, whatever the data says: the game gave it to you.
+local function had(id) return QS.log and QS.log[id] or QS.done and QS.done[id] end
+function QS.Mine(id, x)
+  if had(id) then return true end
+  x = x or D:QuestExtra(id) or {}
+  local p = Q.player
+  if not QS.RaceOK(x[1], p.race, p.faction) or not Q.HasBit(x[2], p.classID) or not D.MyWay(id) then return false end
+  -- (one that only sends you to another: no use when that other one isn't yours. Halgar's Summons for a troll)
+  local to = type(x[6]) == "number" and x[6] > 0 and x[6] ~= id and x[6] or nil
+  if to and not had(to) then
+    local y = D:QuestExtra(to)
+    if y and (not QS.RaceOK(y[1], p.race, p.faction) or not Q.HasBit(y[2], p.classID) or not D.MyWay(to)) then return false end
+  end
   return true
 end
 
@@ -413,11 +430,8 @@ function QS:Info(id)
   -- title: in the client's language when known (the quest log, the game's quest cache); etitle: English
   local info = { id = id, title = (not D.ENGLISH and D:LocalName("q" .. id)) or q[1] or (L["Quest "] .. id),
     etitle = q[1], level = q[2] or q[3] or 1, min = q[3] or 1, x = x }
-  -- race / class
-  local races = QS.RACE_FIX[id]
-  if races == nil then races = x[1] end
-  if races ~= 0 and not QS.RaceOK(races, p.race, p.faction) then return end
-  if not Q.HasBit(x[2], p.classID) then return end
+  -- race / class / which of two chains
+  if not QS.Mine(id, x) then return end
   local sort = x[11]
   -- (finished, in your log: only the hand-in is left, whatever kinds of quests you turned off. User 2026-12-24, Camping 101: Mining
   -- "ready for turn-in" in the Undercity and never on the route)
@@ -653,6 +667,9 @@ function QS:QuestTip(id, giverName, footer, iconsOnly)   -- iconsOnly: rewards a
     for i, it in ipairs(list) do if i <= 6 then p[#p + 1] = QS.ItemText(it) end end
     return table.concat(p, ", ") .. (#list > 6 and (" +" .. (#list - 6)) or "")
   end
+  local function spells(qid) local p = {}; for _, s in ipairs(D.Teaches(qid)) do p[#p + 1] = s.name end return #p > 0 and table.concat(p, ", ") or nil end
+  local taught = spells(id) or #chain > 1 and last ~= id and spells(last)
+  if taught then lines[#lines + 1] = "|cff7fdc5a" .. L("Teaches: %s", taught) .. "|r" end
   if #own > 0 then lines[#lines + 1] = "|cffffd100" .. L["Rewards:"] .. "|r " .. names(own) end
   if #fin > 0 then
     local lq = D:Quest(last)
@@ -707,13 +724,10 @@ local everCache = {}
 function QS.ResetEver() wipe(everCache) end
 function QS:CanEverTake(id)
   local c = everCache[id]
+  if c ~= nil and D.TwoWays(id) then c = nil end              -- (changes when you begin one of the two)
   if c ~= nil then return c end
-  local q, x, p = D:Quest(id), D:QuestExtra(id) or {}, Q.player
-  local ok = q ~= nil
-  local races = QS.RACE_FIX[id]
-  if races == nil then races = x[1] end
-  if ok and races ~= 0 and not QS.RaceOK(races, p.race, p.faction) then ok = false end
-  if ok and not Q.HasBit(x[2], p.classID) then ok = false end
+  local q, p = D:Quest(id), Q.player
+  local ok = q ~= nil and QS.Mine(id)
   if ok and not D.startItem[id] then
     local any = false
     for _, k in ipairs(D:Givers(id) or {}) do if giverOK(k, p.faction) then any = true; break end end
@@ -929,6 +943,34 @@ local function gotStart(id)
   local ok, n = pcall(C_Item.GetItemCount, it, true)
   return ok and type(n) == "number" and not Q.Secret(n) and n > 0
 end
+-- how far the nearest one who gives a quest is from you (another continent: very; nobody knows: the most)
+function QS.GiverFar(id)
+  local me, best = D:PlayerPos(), 1e9
+  local i = QS:Info(id)
+  for _, k in ipairs(me and i and i.givers or {}) do
+    local p = D.Nearest(me, D:Points(k))
+    local d = p and (p.i == me.i and D.Dist(me, p) or 1e6)
+    if d and d < best then best = d end
+  end
+  return best
+end
+-- of quests of which one is enough, the one to do. Class quests are given in several cities: of those you can take now the nearest
+-- (an undead warrior starts with Dillinger in Brill, not in the Barrens). Else the first one you can ever do; nil: none
+function QS.OneOf(l)
+  local first, best, far
+  for _, q in ipairs(l) do
+    q = math.abs(q)
+    local i = QS:Info(q)
+    if i then
+      first = first or q
+      if i.class and #l > 1 and QS:Available(q) then
+        local d = QS.GiverFar(q)
+        if not best or d < far then best, far = q, d end
+      end
+    end
+  end
+  return best or first
+end
 -- the quests that only point the way to one: { ids } or nil
 local leads, leadsOf
 function QS.LeadsTo(id)
@@ -1041,6 +1083,7 @@ local function changed(force)
   local old = QS.log
   QS:ReadLog()
   if not force and sameLog(old, QS.log) then return end
+  QS.LookWays()
   Q:Send("QC_QUESTS_CHANGED")
 end
 local function changedNow() changed(true) end
@@ -1049,13 +1092,26 @@ Q:On("QC_READY", function(ok)
   QS:ReadDone()
   QS:ReadLog()
   QS:BuildPool()
+  QS.LookWays()
 end)
 Q:On("QUEST_LOG_UPDATE", function() Q.Throttle("log", 0.3, changed) end)
 -- a quest taken (again) or dropped: forget what was worked out about it while it was in the log in
 -- another state (its spots, "the game's waypoint" for a finished one ...), so abandoning and taking it
 -- again is planned from what the log says now
+local ways
+function QS.LookWays()
+  local k = D.WaysKey()
+  if ways == nil or not QS.pool then ways = k return end
+  if k == ways then return end
+  ways = k
+  QS:BuildPool()
+  if Q.Planner and Q.Planner.BuildAsync then Q.Planner:BuildAsync() end
+end
 local function fresh(id)
   if type(id) ~= "number" or id < 1 then return end
+  -- (one of two chains begun or given up: the other one goes or comes back)
+  if D.TwoWays(id) then Q.After(0.5, QS.LookWays) end
+  everCache[id] = nil
   QS.cache[id] = nil       -- (a quest kept out - replaced / moved chain - that the game gave you after all)
   if Q.Planner and Q.Planner.ForgetMeta then Q.Planner.ForgetMeta(id) end
   if Q.char and Q.char.blocked then Q.char.blocked[id] = nil end

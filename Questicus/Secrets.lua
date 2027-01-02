@@ -412,7 +412,7 @@ local function forMe(s)
     -- (no giver known: still the quest's own race / class limits)
     local D, qs, p = Q.Data, QS(), Q.player
     local x = D and D.QuestExtra and D:QuestExtra(s.q) or {}
-    local races = (qs.RACE_FIX and qs.RACE_FIX[s.q]) or x[1]
+    local races = x[1]
     if p and races and races ~= 0 and qs.RaceOK and not qs.RaceOK(races, p.race, p.faction) then return false end
     if p and x[2] and x[2] ~= 0 and not Q.HasBit(x[2], p.classID) then return false end
   end
@@ -427,7 +427,7 @@ local function yours(q)
   if qs:Info(q) then return true end
   if not D:Quest(q) then return false end
   local x = D:QuestExtra(q) or {}
-  local races = (qs.RACE_FIX and qs.RACE_FIX[q]) or x[1]
+  local races = x[1]
   if races and races ~= 0 and qs.RaceOK and not qs.RaceOK(races, p.race, p.faction) then return false end
   if x[2] and x[2] ~= 0 and not Q.HasBit(x[2], p.classID) then return false end
   if x[14] and qs.HasSkill and not qs.HasSkill(x[14]) then return false end

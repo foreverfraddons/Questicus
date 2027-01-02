@@ -2,9 +2,12 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now."] = "Skyborne：只為你們準備的職業任務之前缺失了，例如熊之靈魂、獵人的第一隻寵物，以及Zephras Isle上薩滿的火焰的召喚。現在都有了。"
+t["Class quests were checked for every race and class. A troll warlock gets Gan'rul's whole voidwalker chain in Orgrimmar and is no longer sent to the Undercity. Orc mages, human hunters, tauren shamans, dwarf shamans and others get the right chain too, from the first quest to the last."] = "已為每個種族和職業檢查了職業任務。食人妖術士會在奧格瑪完成甘魯爾的整條虛無行者任務線，不再被帶去幽暗城。獸人法師、人類獵人、牛頭人薩滿、矮人薩滿等也都有了正確的任務線，從第一個任務到最後一個。"
 t["Valuable Vantages and quests like it: the quest item button now shows up when you stand where the item is used. The arrow says \"Western vial placed\" there instead of \"Credit\"."] = "「Valuable Vantages」及類似任務：站在使用物品的地點時，任務物品按鈕現在會出現。那裡的箭頭會顯示任務日誌裡的文字，而不是「Credit」。"
 t["The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now."] = "任務「The Rescue」：Tog'thar 已獲救且背包裡有 Drull 的鑰匙時，箭頭仍會回頭去找另一把鑰匙。現在它會帶你去找 Drull。"
 t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus 之前察覺不到你關閉了郵箱。現在金幣記錄和每日計畫知道你何時離開郵箱，清空後「先看看郵箱」的提示也會消失。"
+t["Class quests say what they teach: Summon Voidwalker, Bear Form, Stoneskin Totem. You see it on your class page and in the quest's tooltip."] = "職業任務會顯示能學到什麼：召喚虛無行者、熊形態、石膚圖騰。在你的職業頁面和任務提示裡都能看到。"
 t["Every kind of icon can have its own size on the minimap, apart from the world map, from 40% to 200% (Options > Icons, \"Sizes for\")."] = "每種圖示在小地圖上都可以有自己的大小，與世界地圖分開，從40%到200%（在圖示選項裡）。"
 t["Your group's dots now show on top of every Questicus icon on the minimap."] = "現在隊友的圓點在小地圖上顯示在所有 Questicus 圖示之上。"
 t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "在拍賣場為任務買了東西？Questicus 能識別這次購買，在遊戲內建視窗裡買的也一樣，接著帶你去郵箱，然後繼續路線。工作台和你的每日計畫也會知道。"

@@ -2,9 +2,12 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now."] = "Skyborne: 여러분만을 위한 직업 퀘스트가 빠져 있었습니다. 곰 정령, 사냥꾼의 첫 소환수, Zephras Isle 주술사의 불의 부름 등이 이제 모두 나옵니다."
+t["Class quests were checked for every race and class. A troll warlock gets Gan'rul's whole voidwalker chain in Orgrimmar and is no longer sent to the Undercity. Orc mages, human hunters, tauren shamans, dwarf shamans and others get the right chain too, from the first quest to the last."] = "모든 종족과 직업의 직업 퀘스트를 점검했습니다. 트롤 흑마법사는 오그리마에서 간룰의 보이드워커 연계 퀘스트를 끝까지 진행하며 더 이상 언더시티로 가지 않습니다. 오크 마법사, 인간 사냥꾼, 타우렌 주술사, 드워프 주술사 등도 첫 퀘스트부터 마지막 퀘스트까지 올바른 연계 퀘스트를 받습니다."
 t["Valuable Vantages and quests like it: the quest item button now shows up when you stand where the item is used. The arrow says \"Western vial placed\" there instead of \"Credit\"."] = "'Valuable Vantages' 및 비슷한 퀘스트: 아이템을 사용하는 장소에 서면 이제 퀘스트 아이템 버튼이 나타납니다. 화살표에는 'Credit' 대신 퀘스트 목록의 문구가 표시됩니다."
 t["The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now."] = "퀘스트 'The Rescue': Tog'thar를 풀어 주고 Drull의 열쇠를 가지고 있어도 화살표가 다른 열쇠 쪽으로 되돌아갔습니다. 이제 Drull에게 안내합니다."
 t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus가 우편함을 닫은 것을 알아채지 못했습니다. 이제 골드 기록과 오늘의 계획이 우편함을 떠난 시점을 알고, 우편함을 비우면 먼저 우편함을 확인하라는 안내가 사라집니다."
+t["Class quests say what they teach: Summon Voidwalker, Bear Form, Stoneskin Totem. You see it on your class page and in the quest's tooltip."] = "직업 퀘스트에 무엇을 배우는지 표시됩니다: 보이드워커 소환, 곰 변신, 돌가죽 토템. 직업 페이지와 퀘스트 툴팁에서 볼 수 있습니다."
 t["Every kind of icon can have its own size on the minimap, apart from the world map, from 40% to 200% (Options > Icons, \"Sizes for\")."] = "아이콘 종류마다 세계 지도와 별도로 미니맵 크기를 40%에서 200%까지 정할 수 있습니다(아이콘 설정)."
 t["Your group's dots now show on top of every Questicus icon on the minimap."] = "이제 미니맵에서 파티원 점이 모든 Questicus 아이콘 위에 표시됩니다."
 t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "경매장에서 퀘스트에 필요한 물건을 샀나요? Questicus가 게임 기본 창에서 산 것도 알아채고 다음으로 우편함으로 안내한 뒤 경로를 계속합니다. 작업대와 오늘의 계획에도 반영됩니다."

@@ -3047,7 +3047,8 @@ function P.NeedChain(id, set, depth)
     if not done then
       if inLog then P.NeedChain(inLog, set, depth + 1)
       else
-        for _, pre in ipairs(any) do if QS:Info(pre) then P.NeedChain(pre, set, depth + 1); break end end
+        local pre = QS.OneOf(any)
+        if pre then P.NeedChain(pre, set, depth + 1) end
       end
     end
   end

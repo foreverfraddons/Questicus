@@ -73,21 +73,8 @@ function C.List(kind)
   return out
 end
 
--- item -> quests that give it
-local rewIdx
-local function rewardQuests(item)
-  if not rewIdx then
-    rewIdx = {}
-    for q, r in pairs(D.db and D.db.rew or {}) do
-      local function scan(v)
-        if type(v) == "number" then rewIdx[v] = rewIdx[v] or {}; table.insert(rewIdx[v], q)
-        elseif type(v) == "table" then for _, x in pairs(v) do scan(x) end end
-      end
-      scan(r)
-    end
-  end
-  return rewIdx[item]
-end
+-- item -> quests that give it (that is how ForeverDB lists them)
+local function rewardQuests(item) return D.db and D.db.rew and D.db.rew[item] end
 
 local function zoneOf(key)
   local p = D:Points(key)

@@ -43,7 +43,7 @@ local function questOf(item)
   if not gives or gives.db ~= D.db then
     gives = { db = D.db }
     local function add(it, q) if type(it) == "number" and it > 100 then local l = gives[it]; if not l then l = {}; gives[it] = l end l[#l + 1] = q end end
-    for q, v in pairs(D.db.rew or {}) do for _, l in pairs(type(v) == "table" and v or {}) do for _, it in ipairs(type(l) == "table" and l or { l }) do add(it, q) end end end
+    for it, l in pairs(D.db.rew or {}) do for _, q in ipairs(l) do add(it, q) end end
     for q, r in pairs(D.db.qrw or {}) do for k = 3, 4 do for _, it in ipairs(type(r[k]) == "table" and r[k] or {}) do add(it, q) end end end
     for it, l in pairs(gives) do if type(it) == "number" then table.sort(l) end end
   end
