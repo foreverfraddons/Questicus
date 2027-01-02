@@ -863,7 +863,7 @@ function PN:Objectives(mapID, size, place)
                 local art = PN.OBJ_ICON[kind] and ("#" .. kind) or "#explore"
                 if art == "#explore" and Q.Icons and Q.Icons.Pick("explore") == 1 then art = PN.OBJ_ICON.explore end
                 style(b, art, size * 0.6, 1, 1, 1, 0.9)
-                b.tip = { title, prog or (l and l.name) or L["Objective"], pt.key and D:Name(pt.key) or nil }
+                b.tip = { title, prog or (l and not P.Unseen(l.key) and l.name) or L["Objective"], pt.key and not P.Unseen(pt.key) and D:Name(pt.key) or nil }
                 if pt.key and pt.key:sub(1, 1) ~= "t" then b.spot = { pt.key, pt } end
                 b.quest = id
                 place(b, x, y)

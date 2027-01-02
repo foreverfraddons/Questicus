@@ -294,6 +294,28 @@ function P.MatchObjectives(id, m, e)
   return byLine, byObj
 end
 
+-- A "mob" nobody sees: the game counts a place with it ("Credit": Valuable Vantages' three peaks; Southshore Stink Bomb Counter; Mapping the Way
+-- Forward's have no name at all). You can't target it, and its name says nothing. (user 2027-01-01, on the peak: "button to use quest item here
+-- isn't popping up")
+function P.Unseen(key)
+  if type(key) ~= "string" or not key:find("^c%d+$") then return false end
+  local n = D:EName(key)
+  if not n then return true end
+  for _, w in ipairs({ "Credit", "Counter", "Trigger", "Marker", "Bunny" }) do if n:find(w, 1, true) then return true end end
+  return false
+end
+-- what to call that line: for one of those the quest log's own words ("Western vial placed"), nil when it has none
+function P.LineName(id, m, li)
+  local l = m and m.lines and m.lines[li]
+  if not l then return nil end
+  if not P.Unseen(l.key) then return l.name end
+  local o = P.MatchObjectives(id, m)[li]
+  local t = o and o.text
+  if type(t) ~= "string" or Q.Secret(t) then return nil end
+  t = t:gsub("^%s*%d+%s*/%s*%d+%s*", ""):gsub("%s*%d+%s*/%s*%d+%s*$", ""):gsub("：$", ""):gsub("%s*:$", "")
+  return t ~= "" and t or nil
+end
+
 -- what's left of a quest in your log: [line] = share still to do (0 = the quest's general spots)
 -- A quest's spot 0 (qx 23: a target the quest log doesn't list) that is where its parts (qx 21) are handed
 -- out, not where they're used (user 2026-12-15, Tools of the Trade: "only has step to grab tools from box,
@@ -2696,12 +2718,13 @@ local function startsFrom(key)
   return startIdx[key]
 end
 
-local function lineNames(m, lines)
+local function lineNames(m, lines, id)
   local t, seen = {}, {}
   local function keepName(n) if n and not seen[n] then seen[n] = true; t[#t + 1] = n end end
   for _, li in ipairs(lines) do
     local l = m.lines[li]
-    if l then keepName(l.name) end
+    -- (an unseen counter without words of the log's: no name at all)
+    if l then if id then keepName(P.LineName(id, m, li)) else keepName(l.name) end end
     if li == 0 and m.zeroParts then
       -- (the parts handed out there: Thieves' Tools)
       for _, pl in ipairs(m.lines) do if pl.part then keepName(pl.name) end end
@@ -2745,10 +2768,11 @@ local function reasons(a, alt, st)
         for li in pairs(st.open[a.id] or {}) do
           local found
           for _, x in ipairs(g.lines) do if x == li then found = true end end
-          if not found and m.lines[li] then rest[#rest + 1] = m.lines[li].name end
+          local n = not found and P.LineName(a.id, m, li); if n then rest[#rest + 1] = n end
         end
-        why[#why + 1] = L["Only "] .. lineNames(m, g.lines) .. L[" here now"] ..
-          (#rest > 0 and (" - " .. table.concat(rest, ", ") .. L[" is elsewhere and comes later in the route"]) or "")
+        local here = lineNames(m, g.lines, g.id)
+        if here ~= "" then why[#why + 1] = L["Only "] .. here .. L[" here now"] ..
+          (#rest > 0 and (" - " .. table.concat(rest, ", ") .. L[" is elsewhere and comes later in the route"]) or "") end
       end
       if a.inArea then why[#why + 1] = L["You're right where these objectives are - finish them before leaving"] end
       if (a.back or 0) > 20 then why[#why + 1] = L["Avoids walking away from objectives that are still waiting nearby"] end
@@ -2842,7 +2866,7 @@ local function makeStep(a, st, alt)
           for _, k in ipairs(l.srcs or {}) do mobs[k] = true end
         end
       end
-      if mg then s.partText = s.partText or {}; s.partText[g.id] = lineNames(mg, g.lines) end
+      if mg then s.partText = s.partText or {}; local n = lineNames(mg, g.lines, g.id); s.partText[g.id] = n ~= "" and n or nil end
     end
     -- quests that start from an item those mobs drop: "loot X - it starts Y"
     for key in pairs(mobs) do

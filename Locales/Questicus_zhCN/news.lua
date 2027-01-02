@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhCN or {}
 QuesticusLocales.zhCN = t
+t["Valuable Vantages and quests like it: the quest item button now shows up when you stand where the item is used. The arrow says \"Western vial placed\" there instead of \"Credit\"."] = "“Valuable Vantages”及类似任务：站在使用物品的地点时，任务物品按钮现在会出现。那里的箭头会显示任务日志里的文字，而不是“Credit”。"
 t["The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now."] = "任务“The Rescue”：Tog'thar 已获救且背包里有 Drull 的钥匙时，箭头仍会回头去找另一把钥匙。现在它会带你去找 Drull。"
 t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus 之前察觉不到你关闭了邮箱。现在金币记录和每日计划知道你何时离开邮箱，清空后“先看看邮箱”的提示也会消失。"
 t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "在拍卖行为任务买了东西？Questicus 能识别这次购买，在游戏自带窗口里买的也一样，接着带你去邮箱，然后继续路线。工作台和你的每日计划也会知道。"

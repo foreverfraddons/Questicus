@@ -45,6 +45,8 @@ function QI:Items()
           item = ok and link and tonumber(tostring(link):match("item:(%d+)")) or nil
         end
       end
+      -- (one you don't carry: what you were given may still be there)
+      if item and count(item) == 0 then item = nil end
       if not item then
         local info = QS:Info(id)
         local x = (info and info.x) or D:QuestExtra(id) or {}
@@ -97,18 +99,18 @@ function QI:Pick()
     end
   end
   -- 2. you're standing at a spot where the item is used: objects, places and the game's quest
-  -- marker - not mob spawns (for mobs you target them)
+  -- marker - not mob spawns (for mobs you target them; an unseen counter is a place, P.Unseen)
   local here = D:PlayerPos()
   if here then
     for id, item in pairs(items) do
       local m = P.Meta(id)
       for li in pairs(m and m.lp and P.OpenLines(id, m) or {}) do
         local line = m.lines and m.lines[li]
-        local mob = line and type(line.key) == "string" and line.key:sub(1, 1) == "c"
+        local mob = line and type(line.key) == "string" and line.key:sub(1, 1) == "c" and not P.Unseen(line.key)
         if not mob then
           for _, p in ipairs(m.lp[li] or {}) do
             local k = p.key
-            local pmob = type(k) == "string" and k:sub(1, 1) == "c"
+            local pmob = type(k) == "string" and k:sub(1, 1) == "c" and not P.Unseen(k)
             if not pmob and p.i == here.i and D.Dist(here, p) <= AREA then return item, id, L["you're at the spot"] end
           end
         end

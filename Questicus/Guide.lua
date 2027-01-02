@@ -589,7 +589,7 @@ objectiveLines = function(s, bare)
       local m = P.Meta(id)
       local open = m and P.OpenLines(id, m) or {}
       for li, l in ipairs(m and m.lines or {}) do
-        if open[li] and (l.kind == "kill" or l.kind == "use") and l.name then target = l.name break end
+        if open[li] and (l.kind == "kill" or l.kind == "use") and l.name and not P.Unseen(l.key) then target = l.name break end
       end
       out[#out + 1] = "  " .. (target and L("Use %s on %s", itemText(item), c(white, target)) or L("Use %s", itemText(item))) ..
         c(dim, " " .. (key and L("(quest item button or %s)", key) or L["(the quest item button)"]))
@@ -604,7 +604,7 @@ objectiveLines = function(s, bare)
       for _, l in ipairs(m and m.lines or {}) do
         local verb = ({ kill = L["Kill "], loot = L["Get "], use = L["Use "], explore = "", buy = L["Buy "] })[l.kind] or ""
         local from = l.from and (c(dim, " (" .. D:Name(l.from) .. ")")) or ""
-        out[#out + 1] = "  - " .. verb .. c(white, l.name) .. from
+        if not P.Unseen(l.key) then out[#out + 1] = "  - " .. verb .. c(white, l.name) .. from end
       end
     end
   end
@@ -631,7 +631,7 @@ local function dungeonLines(s)
       local m = P.Meta(id)
       for _, l in ipairs(m and m.lines or {}) do
         local verb = ({ kill = L["Kill "], loot = L["Get "], use = L["Use "], explore = "", buy = L["Buy "] })[l.kind] or ""
-        out[#out + 1] = "     " .. verb .. c(white, l.name) .. (l.from and c(dim, "  " .. D:Name(l.from)) or "")
+        if not P.Unseen(l.key) then out[#out + 1] = "     " .. verb .. c(white, l.name) .. (l.from and c(dim, "  " .. D:Name(l.from)) or "") end
       end
     end
     local item = items[id]

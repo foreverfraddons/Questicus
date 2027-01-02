@@ -26,7 +26,10 @@ local function shortText(s)
       -- EverArrow showed "q8921 - The Ectoplasmic Distiller")
       local k1 = t.key and t.key:sub(1, 1)
       local named = k1 == "c" or k1 == "o" or k1 == "i" or (t.key and t.key:sub(1, 4) == "taxi")
-      local what = (l and l.name) or (named and D:Name(t.key)) or nil
+      local what
+      -- (an unseen counter: the log's words for it, else the quest alone)
+      if l and Q.Planner.Unseen(l.key) then what = Q.Planner.LineName(t.id, m, t.li)
+      elseif not (not l and Q.Planner.Unseen(t.key)) then what = (l and l.name) or (named and D:Name(t.key)) or nil end
       local title = (info and info.title) or ""
       local more = (s.titles and #s.titles > 1) and (" +" .. (#s.titles - 1)) or ""
       return (what and (what .. " - ") or "") .. title .. more
@@ -436,7 +439,7 @@ local function handTo(ea, p, s, title, isCorpse)
   if handed and handed.pr ~= pr and eye then pcall(ea.ClearTarget, ea, "Questicus", true) end
   handed = { i = p.i, x = p.x, y = p.y, t = title, k = key, s = sk, o = os, pr = pr, id = stepId(s), corpse = isCorpse or nil }
   local npcName = s and (s.type == "accept" or s.type == "turnin" or s.type == "buy") and s.npc ~= "?" and s.npc or nil
-  if not npcName and key and key:sub(1, 1) == "c" then npcName = D:Name(key) end
+  if not npcName and key and key:sub(1, 1) == "c" and not Q.Planner.Unseen(key) then npcName = D:Name(key) end
   local ok, done = pcall(ea.SetTarget, ea, { source = "Questicus", i = p.i, wx = p.x, wy = p.y, wz = doorZ(ea, p), title = title,
     key = key, npcName = npcName, icon = s and Q.Guide.StepIcon and Q.Guide.StepIcon(s) or nil,
     data = stepData(s, title), priority = pr, stay = true, quiet = true })

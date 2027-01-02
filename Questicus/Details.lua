@@ -251,7 +251,7 @@ local function lines(s)
     local m = D:MapPos(tgt)
     local zone = m and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
     local dist = here and D.Dist(here, tgt)
-    add(L("Where: %s%s%s", tgt.key and D:Name(tgt.key) or L["here"],
+    add(L("Where: %s%s%s", tgt.key and not Q.Planner.Unseen(tgt.key) and D:Name(tgt.key) or L["here"],
       zone and ("  -  " .. zone.name) or "",
       (dist and dist < D.FAR) and ("  -  %d yd"):format(math.floor(dist)) or ""))
     local note = D:Note(tgt.key)
@@ -271,7 +271,7 @@ local function lines(s)
           local verb = ({ kill = L["Kill "], loot = L["Get "], use = L["Use "], explore = "", buy = L["Buy "] })[l.kind] or ""
           local n = 0
           if l.kind == "loot" then for _ in ipairs(D:ItemSources(tonumber(l.key:sub(2)))) do n = n + 1 end end
-          add("  - " .. verb .. l.name .. (n > 1 and c(dim, L(" (%d mobs drop it)", n)) or ""))
+          if not Q.Planner.Unseen(l.key) then add("  - " .. verb .. l.name .. (n > 1 and c(dim, L(" (%d mobs drop it)", n)) or "")) end
         end
       end
     end
