@@ -6,7 +6,8 @@
 -- update goes out once "next" holds 10 lines (release.yml, MIN_CHANGES).
 local Q = Questicus
 Q.Changelog = {
-  { v = "next",
+  { v = "next" },
+  { v = "0.9.062",
     fixed = {
       "Skyborne: the class quests made only for you were missing, such as the bear spirit, the hunters' first pet and the shamans' Call of Fire on Zephras Isle. They're all there now.",
       "Class quests were checked for every race and class. A troll warlock gets Gan'rul's whole voidwalker chain in Orgrimmar and is no longer sent to the Undercity. Orc mages, human hunters, tauren shamans, dwarf shamans and others get the right chain too, from the first quest to the last.",
