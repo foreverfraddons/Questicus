@@ -188,6 +188,82 @@ end
 local UNITS = { party = {}, raid = {} }
 for i = 1, 4 do UNITS.party[i] = "party" .. i end
 for i = 1, 40 do UNITS.raid[i] = "raid" .. i end
+-- Where somebody is right now. Told an addon only now and then, a place is a step behind: a dot put there stands still, hops, and falls behind somebody
+-- on a mount (user 2027-01-02: "The group member dot does not keep up with someone on a mount"). So between two answers of the game the dot goes on
+-- the way they went, as fast as they went, hardly longer than the usual wait; what was wrong shrinks away within a moment.
+-- Told (nearly) every frame, it's the place itself.
+local tracks = {}
+MB.who = 0                                       -- goes up when the group changes
+local EASE, LONGEST, JUMP = 0.12, 6, 60          -- seconds; seconds; yards a second nobody makes
+local LIVE = 0.06                                -- told at least this often: nothing to guess
+local function ahead(t, now)
+  if not t.vx or not t.gap or t.gap < LIVE then return t.x, t.y end
+  local k = min(now - t.at, t.gap * 1.15, LONGEST)
+  return t.x + t.vx * k, t.y + t.vy * k
+end
+-- u on continent i, its place as the game says it -> its place now. fast: GetUnitSpeed's answer, nil when it isn't known
+function MB.Glide(u, i, x, y, now, fast)
+  local t = tracks[u]
+  if not t then t = { ex = 0, ey = 0 }; tracks[u] = t end
+  -- (somebody came or went: "party1" may be somebody else now)
+  if t.say ~= MB.who then
+    t.say = MB.who
+    local g = Q.UnitGUID(u)
+    if g ~= t.g then t.g, t.i = g, nil end
+  end
+  if t.i ~= i or now - t.seen > 2 then
+    t.hold = nil
+    t.i, t.x, t.y, t.at, t.seen, t.gap, t.vx, t.vy, t.ex, t.ey, t.ran = i, x, y, now, now, nil, nil, nil, 0, 0, false
+    return x, y
+  end
+  local fade = t.hold and 1 or math.exp(-(now - t.seen) / EASE)
+  t.ex, t.ey, t.seen = t.ex * fade, t.ey * fade, now
+  if fast and fast > 0 then t.ran, t.fast = true, true end
+  local wait = now - t.at
+  local new = x ~= t.x or y ~= t.y
+  -- (nothing new for nearly twice the usual wait: they stand where it said last. The game knows their speed and it is none: the dot waits where it
+  -- is for the next answer, not back and forth)
+  local late = not new and (t.vx or t.hold) and wait > min((t.gap or 0) * 1.8, LONGEST * 1.5)
+  local halt = late or not new and t.vx and fast == 0 and t.ran
+  if new or halt then
+    local ox, oy = ahead(t, now)
+    local jump
+    local held = t.hold and not (fast and fast > 0)      -- (the answer a stop waited for: where they stand)
+    t.hold = halt and not late or nil
+    if halt then t.vx, t.vy, t.ran = nil, nil, false
+    else
+      local dx, dy = x - t.x, y - t.y
+      local far = (dx * dx + dy * dy) ^ 0.5
+      jump = far > JUMP * max(wait, 0.5)
+      -- (they stood for a while: that wait says nothing)
+      local stood = jump or wait > (t.gap and max(t.gap * 3, 0.3) or LONGEST)
+      -- (two long waits one after the other: no standing, they are told less often now - out of sight)
+      local slow = stood and not jump and wait <= LONGEST
+      if slow and t.slow then stood, t.gap = false, nil end
+      t.slow, t.last = slow or nil, wait
+      -- (told sooner all at once - they came near: at once too)
+      if not stood then t.gap = t.gap and wait > t.gap * 0.5 and t.gap * 0.6 + wait * 0.4 or wait end
+      local v = not jump and (fast and fast > 0 and fast or not (stood or held) and far / max(wait, 0.001)) or nil
+      if v then t.vx, t.vy = dx / far * v, dy / far * v else t.vx, t.vy = nil, nil end
+      t.x, t.y, t.at = x, y, now
+    end
+    -- (the dot goes over to it, not at once; a portal or a hearthstone: at once)
+    local px, py = ahead(t, now)
+    if jump or t.gap and t.gap < LIVE then t.ex, t.ey = 0, 0 else t.ex, t.ey = t.ex + ox - px, t.ey + oy - py end
+  end
+  local px, py = ahead(t, now)
+  return px + t.ex, py + t.ey
+end
+Q:On("GROUP_ROSTER_UPDATE", function() MB.who = MB.who + 1 end)
+-- how often the game tells where somebody is, as seen on the way
+Q:Command("groupdot", "how often the game tells where your group members are (ask one of them to ride, then type this)", function()
+  for _, u in ipairs(IsInRaid and IsInRaid() and UNITS.raid or UNITS.party) do
+    local t = tracks[u]
+    if t and UnitExists(u) and GetTime() - t.seen < 2 then
+      Q:Print(("%s: %s, speed %s"):format(Q.UnitName(u) or u, t.last and ("every %.2f s, last wait %.2f s"):format(t.gap or t.last, t.last) or "no movement seen yet", t.fast and "known" or "not known"))
+    end
+  end
+end)
 -- xy(spot) -> x, y on the minimap, nil outside of it
 function MB.Group(here, xy)
   if not here or not (IsInGroup and IsInGroup()) or type(UnitPosition) ~= "function" then off(1) return 0 end
@@ -199,7 +275,7 @@ function MB.Group(here, xy)
   over:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 40)
   local raid = IsInRaid and IsInRaid() or false
   local list = raid and UNITS.raid or UNITS.party
-  local n, spot = 0, MB.spot or {}
+  local n, spot, now = 0, MB.spot or {}, GetTime()
   MB.spot = spot
   for i = 1, raid and min(40, GetNumGroupMembers and GetNumGroupMembers() or 0) or 4 do
     local u = list[i]
@@ -208,7 +284,9 @@ function MB.Group(here, xy)
     if UnitExists(u) and not me then
       local ok, x, y, _, inst = pcall(UnitPosition, u)
       if ok and x ~= nil and not (Q.Secret(x) or Q.Secret(y) or Q.Secret(inst)) and inst == here.i then
-        spot.i, spot.x, spot.y = inst, x, y
+        local okS, fast = pcall(GetUnitSpeed or error, u)
+        if not okS or Q.Secret(fast) then fast = nil end
+        spot.i, spot.x, spot.y = inst, MB.Glide(u, inst, x, y, now, tonumber(fast))
         local px, py = xy(spot)
         if px then
           n = n + 1

@@ -1720,7 +1720,8 @@ local function startMinimap()
   local acc, grp = 0, 0
   mframe:SetScript("OnUpdate", function(_, el)
     acc, grp = acc + el, grp + el
-    if grp >= (IsInRaid and IsInRaid() and 0.1 or 0.03) then grp = 0; PN:RefreshGroup() end
+    -- (every frame, as the game's own dots; a raid's many 20 times a second)
+    if grp >= (IsInRaid and IsInRaid() and 0.05 or 0) then grp = 0; PN:RefreshGroup() end
     -- 4 times a second (once a second in flight); RefreshMinimap itself skips when nothing moved
     if acc < (Q.OnTaxi() and 1 or 0.25) then return end
     acc = 0
