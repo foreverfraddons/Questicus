@@ -8,6 +8,7 @@ local Q = Questicus
 Q.Changelog = {
   { v = "next",
     fixed = {
+      "The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now.",
       "Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it.",
     },
     added = {

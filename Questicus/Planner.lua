@@ -241,6 +241,11 @@ end
 -- quest in a language whose names aren't known yet is still followed.
 -- Returns byLine[li] = objective, byObj[oi] = li.
 local TYPE_KIND = { monster = { kill = true }, item = { loot = true, buy = true }, object = { use = true } }
+-- Several things of one name, each opened with a key of its own and named in the log after who is held there: which belongs to which. (user 2027-01-01,
+-- The Rescue: "I already rescued krusk and it is still directing me to it, when it should direct me to drull, I have the key": Tog'thar was free and
+-- his key used up, so the route went for that key again.) [quest] = { { the thing, who is there, its key }, ... }. Jailor Eston has Drull's key;
+-- where they stand: ForeverDB's spots of the two and of their chains, 1 - 2 yards apart. No other quest of ForeverDB has more than one key like this
+P.LOCKED = { [498] = { { "o1721", "c2239", 3467 }, { "o1722", "c2238", 3499 } } }
 local matchCache = setmetatable({}, { __mode = "k" })
 function P.MatchObjectives(id, m, e)
   e = e or QS.log[id]
@@ -255,6 +260,10 @@ function P.MatchObjectives(id, m, e)
     if l.key then
       local en = D:EName(l.key); if en then t[#t + 1] = en:lower() end
       local ln = D:LocalName(l.key); if ln then t[#t + 1] = ln:lower() end
+    end
+    if l.who then
+      local en = D:EName(l.who); if en then t[#t + 1] = en:lower() end
+      local ln = D:LocalName(l.who); if ln then t[#t + 1] = ln:lower() end
     end
     return t
   end
@@ -492,7 +501,7 @@ function P.OpenLines(id, m, keepWaiting, inside)
   for li, l in ipairs(m.lines) do
     if l.part then
       local objLi
-      for lj, lo in ipairs(m.lines) do if lo.key == "i" .. tostring(l.forItem) then objLi = lj end end
+      for lj, lo in ipairs(m.lines) do if lo.key == "i" .. tostring(l.forItem) or l.opens and lo.key == l.opens then objLi = lj end end
       local objOpen = (objLi == nil) or open[objLi]
       local carry = P.ItemCount(l.part)
       local need = objLi and remainOf[objLi] or 1
@@ -882,6 +891,20 @@ local function questMeta(id)
       l.part = it
       l.forItem = (x[10] and (#x[10] == #x[21] and x[10][k] or x[10][1])) or nil
       partLines[#partLines + 1] = #lines
+    end
+  end
+  for _, k in ipairs(P.LOCKED[id] or {}) do
+    local thing, part
+    for li, l in ipairs(lines) do if l.key == k[1] then thing = l elseif l.part == k[3] then part = li end end
+    if thing then
+      thing.who = k[2]
+      local n = D:Name(k[2])
+      if n and n ~= "" then thing.name = thing.name .. " (" .. n .. ")" end
+      if part then
+        lines[part].opens = k[1]
+        -- (a rogue can pick it, with Lockpicking 100: not held back)
+        if Q.player.class ~= "ROGUE" then thing.after = { part } end
+      end
     end
   end
   if #partLines > 0 then

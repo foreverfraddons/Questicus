@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.koKR or {}
 QuesticusLocales.koKR = t
+t["The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now."] = "퀘스트 'The Rescue': Tog'thar를 풀어 주고 Drull의 열쇠를 가지고 있어도 화살표가 다른 열쇠 쪽으로 되돌아갔습니다. 이제 Drull에게 안내합니다."
 t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus가 우편함을 닫은 것을 알아채지 못했습니다. 이제 골드 기록과 오늘의 계획이 우편함을 떠난 시점을 알고, 우편함을 비우면 먼저 우편함을 확인하라는 안내가 사라집니다."
 t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "경매장에서 퀘스트에 필요한 물건을 샀나요? Questicus가 게임 기본 창에서 산 것도 알아채고 다음으로 우편함으로 안내한 뒤 경로를 계속합니다. 작업대와 오늘의 계획에도 반영됩니다."
 t["Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without."] = "퀘스트 'Fire Plume Forged'에는 토륨 주괴 2개를 지니고 있어야 합니다. 경로가 용암 호수로 보내기 전에 우편함, 은행 또는 경매장에서 먼저 챙기게 하고, 운고로에 있는 동안 가이드가 알려 줍니다. 단계를 우클릭하면 다른 방법을 볼 수 있고, 건너뛰면 없이 계속합니다."

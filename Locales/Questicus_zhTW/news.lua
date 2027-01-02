@@ -2,6 +2,7 @@
 QuesticusLocales = QuesticusLocales or {}
 local t = QuesticusLocales.zhTW or {}
 QuesticusLocales.zhTW = t
+t["The Rescue: with Tog'thar free and Drull's key in your bags, the arrow went back for the other key. It leads you to Drull now."] = "任務「The Rescue」：Tog'thar 已獲救且背包裡有 Drull 的鑰匙時，箭頭仍會回頭去找另一把鑰匙。現在它會帶你去找 Drull。"
 t["Questicus didn't notice when you closed the mailbox. The gold log and your day plan now know when you leave it, and \"look in your mailbox first\" goes away once you've emptied it."] = "Questicus 之前察覺不到你關閉了郵箱。現在金幣記錄和每日計畫知道你何時離開郵箱，清空後「先看看郵箱」的提示也會消失。"
 t["Bought something for a quest in the auction house? Questicus sees the purchase, also in the game's own window, and leads you to the mailbox next, then on with your route. The Workbench and your day plan know about it too."] = "在拍賣場為任務買了東西？Questicus 能識別這次購買，在遊戲內建視窗裡買的也一樣，接著帶你去郵箱，然後繼續路線。工作台和你的每日計畫也會知道。"
 t["Fire Plume Forged needs 2 Thorium Bars with you. The route gets them from your mailbox, bank or the auction house before it sends you to the lava lake, and the guide reminds you while you are in Un'Goro. Right-click the step for other ways to get them, or skip it to go on without."] = "任務「Fire Plume Forged」需要隨身攜帶2個瑟銀錠。路線會先帶你從郵箱、銀行或拍賣場取得，再前往熔岩湖；在安戈洛時指南也會提醒你。右鍵點擊該步驟可查看其他方式，或跳過它直接繼續。"
